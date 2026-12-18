@@ -1,0 +1,38 @@
+name: Publish Phase 0 preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase-0-preview.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.event.before == 'ba62556b2d7611ad5422d777b8b51de08161cc67'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish verified Windows and Android packages
+        run: |
+          set -euo pipefail
+          tag=v0.1.0-alpha.1
+          sha=ba62556b2d7611ad5422d777b8b51de08161cc67
+          test "$(gh run view 50390644521 --json headSha,conclusion --jq '.headSha + ":" + .conclusion')" = "$sha:success"
+          gh run download 50390644521 -n Grimoire-Windows-x64 -D files
+          gh run download 50390644521 -n Grimoire-Android-arm64-debug -D files
+          cd files
+          files=(Grimoire_0.1.0_x64-setup.exe Grimoire-portable.exe Grimoire-Android-arm64-debug.apk)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$tag" --target "$sha" --prerelease --title "Grimoire 0.1.0 Alpha 1 · Phase 0" --notes "Download the Windows x64 setup EXE for installation, the portable EXE to run directly, or the ARM64 debug APK for Android.
+
+          This preview includes the offline campaign dashboard, notes, journal migration and SRD 5.2.1 library. Keep an independent backup of your journal. Device sync and automatic updates are pending. The Android test signing key may change between builds.
+
+          Built from $sha in [verified run 50390644521](https://github.com/g09LSpy/grimoire/actions/runs/50390644521)." "${files[@]}" SHA256SUMS.txt
+          gh release view "$tag" --json isPrerelease,url,assets --jq '{prerelease:.isPrerelease,url,downloads:[.assets[].url]}'
+          for f in "${files[@]}"; do
+            curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$tag/$f" -o "check-$f"
+            cmp "$f" "check-$f"
+          done
