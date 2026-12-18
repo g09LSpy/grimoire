@@ -27,18 +27,6 @@ function drag(mode){chooseMapTool(mode); cv.onpointerdown({button:0,clientX:40,c
 for(let k of ['Room','Corridor','Street','Land','Forest'])drag(k);$('upMap').click();assert.equal(current,'World');assert(valid(data));console.log('PASS dungeon preset, rooms, corridors, streets, land, forest, map parent')
 }
 console.log('PASS tabs, level 5 skill modifier, save, reopen, map pin, storage');
-if($('createHero')){
-  tab='Characters';draw();$('heroRace').value='Human';$('heroPast').value='Acolyte';$('createHero').click();$('heroName').value='River';
-  let form=$('heroForge').querySelector('form'),next=()=>form.onsubmit({preventDefault(){}});
-  next();assert.equal($('forgeTitle').textContent,'Ability scores');
-  $('heroMethod').selectedIndex=1;$('heroMethod').onchange();
-  for(let row of $('forgeValues').children){let x=row.children[1];x.value='15';x.oninput()}
-  next();assert.equal($('forgeTitle').textContent,'Ability scores');assert($('forgeAlert').textContent);
-  $('heroSuggested').click();next();assert.equal($('forgeTitle').textContent,'Review your hero');next();assert.equal($('titleBox').value,'River');
-  assert.equal(+fields['Max HP'].value,12);assert.equal(+fields.STR.value,16);assert.equal(fields.Insight.value,'Proficient');assert.equal(fields['STR save'].value,'Proficient');
-  $('form').onsubmit({preventDefault(){}});assert.equal(data[0][2],'River');
-  console.log('PASS level 1 creation, point-buy guard, derived stats and save');
-}
 if(typeof workbench==='function'){
  tab='Gear';draw();edit(-1);$('titleBox').value='Rope';fields.Owner.value='River';fields.Weight.value='1.5';fields.Quantity.value='2';fields.Value.value='1';$('form').onsubmit({preventDefault(){}});
  assert($('desk').textContent.includes('3 lb'));edit(-1);$('titleBox').value='Stone';fields.Owner.value='Other';fields.Rarity.value='River';$('form').onsubmit({preventDefault(){}});facet='River';draw();assert.equal($('list').children.length,1);facet='Other';draw();assert.equal($('list').children.length,1);facet='';

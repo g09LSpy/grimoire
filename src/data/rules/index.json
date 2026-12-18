@@ -1,0 +1,92 @@
+{
+  "version": "5.2.1",
+  "attribution": "This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+  "source": "https://raw.githubusercontent.com/your5e/5e-srd-markdown/f1f5060fd975aa2ffc3e4b336560ded479934d80/dnd/521/SRD_CC_v5.2.1.md",
+  "sourceHash": "e4f4803e7cef3d33f42555616fae75abc72ec4f3d79ba1bf344afc906504bec2",
+  "categories": [
+    {
+      "id": "glossary",
+      "title": "Rules glossary",
+      "file": "glossary.json",
+      "count": 155,
+      "sha256": "abf084f692d232d0f1a881beac339905daa6b0c227982962a6e4d319d313525f"
+    },
+    {
+      "id": "conditions",
+      "title": "Conditions",
+      "file": "conditions.json",
+      "count": 15,
+      "sha256": "83307b3d89f139dcac013061d1bda4102cf207f1b1da30171e5fb284268c792c"
+    },
+    {
+      "id": "classes",
+      "title": "Classes",
+      "file": "classes.json",
+      "count": 12,
+      "sha256": "a600e578d2af8e7649d51e2325454eedcf228f028edf1d71d4d010a594af2e85"
+    },
+    {
+      "id": "backgrounds",
+      "title": "Backgrounds",
+      "file": "backgrounds.json",
+      "count": 4,
+      "sha256": "96e58fe51dcfa6a6972bf8cdbe45ad7b0f615d6794688a45737452373d29869a"
+    },
+    {
+      "id": "species",
+      "title": "Species",
+      "file": "species.json",
+      "count": 9,
+      "sha256": "5cbe5768a363a04929457e945bc86ba1207f42da416e4303e03ee2fdc6bf50b7"
+    },
+    {
+      "id": "feats",
+      "title": "Feats",
+      "file": "feats.json",
+      "count": 17,
+      "sha256": "541787725f29b9d4472176766019a3ef494a36c3db94952f0ac47d5118df6f5d"
+    },
+    {
+      "id": "spells",
+      "title": "Spells",
+      "file": "spells.json",
+      "count": 339,
+      "sha256": "1d918b0d6150777d7da90467213fb141e137e511bbbc8fc13b81919ed18ddadd"
+    },
+    {
+      "id": "monsters",
+      "title": "Monsters",
+      "file": "monsters.json",
+      "count": 330,
+      "sha256": "816b74df26835df9883162235a3a9b740b0a5811f0543402f4ccc0dd84267d51"
+    },
+    {
+      "id": "magic-items",
+      "title": "Magic items",
+      "file": "magic-items.json",
+      "count": 258,
+      "sha256": "447d27dde1c73008fcaf78bbecc3ffff49eefd68a71816d60250bf9fcfb27f3c"
+    },
+    {
+      "id": "equipment",
+      "title": "Equipment",
+      "file": "equipment.json",
+      "count": 183,
+      "sha256": "650023a4e517500d283de6086ac51866a8b0ac38c9573884cdfeff9c2e9a7a25"
+    },
+    {
+      "id": "tables",
+      "title": "Tables",
+      "file": "tables.json",
+      "count": 250,
+      "sha256": "41f891a783849deb6adda310d43f743e60e43a0095b038233c70eef3d5c471b2"
+    },
+    {
+      "id": "rules",
+      "title": "Rules & guidance",
+      "file": "rules.json",
+      "count": 61,
+      "sha256": "c4aa0eec2ace487846e91237582a02d9095cf6d8e3907c584cf3ce5dca60e835"
+    }
+  ]
+}

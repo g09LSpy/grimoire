@@ -1,0 +1,98 @@
+name: Grimoire foundation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: test -s dist/index.html
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: Grimoire-screenshots
+          path: screenshots/
+          retention-days: 7
+
+  packages:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')))
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-audit --no-fund
+      - run: rustup default stable
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Configure Android SDK and generate Gradle project
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358"
+          export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          npm run tauri -- android init --ci
+      - run: npm run tauri -- icon seal512.png
+      - name: Build ARM64 debug APK and check its contents
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          npm run tauri -- android build --ci --debug --apk --target aarch64
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*debug.apk' -print -quit)
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-contents.txt"
+          grep -E '^lib/arm64-v8a/libgrimoire_lib\.so$' "$RUNNER_TEMP/apk-contents.txt"
+          mkdir artifacts
+          cp "$apk" artifacts/Grimoire-Android-arm64-debug.apk
+      - name: Build Windows installer and standalone executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run tauri -- build --ci --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path artifacts
+          Copy-Item -LiteralPath src-tauri/target/release/grimoire.exe -Destination artifacts/Grimoire-portable.exe
+          $setup = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe')
+          if ($setup.Count -ne 1) { throw 'Expected one NSIS installer' }
+          Copy-Item -LiteralPath $setup[0].FullName -Destination artifacts/
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Grimoire-${{ runner.os == 'Windows' && 'Windows-x64' || 'Android-arm64-debug' }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7

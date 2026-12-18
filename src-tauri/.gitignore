@@ -1,0 +1,8 @@
+/target/
+/icons/
+/gen/
+*.keystore
+*.jks
+*.pfx
+*.p12
+key.properties

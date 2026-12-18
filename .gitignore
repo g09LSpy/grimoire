@@ -7,3 +7,16 @@ journal.tmp
 Grimoire-*.json
 backups/
 __pycache__/
+.codex/
+.agents/
+docs/internal/
+node_modules/
+dist/
+artifacts/
+screenshots/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+*.grimoirepack
+*.keystore
+*.jks

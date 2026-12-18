@@ -1,0 +1,65 @@
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+
+const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
+const browser=await chromium.launch()
+const context=await browser.newContext({viewport:{width:1366,height:920}})
+const p=await context.newPage()
+const errors=[]
+p.on('pageerror',err=>errors.push(err.message))
+p.setDefaultTimeout(7500)
+const click=(action,id)=>p.locator('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).first().click()
+const save=()=>p.locator('dialog button[type=submit]').click()
+const fill=(id,value)=>p.locator('#'+id).fill(value)
+const snap=async name=>{await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'screenshots/'+name+'.png'})}
+fs.mkdirSync('screenshots',{recursive:true})
+try {
+  await p.goto('http://127.0.0.1:4173/')
+  await click('import')
+  await fill('name','Orchard of the Silent Bell')
+  await fill('paste','Session 1: The tolling tree\nAt dusk, a bell rang beneath the orchard. The party chose to follow the roots beyond the abbey.\nNPC: Warden Elian\nKeeps the keys.\nLocation: Gloam Abbey\nQuest: Find the missing bell')
+  await save()
+  await p.getByText('Review 5 entries').waitFor()
+  await save()
+  await p.getByText('Orchard of the Silent Bell').waitFor()
+  await click('edit')
+  for(const [i,v] of ['The Hollow Harvest','The tolling tree','Gloam Abbey','14 Harvestfall'].entries())await fill('field'+i,v)
+  await save()
+  for(const [kind,title] of [['Characters','Mira Thorne'],['Characters','Edric Vale'],['Prep','Prepare the abbey entrance'],['Prep','Write the warden’s secret']]){
+    await click('new',kind)
+    await fill('title',title)
+    await save()
+    await p.getByText(title,{exact:true}).first().waitFor()
+  }
+  await snap('desktop')
+  await p.setViewportSize({width:390,height:844})
+  await click('theme')
+  await snap('phone')
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await p.setViewportSize({width:1280,height:850})
+  await click('go','NPCs');await click('open')
+  await fill('append','**Key** [[Gloam Abbey]]');await save()
+  await p.locator('[data-link]').waitFor()
+  await click('close')
+  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).waitFor()
+  await click('go','Vault');await click('restore');await save()
+  await p.locator('dialog').waitFor({state:'hidden'})
+  await click('go','NPCs');await click('open')
+  assert.equal(await p.locator('[data-link]').count(),0)
+  await click('close')
+  await p.waitForFunction(()=>navigator.serviceWorker.controller)
+  await context.setOffline(true);await p.reload()
+  await p.getByText('Orchard of the Silent Bell').waitFor()
+  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).waitFor()
+  assert.deepEqual(errors,[])
+  console.log('Import, notes, restore, mobile sizing, offline restart and rules passed.')
+} catch(error){
+  console.error(errors,(await p.locator('body').innerText()).slice(-400))
+  await snap('failure')
+  throw error
+} finally {
+  await browser.close()
+  server.httpServer.close()
+}

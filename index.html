@@ -83,7 +83,6 @@ body[data-look=Leather] #filter{font-size:15px}
 #drawingKit [aria-pressed=true],body[data-look=Leather] #drawingKit [aria-pressed=true]{background:#e8c88c;color:#2e1a13;border-color:#cf9d5a}
 #tools{align-items:center}#tools label{margin:0;display:flex;gap:5px;align-items:center}#tools input{margin:0;width:auto}#tools select{max-width:180px}#tools #maps{max-width:240px}#tools #createMap{background:#81271f;color:#fff4d3}#stampBook summary{display:list-item}
 #mapbox:not([hidden]){padding-bottom:18px}#mapbox #atlas{box-shadow:0 6px 15px #10090535}#mapbox #atlas button{min-width:0}
-#heroForge textarea{height:92px}body[data-look=Leather] #heroForge button.gold{background:#782f21}
 @media(min-width:950px){body:has(#mapbox:not([hidden])) section{padding-block:15px}body:has(#mapbox:not([hidden])) section h1{font-size:38px}}
 @media(max-width:600px){#tools button,#drawingKit button{min-height:40px}#tools #maps{max-width:55%}#drawingKit{flex-wrap:nowrap;overflow-x:auto}#mapbox summary{padding:9px 0}#editor{max-height:92dvh}}
 
@@ -144,24 +143,6 @@ body[data-look=Leather] #filter{font-size:15px}
 .printHeroGrid .printText b{display:block;break-after:avoid}
 }
 
-#createHero[hidden],#heroForge [hidden]{display:none!important}
-#heroForge{width:min(696px,96vw);max-height:92dvh;padding:0;overflow:auto;overscroll-behavior:contain}
-#heroForge form{padding:clamp(14px,4vw,27px);margin:0}
-#heroForge .forge-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#heroForge .forge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
-#heroForge label{display:block;margin:7px 0}
-#heroForge :is(input,select,button){min-height:43px;font-size:16px;padding:8px}
-#heroForge :is(input,select){width:100%;margin-top:4px}
-#heroForge .forge-stat{display:grid;grid-template-columns:1fr 1.2fr 1fr 1fr;gap:6px;align-items:center;text-align:center}
-#heroForge .forge-stat input,#heroForge .forge-stat select{text-align:center;margin:2px 0}
-#heroForge .forge-stat output{font-size:15px;font-weight:bold}
-#heroForge .forge-label{letter-spacing:.1em;text-transform:uppercase;font:600 11px/1.6 system-ui;opacity:.82}
-#heroForge .forge-rule{border-block:1px solid #ac874780;padding:12px 0;margin:13px 0}
-#heroForge .forge-review{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
-#heroForge .forge-note{font:14px/1.5 system-ui;display:block;margin:10px 0}
-#heroForge .forge-issue:not(:empty){border-left:3px solid #b95439;padding:5px 10px}
-#heroForge button.gold{background:#702c24;color:#ffefc9}
-@media(max-width:500px){#heroForge .forge-grid{grid-template-columns:1fr}#heroForge .forge-row{flex-wrap:wrap}}
 
 #stampBook{margin:8px 0 12px}
 #stampBook summary{font:18px Georgia;padding-block:6px}
@@ -175,7 +156,7 @@ body[data-look=Leather] #filter{font-size:15px}
 </style>
 <div id=paper></div><aside><button id=menu aria-label="Chapters">☰</button><header>Grimoire<small>DUNGEON MASTER</small></header><nav id=tabs></nav><select id=theme aria-label="Theme"><option>Handbook<option>Leather<option>Atlas<option>Collection</select></aside>
 <article><section><div><small id=chapter></small><h1 id=heading></h1></div></section>
-<div id=sync><button id=connect>Sync now</button> <span id=syncState>Local only · enable sync on your main device first</span></div><div id=mapbox hidden><p>Tap the regional grid to add a place. Select a pin to edit it.</p><div id=tools><select id=maps aria-label="Map"></select><button id=createMap>+ Map</button><select id=tool aria-label="Tool"><option>Pin<option>Coast<option>Forest<option>Mountain<option>Town<option>River<option>Road<option>Border<option>Wall<option>Door<option>Stairs<option>Fog</select><button id=undo>Undo stroke</button><button onclick="$('importMap').click()">Background</button><input hidden type=file id=importMap accept="image/*"><button id=tiles>Print grid</button><label>Grid<input id=grid checked type=checkbox></label><label>Zoom<input type=range id=zoom min=100 max=400 value=100></label></div><div style="overflow:auto"><div id=atlas><canvas id=cv></canvas></div></div><small>A4 portrait · 100% scale · 7 × 10 squares per full sheet. Pins stay private. Use Pin mode to scroll.</small></div>
+<div id=sync><button id=connect>Sync now</button> <span id=syncState>Local only · enable sync on your main device first</span></div><div id=mapbox hidden><p>Tap the regional grid to add a place. Select a pin to edit it.</p><div id=tools><select id=maps aria-label="Map"></select><button id=createMap>+ Map</button><select id=tool aria-label="Tool"><option>Pin<option>Coast<option>Forest<option>Mountain<option>Town<option>River<option>Road<option>Border<option>Wall<option>Door<option>Stairs<option>Fog</select><button id=undo>Undo stroke</button><button id=backgroundButton>Background</button><input hidden type=file id=importMap accept="image/*"><button id=tiles>Print grid</button><label>Grid<input id=grid checked type=checkbox></label><label>Zoom<input type=range id=zoom min=100 max=400 value=100></label></div><div style="overflow:auto"><div id=atlas><canvas id=cv></canvas></div></div><small>A4 portrait · 100% scale · 7 × 10 squares per full sheet. Pins stay private. Use Pin mode to scroll.</small></div>
 <div class=row><input type=search id=q placeholder="Search this chapter" aria-label="Search"><select id=filter aria-label="Filter by status"><option value="">All statuses</option></select><button id=add>+ New entry</button></div><div id=desk hidden></div><main id=list></main>
 <footer><span id=msg>Journal · local copy</span><div><button id=out>Export backup</button> <button id=restore>Import</button><input hidden type=file id=file accept=".json"></div><div id="installation"><button id="installApp" type="button">Install Grimoire</button><small hidden id="installHelp"> Open the private link in Chrome on Android and choose Add to Home screen → Install. On Windows, use the install icon in Chrome or Edge. Sign in if prompted.</small></div></footer>
 <details><summary>Private backups</summary><p>Save each entry before leaving. Export a private JSON backup regularly and before clearing browser data. Import replaces this journal and syncs if connected. Enable Sync now on each device. Refreshes every 20 seconds. All entries can contain spoilers.</p></details>
@@ -195,7 +176,7 @@ for(let t of tags)$('filter').add(new Option(t,t));
 for(let o of $('kind').options)o.textContent=chapters[o.value][0];
 
 const abilities=['STR','DEX','CON','INT','WIS','CHA'], skills=['Athletics','Acrobatics|Sleight of Hand|Stealth','','Arcana|History|Investigation|Nature|Religion','Animal Handling|Insight|Medicine|Perception|Survival','Deception|Intimidation|Performance|Persuasion'];
-const schemas={Guide:'Subject|Scope|*Established facts|*Open questions',Story:'Saga|Arc|Chapter|*Objectives|*Clues and alternatives|*Consequences|*DM secrets',Sessions:'Date|Duration|*Preparation|*Dutch narration|*Actual decisions|*Next session',NPCs:'Species|Occupation|Faction|*Voice and dialogue|*Motives|*Relationships|*Secrets|AC|HP|*Actions',Monsters:'Type|Size|CR|AC|HP|Speed|*Abilities and saves|*Attacks|*Traits and tactics|*Boss phases|*Loot',Gear:'Owner|Quantity|Weight|Value|*Properties|*Upgrades',Places:'Region|*Features|*Secrets',Prep:'Quantity|Priority|Print hours|Paint status',Characters:'Player|Class and levels|Subclass|Race|Background|Alignment|Level|AP|Ascension|Inspiration|AC|Speed|Initiative bonus|Max HP|Current HP|Temp HP|Hit dice|Death successes|Death failures|*Conditions|*Proficiencies and languages|*Attacks and damage|*Equipment and currency|*Features and traits|*Personality and bonds|*Backstory|*Cantrips and spells'};
+const schemas={Guide:'Subject|Scope|*Established facts|*Open questions',Story:'Saga|Arc|Chapter|*Objectives|*Clues and alternatives|*Consequences|*DM secrets',Sessions:'Date|Duration|*Preparation|*Dutch narration|*Actual decisions|*Next session',NPCs:'Species|Occupation|Faction|*Voice and dialogue|*Motives|*Relationships|*Secrets|AC|HP|*Actions',Monsters:'Type|Size|CR|AC|HP|Speed|*Abilities and saves|*Attacks|*Traits and tactics|*Boss phases|*Loot',Gear:'Owner|Quantity|Weight|Value|*Properties|*Upgrades',Places:'Region|*Features|*Secrets',Prep:'Quantity|Priority|Print hours|Paint status',Characters:'Player|Class and levels|Subclass|Species|Background|Alignment|Level|AP|Ascension|Inspiration|AC|Speed|Initiative bonus|Max HP|Current HP|Temp HP|Hit dice|Death successes|Death failures|*Conditions|*Proficiencies and languages|*Attacks and damage|*Equipment and currency|*Features and traits|*Personality and bonds|*Backstory|*Cantrips and spells'};
 let model={},fields={},split='\n⟡GRIMOIRE⟡',sheet=$('fields');
 function parse(v){let pos=v.lastIndexOf(split);if(pos>=0)try{const m=JSON.parse(v.slice(pos+split.length));if(m&&typeof m==="object"&&!Array.isArray(m))return [v.slice(0,pos),m]}catch{}return [v,{}]}
 function field(k,opts){let wide=k.startsWith('*');k=k.replace(/^\*/,'');let l=document.createElement('label'),x=document.createElement(opts?'select':wide?'textarea':'input');if(wide)l.className='wide';l.textContent=k;if(opts)for(let t of opts)x.add(new Option(t,t));x.value=model[k]??(opts?opts[0]:abilities.includes(k)?10:k==='Level'?1:'');l.append(x);sheet.append(l);fields[k]=x;x.oninput=calculate}
@@ -237,7 +218,7 @@ function renderRoster(){
     if(q&&![n,s,notes,...Object.entries(m).filter(([k])=>k!=='image').map(([,v])=>v)].join(' ').toLowerCase().includes(q))return;
     const entry=heroEl('button','heroCard'),body=heroEl('span','heroInfo'),stats=heroEl('span','heroStats');
     entry.type='button';entry.onclick=()=>edit(i);
-    body.append(heroEl('small','',[m.Player,s].filter(Boolean).join(' · ')),heroEl('strong','heroName',n),heroEl('span','heroClass',[m.Race,m['Class and levels'],m.Subclass].filter(Boolean).join(' · ')||'Adventurer'));
+    body.append(heroEl('small','',[m.Player,s].filter(Boolean).join(' · ')),heroEl('strong','heroName',n),heroEl('span','heroClass',[m.Species||m.Race,m['Class and levels'],m.Subclass].filter(Boolean).join(' · ')||'Adventurer'));
     for(const [label,val] of [['Level',m.Level||1],['HP',(m['Current HP']||'–')+' / '+(m['Max HP']||'–')],['AC',m.AC||'–'],['Speed',m.Speed||'–']]){
       const cell=heroEl('span');cell.append(heroEl('small','',label),heroEl('b','',val));stats.append(cell)
     }
@@ -247,7 +228,7 @@ function renderRoster(){
   if(!list.children.length)list.append(heroEl('p','',q||status?'No adventurers match these filters.':'No adventurers yet. Add a character to begin your party.'))
 }
 const heroSections={
-  Profile:['Player','Level','Race','Class and levels','Subclass','Background','Alignment','Inspiration','AP','Ascension'],
+  Profile:['Player','Level','Species','Class and levels','Subclass','Background','Alignment','Inspiration','AP','Ascension'],
   Combat:['AC','Speed','Initiative bonus','Hit dice','Current HP','Max HP','Temp HP','Death successes','Death failures','Conditions','Attacks and damage'],
   Abilities:abilities.flatMap((a,i)=>[a,a+' save',...skills[i].split('|').filter(Boolean)]),
   Features:['Features and traits','Proficiencies and languages','Equipment and currency'],
@@ -494,6 +475,7 @@ let pinStyle=document.createElement('style');pinStyle.textContent='#mapDialog{ma
 $('saveMap').onclick=()=>{let a=document.createElement('a');a.download=current+'.png';a.href=cv.toDataURL();a.click()};
 tool.onchange=()=>cv.style.touchAction=tool.value==='Pin'?'auto':'none';maps.onchange=()=>{current=maps.value;draw()};
 $('undo').onclick=()=>travel(past,future);$('redo').onclick=()=>travel(future,past);$('grid').onchange=render;
+$('backgroundButton').onclick=()=>$('importMap').click();
 $('importMap').onchange=e=>{let f=e.target.files[0],source=active;if(f&&confirm('Replace background and fit to this grid?'))shrink(f,1500,url=>{if(source!==active)return;remember();active.image=url;storeMap();render()});e.target.value=''};
 $('zoom').oninput=e=>$('atlas').style.width=e.target.value+'%';
 $('tiles').onclick=()=>{let p=$('paper');p.replaceChildren();for(let y=0;y<cv.height;y+=640)for(let x=0;x<cv.width;x+=448){let c=document.createElement('canvas');c.width=Math.min(448,cv.width-x);c.height=Math.min(640,cv.height-y);c.getContext('2d').drawImage(cv,-x,-y);let im=document.createElement('img');im.className='tile';im.src=c.toDataURL();im.style.cssText='display:block;width:'+c.width/64+'in';p.append(im)}window.print()};
@@ -758,153 +740,6 @@ function decorate(){
  }
 }
 
-;(()=>{
-// Level-one suggestions. Ability priorities are editable recommendations.
-// https://www.dndbeyond.com/sources/dnd/basic-rules-2014/step-by-step-characters
-const presets={
- Barbarian:[12,'STR CON','STR CON DEX WIS CHA INT'],
- Bard:[8,'DEX CHA','CHA DEX CON WIS INT STR','CHA'],
- Cleric:[8,'WIS CHA','WIS CON STR DEX CHA INT','WIS'],
- Druid:[8,'INT WIS','WIS CON DEX INT CHA STR','WIS'],
- Fighter:[10,'STR CON','STR CON DEX WIS CHA INT'],
- Monk:[8,'STR DEX','DEX WIS CON STR INT CHA'],
- Paladin:[10,'WIS CHA','STR CHA CON WIS DEX INT'],
- Ranger:[10,'STR DEX','DEX WIS CON STR INT CHA'],
- Rogue:[8,'DEX INT','DEX INT CON CHA WIS STR'],
- Sorcerer:[6,'CON CHA','CHA CON DEX WIS INT STR','CHA'],
- Warlock:[8,'WIS CHA','CHA CON DEX WIS INT STR','CHA'],
- Wizard:[6,'INT WIS','INT DEX CON WIS CHA STR','INT'],
- Custom:[8,'','STR DEX CON INT WIS CHA']
-};
-const origins={
- Human:['111111',30],'Hill dwarf':['002010',25],'Mountain dwarf':['202000',25],
- 'High elf':['020100',30],'Wood elf':['020010',35],'Dark elf':['020001',30],
- 'Lightfoot halfling':['020001',25],'Stout halfling':['021000',25],
- Dragonborn:['200001',30],'Forest gnome':['010200',25],'Rock gnome':['001200',25],
- 'Half-elf':['110002',30],'Half-orc':['201000',30],Tiefling:['000102',30],Custom:['000000',30]
-};
-const backgrounds={Acolyte:'Insight|Religion',Charlatan:'Deception|Sleight of Hand',Criminal:'Deception|Stealth',Entertainer:'Acrobatics|Performance','Folk Hero':'Animal Handling|Survival','Guild Artisan':'Insight|Persuasion',Hermit:'Medicine|Religion',Noble:'History|Persuasion',Outlander:'Athletics|Survival',Sage:'Arcana|History',Sailor:'Athletics|Perception',Soldier:'Athletics|Intimidation',Urchin:'Sleight of Hand|Stealth',Custom:''};
-const launch=document.createElement('button'),box=document.createElement('dialog');
-launch.id='createHero';launch.textContent='Build a hero';launch.hidden=true;
-$('add').before(launch);
-box.id='heroForge';box.setAttribute('aria-labelledby','forgeTitle');
-document.body.append(box);
-const visibility=()=>{launch.hidden=tab!=='Characters'};
-if(typeof MutationObserver!=='undefined')new MutationObserver(visibility).observe($('heading'),{childList:true});
-visibility();
-const options=values=>values.map(v=>'<option>'+v+'</option>').join('');
-const array=[15,14,13,12,10,8],cost=[0,1,2,3,4,5,7,9],sign=n=>n>=0?'+'+n:String(n);
-const statNames=['Strength','Dexterity','Constitution','Intelligence','Wisdom','Charisma'];
-box.innerHTML=`<form>
-<div class="forge-row"><span class="forge-label" id="forgeStep"></span><button type="button" id="forgeClose">Close</button></div>
-<h2 id="forgeTitle"></h2>
-<div id="forgeOrigin" class="forge-rule">
-<div class="forge-grid">
-<label>Hero name<input required maxlength="150" id="heroName" autocomplete="off"></label>
-<label>Player · optional<input id="heroPlayer" maxlength="120"></label>
-<label>Class<select id="heroClass">${options(Object.keys(presets))}</select></label>
-<label id="customClass" hidden>Custom class<input id="classText" maxlength="90"></label>
-<label id="customDie" hidden>Hit die<select id="classDie">${options([6,8,10,12])}</select></label>
-<label>Race<select id="heroRace">${options(Object.keys(origins))}</select></label>
-<label id="customRace" hidden>Custom race<input id="raceText" maxlength="90"></label>
-<label>Background<select id="heroPast">${options(Object.keys(backgrounds))}</select></label>
-<label id="customPast" hidden>Custom background<input id="pastText" maxlength="90"></label>
-<label>Walking speed · ft<input type="number" min="0" required id="heroSpeed" value="30"></label>
-</div>
-<label>What drives this hero? · optional<input id="heroGoal" placeholder="A promise, a grudge, a lost heirloom…"></label>
-<div class="forge-note" id="forgeAdvice"></div></div>
-<div id="forgeStats" class="forge-rule" hidden>
-<div class="forge-row"><label>Starting scores<select id="heroMethod">${options(['Standard array','Point buy · optional','Manual / rolled'])}</select></label><button id="heroSuggested" type="button">Suggest scores</button></div>
-<p class="forge-note" id="forgeTips"></p>
-<div class="forge-stat forge-label"><span>Ability</span><span>Base</span><span>Bonus</span><span>Total</span></div>
-<div id="forgeValues"></div>
-<p class="forge-note" id="forgeBudget" aria-live="polite"></p></div>
-<div id="forgeReview" class="forge-rule" hidden><div class="forge-review" id="heroSummary"></div>
-<div class="forge-grid"><label>Starting gear<textarea id="heroItems" placeholder="Weapons, armor, coins and packs"></textarea></label><label>Features &amp; traits<textarea id="heroTraits" placeholder="Class features and special abilities"></textarea></label></div>
-<details><summary>Choose additional trained skills</summary><small>Include your class choices here. Background and racial proficiencies are applied separately.</small><div class="forge-grid" id="extraSkills"></div></details><p class="forge-note">Check class skills, racial traits, languages, equipment, armor, spells and special features on the next sheet. Custom classes also need saves and casting details. Save there to add this hero to your roster.</p></div>
-<div id="forgeAlert" role="alert" class="forge-note forge-issue"></div>
-<div class="forge-row"><button type="button" id="heroBack">Back</button><button type="submit" class="gold" id="heroNext">Continue</button></div>
-</form>`;
-const form=box.querySelector('form'),klass=$('heroClass'),race=$('heroRace'),past=$('heroPast'),method=$('heroMethod');
-const training=skills.flatMap(s=>s.split('|').filter(Boolean)).map(name=>{let l=document.createElement('label'),x=document.createElement('input');x.type='checkbox';x.style.width='auto';x.style.minHeight='0';l.append(x,' '+name);$('extraSkills').append(l);return [name,x]});
-let step,base,bonus,planned;
-function show(i){
- step=i;
- $('forgeStep').textContent='Level 1   /   '+(i+1)+' of 3';
- $('forgeTitle').textContent=['Origins','Ability scores','Review your hero'][i];
- ['forgeOrigin','forgeStats','forgeReview'].forEach((id,j)=>$(id).hidden=i!==j);
- $('heroBack').hidden=!i;$('heroNext').textContent=i===2?'Open character sheet':'Continue';
- $('forgeAlert').textContent='';box.scrollTop=0;
- if(i===1)values();
-}
-function customize(){
- for(let [select,label,text] of [[klass,'customClass','classText'],[race,'customRace','raceText'],[past,'customPast','pastText']]){
-  $(label).hidden=select.value!=='Custom';$(text).disabled=$(label).hidden;$(text).required=!$(label).hidden;
- }
- $('customDie').hidden=klass.value!=='Custom';
- const [die,saves,priority]=presets[klass.value];
- $('forgeAdvice').textContent=saves?'Hit die d'+die+'  ·  Saves '+saves+'  ·  Suggested focus '+priority.slice(0,7):'Custom class · set your saving throw proficiencies on the sheet.';
-}
-function recommend(){
- const order=presets[klass.value][2].split(' ');
- base=abilities.map(a=>array[order.indexOf(a)]);
-}
-function values(){
- const m=method.selectedIndex;
- $('forgeTips').textContent=['Pick a score to swap it with another ability.','Spend up to 27 points before bonuses.','Enter the six scores you rolled or agreed with your DM.'][m]+' Adjust bonuses for homebrew.'+(race.value==='Half-elf'?' Half-elf uses STR and DEX as suggested +1 choices. Move them to two different non-CHA abilities if desired.':'')+'';
- $('forgeValues').innerHTML=abilities.map((a,i)=>`<div class="forge-stat"><span title="${statNames[i]}">${a}</span>${m===2?'<input type="number" min="1" max="30" required>':'<select>'+options(m===0?array:[8,9,10,11,12,13,14,15])+'</select>'}<input type="number" required min="-29" max="29"><output></output></div>`).join('');
- Array.from($('forgeValues').children).forEach((row,i)=>{
-  const [,b,c]=row.children;
-  b.setAttribute('aria-label',statNames[i]+' base');c.setAttribute('aria-label',statNames[i]+' bonus');
-  b.value=base[i];c.value=bonus[i];
-  b.oninput=()=>{let v=+b.value;if(!m){let j=base.indexOf(v);base[j]=base[i];$('forgeValues').children[j].children[1].value=base[i]}base[i]=v;update()};
-  c.oninput=()=>{bonus[i]=+c.value;update()};
- });
- update();
-}
-function update(){
- const total=base.map((v,i)=>v+bonus[i]),mods=total.map(v=>Math.floor((v-10)/2)),spent=base.reduce((s,v)=>s+cost[v-8],0);
- total.forEach((v,i)=>$('forgeValues').children[i].children[3].textContent=v+' ('+sign(mods[i])+')');
- const points=method.selectedIndex===1;
- $('forgeBudget').textContent=points?spent+' / 27 points spent':base.join(' · ')+' before bonuses';
- const error=points&&spent>27?'Reduce your scores by '+(spent-27)+' points of cost.':total.some(v=>!Number.isInteger(v)||v<1||v>30)?'Every final score must be an integer from 1 to 30.':'';
- $('forgeAlert').textContent=error;
- if(error)return false;
- const [d,saves,,caster]=presets[klass.value],die=klass.value==='Custom'?+$('classDie').value:d;
- const hp=Math.max(1,die+mods[2]+Number(race.value==='Hill dwarf'));
- const ac=10+mods[1]+(klass.value==='Barbarian'?mods[2]:klass.value==='Monk'?mods[4]:0);
- const pick=(select,id)=>select.value==='Custom'?$(id).value.trim():select.value;
- planned={'Player':$('heroPlayer').value.trim(),'Class and levels':pick(klass,'classText')+' 1',Level:1,Race:pick(race,'raceText'),Background:pick(past,'pastText'),Speed:$('heroSpeed').value,
- 'Hit dice':'1d'+die,'Max HP':hp,'Current HP':hp,AC:ac,'Personality and bonds':$('heroGoal').value.trim(),'Casting ability':caster||'None'};
- abilities.forEach((a,i)=>{planned[a]=total[i];if(saves.includes(a))planned[a+' save']='Proficient'});
- for(let skill of backgrounds[past.value].split('|').filter(Boolean))planned[skill]='Proficient';
- if(race.value.endsWith(' elf'))planned.Perception='Proficient';
- if(race.value==='Half-orc')planned.Intimidation='Proficient';
- if(caster)planned['Slots 1']=klass.value==='Warlock'?1:2;
- $('heroSummary').textContent=[$('heroName').value.trim()+'  ·  '+planned['Class and levels'],planned.Race+'  ·  '+planned.Background,abilities.map((a,i)=>a+' '+total[i]).join('   '),'HP '+hp+'  ·  AC '+ac+' unarmored  ·  Speed '+planned.Speed+' ft','Initiative '+sign(mods[1])+'  ·  Proficiency +2',saves?'Saves '+saves:'',caster?'Spell DC '+(10+mods[abilities.indexOf(caster)])+'  ·  Spell attack '+sign(2+mods[abilities.indexOf(caster)]):'',points&&spent<27?(27-spent)+' points unspent':''].filter(Boolean).join('\n');
- return true;
-}
-klass.onchange=()=>{customize();recommend()};
-race.onchange=()=>{customize();bonus=Array.from(origins[race.value][0],Number);$('heroSpeed').value=origins[race.value][1]};
-past.onchange=customize;
-method.onchange=()=>{if(!method.selectedIndex||method.selectedIndex===1&&base.some(v=>v<8||v>15))recommend();values()};
-$('heroSuggested').onclick=()=>{recommend();values()};
-$('heroBack').onclick=()=>{if(step===1&&!form.reportValidity())return;show(step-1)};
-$('forgeClose').onclick=()=>box.close();
-form.onsubmit=e=>{
- e.preventDefault();
- if(step===0){
- if(['heroName','classText','pastText','raceText'].some(id=>!$(id).disabled&&!$(id).value.trim())){$('forgeAlert').textContent='Fill in the name and custom choices.';return}
- show(1);return
- }
- if(!update())return;
- if(step===1){show(2);return}
- for(let [n,x] of training)if(x.checked)planned[n]='Proficient';
- planned['Equipment and currency']=$('heroItems').value;planned['Features and traits']=$('heroTraits').value;
- box.close();edit(-1);$('titleBox').value=$('heroName').value.trim();model=planned;build();$('editor').scrollTop=0;
-};
-launch.onclick=()=>{form.reset();$('forgeValues').replaceChildren();klass.value='Fighter';$('classDie').value='8';race.onchange();recommend();show(0);box.showModal();$('heroName').focus()};
-})();
 
 function draw(){
 $('heading').textContent=chapters[tab][0];$('chapter').textContent='CHAPTER '+['I','II','III','IV','V','VI','VII','VIII','IX','X'][names.indexOf(tab)];
@@ -917,7 +752,7 @@ let b=document.createElement('button');for(let [el,str] of [['small',s],['h2',n]
 if(!$('list').children.length)$('list').textContent=$('q').value||$('filter').value?'No matching entries.':'Create the first entry in this chapter.';renderRoster()}
 $('filter').onchange=draw;
 $('atlas').onclick=e=>{if(tool.value!=='Pin')return;let a=e.currentTarget.getBoundingClientRect();edit(-1);$('bodyBox').value='@pin '+Math.max(4,Math.min(96,Math.round(100*(e.clientX-a.left)/a.width)))+' '+Math.max(7,Math.min(93,Math.round(100*(e.clientY-a.top)/a.height)))+'\n'};
-function edit(i){idx=i;let [t,s,n,v]=data[i]||[tab==='All'?'Notes':tab,'Proposal','',''];$('kind').value=t;$('tag').value=s;$('titleBox').value=n;[v,model]=parse(v);if(t==='Places')model.map=current;build();$('bodyBox').value=v;$('remove').hidden=i<0;$('editor').showModal()}
+function edit(i){idx=i;let [t,s,n,v]=data[i]||[tab==='All'?'Notes':tab,'Proposal','',''];$('kind').value=t;$('tag').value=s;$('titleBox').value=n;[v,model]=parse(v);if(model.Race&&!model.Species)model.Species=model.Race;if(t==='Places')model.map=current;build();$('bodyBox').value=v;$('remove').hidden=i<0;$('editor').showModal()}
 function save(){facet='';$('filter').value='';$('editor').close();persist();$('q').value='';draw()}
 $('form').onsubmit=e=>{e.preventDefault();let a=['kind','tag','titleBox','bodyBox'].map(k=>$(k).value);if(!a[2].trim())return alert('Enter a title');collect();if(a[0]==='Places'&&!model.map)model.map=current;a[3]+=split+JSON.stringify(model);if(idx<0)data.unshift(a);else data[idx]=a;if(tab!='All')tab=a[0];save()};
 $('cancel').onclick=()=>$('editor').close();$('remove').onclick=()=>{if(idx>=0&&confirm('Delete this entry?')){data.splice(idx,1);save()}};
