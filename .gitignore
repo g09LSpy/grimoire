@@ -1,0 +1,9 @@
+journal.json
+journal.tmp
+.env*
+*.pem
+*.key
+Grimoire-*.json
+backups/
+__pycache__/
+.DS_Store
