@@ -22,6 +22,9 @@ const prose=(text:string)=>`<div class="writing">${markdown(text)}</div>`
 let vault:Vault, search:ReturnType<typeof buildIndex>, current='Campaign', busy=false, timer=0, draw=0
 let draft:Row[]=[], pending:Asset[]=[], urls:string[]=[], rules:{title:string,body:string}[]=[]
 let side=localStorage.getItem('side')||'', page=0
+const measureBar=new ResizeObserver(([box])=>{
+  document.body.style.setProperty('--bar-height',box.target.getBoundingClientRect().height+'px')
+})
 const all=(kind:string)=>vault.records.filter(r=>r.kind===kind)
 const campaign=()=>all('Campaign')[0]
 const byId=(id:string)=>vault.records.find(r=>r.id===id)
@@ -122,6 +125,8 @@ async function render(){
     <div id="page">${pin?`<div class="columns pinned"><div>${body}</div><div class="stack">${panel(pin.title,prose(pin.body)+pin.notes.map(n=>prose(n.text)).join('')+'<input id="width" aria-label="Panel width" type="range" min="25" max="60" value="'+Number(localStorage.getItem('width')||36)+'">'+btn('open','Open',pin.id)+btn('pin','Unpin'))}</div></div>`:body}</div>
     <div class="now"><strong>Now playing</strong><span>${e(f.Session||fresh(all('Sessions'))[0]?.title||'No active session')}</span><span class="muted">${e(f.Location||'')} · ${e(f.Date||'Date unset')}</span>${btn(campaign()?'edit':'start','Set scene',campaign()?.id,'quiet')}</div></main>`
   $('.rail .active').setAttribute('aria-current','page')
+  measureBar.disconnect()
+  measureBar.observe($('.now'))
   $('[data-action="theme"]').setAttribute('aria-label','Switch theme')
   const width=$<HTMLInputElement>('#width')
   if(width){const resize=()=>{document.body.style.setProperty('--side',width.value+'%');localStorage.setItem('width',width.value)};width.oninput=resize;resize()}

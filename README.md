@@ -33,7 +33,7 @@ export GRIMOIRE_PASSWORD
 python3 Grimoire.py
 ```
 
-Open http://127.0.0.1:8787 and log in as dm. Use the same password when restarting. For Android and Windows on the same journal, configure a private authenticated HTTPS reverse proxy on the same host, forwarding the whole origin to localhost port 8787 with Authorization preserved. Keep private, never expose the development server directly. Use Install Grimoire or the browser install menu. Opening requires a connection. Local data persists per browser and origin.
+Open http://127.0.0.1:8787 and log in as dm. Use the same password when restarting. For access from other devices, configure a private authenticated HTTPS reverse proxy on the same host, forwarding the whole origin to localhost port 8787 with Authorization preserved. Keep private, never expose the development server directly. Use the browser install menu. The first visit requires a connection. Each device has its own local data.
 
 ## Original workbench data
 

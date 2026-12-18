@@ -43,6 +43,7 @@ try {
     await save()
     await p.getByText(title,{exact:true}).first().waitFor()
   }
+  await p.locator('#notice').filter({hasText:'Added'}).waitFor({state:'hidden'})
   await snap('desktop')
   await p.setViewportSize({width:390,height:844})
   await click('theme')
