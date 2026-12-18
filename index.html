@@ -1,0 +1,312 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name="theme-color" content="#30161c"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><link rel="icon" href="/seal192.png"><title>Grimoire • Dungeon Master's Book</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#36251e;background:#f6ecd4; font:17px/1.45 Georgia,serif}body:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.14;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
+aside{background:linear-gradient(135deg,#541819,#301011);position:fixed;inset:0 auto 0 0;width:225px;padding:32px 16px;color:#ffe5af;overflow:auto;border-right:5px double #c49a5d}header{text-align:center;font:small-caps 33px Georgia;letter-spacing:1px}small,label,summary,footer{font:13px/1.5 system-ui;color:#705542}aside small{display:block;color:#deb982;letter-spacing:2px;font-size:10px;margin:6px 0 30px}button,input,textarea,select{border:1px solid #b5986d;color:inherit;background:#fff9eb77;font:inherit;padding:10px 12px;border-radius:3px;max-width:100%}button,summary{cursor:pointer}button:hover{background:#e8d5ae}nav button{display:flex;align-items:center;width:100%;gap:13px;text-align:left;background:none;border:1px solid transparent;padding:13px;margin-bottom:4px}svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linejoin:round}nav button.active,nav button:hover{border-color:#b58550;background:#83342a;color:#fff4ce}
+article{margin-left:225px;padding:0 5% 50px}section{margin:0 -5.56% 26px;padding:54px 5.56% 38px;background:linear-gradient(90deg,#f6ecd4 18%,transparent 72%),url(keep.png) right bottom/auto 100% no-repeat;border-bottom:5px double #976334}section small{letter-spacing:2px;color:#7a291b;font-weight:bold}h1,h2{color:#7a231b;font-variant:small-caps;font-weight:normal;margin:0}h1{font-size:clamp(38px,5vw,68px);line-height:1.2}h2{font-size:24px}section div{text-shadow:0 0 5px #fff3da,0 0 7px #fff3da}
+.row,footer{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}#q{flex:1;min-width:110px}#add,.gold{background:#81271f;color:#fff2cf;border-color:#631f19}main{margin:20px 0 35px;border-top:2px solid #a87c41}main button{background:none;text-align:left;display:block;width:100%;border:0;border-bottom:1px solid #cdb487;padding:16px 6px;overflow-wrap:anywhere}main small{float:right;padding:5px}p{margin:4px 0;white-space:pre-wrap}dialog{background:#f7ecd4;color:inherit;width:min(590px,94%);border:4px double #98734b;padding:21px}dialog::backdrop{background:#24100ad6}label{display:block;margin:10px 0}label>*{display:block;width:100%;font-size:16px;margin-top:4px}textarea{height:30vh}details{margin-top:16px}#atlas{position:relative;aspect-ratio:1.65;margin-bottom:20px;border:5px double #96744b;background:repeating-linear-gradient(#79533330 0 1px,transparent 1px 5%),repeating-linear-gradient(90deg,#79533330 0 1px,transparent 1px 3.125%),#e5ce9e;cursor:crosshair}#atlas button{position:absolute;transform:translate(-50%,-50%);border-radius:100%;background:#81271f;color:white;padding:3px;width:32px;height:32px}
+@media(max-width:800px){aside{position:sticky;top:0;width:100%;padding:7px 4px;z-index:2;border:0}header{font-size:23px}aside small{display:none}nav{display:flex;overflow:auto}nav button{flex-direction:column;font-size:12px;gap:1px;padding:5px 4px;margin:0;min-width:fit-content}article{margin:0}section{padding-top:30px;padding-bottom:24px;background-size:auto,auto 85%;background-position:center,right -48px bottom;background-image:linear-gradient(90deg,#f6ecd4 32%,#f6ecd433 85%),url(keep.png)}main small{float:none;padding:0}section div{font-size:14px}#filter{order:3}h1{font-size:34px}}
+aside{inset:0 0 0 auto;border:0;border-left:5px double #c49a5d}article{margin:0 225px 0 0}#menu{display:none}#theme{width:100%;margin-top:16px;background:#401313;color:#ffe5af}body[data-look=Leather]{background:#201719;color:#efdcb1}body[data-look=Leather] :is(dialog,select,option,input,textarea,button){background-color:#39252a;color:#f6dfa8}body[data-look=Leather] :is(small,h1,h2,summary,label,footer){color:#e4bd7d}body[data-look=Leather] section{background-image:linear-gradient(90deg,#201719,transparent),url(keep.png)}body[data-look=Leather] section div{text-shadow:0 2px 6px black}body[data-look=Atlas] aside{background:#1b3a31}body[data-look=Atlas]{background:#ece9d2}body[data-look=Collection] main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px;padding-top:16px}body[data-look=Collection] main button{border:1px solid #aa8555;padding:16px;background:#fff8e9}
+dialog{width:min(850px,96%)}#fields,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:0 10px}#fields h2,#fields .wide,#derived{grid-column:1/-1}#fields textarea{height:88px}#fields input{padding:7px}#derived{position:sticky;top:0;background:#63231f;color:#fff4d3;padding:10px;z-index:1}#atlas{aspect-ratio:auto;background:#e7d3a9;overflow:hidden}canvas{display:block;width:100%;touch-action:auto}#tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#tools>*{font-size:15px;padding:7px}#paper{display:none}#sync{font:13px system-ui;margin-bottom:12px}#portrait{max-height:150px;max-width:100%}#atlas button{background:#7c211d}
+@media(max-width:800px){article{margin:0}aside{inset:0 0 auto;border:none;padding:10px}#menu{display:block;position:absolute;right:12px;top:4px;padding:3px 12px;background:none}aside:not(.open) :is(nav,#theme){display:none}nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:16px;padding:10px}aside small{display:none}#derived{font-size:14px}}
+@media print{body>*:not(#paper),body:before,dialog[open]{display:none!important}#paper{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:black;background:white;font:11pt/1.45 Georgia}#paper img{max-width:100%}#paper .tile{break-after:page;max-width:none}body{background:white}}
+/* The binder's mark: a sword inside two interlaced gold bands. */
+@media screen {
+body{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 76' fill='none' stroke='%23d0a569' stroke-width='1.5'%3E%3Cpath d='M48 9 77 38 48 67 19 38Z M48 15 71 38 48 61 25 38Z'/%3E%3Cpath d='M46 30C27 7 3 35 20 48S48 37 59 28 91 37 74 50Q64 56 50 46M46 35C25 12 9 36 22 45S45 35 57 25 95 36 76 53Q63 61 50 50'/%3E%3Cpath d='M48 2 52 13 50 49H46L44 13Z' fill='%23f8d994'/%3E%3Cpath d='M48 11V48' stroke='%23542721'/%3E%3Cpath d='M35 55Q48 45 61 55M48 50V69' stroke-width='3'/%3E%3Cpath d='M44 69 48 65 52 69 48 73Z M5 35 8 38 5 41 2 38Z M91 35 94 38 91 41 88 38Z' fill='%23f8d994'/%3E%3C/svg%3E")}
+section>div{font-size:0}section #chapter{font-size:11px;letter-spacing:3.5px}
+button,input,textarea,select{min-width:0}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #d6964e;outline-offset:2px}
+aside{max-height:100dvh}#theme{font:14px Georgia;padding:10px}
+body[data-look=Leather]{--edge:#785c39;--leaf:#e8c68a;color-scheme:dark;background:radial-gradient(ellipse at 30% 10%,#2d2521,transparent 58%),#171614;color:#eee3c9;min-height:100vh}
+body[data-look=Leather]:before{opacity:.087;mix-blend-mode:screen}
+body[data-look=Leather] aside{background:linear-gradient(90deg,#0b060697,transparent 9%,transparent 93%,#17050673),radial-gradient(ellipse at 50% 0%,#522426,#311718 63%,#211011);border-color:#90673e;box-shadow:-8px 0 24px #100c0980;z-index:3}
+body[data-look=Leather] header{color:#f8dfaa;text-shadow:0 2px 3px #100404}
+body[data-look=Leather] header small{font-size:9px;letter-spacing:3.2px;margin:5px 0 20px}
+body[data-look=Leather] :is(button,input,textarea,select){border-color:#735838;background-color:#181514;color:#f2e4c9;border-radius:2px}
+body[data-look=Leather] :is(input,textarea)::placeholder{color:#b9ac96}
+body[data-look=Leather] nav button{border:1px solid transparent;background:none;color:#ebd1ac;letter-spacing:.5px;padding:10px 13px}
+body[data-look=Leather] nav svg{color:#c2955e;width:21px;height:21px}
+body[data-look=Leather] nav button.active{border-block-color:#b88b55;background:linear-gradient(90deg,#8a3b2b,#6a2a2111);color:#fff1c8}
+body[data-look=Leather] nav button.active:after{content:"";margin-left:auto;width:6px;height:6px;background:#dcb673;transform:rotate(45deg)}
+body[data-look=Leather] #theme{background:#251314;color:#e5c597;border-color:#785539}
+body[data-look=Leather] section{position:relative;isolation:isolate;border-color:#a07b4b;background-color:#442b24;background-image:linear-gradient(90deg,#141311 6%,#211c19 32%,#291d1677 58%,#54302113 85%),url(keep.png);margin-bottom:20px;box-shadow:0 12px 30px #110c0766}
+body[data-look=Leather] section:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#100e0cd9,transparent 39%),radial-gradient(ellipse at 76% 57%,#d89a4e20,transparent 54%)}
+body[data-look=Leather] section #chapter{color:var(--leaf);display:inline-flex;align-items:center;gap:12px}
+body[data-look=Leather] section #chapter:after{content:'';width:65px;height:1px;background:linear-gradient(90deg,#b38a4d,transparent)}
+body[data-look=Leather] h1{font-weight:normal;color:#fff0ce;letter-spacing:1.6px;margin-top:3px}
+body[data-look=Leather] h2{color:#efd3a0;line-height:1.2;font-size:25px;letter-spacing:.35px}
+body[data-look=Leather] #sync{display:flex;align-items:center;gap:12px;color:#cebea5;margin-bottom:18px}
+body[data-look=Leather] #connect{font-size:13px;border:0;border-bottom:1px solid var(--edge);background:none;color:#f6cb80;padding:7px 0;white-space:nowrap}
+body[data-look=Leather] :is(#add,.gold){background:linear-gradient(#863528,#61231e);border-color:#bf905b;box-shadow:inset 0 0 0 2px #531c17;color:#ffe4ae;padding-inline:20px}
+body[data-look=Leather] main{border-color:var(--edge);border-width:1px}
+body[data-look=Leather] main button{position:relative;background:transparent;padding:22px 10px 22px 28px;border-color:#584432}
+body[data-look=Leather] main button:before{position:absolute;content:'';width:7px;height:7px;top:32px;left:4px;transform:rotate(45deg);border:1px solid #bd884c;box-shadow:inset 0 0 0 2px #261e15;background:#b9894d}
+body[data-look=Leather] main p{color:#d6cab7;line-height:1.5;margin:6px 0 0;max-width:79ch}
+body[data-look=Leather] main small{font-size:10px;font-weight:600;letter-spacing:1.7px;text-transform:uppercase;color:#c9ad81}
+body[data-look=Leather] dialog{background:#261f1b;color:#eedab4;border-color:#9c794f}
+body[data-look=Leather] dialog::backdrop{background:#090706da}
+body[data-look=Leather] #derived{border-block:1px solid #a87d45;background:#4a211c}
+body[data-look=Leather] :is(summary,footer,label){color:#d9bd94}
+body[data-look=Leather] option{background:#221916}
+@media(hover:hover){
+body[data-look=Leather] button:hover{background-color:#453122;color:#ffebb4}
+body[data-look=Leather] :is(#add,.gold):hover{filter:brightness(1.17)}
+}
+@media(min-width:801px){
+body[data-look=Leather] aside{padding:21px 15px}
+body[data-look=Leather] header:before{content:'';display:block;width:74px;height:57px;background:var(--mark) center/contain no-repeat;margin:0 auto 6px}
+body[data-look=Leather] section{padding-block:53px 44px}
+body[data-look=Leather] article{max-width:1600px;margin-left:auto}
+}
+@media(max-width:800px){
+body[data-look=Leather] aside{border-bottom:1px solid #89653e;padding:13px 10px}
+body[data-look=Leather] header:before{content:'';display:inline-block;width:36px;height:27px;background:var(--mark) center/contain no-repeat;vertical-align:middle;margin-right:5px}
+body[data-look=Leather] #menu{background:none;color:#eccd96;top:6px;min-height:38px}
+body[data-look=Leather] nav button{font-size:15px;padding:10px 4px;min-width:0}
+body[data-look=Leather] nav button.active:after{display:none}
+body[data-look=Leather] section{background-position:center,right -60px bottom;background-size:auto,auto 100%;padding-block:32px}
+body[data-look=Leather] section #chapter{font-size:10px}
+body[data-look=Leather] main button{padding:14px 0 16px}
+body[data-look=Leather] main button:before{display:none}
+body[data-look=Leather] main h2{font-size:22px;margin-top:3px}
+body[data-look=Leather] main p{font-size:16px}
+body[data-look=Leather] #sync{font-size:12px;line-height:1.35}
+body[data-look=Leather] #add{padding-inline:12px}
+body[data-look=Leather] #filter{font-size:15px}
+}
+}
+</style>
+<div id=paper></div><aside><button id=menu aria-label="Chapters">☰</button><header>Grimoire<small>DUNGEON MASTER</small></header><nav id=tabs></nav><select id=theme aria-label="Theme"><option>Handbook<option>Leather<option>Atlas<option>Collection</select></aside>
+<article><section><div><small id=chapter></small><h1 id=heading></h1></div></section>
+<div id=sync><button id=connect>Sync now</button> <span id=syncState>Local only · enable sync on your main device first</span></div><div id=mapbox hidden><p>Tap the regional grid to add a place. Select a pin to edit it.</p><div id=tools><select id=maps aria-label="Map"></select><button id=createMap>+ Map</button><select id=tool aria-label="Tool"><option>Pin<option>Coast<option>Forest<option>Mountain<option>Town<option>River<option>Road<option>Border<option>Wall<option>Door<option>Stairs<option>Fog</select><button id=undo>Undo stroke</button><button onclick="$('importMap').click()">Background</button><input hidden type=file id=importMap accept="image/*"><button id=tiles>Print grid</button><label>Grid<input id=grid checked type=checkbox></label><label>Zoom<input type=range id=zoom min=100 max=400 value=100></label></div><div style="overflow:auto"><div id=atlas><canvas id=cv></canvas></div></div><small>A4 portrait · 100% scale · 7 × 10 squares per full sheet. Pins stay private. Use Pin mode to scroll.</small></div>
+<div class=row><input type=search id=q placeholder="Search this chapter" aria-label="Search"><select id=filter aria-label="Filter by status"><option value="">All statuses</option></select><button id=add>+ New entry</button></div><main id=list></main>
+<footer><span id=msg>Journal · local copy</span><div><button id=out>Export backup</button> <button id=restore>Import</button><input hidden type=file id=file accept=".json"></div><div id="installation"><button id="installApp" type="button">Install Grimoire</button><small hidden id="installHelp"> Open the private link in Chrome on Android and choose Add to Home screen → Install. On Windows, use the install icon in Chrome or Edge. Sign in if prompted.</small></div></footer>
+<details><summary>Private backups</summary><p>Save each entry before leaving. Export a private JSON backup regularly and before clearing browser data. Import replaces this journal and syncs if connected. Enable Sync now on each device. Refreshes every 20 seconds. All entries can contain spoilers.</p></details>
+</article><dialog id=editor><form id=form><div class=row><h2>Journal entry</h2><button type=button id=cancel>Close</button></div><label>Title<input required id=titleBox maxlength=150></label><div class=row><label>Collection<select id=kind></select></label><label>Status<select id=tag></select></label></div><div id=face><img alt="" id=portrait><label>Portrait<input type=file accept="image/*" id=picture></label></div><div id=fields></div><label>Notes<textarea id=bodyBox></textarea></label><div class=row><button type=button id=print>Print / PDF</button><button type=button id=remove>Delete</button><button class=gold>Save entry</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id), types=['All','Guide','Sessions','Characters','NPCs','Places','Gear','Notes','Story','Prep','Monsters','Atlas'],tags=['Proposal','Preference','Canon','DM secret','Player knowledge','Mystery','Future','Discarded'],key='grimoire01';
+let data=[],tab='Guide',idx=-1;
+function mapValid(row){
+ if(row[0]!=='Atlas')return true;
+ try{const a=JSON.parse(row[3]);return [a.cols,a.rows].every(n=>Number.isInteger(n)&&n>=4&&n<=60)&&Array.isArray(a.lines)&&a.lines.every(l=>Array.isArray(l)&&Array.isArray(l[1])&&l[1].length&&l[1].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))}catch{return false}}
+const valid=d=>Array.isArray(d)&&d.every(a=>Array.isArray(a)&&a.length===4&&a.every(v=>typeof v==='string')&&mapValid(a)&&types.slice(1).includes(a[0])&&tags.includes(a[1]));
+try{let raw=localStorage.getItem(key);if(raw!==null){let d=JSON.parse(raw);if(!valid(d))throw Error();data=d}}catch{$('msg').textContent='Storage unavailable or unreadable. Export before closing.'}
+for(let t of types.slice(1,-1))$('kind').add(new Option(t,t));for(let t of tags)$('tag').add(new Option(t,t));
+const chapters={Guide:['Campaign','M12 6Q6 2 2 4V19Q6 17 12 21Q18 17 22 19V4Q18 2 12 6V21'],Places:['Map','M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22'],Characters:['Characters','M4 5L12 2L20 5V12Q19 18 12 22Q5 18 4 12ZM12 6V17M8 10H16'],Story:['Story','M3 8V5Q3 2 6 2H20Q17 2 17 6V18Q17 22 13 22H3Q6 22 6 18V5L3 5M3 17H14V20M9 8H15M9 12H14'],Notes:['Notes','M3 21L17 3Q23 0 21 7L11 17H6M11 12L18 6'],NPCs:['NPCs','M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M3 21Q4 6 21 21Z'],Sessions:['Sessions','M3 5H21V21H3ZM7 2V8M17 2V8M3 11H21'],Gear:['Gear','M3 3L8 4L18 15L15 18L4 8ZM12 20L20 12M16 16L22 22'],Monsters:['Monsters','M3 3L9 8H15L21 3L19 17L12 22L5 17ZM7 11L11 14M17 11L13 14'],Prep:['Prep','M12 2L22 9L18 20H6L2 9ZM2 9H22L12 2L6 20L22 9M18 20L12 2M2 9L18 20']};
+const names=Object.keys(chapters);
+for(let t of tags)$('filter').add(new Option(t,t));
+for(let o of $('kind').options)o.textContent=chapters[o.value][0];
+
+const abilities=['STR','DEX','CON','INT','WIS','CHA'], skills=['Athletics','Acrobatics|Sleight of Hand|Stealth','','Arcana|History|Investigation|Nature|Religion','Animal Handling|Insight|Medicine|Perception|Survival','Deception|Intimidation|Performance|Persuasion'];
+const schemas={Guide:'Subject|Scope|*Established facts|*Open questions',Story:'Saga|Arc|Chapter|*Objectives|*Clues and alternatives|*Consequences|*DM secrets',Sessions:'Date|Duration|*Preparation|*Dutch narration|*Actual decisions|*Next session',NPCs:'Species|Occupation|Faction|*Voice and dialogue|*Motives|*Relationships|*Secrets|AC|HP|*Actions',Monsters:'Type|Size|CR|AC|HP|Speed|*Abilities and saves|*Attacks|*Traits and tactics|*Boss phases|*Loot',Gear:'Owner|Quantity|Weight|Value|*Properties|*Upgrades',Places:'Region|*Features|*Secrets',Prep:'Quantity|Priority|Print hours|Paint status',Characters:'Player|Class and levels|Subclass|Race|Background|Alignment|Level|AP|Ascension|Inspiration|AC|Speed|Initiative bonus|Max HP|Current HP|Temp HP|Hit dice|Death successes|Death failures|*Conditions|*Proficiencies and languages|*Attacks and damage|*Equipment and currency|*Features and traits|*Personality and bonds|*Backstory|*Cantrips and spells'};
+let model={},fields={},split='\n⟡GRIMOIRE⟡',sheet=$('fields');
+function parse(v){let pos=v.lastIndexOf(split);if(pos>=0)try{return [v.slice(0,pos),JSON.parse(v.slice(pos+split.length))]}catch{}return [v,{}]}
+function field(k,opts){let wide=k.startsWith('*');k=k.replace(/^\*/,'');let l=document.createElement('label'),x=document.createElement(opts?'select':wide?'textarea':'input');if(wide)l.className='wide';l.textContent=k;if(opts)for(let t of opts)x.add(new Option(t,t));x.value=model[k]??(opts?opts[0]:abilities.includes(k)?10:k==='Level'?1:'');l.append(x);sheet.append(l);fields[k]=x;x.oninput=calculate}
+function heading(t){let h=document.createElement('h2');h.textContent=t;sheet.append(h)}
+function build(){
+sheet.replaceChildren();fields={};let t=$('kind').value;
+$('face').hidden=!['Characters','NPCs','Monsters'].includes(t);$('portrait').src=model.image||'';$('portrait').hidden=!model.image;
+if(t==='Characters'){let bar=document.createElement('div');bar.id='derived';sheet.append(bar)}
+if(schemas[t])schemas[t].split('|').forEach(k=>field(k));
+if(t==='Characters'){heading('Abilities & training');for(let [i,a] of abilities.entries()){field(a);for(let n of [a+' save',...skills[i].split('|').filter(Boolean)])field(n,n.endsWith(' save')?['None','Proficient']:['None','Proficient','Expertise'])}
+heading('Spellcasting');field('Casting ability',abilities);for(let i=1;i<=9;i++){field('Slots '+i);field('Spent '+i)}calculate()}}
+function collect(){for(let k in fields)model[k]=fields[k].value}
+function calculate(){if(!$('derived'))return;collect();let num=k=>Number(model[k])||0,mod=a=>Math.floor((num(a)-10)/2),pb=2+Math.floor((Math.min(20,Math.max(1,num('Level')))-1)/4),sign=n=>n>=0?'+'+n:n,bonus=k=>pb*(model[k]==='Expertise'?2:model[k]==='Proficient'?1:0);
+for(let [i,a] of abilities.entries())for(let n of [a,a+' save',...skills[i].split('|').filter(Boolean)])fields[n].parentNode.firstChild.nodeValue=n+'  '+sign(mod(a)+bonus(n));
+let spell=pb+mod(model['Casting ability']);$('derived').textContent='PB +'+pb+' · Initiative '+sign(mod('DEX')+num('Initiative bonus'))+' · Passive Perception '+(10+mod('WIS')+bonus('Perception'))+' · Spell DC '+(8+spell)+' · Attack '+sign(spell);
+for(let i=1;i<=9;i++)fields['Spent '+i].parentNode.firstChild.nodeValue='Spent '+i+' · '+(num('Slots '+i)-num('Spent '+i))+' left'}
+$('kind').onchange=()=>{collect();build()};
+$('print').onclick=()=>{let p=$('paper');p.replaceChildren();if(model.image)p.append($('portrait').cloneNode());p.append($('titleBox').value+' — '+$('tag').value+'\n'+($('derived')?.textContent||'')+'\n');for(let k in fields)if(fields[k].value)p.append(fields[k].parentNode.firstChild.nodeValue+' : '+fields[k].value+'\n');p.append($('bodyBox').value);$('editor').close();window.print();$('editor').showModal()};
+function shrink(file,size,done){let im=new Image;im.onload=()=>{let c=document.createElement('canvas'),s=Math.min(1,size/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);done(c.toDataURL('image/jpeg',.78))};im.src=URL.createObjectURL(file)}
+$('picture').onchange=e=>{let f=e.target.files[0];if(f)shrink(f,360,url=>{model.image=url;$('portrait').src=url;$('portrait').hidden=false});e.target.value=''};
+$('menu').onclick=()=>document.querySelector('aside').classList.toggle('open');
+$('theme').onchange=()=>{document.body.dataset.look=$('theme').value;try{localStorage.setItem('look',$('theme').value)}catch{}};
+try{$('theme').value=localStorage.getItem('look')||'Leather';$('theme').onchange()}catch{}
+
+const cv=$('cv'),ctx=cv.getContext('2d'),tool=$('tool'),maps=$('maps');
+let current='World',active=null,bg=new Image,loaded='',painting=false;
+const layerTools={Terrain:['Coast','River','Forest','Mountain'],Routes:['Road','Border'],Buildings:['Room','Wall','Door','Stairs','Town'],Labels:['Label'],Fog:['Fog']};
+const stamps={Forest:'♠',Mountain:'▲',Town:'♜',Door:'▣',Stairs:'≋'};
+for(let name of ['Room','Label','Move','Erase'])tool.add(new Option(name,name));
+$('undo').textContent='Undo';
+$('undo').insertAdjacentHTML('afterend','<button id="redo">Redo</button><button id="saveMap">PNG</button><label>Snap<input id="snap" type="checkbox"></label>');
+$('tools').insertAdjacentHTML('afterend','<details style="margin:0 0 10px"><summary>Visible layers</summary><div id="layers" style="display:flex;flex-wrap:wrap;gap:12px"></div><small>Draw with a tool to show its layer. Move or erase the top visible stroke, label or stamp. Tap pins in Pin mode to edit. PNG and print include visible layers without pins.</small></details>');
+for(let layer of Object.keys(layerTools)){
+ let box=document.createElement('input'),label=document.createElement('label');
+ box.type='checkbox';box.checked=true;box.id='layer'+layer;box.onchange=render;
+ label.append(layer,box);$('layers').append(label)
+}
+let past=[],future=[],historyMap='',selected,previous,paintPointer,frame,editing;
+function snapshot(){return {lines:active.lines.slice(),image:active.image}}
+function remember(){past.push(snapshot());if(past.length>40)past.shift();future=[]}
+function travel(from,to){if(!from.length||painting)return;to.push(snapshot());Object.assign(active,from.pop());storeMap();render()}
+function visibleLines(){return Object.entries(layerTools).flatMap(([name,modes])=>$('layer'+name).checked?active.lines.filter(l=>modes.includes(l[0])):[])}
+function getMap(){return data.find(a=>a[0]==='Atlas'&&a[2]===current)}
+function loadMap(){let a=getMap();if(historyMap!==current||JSON.stringify(active)!==a?.[3]){past=[];future=[];historyMap=current}active=a?JSON.parse(a[3]):{lines:[],cols:32,rows:20};maps.replaceChildren();for(let n of new Set(['World',...data.filter(a=>a[0]==='Atlas').map(a=>a[2])]))maps.add(new Option(n,n));maps.value=current;render()}
+function storeMap(){let a=getMap();if(!a){a=['Atlas','Proposal',current,''];data.push(a)}a[3]=JSON.stringify(active);persist()}
+function render(){
+$('undo').disabled=!past.length;$('redo').disabled=!future.length;
+let {cols,rows,image}=active;if(cv.width!==cols*64)cv.width=cols*64;if(cv.height!==rows*64)cv.height=rows*64;ctx.fillStyle='#e8d4a9';ctx.fillRect(0,0,cv.width,cv.height);
+if(image){if(loaded!==image){loaded=image;bg=new Image;bg.onload=render;bg.src=image}if(bg.naturalWidth)ctx.drawImage(bg,0,0,cv.width,cv.height)}
+for(let [mode,points,text] of visibleLines()){let [x,y]=points[0],glyph=stamps[mode];
+if(mode==='Label'){ctx.font='bold 34px Georgia';ctx.lineWidth=6;ctx.strokeStyle='#efdfb9';ctx.fillStyle='#422311';ctx.strokeText(text,x,y);ctx.fillText(text,x,y);continue}ctx.fillStyle=mode==='Forest'?'#345738':'#522e21';
+if(glyph){ctx.font='52px Georgia';ctx.fillText(glyph,x-21,y+18);continue}
+ctx.beginPath();ctx.setLineDash(mode==='Border'?[16,10]:[]);ctx.lineCap='round';ctx.lineWidth=({Fog:115,Room:10,Wall:16,Road:9,River:10})[mode]||5;ctx.strokeStyle=({River:'#407ba2',Road:'#ad753b',Border:'#9e3330',Fog:'#262320'})[mode]||'#402b1c';if(mode==='Room'){let [u,v]=points.at(-1);ctx.rect(x,y,u-x,v-y)}else{for(let p of points)ctx.lineTo(...p);ctx.lineTo(points.at(-1)[0]+.1,points.at(-1)[1])}ctx.stroke()}
+ctx.setLineDash([]);if($('grid').checked){ctx.fillStyle='#38251755';for(let i=0;i<cols;i++)ctx.fillRect(64*i,0,2,cv.height);for(let i=0;i<rows;i++)ctx.fillRect(0,64*i,cv.width,2)}}
+function point(e){let a=cv.getBoundingClientRect();return [Math.round((e.clientX-a.left)*cv.width/a.width),Math.round((e.clientY-a.top)*cv.height/a.height)]}
+function targetAt([x,y]){
+ let width=Math.max(12,cv.width/cv.getBoundingClientRect().width*5);
+ for(let shape of visibleLines().reverse()){
+  let [mode,pts,text]=shape,[a,b]=pts[0];
+  if(mode==='Label'){ctx.font='bold 34px Georgia';if(x>=a&&x<=a+ctx.measureText(text).width&&y>=b-34&&y<b+8)return shape;continue}
+  if(stamps[mode]){if(Math.hypot(a-x,b-y)<32)return shape;continue}
+  ctx.beginPath();ctx.setLineDash([]);ctx.lineWidth=mode==='Fog'?115:width*2;
+  if(mode==='Room'){let [u,v]=pts.at(-1);ctx.rect(a,b,u-a,v-b)}else for(let p of pts)ctx.lineTo(...p);
+  if(ctx.isPointInStroke(x,y)||Math.hypot(a-x,b-y)<width)return shape
+ }
+}
+function snapPoint(p){return $('snap').checked?p.map(v=>Math.round(v/64)*64):p}
+cv.onpointerdown=e=>{
+ if(tool.value==='Pin'||painting||e.button!==0)return;
+ let mode=tool.value,p=point(e),q=snapPoint(p);
+ if(mode==='Erase'||mode==='Move'){
+  let found=targetAt(p);if(!found)return;
+  selected=active.lines.indexOf(found);remember();
+  if(mode==='Erase'){active.lines.splice(selected,1);render();storeMap();return}
+ }else{
+  let text=mode==='Label'?prompt('Map label')?.trim().slice(0,80):'';if(mode==='Label'&&!text)return;
+  for(let [name,modes] of Object.entries(layerTools))if(modes.includes(mode))$('layer'+name).checked=true;
+  remember();selected=active.lines.length;active.lines.push([mode,[q],text]);
+  if(stamps[mode]||mode==='Label'){render();storeMap();return}
+ }
+ previous=q;editing=mode;paintPointer=e.pointerId;cv.setPointerCapture(paintPointer);painting=true;render()
+};
+cv.onpointermove=e=>{
+ if(!painting||paintPointer!==e.pointerId)return;
+ let line=active.lines[selected],q=snapPoint(point(e)),dx=q[0]-previous[0],dy=q[1]-previous[1];
+ if(Math.hypot(dx,dy)<2)return;
+ if(editing==='Move')active.lines[selected]=[line[0],line[1].map(([x,y])=>[x+dx,y+dy]),line[2]];
+ else if(editing==='Room')line[1][1]=q;
+ else line[1].push(q);
+ previous=q;if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})
+};
+cv.onlostpointercapture=e=>{if(painting&&e.pointerId===paintPointer){painting=false;render();storeMap()}};
+tool.addEventListener('change',()=>{cv.style.cursor=tool.value==='Move'?'move':'crosshair';$('atlas').classList.toggle('drawing',tool.value!=='Pin')});
+let pinStyle=document.createElement('style');pinStyle.textContent='#atlas.drawing button{pointer-events:none;opacity:.5}#tools button:disabled{opacity:.5;cursor:default}';document.head.append(pinStyle);
+$('saveMap').onclick=()=>{let a=document.createElement('a');a.download=current+'.png';a.href=cv.toDataURL();a.click()};
+tool.onchange=()=>cv.style.touchAction=tool.value==='Pin'?'auto':'none';maps.onchange=()=>{current=maps.value;draw()};
+$('createMap').onclick=()=>{let n=prompt('Unique map name')?.trim();if(!n||[...maps.options].some(o=>o.value===n))return;let [cols,rows]=String(prompt('Columns x rows (4–60 each)','32x20')).split('x').map(Number);if(![cols,rows].every(v=>Number.isInteger(v)&&v>=4&&v<=60))return;current=n;active={cols,rows,lines:[]};storeMap();draw()};
+$('undo').onclick=()=>travel(past,future);$('redo').onclick=()=>travel(future,past);$('grid').onchange=render;
+$('importMap').onchange=e=>{let f=e.target.files[0],source=active;if(f&&confirm('Replace background and fit to this grid?'))shrink(f,1500,url=>{if(source!==active)return;remember();active.image=url;storeMap();render()});e.target.value=''};
+$('zoom').oninput=e=>$('atlas').style.width=e.target.value+'%';
+$('tiles').onclick=()=>{let p=$('paper');p.replaceChildren();for(let y=0;y<cv.height;y+=640)for(let x=0;x<cv.width;x+=448){let c=document.createElement('canvas');c.width=Math.min(448,cv.width-x);c.height=Math.min(640,cv.height-y);c.getContext('2d').drawImage(cv,-x,-y);let im=document.createElement('img');im.className='tile';im.src=c.toDataURL();im.style.cssText='display:block;width:'+c.width/64+'in';p.append(im)}window.print()};
+
+let rev='',dirty=false,enabled=false,busy=false,conflict=false;
+try{enabled=localStorage.syncEnabled==='yes';rev=localStorage.syncRev||'';dirty=localStorage.pending==='yes'}catch{}
+function persist(){dirty=true;try{localStorage.setItem(key,JSON.stringify(data));localStorage.prepAdded='1';localStorage.pending='yes';$('msg').textContent='Saved locally'}catch{$('msg').textContent='Browser storage full. Export now.'}if(enabled)sync()}
+async function sync(manual=false){
+if(busy||(!manual&&(!enabled||conflict||$('editor').open||painting)))return;
+busy=true;let status=$('syncState');status.textContent='Checking…';
+try{let start=JSON.stringify(data),r=await fetch('/journal',{cache:'no-store'});if(!r.ok)throw Error();let remote=await r.json();if(start!==JSON.stringify(data)||$('editor').open||painting){status.textContent='Sync deferred';return}
+if(remote&&(!valid(remote.data)||!remote.rev))throw Error();
+if(remote&&JSON.stringify(remote.data)===start){dirty=false;rev=remote.rev}
+else if(remote&&(!enabled||remote.rev!==rev)){
+if((!enabled||dirty)&&(!manual||!confirm('Use the server journal on this device? This replaces the local copy. Cancel to keep both separate and export first.'))){conflict=true;status.textContent='Copies differ. Export first, then sync.';return}
+data=remote.data;dirty=false;rev=remote.rev;current='World';draw()}
+if(!remote||dirty){let next=crypto.randomUUID();let res=await fetch('/journal',{method:'PUT',headers:{'Content-Type':'application/json','X-Grimoire':'1'},body:JSON.stringify({base:remote?rev:'',rev:next,data})});if(!res.ok)throw Error();rev=next;dirty=start!==JSON.stringify(data)}
+enabled=true;conflict=false;status.textContent=dirty?'Changes pending':'Synced · private';localStorage.setItem(key,JSON.stringify(data));localStorage.syncEnabled='yes';localStorage.syncRev=rev;localStorage.pending=dirty?'yes':'no'
+}catch{status.textContent='Sync incomplete · export a backup'}finally{busy=false}}
+$('connect').onclick=()=>{if(enabled||confirm('Enable private sync? If the server is empty, this uploads your journal.'))sync(true)};
+setInterval(()=>{if(!document.hidden)sync()},20000);
+
+;(()=>{
+  const box=document.createElement('dialog'), launch=document.createElement('button');
+  launch.textContent='Index';launch.title='Search all chapters (Ctrl+K)';
+  $('q').after(launch);
+  box.setAttribute('aria-label','Campaign index');
+  box.innerHTML='<div class="row"><h2>Campaign index</h2><button type="button">Close</button></div><input type="search" aria-label="Search every chapter" style="width:100%;margin:1em 0" placeholder="Find a name, place or phrase…"><small></small><div></div>';
+  document.body.append(box);
+  const input=box.querySelector('input'), summary=box.querySelector('small'), results=box.lastChild;
+  box.querySelector('button').onclick=()=>box.close();
+  function entries(){
+    return data.flatMap(([t,status,title,raw],i)=>{
+      if(t==='Atlas')return [];
+      const [notes,m]=parse(raw),chapter=chapters[t][0];
+      const details=Object.entries(m||{}).filter(([k,v])=>k!=='image'&&v&&v!=='None').map(([k,v])=>k+' · '+v);
+      const text=[notes.replace(/^@pin \d+ \d+\n/,''),...details].join('\n').trim();
+      return [{i,t,title,chapter,status,text,map:m?.map||'World',key:[title,chapter,status,text].join(' ').toLowerCase()}];
+    });
+  }
+  function show(){
+    const words=input.value.trim().toLowerCase().split(/\s+/);
+    const matches=entries().filter(r=>words.every(w=>r.key.includes(w)));
+    results.replaceChildren();
+    summary.textContent=matches.length+' across all chapters';
+    for(const r of matches){
+      const b=document.createElement('button');
+      b.style.cssText='display:block;width:100%;text-align:left;overflow-wrap:anywhere;margin-top:8px';
+      b.textContent=r.title+'  ·  '+r.chapter+'  /  '+r.status;
+      b.onclick=()=>preview(r);results.append(b);
+    }
+  }
+  function preview(r){
+    results.replaceChildren();summary.textContent=r.chapter+'  /  '+r.status;
+    const h=document.createElement('h2'),p=document.createElement('p'),back=document.createElement('button');
+    h.textContent=r.title;p.textContent=r.text;back.textContent='‹ Results';back.onclick=show;
+    results.style.overflowWrap='anywhere';results.append(h,p,back);box.scrollTop=0;
+    if(!$('editor').open){
+      const b=document.createElement('button');b.textContent='Open entry';b.onclick=()=>{
+        if(!data[r.i]||data[r.i][2]!==r.title)return show();
+        box.close();tab=r.t;if(tab==='Places')current=r.map;
+        $('filter').value=$('q').value='';draw();edit(r.i);
+      };results.append(' ',b);
+    }
+    const refs=entries().filter(o=>o.i!==r.i&&(r.text.toLowerCase().includes('[['+o.title.toLowerCase()+']]')||o.text.toLowerCase().includes('[['+r.title.toLowerCase()+']]')));
+    for(const o of refs){
+      const link=document.createElement('button');link.textContent='↗ '+o.title+' · '+o.chapter;
+      link.onclick=()=>preview(o);results.append(document.createElement('br'),link);
+    }
+  }
+  function openIndex(query=''){
+    input.value=query;box.showModal();show();input.select();
+  }
+  launch.onclick=()=>openIndex($('q').value);input.oninput=show;
+  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!box.open)openIndex();else input.select()}});
+  const links=document.createElement('button');links.type='button';links.textContent='References';
+  const hint=document.createElement('small');hint.textContent=' Link notes with [[Entry title]]. Save to update references.';
+  $('bodyBox').parentElement.after(links,hint);
+  links.onclick=()=>{openIndex();const r=entries().find(o=>o.i===idx);if(r)preview(r)};
+})();
+
+function draw(){
+$('heading').textContent=chapters[tab][0];$('chapter').textContent='CHAPTER '+['I','II','III','IV','V','VI','VII','VIII','IX','X'][names.indexOf(tab)];
+$('tabs').replaceChildren();$('list').replaceChildren();$('mapbox').hidden=tab!=='Places';$('atlas').replaceChildren(cv);if(tab==='Places')loadMap();
+for(let t of names){let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+chapters[t][1]+'"/></svg>'+chapters[t][0];b.className=t===tab?'active':'';b.onclick=()=>{document.querySelector("aside").classList.remove("open");tab=t;$('filter').value=$('q').value='';draw();scrollTo(0,0)};$('tabs').append(b)}
+let count=0;
+data.forEach(([t,s,n,v],i)=>{if(t!=tab||($('filter').value&&s!==$('filter').value)||![s,n,v].join(' ').toLowerCase().includes($('q').value.toLowerCase()))return;
+let meta;[v,meta]=parse(v);if(t==='Places'&&(meta.map||'World')!==current)return;let m=t==='Places'&&v.match(/^@pin (\d+) (\d+)\n/);if(m){let pin=document.createElement('button');pin.textContent=++count;pin.title=n;pin.style.left=Math.min(96,+m[1])+'%';pin.style.top=Math.min(93,+m[2])+'%';pin.onclick=e=>{e.stopPropagation();edit(i)};$('atlas').append(pin);n=count+'. '+n;v=v.slice(m[0].length)}
+let b=document.createElement('button');for(let [el,str] of [['small',s],['h2',n],['p',v.length>165?v.slice(0,165)+'…':v]]){let x=document.createElement(el);x.textContent=str;b.append(x)}b.onclick=()=>edit(i);$('list').append(b)});
+if(!$('list').children.length)$('list').textContent=$('q').value||$('filter').value?'No matching entries.':'Use + New entry to start this chapter.'}
+$('filter').onchange=draw;
+$('atlas').onclick=e=>{if(tool.value!=='Pin')return;let a=e.currentTarget.getBoundingClientRect();edit(-1);$('bodyBox').value='@pin '+Math.max(4,Math.min(96,Math.round(100*(e.clientX-a.left)/a.width)))+' '+Math.max(7,Math.min(93,Math.round(100*(e.clientY-a.top)/a.height)))+'\n'};
+function edit(i){idx=i;let [t,s,n,v]=data[i]||[tab==='All'?'Notes':tab,'Proposal','',''];$('kind').value=t;$('tag').value=s;$('titleBox').value=n;[v,model]=parse(v);if(t==='Places')model.map=current;build();$('bodyBox').value=v;$('remove').hidden=i<0;$('editor').showModal()}
+function save(){$('filter').value='';$('editor').close();persist();$('q').value='';draw()}
+$('form').onsubmit=e=>{e.preventDefault();let a=['kind','tag','titleBox','bodyBox'].map(k=>$(k).value);if(!a[2].trim())return alert('Enter a title');collect();if(a[0]==='Places'&&!model.map)model.map=current;a[3]+=split+JSON.stringify(model);if(idx<0)data.unshift(a);else data[idx]=a;if(tab!='All')tab=a[0];save()};
+$('cancel').onclick=()=>$('editor').close();$('remove').onclick=()=>{if(idx>=0&&confirm('Delete this entry?')){data.splice(idx,1);save()}};
+$('add').onclick=()=>edit(-1);$('q').oninput=draw;
+$('out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({grimoire:1,data},null,2)],{type:'application/json'}));a.download='Grimoire-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+$('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{let d=JSON.parse(await f.text());if(d.grimoire!==1||!valid(d.data))throw Error();if(confirm('Replace all entries with '+d.data.length+' imported entries?')){data=d.data;tab='Guide';save()}}catch{alert('Invalid backup. No changes made.')}};draw();sync()
+</script><script>
+(()=>{
+const ui=document.getElementById('installation'),help=document.getElementById('installHelp');
+if(!ui || !window.matchMedia)return;
+if(matchMedia('(display-mode: standalone)').matches){ui.hidden=true}
+let offer;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e;help.hidden=true});
+window.addEventListener('appinstalled',()=>{ui.hidden=true});
+document.getElementById('installApp').onclick=async()=>{
+ if(!offer){help.hidden=!help.hidden;return}
+ const p=offer; offer=null;
+ try{await p.prompt();await p.userChoice}catch{help.hidden=false}
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{help.hidden=false});
+})();
+</script></html>

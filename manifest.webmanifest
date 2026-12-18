@@ -1,0 +1,1 @@
+{"name": "Grimoire", "short_name": "Grimoire", "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#201719", "theme_color": "#30161c", "icons": [{"src": "/seal192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}, {"src": "/seal512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
