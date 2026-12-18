@@ -73,11 +73,110 @@ body[data-look=Leather] #add{padding-inline:12px}
 body[data-look=Leather] #filter{font-size:15px}
 }
 }
+
+#desk{font:14px/1.6 system-ui;padding:10px 0}#desk select{margin-left:8px}.byline{font:14px/1.6 system-ui;color:#895a2d}body[data-look=Leather] .byline{color:#d5b478}.thumb{float:left;object-fit:cover;width:64px;height:76px;margin:0 16px 6px 0;border:1px solid #996e39}main button{display:flow-root}
+#sync{flex-wrap:wrap}#editor h2{line-height:1.15}#editor label{min-width:0}#form input,#form textarea{font-size:16px}#ideas{border:1px solid #93724455;margin:0 0 22px;padding:12px 16px}#ideas summary{cursor:pointer;font:20px Georgia}#ideas p{line-height:1.6;max-width:70ch}#ideas details{border-top:1px solid #93724455;padding-top:12px}
+@media(max-width:800px){article{padding-inline:4%}section{margin-inline:-4.35%}input,textarea,select{min-width:0}#editor{padding:14px}#installation{margin-block:10px}}
+@media print{body:has(#paper) #paper{background:white;color:#1c1713}}
+#drawingKit{display:flex;gap:6px;flex-wrap:wrap;padding:6px 0}
+#drawingKit button{padding:7px 10px;font-size:15px}
+#drawingKit [aria-pressed=true],body[data-look=Leather] #drawingKit [aria-pressed=true]{background:#e8c88c;color:#2e1a13;border-color:#cf9d5a}
+#tools{align-items:center}#tools label{margin:0;display:flex;gap:5px;align-items:center}#tools input{margin:0;width:auto}#tools select{max-width:180px}#tools #maps{max-width:240px}#tools #createMap{background:#81271f;color:#fff4d3}#stampBook summary{display:list-item}
+#mapbox:not([hidden]){padding-bottom:18px}#mapbox #atlas{box-shadow:0 6px 15px #10090535}#mapbox #atlas button{min-width:0}
+#heroForge textarea{height:92px}body[data-look=Leather] #heroForge button.gold{background:#782f21}
+@media(min-width:950px){body:has(#mapbox:not([hidden])) section{padding-block:15px}body:has(#mapbox:not([hidden])) section h1{font-size:38px}}
+@media(max-width:600px){#tools button,#drawingKit button{min-height:40px}#tools #maps{max-width:55%}#drawingKit{flex-wrap:nowrap;overflow-x:auto}#mapbox summary{padding:9px 0}#editor{max-height:92dvh}}
+
+@media screen{
+#list.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;padding-top:18px;border:0}
+#list.roster .heroCard{padding:18px;display:grid;grid-template-columns:88px 1fr;align-items:center;gap:12px 18px;border:1px solid #ab854b;background:linear-gradient(112deg,#a371341c,transparent);box-shadow:inset 0 0 0 4px #a3713410}
+#list.roster .heroCard:before{display:none}
+#list.roster .heroCard:hover{background:#a371342c;border-color:#dfa45b}
+.heroPortrait{width:88px;height:110px;object-fit:cover;border:3px double #b6985b;border-radius:48px 48px 3px 3px;display:grid;place-items:center;background:radial-gradient(ellipse,#732d21,#321615);color:#e7c894;font:42px Georgia}
+#list .heroCard small{float:none;display:block;font:600 10px/1.6 system-ui;letter-spacing:1.6px;text-transform:uppercase;padding:0}
+.heroName{display:block;font:small-caps 28px/1.18 Georgia;margin:5px 0}
+.heroClass{opacity:.83;font-size:16px}
+.heroStats,.heroConditions{grid-column:1/-1}
+.heroStats{display:grid;grid-template-columns:repeat(4,1fr);padding-top:12px;border-top:1px solid #ac84534a}
+.heroStats span{text-align:center;border-right:1px solid #ac84534a}
+.heroStats span:last-child{border:none}
+.heroStats b{font:20px Georgia}
+.heroConditions{font-style:italic;opacity:.85}
+.heroEditor #form>.row:nth-child(3){justify-content:start}
+.heroEditor #face{display:flex;align-items:center;gap:16px}
+.heroEditor #face[hidden]{display:none}
+.heroEditor #portrait{width:60px;height:70px;object-fit:cover;border:1px solid #b6985b}
+.heroEditor #face label{min-width:0}
+.heroEditor #fields{display:block}
+.heroEditor #fields .heroTabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #ac8453;padding-block:6px}
+.heroTabs button{flex:1;font-size:16px;padding:11px 6px}
+#fields .heroTabs button[aria-pressed=true]{color:#ffe3af;background:#71291e;border-color:#bb9359}
+.heroPanel:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.heroPanel.Spells{grid-template-columns:repeat(2,minmax(0,1fr))}
+.heroPanel.Spells>label:first-child{grid-column:1/-1}
+.heroEditor #fields textarea{min-height:110px;resize:vertical}
+.heroEditor #derived{font:14px/1.45 system-ui;padding:9px 12px}
+.heroAbility{min-width:0;border-bottom:1px solid #ac8453}
+.heroAbility label:first-child{font:bold 17px Georgia}
+.heroEditor #form>.row:last-child{background:inherit;position:sticky;bottom:0;padding:10px 0;gap:5px}
+.heroEditor #form{background:inherit}
+.heroEditor #form>.row:last-child button{font-size:15px;padding:10px}
+@media(max-width:620px){
+.heroEditor{padding:12px}
+.heroPanel:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.heroEditor #fields .heroTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#list.roster .heroCard{grid-template-columns:70px 1fr;padding:12px;gap:12px}
+.heroPortrait{width:70px;height:92px}
+.heroName{font-size:24px}
+.heroStats b{font-size:17px}
+}
+}
+@media print{
+#paper .heroPrint{font:10.5pt/1.36 Georgia;overflow-wrap:anywhere;white-space:pre-wrap}
+.heroPrintTop{display:flex;align-items:center;gap:5mm;border-bottom:3px double #63472a;padding-bottom:3mm}
+.heroPrint .heroPortrait{width:17mm;height:21mm;object-fit:cover;border:1px solid #734c29;font:24pt Georgia;display:grid;place-items:center}
+.heroPrint h2{font-size:24pt}
+.heroPrint h3{margin:4mm 0 1.5mm;font:small-caps 15pt Georgia;color:#79271b;break-after:avoid}
+.printHeroGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4mm}
+.printHeroGrid>div{border-bottom:1px solid #baad96;display:flex;justify-content:space-between;align-items:baseline;gap:2mm;padding:1.4mm 0;break-inside:avoid}
+.printHeroGrid b{font:600 9pt system-ui}
+.printHeroGrid .printText{grid-column:1/-1;display:block;break-inside:auto}
+.printHeroGrid .printText b{display:block;break-after:avoid}
+}
+
+#createHero[hidden],#heroForge [hidden]{display:none!important}
+#heroForge{width:min(696px,96vw);max-height:92dvh;padding:0;overflow:auto;overscroll-behavior:contain}
+#heroForge form{padding:clamp(14px,4vw,27px);margin:0}
+#heroForge .forge-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#heroForge .forge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#heroForge label{display:block;margin:7px 0}
+#heroForge :is(input,select,button){min-height:43px;font-size:16px;padding:8px}
+#heroForge :is(input,select){width:100%;margin-top:4px}
+#heroForge .forge-stat{display:grid;grid-template-columns:1fr 1.2fr 1fr 1fr;gap:6px;align-items:center;text-align:center}
+#heroForge .forge-stat input,#heroForge .forge-stat select{text-align:center;margin:2px 0}
+#heroForge .forge-stat output{font-size:15px;font-weight:bold}
+#heroForge .forge-label{letter-spacing:.1em;text-transform:uppercase;font:600 11px/1.6 system-ui;opacity:.82}
+#heroForge .forge-rule{border-block:1px solid #ac874780;padding:12px 0;margin:13px 0}
+#heroForge .forge-review{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
+#heroForge .forge-note{font:14px/1.5 system-ui;display:block;margin:10px 0}
+#heroForge .forge-issue:not(:empty){border-left:3px solid #b95439;padding:5px 10px}
+#heroForge button.gold{background:#702c24;color:#ffefc9}
+@media(max-width:500px){#heroForge .forge-grid{grid-template-columns:1fr}#heroForge .forge-row{flex-wrap:wrap}}
+
+#stampBook{margin:8px 0 12px}
+#stampBook summary{font:18px Georgia;padding-block:6px}
+#stampGroups{display:flex;gap:6px;margin:6px 0 9px}
+#stampBook button{font:15px Georgia;padding:7px;min-height:40px}
+#stampTray{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:5px}
+#stampTray button{font-size:14px;padding:4px 1px 6px}
+#stampTray canvas{width:53px;max-width:100%;margin:0 auto 4px;background:radial-gradient(ellipse,#f3e5bf,#d6b77c);border-radius:50%;touch-action:auto}
+#stampBook button[aria-pressed=true]{background:#72291c;border-color:#cf9d5a;color:#fff4d7;box-shadow:inset 0 0 0 1px #e6bc74}
+@media(max-width:550px){#stampTray{grid-template-columns:repeat(4,1fr)}#stampBook button{font-size:13px}}
 </style>
 <div id=paper></div><aside><button id=menu aria-label="Chapters">☰</button><header>Grimoire<small>DUNGEON MASTER</small></header><nav id=tabs></nav><select id=theme aria-label="Theme"><option>Handbook<option>Leather<option>Atlas<option>Collection</select></aside>
 <article><section><div><small id=chapter></small><h1 id=heading></h1></div></section>
 <div id=sync><button id=connect>Sync now</button> <span id=syncState>Local only · enable sync on your main device first</span></div><div id=mapbox hidden><p>Tap the regional grid to add a place. Select a pin to edit it.</p><div id=tools><select id=maps aria-label="Map"></select><button id=createMap>+ Map</button><select id=tool aria-label="Tool"><option>Pin<option>Coast<option>Forest<option>Mountain<option>Town<option>River<option>Road<option>Border<option>Wall<option>Door<option>Stairs<option>Fog</select><button id=undo>Undo stroke</button><button onclick="$('importMap').click()">Background</button><input hidden type=file id=importMap accept="image/*"><button id=tiles>Print grid</button><label>Grid<input id=grid checked type=checkbox></label><label>Zoom<input type=range id=zoom min=100 max=400 value=100></label></div><div style="overflow:auto"><div id=atlas><canvas id=cv></canvas></div></div><small>A4 portrait · 100% scale · 7 × 10 squares per full sheet. Pins stay private. Use Pin mode to scroll.</small></div>
-<div class=row><input type=search id=q placeholder="Search this chapter" aria-label="Search"><select id=filter aria-label="Filter by status"><option value="">All statuses</option></select><button id=add>+ New entry</button></div><main id=list></main>
+<div class=row><input type=search id=q placeholder="Search this chapter" aria-label="Search"><select id=filter aria-label="Filter by status"><option value="">All statuses</option></select><button id=add>+ New entry</button></div><div id=desk hidden></div><main id=list></main>
 <footer><span id=msg>Journal · local copy</span><div><button id=out>Export backup</button> <button id=restore>Import</button><input hidden type=file id=file accept=".json"></div><div id="installation"><button id="installApp" type="button">Install Grimoire</button><small hidden id="installHelp"> Open the private link in Chrome on Android and choose Add to Home screen → Install. On Windows, use the install icon in Chrome or Edge. Sign in if prompted.</small></div></footer>
 <details><summary>Private backups</summary><p>Save each entry before leaving. Export a private JSON backup regularly and before clearing browser data. Import replaces this journal and syncs if connected. Enable Sync now on each device. Refreshes every 20 seconds. All entries can contain spoilers.</p></details>
 </article><dialog id=editor><form id=form><div class=row><h2>Journal entry</h2><button type=button id=cancel>Close</button></div><label>Title<input required id=titleBox maxlength=150></label><div class=row><label>Collection<select id=kind></select></label><label>Status<select id=tag></select></label></div><div id=face><img alt="" id=portrait><label>Portrait<input type=file accept="image/*" id=picture></label></div><div id=fields></div><label>Notes<textarea id=bodyBox></textarea></label><div class=row><button type=button id=print>Print / PDF</button><button type=button id=remove>Delete</button><button class=gold>Save entry</button></div></form></dialog>
@@ -86,7 +185,7 @@ const $=id=>document.getElementById(id), types=['All','Guide','Sessions','Charac
 let data=[],tab='Guide',idx=-1;
 function mapValid(row){
  if(row[0]!=='Atlas')return true;
- try{const a=JSON.parse(row[3]);return [a.cols,a.rows].every(n=>Number.isInteger(n)&&n>=4&&n<=60)&&Array.isArray(a.lines)&&a.lines.every(l=>Array.isArray(l)&&Array.isArray(l[1])&&l[1].length&&l[1].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))}catch{return false}}
+ try{const a=JSON.parse(row[3]);return [a.cols,a.rows].every(n=>Number.isInteger(n)&&n>=4&&n<=60)&&(!a.image||/^data:image\/(png|jpeg|webp);base64,/i.test(a.image))&&Array.isArray(a.lines)&&a.lines.every(l=>Array.isArray(l)&&Array.isArray(l[1])&&l[1].length&&l[1].every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<100000)))}catch{return false}}
 const valid=d=>Array.isArray(d)&&d.every(a=>Array.isArray(a)&&a.length===4&&a.every(v=>typeof v==='string')&&mapValid(a)&&types.slice(1).includes(a[0])&&tags.includes(a[1]));
 try{let raw=localStorage.getItem(key);if(raw!==null){let d=JSON.parse(raw);if(!valid(d))throw Error();data=d}}catch{$('msg').textContent='Storage unavailable or unreadable. Export before closing.'}
 for(let t of types.slice(1,-1))$('kind').add(new Option(t,t));for(let t of tags)$('tag').add(new Option(t,t));
@@ -98,34 +197,162 @@ for(let o of $('kind').options)o.textContent=chapters[o.value][0];
 const abilities=['STR','DEX','CON','INT','WIS','CHA'], skills=['Athletics','Acrobatics|Sleight of Hand|Stealth','','Arcana|History|Investigation|Nature|Religion','Animal Handling|Insight|Medicine|Perception|Survival','Deception|Intimidation|Performance|Persuasion'];
 const schemas={Guide:'Subject|Scope|*Established facts|*Open questions',Story:'Saga|Arc|Chapter|*Objectives|*Clues and alternatives|*Consequences|*DM secrets',Sessions:'Date|Duration|*Preparation|*Dutch narration|*Actual decisions|*Next session',NPCs:'Species|Occupation|Faction|*Voice and dialogue|*Motives|*Relationships|*Secrets|AC|HP|*Actions',Monsters:'Type|Size|CR|AC|HP|Speed|*Abilities and saves|*Attacks|*Traits and tactics|*Boss phases|*Loot',Gear:'Owner|Quantity|Weight|Value|*Properties|*Upgrades',Places:'Region|*Features|*Secrets',Prep:'Quantity|Priority|Print hours|Paint status',Characters:'Player|Class and levels|Subclass|Race|Background|Alignment|Level|AP|Ascension|Inspiration|AC|Speed|Initiative bonus|Max HP|Current HP|Temp HP|Hit dice|Death successes|Death failures|*Conditions|*Proficiencies and languages|*Attacks and damage|*Equipment and currency|*Features and traits|*Personality and bonds|*Backstory|*Cantrips and spells'};
 let model={},fields={},split='\n⟡GRIMOIRE⟡',sheet=$('fields');
-function parse(v){let pos=v.lastIndexOf(split);if(pos>=0)try{return [v.slice(0,pos),JSON.parse(v.slice(pos+split.length))]}catch{}return [v,{}]}
+function parse(v){let pos=v.lastIndexOf(split);if(pos>=0)try{const m=JSON.parse(v.slice(pos+split.length));if(m&&typeof m==="object"&&!Array.isArray(m))return [v.slice(0,pos),m]}catch{}return [v,{}]}
 function field(k,opts){let wide=k.startsWith('*');k=k.replace(/^\*/,'');let l=document.createElement('label'),x=document.createElement(opts?'select':wide?'textarea':'input');if(wide)l.className='wide';l.textContent=k;if(opts)for(let t of opts)x.add(new Option(t,t));x.value=model[k]??(opts?opts[0]:abilities.includes(k)?10:k==='Level'?1:'');l.append(x);sheet.append(l);fields[k]=x;x.oninput=calculate}
 function heading(t){let h=document.createElement('h2');h.textContent=t;sheet.append(h)}
 function build(){
-sheet.replaceChildren();fields={};let t=$('kind').value;
-$('face').hidden=!['Characters','NPCs','Monsters'].includes(t);$('portrait').src=model.image||'';$('portrait').hidden=!model.image;
-if(t==='Characters'){let bar=document.createElement('div');bar.id='derived';sheet.append(bar)}
-if(schemas[t])schemas[t].split('|').forEach(k=>field(k));
+sheet.replaceChildren();fields={};let t=$('kind').value; $('editor').classList.toggle('heroEditor',t==='Characters'); $('form').querySelector('h2').textContent=t==='Characters'?'Character sheet':'Journal entry';
+$('face').hidden=!['Characters','NPCs','Monsters'].includes(t);$('portrait').src=safePortrait(model.image);$('portrait').hidden=!model.image;
+if(t==="Characters"){let bar=document.createElement('div');bar.id='derived';sheet.append(bar)}
+if(schemas[t])schemas[t].split('|').forEach(k=>field(k));decorate()
 if(t==='Characters'){heading('Abilities & training');for(let [i,a] of abilities.entries()){field(a);for(let n of [a+' save',...skills[i].split('|').filter(Boolean)])field(n,n.endsWith(' save')?['None','Proficient']:['None','Proficient','Expertise'])}
-heading('Spellcasting');field('Casting ability',abilities);for(let i=1;i<=9;i++){field('Slots '+i);field('Spent '+i)}calculate()}}
+heading('Spellcasting');field('Casting ability',['None',...abilities]);for(let i=1;i<=9;i++){field('Slots '+i);field('Spent '+i)}organizeHero();calculate()}}
 function collect(){for(let k in fields)model[k]=fields[k].value}
 function calculate(){if(!$('derived'))return;collect();let num=k=>Number(model[k])||0,mod=a=>Math.floor((num(a)-10)/2),pb=2+Math.floor((Math.min(20,Math.max(1,num('Level')))-1)/4),sign=n=>n>=0?'+'+n:n,bonus=k=>pb*(model[k]==='Expertise'?2:model[k]==='Proficient'?1:0);
 for(let [i,a] of abilities.entries())for(let n of [a,a+' save',...skills[i].split('|').filter(Boolean)])fields[n].parentNode.firstChild.nodeValue=n+'  '+sign(mod(a)+bonus(n));
-let spell=pb+mod(model['Casting ability']);$('derived').textContent='PB +'+pb+' · Initiative '+sign(mod('DEX')+num('Initiative bonus'))+' · Passive Perception '+(10+mod('WIS')+bonus('Perception'))+' · Spell DC '+(8+spell)+' · Attack '+sign(spell);
-for(let i=1;i<=9;i++)fields['Spent '+i].parentNode.firstChild.nodeValue='Spent '+i+' · '+(num('Slots '+i)-num('Spent '+i))+' left'}
+let spell=pb+mod(model['Casting ability']);$('derived').textContent='PB +'+pb+' · Initiative '+sign(mod('DEX')+num('Initiative bonus'))+' · Passive Perception '+(10+mod('WIS')+bonus('Perception'))+(model['Casting ability']==='None'?'':' · Spell DC '+(8+spell)+' · Spell attack '+sign(spell));
+for(let i=1;i<=9;i++){let left=num('Slots '+i)-num('Spent '+i);fields['Spent '+i].parentNode.firstChild.nodeValue='Spent · '+(left<0?'Over by '+(-left):left+' left')}}
 $('kind').onchange=()=>{collect();build()};
-$('print').onclick=()=>{let p=$('paper');p.replaceChildren();if(model.image)p.append($('portrait').cloneNode());p.append($('titleBox').value+' — '+$('tag').value+'\n'+($('derived')?.textContent||'')+'\n');for(let k in fields)if(fields[k].value)p.append(fields[k].parentNode.firstChild.nodeValue+' : '+fields[k].value+'\n');p.append($('bodyBox').value);$('editor').close();window.print();$('editor').showModal()};
+$('print').onclick=()=>{let p=$('paper');p.replaceChildren();if($('kind').value==='Characters')return printHero(p);if(model.image)p.append($('portrait').cloneNode());p.append($('titleBox').value+' — '+$('tag').value+'\n'+($('derived')?.textContent||'')+'\n');for(let k in fields)if(fields[k].value)p.append(fields[k].parentNode.firstChild.nodeValue+' : '+fields[k].value+'\n');p.append($('bodyBox').value);$('editor').close();window.print();$('editor').showModal()};
 function shrink(file,size,done){let im=new Image;im.onload=()=>{let c=document.createElement('canvas'),s=Math.min(1,size/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);done(c.toDataURL('image/jpeg',.78))};im.src=URL.createObjectURL(file)}
 $('picture').onchange=e=>{let f=e.target.files[0];if(f)shrink(f,360,url=>{model.image=url;$('portrait').src=url;$('portrait').hidden=false});e.target.value=''};
 $('menu').onclick=()=>document.querySelector('aside').classList.toggle('open');
 $('theme').onchange=()=>{document.body.dataset.look=$('theme').value;try{localStorage.setItem('look',$('theme').value)}catch{}};
 try{$('theme').value=localStorage.getItem('look')||'Leather';$('theme').onchange()}catch{}
+function safePortrait(url){return /^data:image\/(png|jpeg|webp);base64,/i.test(url)?url:''}
+function heroEl(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function heroPortrait(name,m){
+  const pic=safePortrait(m.image),e=heroEl(pic?'img':'span','heroPortrait');
+  if(pic){e.src=pic;e.alt=''}else{e.textContent=name.trim().slice(0,1).toUpperCase()||'✦';e.setAttribute('aria-hidden','true')}
+  return e
+}
+function renderRoster(){
+  const list=$('list'),visible=tab==='Characters';list.classList.toggle('roster',visible);
+  if(!visible)return;
+  list.replaceChildren();
+  const q=$('q').value.toLowerCase().trim(),status=$('filter').value;
+  data.forEach(([kind,s,n,v],i)=>{
+    if(kind!=='Characters'||(status&&s!==status))return;
+    const [notes,obj]=parse(v),m=obj||{};
+    if(q&&![n,s,notes,...Object.entries(m).filter(([k])=>k!=='image').map(([,v])=>v)].join(' ').toLowerCase().includes(q))return;
+    const entry=heroEl('button','heroCard'),body=heroEl('span','heroInfo'),stats=heroEl('span','heroStats');
+    entry.type='button';entry.onclick=()=>edit(i);
+    body.append(heroEl('small','',[m.Player,s].filter(Boolean).join(' · ')),heroEl('strong','heroName',n),heroEl('span','heroClass',[m.Race,m['Class and levels'],m.Subclass].filter(Boolean).join(' · ')||'Adventurer'));
+    for(const [label,val] of [['Level',m.Level||1],['HP',(m['Current HP']||'–')+' / '+(m['Max HP']||'–')],['AC',m.AC||'–'],['Speed',m.Speed||'–']]){
+      const cell=heroEl('span');cell.append(heroEl('small','',label),heroEl('b','',val));stats.append(cell)
+    }
+    entry.append(heroPortrait(n,m),body,stats);
+    if(m.Conditions)entry.append(heroEl('span','heroConditions',m.Conditions));list.append(entry)
+  });
+  if(!list.children.length)list.append(heroEl('p','',q||status?'No adventurers match these filters.':'No adventurers yet. Add a character to begin your party.'))
+}
+const heroSections={
+  Profile:['Player','Level','Race','Class and levels','Subclass','Background','Alignment','Inspiration','AP','Ascension'],
+  Combat:['AC','Speed','Initiative bonus','Hit dice','Current HP','Max HP','Temp HP','Death successes','Death failures','Conditions','Attacks and damage'],
+  Abilities:abilities.flatMap((a,i)=>[a,a+' save',...skills[i].split('|').filter(Boolean)]),
+  Features:['Features and traits','Proficiencies and languages','Equipment and currency'],
+  Spells:['Casting ability',...Array.from({length:9},(_,i)=>['Slots '+(i+1),'Spent '+(i+1)]).flat(),'Cantrips and spells'],
+  History:['Personality and bonds','Backstory']
+};
+function organizeHero(){
+  const tabs=heroEl('div','heroTabs'),bar=$('derived');
+  sheet.replaceChildren(tabs,bar);
+  const buttons=[],panels=[];
+  for(const [name,keys] of Object.entries(heroSections)){
+    const panel=heroEl('div','heroPanel '+name),btn=heroEl('button','',name);
+    btn.type='button';btn.onclick=()=>{buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));panels.forEach(p=>p.hidden=p!==panel)};
+    tabs.append(btn);sheet.append(panel);buttons.push(btn);panels.push(panel);
+    let group=panel;
+    for(const k of keys){
+      if(abilities.includes(k)){group=heroEl('div','heroAbility');panel.append(group)}
+      const field=fields[k];
+      if(!field)continue;
+      if(field.tagName==='INPUT'&&(abilities.includes(k)||/^(Level|AC|AP|Ascension|Initiative bonus|Max HP|Current HP|Temp HP|Death successes|Death failures|Slots |Spent )/.test(k)))field.inputMode=k==='Initiative bonus'?'text':'numeric';
+      group.append(field.parentElement);
+    }
+  }
+  for(const k in fields)if(!sheet.contains(fields[k]))panels[0].append(fields[k].parentNode);
+  buttons[0].click()
+}
+function printHero(p){
+  calculate();
+  const page=heroEl('div','heroPrint'),top=heroEl('div','heroPrintTop'),title=heroEl('div');
+  title.append(heroEl('h2','',$('titleBox').value||'Adventurer'),heroEl('div','',$('derived').textContent));
+  top.append(heroPortrait($('titleBox').value,model),title);page.append(top);
+  for(const [name,keys] of Object.entries(heroSections)){
+    const section=heroEl('div','printGroup'),grid=heroEl('div','printHeroGrid');
+    for(const k of keys){
+      const x=fields[k];if(!x||!x.value||k==='Casting ability'&&x.value==='None')continue;
+      const title=x.parentNode.firstChild.nodeValue,wide=x.tagName==='TEXTAREA'||x.value.length>40;
+      const item=heroEl('div',wide?'printText':'');
+      item.append(heroEl('b','',title),heroEl('span','',x.value==='None'?'—':x.value));grid.append(item)
+    }
+    if(grid.children.length){section.append(heroEl('h3','',name),grid);page.append(section)}
+  }
+  if($('bodyBox').value)page.append(heroEl('h3','','Notes'),heroEl('div','',$('bodyBox').value));
+  p.append(page);$('editor').close();window.print();$('editor').showModal()
+}
 
 const cv=$('cv'),ctx=cv.getContext('2d'),tool=$('tool'),maps=$('maps');
 let current='World',active=null,bg=new Image,loaded='',painting=false;
-const layerTools={Terrain:['Coast','River','Forest','Mountain'],Routes:['Road','Border'],Buildings:['Room','Wall','Door','Stairs','Town'],Labels:['Label'],Fog:['Fog']};
-const stamps={Forest:'♠',Mountain:'▲',Town:'♜',Door:'▣',Stairs:'≋'};
-for(let name of ['Room','Label','Move','Erase'])tool.add(new Option(name,name));
+const symbolSets={
+ Terrain:['Forest','Mountain','Volcano','Cave','Ruins','Marsh','Hills','Oasis'],
+ Settlement:['Town','Castle','Keep','Chapel','Cottage','Windmill','Bridge','Well'],
+ Objects:['Door','Stairs','Chest','Barrel','Crate','Pillar','Fire','Boulder']
+};
+const stamps=Object.values(symbolSets).flat();
+const layerTools={Ground:['Land','Grass','Sand','Rock','Water','Coast','River'],Terrain:symbolSets.Terrain,Routes:['Road','Border','Street'],Settlement:symbolSets.Settlement,Rooms:['Room','Corridor','Wall'],Objects:symbolSets.Objects,Labels:['Label'],Fog:['Fog']};
+const mapPresets={
+ World:[44,28,'#9fbec2','Land','Sea chart · sketch an island or continent in one stroke.'],
+ Region:[36,24,'#e1cd9b','Forest','Overland · paint trees and peaks along a trail.'],
+ Town:[32,24,'#d7c599','Street','Settlement · lay streets lined with houses.'],
+ Dungeon:[28,20,'#5c5550','Room','Dungeon · drag rooms and join them with passages.'],
+ Battle:[21,20,'#c4c198','Grass','Battlefield · a 5-foot grid for tactical play.'],
+ Parchment:[32,20,'#e8d4a9','Pin','Blank sheet · suitable for an imported background.']
+};
+
+tool.replaceChildren();
+for(let [group,names] of Object.entries({Navigate:['Pin','Move','Erase','Label'],Landscape:['Land','Grass','Water','Sand','Rock','Coast','River','Road','Border','Street'],Interior:['Room','Corridor','Wall'],Privacy:['Fog'],...symbolSets})){
+ const opt=document.createElement('optgroup');opt.label=group;for(let n of names)opt.append(new Option(n,n));tool.append(opt)
+}
+$('mapbox').querySelector('p').id='mapHelp';
+$('tools').before($('mapHelp'));
+$('createMap').insertAdjacentHTML('afterend','<small id="mapInfo"></small><button id="upMap" hidden>Parent map</button>');
+tool.insertAdjacentHTML('afterend','<select id="stampSize" aria-label="Tool size"><option value="32">Fine</option><option value="64" selected>Medium</option><option value="128">Broad</option><option value="192">Wide</option></select>');
+const mapDialog=document.createElement('dialog');
+mapDialog.id='mapDialog';
+mapDialog.innerHTML=`<form><div class="row"><h2>Create a map</h2><button type="button" id="cancelMap">Cancel</button></div>
+<label>Map name<input id="mapName" maxlength="80" required placeholder="Name your map"></label>
+<div class="grid"><label>Starting surface<select id="mapType"></select></label><label>Parent map<select id="mapParent"></select></label></div>
+<p id="presetHelp"></p>
+<div class="grid"><label>Columns<input id="mapCols" type="number" required min="4" max="60"></label><label>Rows<input id="mapRows" type="number" required min="4" max="60"></label></div>
+<small id="gridMeasure"></small><p>Start with a blank surface. Pick the tools and place every feature yourself.</p><button class="gold">Start drawing</button></form>`;
+document.body.append(mapDialog);
+for(let n in mapPresets)$('mapType').add(new Option(n,n));
+function measureMap(){let w=+$('mapCols').value,h=+$('mapRows').value;$('gridMeasure').textContent='At 1 inch per square · '+(w*2.54).toFixed(1)+' × '+(h*2.54).toFixed(1)+' cm · '+Math.ceil(w/7)*Math.ceil(h/10)+' A4 sheets'}
+$('mapCols').oninput=$('mapRows').oninput=measureMap;
+$('mapType').onchange=()=>{
+ let [w,h,,,hint]=mapPresets[$('mapType').value];$('mapCols').value=w;$('mapRows').value=h;$('presetHelp').textContent=hint;measureMap()
+};
+$('cancelMap').onclick=()=>mapDialog.close();
+$('mapName').oninput=()=>$('mapName').setCustomValidity('');
+$('createMap').onclick=()=>{
+ $('mapParent').replaceChildren(new Option('No parent',''));for(let o of maps.options)$('mapParent').add(new Option(o.value,o.value));$('mapParent').value=current;
+ $('mapName').value='';$('mapName').setCustomValidity('');$('mapType').value='Region';$('mapType').onchange();mapDialog.showModal()
+};
+mapDialog.querySelector('form').onsubmit=e=>{
+ e.preventDefault();let n=$('mapName').value.trim(),kind=$('mapType').value;
+ if(!n||[...maps.options].some(o=>o.value.toLowerCase()===n.toLowerCase())){
+ $('mapName').setCustomValidity('Choose a unique map name');$('mapName').reportValidity();return}
+ current=n;active={kind,parent:$('mapParent').value,cols:+$('mapCols').value,rows:+$('mapRows').value,lines:[]};
+ mapDialog.close();storeMap();draw();chooseMapTool(mapPresets[kind][3])
+};
+function chooseMapTool(mode){tool.value=mode;tool.dispatchEvent(new Event('change'))}
+function updateMapHint(){
+ let mode=tool.value;
+ $('mapHelp').textContent=({Pin:'Tap the map to add a private place. Select a pin to edit it.',Move:'Drag a visible stroke or symbol to move it.',Erase:'Tap a visible feature to remove it. Undo restores it.',Room:'Drag between opposite corners. Touching rooms and passages join automatically.',Corridor:'Drag from room to room to lay a right-angle passage. Size controls width.',Street:'Draw a street. Houses follow your path on both sides.',Land:'Outline a landmass. Release to close the coastline and fill it.',Label:'Tap to place a printed label. Use a pin for a private note.',Fog:'Cover hidden areas before exporting. Use Erase to remove a fog stroke.'})[mode]||(stamps.includes(mode)?'Tap to place a symbol or drag to lay out a row. Size controls spacing.':'Drag to draw. Turn Snap off for freehand strokes.')
+}
+$('upMap').onclick=()=>{current=active.parent;draw()};
 $('undo').textContent='Undo';
 $('undo').insertAdjacentHTML('afterend','<button id="redo">Redo</button><button id="saveMap">PNG</button><label>Snap<input id="snap" type="checkbox"></label>');
 $('tools').insertAdjacentHTML('afterend','<details style="margin:0 0 10px"><summary>Visible layers</summary><div id="layers" style="display:flex;flex-wrap:wrap;gap:12px"></div><small>Draw with a tool to show its layer. Move or erase the top visible stroke, label or stamp. Tap pins in Pin mode to edit. PNG and print include visible layers without pins.</small></details>');
@@ -140,26 +367,94 @@ function remember(){past.push(snapshot());if(past.length>40)past.shift();future=
 function travel(from,to){if(!from.length||painting)return;to.push(snapshot());Object.assign(active,from.pop());storeMap();render()}
 function visibleLines(){return Object.entries(layerTools).flatMap(([name,modes])=>$('layer'+name).checked?active.lines.filter(l=>modes.includes(l[0])):[])}
 function getMap(){return data.find(a=>a[0]==='Atlas'&&a[2]===current)}
-function loadMap(){let a=getMap();if(historyMap!==current||JSON.stringify(active)!==a?.[3]){past=[];future=[];historyMap=current}active=a?JSON.parse(a[3]):{lines:[],cols:32,rows:20};maps.replaceChildren();for(let n of new Set(['World',...data.filter(a=>a[0]==='Atlas').map(a=>a[2])]))maps.add(new Option(n,n));maps.value=current;render()}
+function loadMap(){let a=getMap();if(historyMap!==current||JSON.stringify(active)!==a?.[3]){past=[];future=[];historyMap=current}active=a?JSON.parse(a[3]):{lines:[],cols:32,rows:20};
+ for(let line of active.lines)if(![32,64,128,192].includes(line[3]))line[3]=64;maps.replaceChildren();for(let n of new Set(['World',...data.filter(a=>a[0]==='Atlas').map(a=>a[2])]))maps.add(new Option(n,n));maps.value=current;
+ let kind=Object.hasOwn(mapPresets,active.kind)?active.kind:'Parchment';
+ $('mapInfo').textContent=kind+' · '+active.cols+' × '+active.rows;
+ $('upMap').hidden=!active.parent;$('upMap').textContent='↑ '+(active.parent||'');
+ if(cv.dataset.sheet!==current){
+  cv.dataset.sheet=current;$('snap').checked=kind==='Dungeon';$('grid').checked=['Battle','Dungeon','Parchment'].includes(kind);
+  $('zoom').value=100;$('atlas').style.width='100%';chooseMapTool('Pin');
+  for(let n in layerTools)$('layer'+n).checked=true
+ }
+ updateMapHint();toolShortcuts();render()}
 function storeMap(){let a=getMap();if(!a){a=['Atlas','Proposal',current,''];data.push(a)}a[3]=JSON.stringify(active);persist()}
+const washes={Grass:'#98ad74',Sand:'#e9c890',Rock:'#aa9f90',Water:'#7fa7b4'};
+function strokeWidth([mode,,,size=64]){
+ return washes[mode]?size*1.6:({Fog:size*1.8,Corridor:size,Wall:size/4,River:size/6,Street:size*.46,Road:size/7})[mode]||5
+}
+function linePath([mode,pts]){
+ ctx.beginPath();let [x,y]=pts[0],[u,v]=pts.at(-1);
+ if(mode==='Room')ctx.rect(x,y,u-x,v-y);
+ else if(mode==='Corridor'){ctx.moveTo(x,y);ctx.lineTo(u,y);ctx.lineTo(u,v)}
+ else {for(let p of pts)ctx.lineTo(...p);ctx.lineTo(u+.01,v);if(mode==='Land')ctx.closePath()}
+}
+function trail(pts,gap,fn){
+ if(!Number.isFinite(gap)||gap<1)return;let [x,y]=pts[0],remaining=gap;
+ fn(x,y,0);
+ for(let [u,v] of pts.slice(1)){
+  let dx=u-x,dy=v-y,len=Math.min(12000,Math.hypot(dx,dy));
+  for(;remaining<=len&&len>0;remaining+=gap)fn(x+dx*remaining/len,y+dy*remaining/len,Math.atan2(dy,dx));
+  remaining-=len;x=u;y=v
+ }
+}
+function stamp(name,x,y,size){
+ ctx.save();
+ if(typeof atlasStamps!=='undefined'&&typeof atlasStamps[name]==='function')atlasStamps[name](ctx,x,y,size);
+ else{ctx.fillStyle='#372821';ctx.font=size*.5+'px Georgia';ctx.fillText(name[0],x,y)}
+ ctx.restore()
+}
+function drawFloor(line,outer){
+ linePath(line);ctx.lineJoin='round';ctx.lineCap='square';ctx.strokeStyle=outer?'#33271f':'#e6d5b3';ctx.fillStyle=ctx.strokeStyle;
+ if(line[0]==='Room'){
+  if(outer){ctx.lineWidth=14;ctx.stroke()}
+  ctx.fill()
+ }else{ctx.lineWidth=strokeWidth(line)+(outer?14:0);ctx.stroke()}
+}
+function drawFeature(line){
+ let [mode,points,text,size=64]=line,[x,y]=points[0];
+ ctx.lineCap=ctx.lineJoin='round';ctx.setLineDash([]);
+ if(mode==='Label'){
+  ctx.font='bold '+size*.53+'px Georgia';ctx.lineWidth=6;ctx.strokeStyle='#efdfb9';ctx.fillStyle='#422311';ctx.strokeText(text,x,y);ctx.fillText(text,x,y);return
+ }
+ if(stamps.includes(mode)){trail(points,size*.95,(u,v)=>stamp(mode,u,v,size));return}
+ linePath(line);ctx.lineWidth=strokeWidth(line);
+ if(mode==='Land'){
+  ctx.strokeStyle='#e7e7cf80';ctx.lineWidth=26;ctx.stroke();ctx.fillStyle='#ded1a0';ctx.fill();ctx.strokeStyle='#5e5945';ctx.lineWidth=5;ctx.stroke();return
+ }
+ if(mode==='Border')ctx.setLineDash([16,10]);
+ ctx.strokeStyle=washes[mode]||({River:'#407ba2',Road:'#ad753b',Street:'#bf9667',Border:'#9e3330',Fog:'#262320'})[mode]||'#402b1c';ctx.stroke();
+ if(mode==='Street'){
+  trail(points,size*.97,(u,v,angle)=>{for(let side of [-.65,.65])stamp('Cottage',u-side*size*Math.sin(angle),v+side*size*Math.cos(angle),size*.75)})
+ }
+}
 function render(){
-$('undo').disabled=!past.length;$('redo').disabled=!future.length;
-let {cols,rows,image}=active;if(cv.width!==cols*64)cv.width=cols*64;if(cv.height!==rows*64)cv.height=rows*64;ctx.fillStyle='#e8d4a9';ctx.fillRect(0,0,cv.width,cv.height);
-if(image){if(loaded!==image){loaded=image;bg=new Image;bg.onload=render;bg.src=image}if(bg.naturalWidth)ctx.drawImage(bg,0,0,cv.width,cv.height)}
-for(let [mode,points,text] of visibleLines()){let [x,y]=points[0],glyph=stamps[mode];
-if(mode==='Label'){ctx.font='bold 34px Georgia';ctx.lineWidth=6;ctx.strokeStyle='#efdfb9';ctx.fillStyle='#422311';ctx.strokeText(text,x,y);ctx.fillText(text,x,y);continue}ctx.fillStyle=mode==='Forest'?'#345738':'#522e21';
-if(glyph){ctx.font='52px Georgia';ctx.fillText(glyph,x-21,y+18);continue}
-ctx.beginPath();ctx.setLineDash(mode==='Border'?[16,10]:[]);ctx.lineCap='round';ctx.lineWidth=({Fog:115,Room:10,Wall:16,Road:9,River:10})[mode]||5;ctx.strokeStyle=({River:'#407ba2',Road:'#ad753b',Border:'#9e3330',Fog:'#262320'})[mode]||'#402b1c';if(mode==='Room'){let [u,v]=points.at(-1);ctx.rect(x,y,u-x,v-y)}else{for(let p of points)ctx.lineTo(...p);ctx.lineTo(points.at(-1)[0]+.1,points.at(-1)[1])}ctx.stroke()}
-ctx.setLineDash([]);if($('grid').checked){ctx.fillStyle='#38251755';for(let i=0;i<cols;i++)ctx.fillRect(64*i,0,2,cv.height);for(let i=0;i<rows;i++)ctx.fillRect(0,64*i,cv.width,2)}}
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+ let {cols,rows,image}=active;
+ if(cv.width!==cols*64)cv.width=cols*64;if(cv.height!==rows*64)cv.height=rows*64;
+ ctx.fillStyle=mapPresets[active.kind]?.[2]||'#e8d4a9';ctx.fillRect(0,0,cv.width,cv.height);
+ if(image){
+  if(loaded!==image){loaded=image;bg=new Image;bg.onload=render;bg.src=image}
+  if(bg.naturalWidth)ctx.drawImage(bg,0,0,cv.width,cv.height)
+ }
+ let lines=visibleLines(),floors=lines.filter(l=>['Room','Corridor'].includes(l[0]));
+ for(let line of lines){
+  if(floors.length&&['Room','Corridor','Wall'].includes(line[0])){
+   ctx.setLineDash([]);for(let edge of [true,false])for(let f of floors)drawFloor(f,edge);floors=[]
+  }
+  if(!['Room','Corridor'].includes(line[0]))drawFeature(line)
+ }
+ ctx.setLineDash([]);
+ if($('grid').checked){ctx.fillStyle='#38251755';for(let i=0;i<cols;i++)ctx.fillRect(64*i,0,2,cv.height);for(let i=0;i<rows;i++)ctx.fillRect(0,64*i,cv.width,2)}
+}
 function point(e){let a=cv.getBoundingClientRect();return [Math.round((e.clientX-a.left)*cv.width/a.width),Math.round((e.clientY-a.top)*cv.height/a.height)]}
 function targetAt([x,y]){
  let width=Math.max(12,cv.width/cv.getBoundingClientRect().width*5);
  for(let shape of visibleLines().reverse()){
-  let [mode,pts,text]=shape,[a,b]=pts[0];
-  if(mode==='Label'){ctx.font='bold 34px Georgia';if(x>=a&&x<=a+ctx.measureText(text).width&&y>=b-34&&y<b+8)return shape;continue}
-  if(stamps[mode]){if(Math.hypot(a-x,b-y)<32)return shape;continue}
-  ctx.beginPath();ctx.setLineDash([]);ctx.lineWidth=mode==='Fog'?115:width*2;
-  if(mode==='Room'){let [u,v]=pts.at(-1);ctx.rect(a,b,u-a,v-b)}else for(let p of pts)ctx.lineTo(...p);
+  let [mode,pts,text,size=64]=shape,[a,b]=pts[0];
+  if(mode==='Label'){ctx.font='bold '+size*.53+'px Georgia';if(x>=a&&x<=a+ctx.measureText(text).width&&y>=b-size*.53&&y<b+8)return shape;continue}
+  linePath(shape);ctx.setLineDash([]);ctx.lineWidth=Math.max(width*2,stamps.includes(mode)?size:strokeWidth(shape));
+  if((mode==='Room'||mode==='Land')&&ctx.isPointInPath(x,y))return shape;
   if(ctx.isPointInStroke(x,y)||Math.hypot(a-x,b-y)<width)return shape
  }
 }
@@ -174,48 +469,189 @@ cv.onpointerdown=e=>{
  }else{
   let text=mode==='Label'?prompt('Map label')?.trim().slice(0,80):'';if(mode==='Label'&&!text)return;
   for(let [name,modes] of Object.entries(layerTools))if(modes.includes(mode))$('layer'+name).checked=true;
-  remember();selected=active.lines.length;active.lines.push([mode,[q],text]);
-  if(stamps[mode]||mode==='Label'){render();storeMap();return}
+  remember();selected=active.lines.length;active.lines.push([mode,[q],text,+$('stampSize').value||64]);
+  if(mode==='Label'){render();storeMap();return}
  }
  previous=q;editing=mode;paintPointer=e.pointerId;cv.setPointerCapture(paintPointer);painting=true;render()
 };
 cv.onpointermove=e=>{
  if(!painting||paintPointer!==e.pointerId)return;
  let line=active.lines[selected],q=snapPoint(point(e)),dx=q[0]-previous[0],dy=q[1]-previous[1];
- if(Math.hypot(dx,dy)<2)return;
- if(editing==='Move')active.lines[selected]=[line[0],line[1].map(([x,y])=>[x+dx,y+dy]),line[2]];
- else if(editing==='Room')line[1][1]=q;
+ if(Math.hypot(dx,dy)<4)return;
+ if(editing==='Move')active.lines[selected]=[line[0],line[1].map(([x,y])=>[x+dx,y+dy]),line[2],line[3]];
+ else if(editing==='Room'||editing==='Corridor')line[1][1]=q;
  else line[1].push(q);
  previous=q;if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})
 };
-cv.onlostpointercapture=e=>{if(painting&&e.pointerId===paintPointer){painting=false;render();storeMap()}};
-tool.addEventListener('change',()=>{cv.style.cursor=tool.value==='Move'?'move':'crosshair';$('atlas').classList.toggle('drawing',tool.value!=='Pin')});
-let pinStyle=document.createElement('style');pinStyle.textContent='#atlas.drawing button{pointer-events:none;opacity:.5}#tools button:disabled{opacity:.5;cursor:default}';document.head.append(pinStyle);
+cv.onlostpointercapture=e=>{if(painting&&e.pointerId===paintPointer){
+ painting=false;
+ let line=active.lines[selected],pts=line[1];
+ if(editing==='Room'&&pts.length===1){let [x,y]=pts[0];pts.push([x+(x+256<cv.width?256:-256),y+(y+192<cv.height?192:-192)])}
+ render();storeMap()
+}};
+tool.addEventListener('change',()=>{updateMapHint();cv.style.cursor=tool.value==='Move'?'move':'crosshair';$('atlas').classList.toggle('drawing',tool.value!=='Pin')});
+let pinStyle=document.createElement('style');pinStyle.textContent='#mapDialog{max-width:510px}#mapInfo{align-self:center}#mapHelp{font-size:15px;min-height:1.55em}#atlas.drawing button{pointer-events:none;opacity:.5}#tools button:disabled{opacity:.5;cursor:default}';document.head.append(pinStyle);
 $('saveMap').onclick=()=>{let a=document.createElement('a');a.download=current+'.png';a.href=cv.toDataURL();a.click()};
 tool.onchange=()=>cv.style.touchAction=tool.value==='Pin'?'auto':'none';maps.onchange=()=>{current=maps.value;draw()};
-$('createMap').onclick=()=>{let n=prompt('Unique map name')?.trim();if(!n||[...maps.options].some(o=>o.value===n))return;let [cols,rows]=String(prompt('Columns x rows (4–60 each)','32x20')).split('x').map(Number);if(![cols,rows].every(v=>Number.isInteger(v)&&v>=4&&v<=60))return;current=n;active={cols,rows,lines:[]};storeMap();draw()};
 $('undo').onclick=()=>travel(past,future);$('redo').onclick=()=>travel(future,past);$('grid').onchange=render;
 $('importMap').onchange=e=>{let f=e.target.files[0],source=active;if(f&&confirm('Replace background and fit to this grid?'))shrink(f,1500,url=>{if(source!==active)return;remember();active.image=url;storeMap();render()});e.target.value=''};
 $('zoom').oninput=e=>$('atlas').style.width=e.target.value+'%';
 $('tiles').onclick=()=>{let p=$('paper');p.replaceChildren();for(let y=0;y<cv.height;y+=640)for(let x=0;x<cv.width;x+=448){let c=document.createElement('canvas');c.width=Math.min(448,cv.width-x);c.height=Math.min(640,cv.height-y);c.getContext('2d').drawImage(cv,-x,-y);let im=document.createElement('img');im.className='tile';im.src=c.toDataURL();im.style.cssText='display:block;width:'+c.width/64+'in';p.append(im)}window.print()};
+const shortcuts=document.createElement('div');shortcuts.id='drawingKit';
+$('tools').after(shortcuts);
+function toolShortcuts(){
+ const set={World:['Land','River','Mountain','Forest','Town'],Region:['Grass','Mountain','River','Road','Forest'],Town:['Street','Cottage','Chapel','Bridge','Well'],Dungeon:['Room','Corridor','Door','Stairs','Chest'],Battle:['Grass','Water','Boulder','Wall','Fire'],Parchment:['Land','Street','Room','Corridor','Forest']};
+ shortcuts.replaceChildren();
+ for(let mode of [...(set[active.kind]||set.Parchment),'Pin','Move','Erase']){
+ const btn=document.createElement('button');btn.textContent=mode;btn.setAttribute('aria-pressed',String(tool.value===mode));btn.onclick=()=>chooseMapTool(mode);shortcuts.append(btn)
+ }
+}
+tool.addEventListener('change',()=>{if(active)toolShortcuts()});
+document.addEventListener('keydown',e=>{
+ if(tab!=='Places'||painting||document.querySelector('dialog[open]')?.open||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!(e.ctrlKey||e.metaKey))return;
+ let k=e.key.toLowerCase();if(k==='z'||k==='y'){e.preventDefault();travel(...(e.shiftKey||k==='y'?[future,past]:[past,future]))}
+});
 
-let rev='',dirty=false,enabled=false,busy=false,conflict=false;
+// Original campaign cartouches. Each ink plate is a 64-unit square.
+const atlasStamps=(()=>{
+ const ink='#362a22',ivory='#fff0c8',ochre='#dbaa60',sand='#e9cd97',red='#af4226',grey='#a09783',moss='#627951',pine='#305447',water='#6294a1',brown='#884826',shade='#594838';
+ const plates={},paths=new Map;
+ let c;
+ function p(s,color=null,w=2.3,stroke=ink){
+  if(!paths.has(s))paths.set(s,new Path2D(s));
+  let v=paths.get(s);
+  if(color){c.fillStyle=color;c.fill(v)}
+  if(w){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(v)}
+ }
+ function ring(x,y,r,fill,w=2){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.lineWidth=w;c.stroke()}
+ function nest(x,y,scale,fn){c.save();c.translate(x,y);c.scale(scale,scale);fn();c.restore()}
+ function foot(){p('M4 54Q31 50 60 54Q33 60 4 54Z','#56351c55',0)}
+ function fir(){p('M16 40V55',null,4);p('M16 0L6 19H10L3 33H8L0 46Q16 51 32 46L24 33H29L22 19H26Z',moss);p('M16 3V47L30 45L21 31H26L19 17H24Z',pine,0);p('M10 19L16 17M8 33L16 30',null,1.8)}
+ plates.Forest=()=>{foot();nest(15,3,.9,fir);nest(2,18,.72,fir);nest(36,15,.76,fir);nest(20,19,.74,fir)};
+ function peak(){p('M1 48L19 21L21 20L30 2L38 19L44 25L60 48Z',sand);p('M30 4L31 23L24 38L29 37L24 47H58L43 25L37 19Z',shade,0);p('M17 25L22 18L30 2L38 19L44 25L35 21L34 26L28 17L22 26L23 22Z',ivory,1.4);p('M11 45L20 33M15 46L21 38M20 46L23 42',null,1.4)}
+ plates.Mountain=()=>{foot();nest(23,21,.66,peak);nest(1,7,.95,peak);nest(1,34,.43,peak)};
+ plates.Volcano=()=>{foot();p('M28 22Q14 21 21 13C14 3 34 1 36 8C45 3 57 11 54 16L38 14L34 22Z',grey);p('M3 53L16 39L23 22H39L46 37L61 53Z',shade);p('M14 48L24 22H39L53 48L39 35L40 42L31 26L30 39L23 35Z','#ef652a',1.5);p('M23 22Q32 17 39 22Q31 26 23 22Z',ivory)};
+ plates.Cave=()=>{foot();p('M3 51L9 29L22 13L38 10L47 20L57 25L61 50Z',grey);p('M16 51L20 33L30 24L41 29L49 51Z',ink);p('M9 29L18 28L22 13M30 24L38 10M41 29L47 20M50 40L55 36M10 37L16 32',null,1.7);p('M3 53L9 45L21 46L24 53ZM43 54L50 44L56 46L60 54Z',sand)};
+ plates.Ruins=()=>{foot();p('M7 54V15H20V53M37 52V34L43 32L49 38V52M4 7H33L29 16H4Z',sand);p('M12 19V48M16 19V48M42 37V47M22 16L27 10M6 22H19',null,1.6);p('M3 55L6 45L15 48L23 43L28 55ZM30 56L33 48L41 45L45 51L56 47L61 56Z',grey)};
+ plates.Marsh=()=>{p('M4 41Q12 36 27 38T59 40M9 47Q19 50 35 46T56 47M20 54H43',null,3,water);p('M22 42Q22 12 16 11M22 42Q22 30 9 25M27 41L32 16M38 43Q38 32 46 21M41 42L56 32',null,3,pine);p('M15 11L17 18M32 13L31 19M48 18L45 24',null,5,brown)};
+ plates.Hills=()=>{foot();p('M5 43Q26 -7 55 44',moss);p('M19 48Q40 13 61 48',ochre);p('M2 52Q24 20 47 53',moss);p('M10 49L14 44M15 49L21 42M22 49L26 44M26 27L29 23M37 40L42 34',null,1.5)};
+ plates.Oasis=()=>{p('M5 50Q17 41 36 44T59 53Q29 62 5 50Z',water);p('M20 50Q35 31 30 18Q41 35 29 50Z',ochre);p('M30 19Q20 4 6 19L25 20Q11 20 11 36L31 21L51 34Q47 21 36 19L59 16Q40 3 33 16Q35 6 24 4Z',moss)};
+ function home(){p('M4 18V39H43V18Z',sand);p('M0 20L13 3H36L47 20H26L13 6L2 20Z',red);p('M26 20V39M10 38V27H16V38M33 26H37V31H33Z');p('M19 8H34M23 13H38',null,1,ochre)}
+ plates.Cottage=()=>{foot();nest(7,11,1.1,home)};
+ function spire(){p('M3 19V55H19V19Z',sand);p('M0 20L11 0L22 20Z',red);p('M11 26V32M11 40V46',null,3.2);p('M5 21V53',null,2.5,grey)}
+ plates.Town=()=>{foot();nest(33,4,.9,spire);nest(4,17,.75,home);nest(19,26,.76,home)};
+ plates.Castle=()=>{foot();nest(21,3,1,spire);nest(3,13,.77,spire);nest(43,13,.77,spire);p('M17 55V34H23V39H29V34H35V39H41V34H47V55Z',sand);p('M27 55V49Q32 39 37 49V55Z',ink)};
+ plates.Keep=()=>{foot();p('M31 24V3L50 9L31 14',red);p('M12 55L16 31L11 27V18H19V24H27V18H36V24H44V18H52V27L47 31L51 55Z',grey);p('M16 31H47M25 35V41M38 35V41M15 47H21M44 47H49');p('M27 55V47Q31 41 35 47V55Z',ink)};
+ plates.Chapel=()=>{foot();nest(6,7,.86,spire);nest(18,23,.85,home);p('M15 2V12M10 6H20');ring(29,38,3,red)};
+ plates.Windmill=()=>{foot();p('M17 55L24 21L32 10L40 21L47 55Z',sand);p('M28 55V44H36V55Z',brown);for(let i=0;i<4;i++){nest(32,27,1,()=>{c.rotate(i*Math.PI/2);p('M0 0L17 -21L23 -14L5 -2Z',ivory);p('M10 -12L14 -8M14 -17L18 -12',null,1.4)})}ring(32,27,4,brown)};
+ plates.Bridge=()=>{p('M4 41Q16 36 31 41T59 40M6 48Q18 43 32 48T56 47',null,3,water);p('M3 39V28Q32 3 61 28V39H50C44 23 20 23 14 39Z',sand);p('M4 32Q32 9 60 32M12 28L16 35M24 22L26 28M40 22L38 28M52 27L48 34')};
+ plates.Well=()=>{foot();p('M11 33H53V48Q32 60 11 48Z',grey);p('M11 33C11 22 53 22 53 33C53 44 11 44 11 33Z',water);p('M10 37V17M54 37V17M32 17V34M14 44H50M21 40V44M42 40V44M32 44V52');p('M4 18L15 7H49L60 18Z',red)};
+ plates.Door=()=>{p('M9 55V26C9 -1 55 -1 55 26V55Z',grey);p('M16 55V26C16 9 48 9 48 26V55Z',brown);p('M24 19V54M32 15V54M40 19V54M10 28H16M48 28H54M32 7V14M16 28H30M16 47H30');ring(40,36,3,ochre)};
+ plates.Stairs=()=>{p('M8 5H56V59H8Z',shade);for(let i=0;i<6;i++)nest(10+2*i,50-8*i,1,()=>{p('M0 0h'+(44-4*i)+'v7H0Z',i<3?sand:grey,1.5)})};
+ plates.Chest=()=>{p('M7 51V24Q7 12 20 12H44Q57 12 57 24V51Z',brown);p('M7 23H57M7 43H57');p('M11 50V17L17 13V50ZM47 50V13L53 17V50ZM6 27H58V33H6Z',ochre);p('M26 26H38V39H26Z',ivory);p('M32 31V35',null,3)};
+ plates.Barrel=()=>{p('M13 13Q3 32 13 52Q32 61 51 52Q61 32 51 13Z',ochre);p('M21 13Q15 33 21 54M32 14V55M43 13Q49 33 43 54');p('M10 21Q32 30 54 21L56 27Q32 36 8 27ZM8 39Q32 48 56 39L54 45Q32 54 10 45Z',grey);p('M13 13C13 4 51 4 51 13S13 22 13 13Z',brown)};
+ plates.Crate=()=>{p('M8 8H56V56H8Z',ochre);p('M14 14H50V50H14ZM24 14V50M38 14V50',brown);p('M14 14H21L50 43V50H43L14 21ZM14 43L43 14H50V21L21 50H14Z',sand)};
+ plates.Pillar=()=>{p('M7 7H57V57H7Z',grey);ring(32,32,23,sand);ring(32,32,18,grey);p('M16 31Q25 9 45 23Q29 19 16 31Z',ivory,0)};
+ plates.Fire=()=>{p('M8 44L12 39L56 53L51 58ZM13 57L8 52L52 39L56 44Z',brown);p('M27 48C12 46 8 38 14 20L20 30Q17 18 32 3Q31 10 43 23L46 15Q62 44 37 48Z',red);p('M24 46Q21 39 29 32L29 21Q47 37 37 46Z','#ffd15d',1.2)};
+ plates.Boulder=()=>{p('M7 36L12 18L32 7L53 16L59 37L43 54L19 53Z',grey);p('M7 36L22 32L35 44L43 54H19Z',shade);p('M22 32L26 18L32 7L12 18L7 36Z',sand);p('M26 18L44 25L53 16M44 25L35 44L59 37')};
+ return Object.fromEntries(Object.entries(plates).map(([name,paint])=>[name,(context,x,y,size=64)=>{
+   c=context;c.save();c.translate(x-size/2,y-size/2);c.scale(size/64,size/64);
+   c.setLineDash([]);c.lineJoin='round';c.lineCap='round';paint();c.restore()
+ }]));
+})();
+(()=>{
+ $('tools').insertAdjacentHTML('afterend','<details id="stampBook"><summary>Illustrated symbols</summary><div id="stampGroups"></div><div id="stampTray"></div></details>');
+ let groups=$('stampGroups'),tray=$('stampTray');
+ function show(group){
+   for(let b of groups.children)b.setAttribute('aria-pressed',String(b.textContent===group));
+   tray.replaceChildren();
+   for(let name of symbolSets[group]){
+     let b=document.createElement('button'),icon=document.createElement('canvas');
+     icon.width=icon.height=96;atlasStamps[name](icon.getContext('2d'),48,48,96);
+     b.append(icon,name);b.type='button';b.setAttribute('aria-pressed',String(tool.value===name));
+     b.onclick=()=>{tool.value=name;tool.dispatchEvent(new Event('change',{bubbles:true}))};
+     tray.append(b)
+   }
+ }
+ for(let group of Object.keys(symbolSets)){
+   let b=document.createElement('button');b.textContent=group;b.type='button';b.onclick=()=>show(group);groups.append(b)
+ }
+ show('Terrain');
+ tool.addEventListener('change',()=>{
+   let group=Object.keys(symbolSets).find(k=>symbolSets[k].includes(tool.value));
+   if(group&&![...tray.children].some(b=>b.textContent===tool.value))show(group);
+   for(let b of tray.children)b.setAttribute('aria-pressed',String(b.textContent===tool.value))
+ })
+})();
+
+let rev='',dirty=false,enabled=false,busy=false,conflict=false,localRisk=false;
+const syncState=$('syncState');
 try{enabled=localStorage.syncEnabled==='yes';rev=localStorage.syncRev||'';dirty=localStorage.pending==='yes'}catch{}
-function persist(){dirty=true;try{localStorage.setItem(key,JSON.stringify(data));localStorage.prepAdded='1';localStorage.pending='yes';$('msg').textContent='Saved locally'}catch{$('msg').textContent='Browser storage full. Export now.'}if(enabled)sync()}
+function backupJournal(rows,source){
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({grimoire:1,data:rows},null,2)],{type:'application/json'}));
+ link.download='Grimoire-'+source+'-'+Date.now()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function cacheJournal(){
+ try{
+  localStorage.setItem(key,JSON.stringify(data));
+  localStorage.prepAdded='1';localStorage.pending=dirty?'yes':'no';
+  localStorage.syncRev=rev;localStorage.syncEnabled=enabled?'yes':'no';
+  localRisk=false;$('msg').textContent='Saved locally'
+ }catch{
+  localRisk=true;$('msg').textContent='Local storage unavailable. Export before closing.';
+  syncState.textContent='No local save · export now'
+ }
+}
+function persist(){dirty=true;cacheJournal();if(enabled)sync()}
+function chooseCopy(remote){
+ const message='This device has '+data.length+' entries. The server has '+remote.data.length+'. Both copies differ.';
+ if(confirm(message+'\n\nOK replaces this device with the server copy. Cancel for other options.')){backupJournal(data,'device');return 'server'}
+ if(confirm('Overwrite the server with this device? Other devices will see this change. Cancel to leave both copies separate.')){backupJournal(remote.data,'server');return 'device'}
+ return ''
+}
 async function sync(manual=false){
-if(busy||(!manual&&(!enabled||conflict||$('editor').open||painting)))return;
-busy=true;let status=$('syncState');status.textContent='Checking…';
-try{let start=JSON.stringify(data),r=await fetch('/journal',{cache:'no-store'});if(!r.ok)throw Error();let remote=await r.json();if(start!==JSON.stringify(data)||$('editor').open||painting){status.textContent='Sync deferred';return}
-if(remote&&(!valid(remote.data)||!remote.rev))throw Error();
-if(remote&&JSON.stringify(remote.data)===start){dirty=false;rev=remote.rev}
-else if(remote&&(!enabled||remote.rev!==rev)){
-if((!enabled||dirty)&&(!manual||!confirm('Use the server journal on this device? This replaces the local copy. Cancel to keep both separate and export first.'))){conflict=true;status.textContent='Copies differ. Export first, then sync.';return}
-data=remote.data;dirty=false;rev=remote.rev;current='World';draw()}
-if(!remote||dirty){let next=crypto.randomUUID();let res=await fetch('/journal',{method:'PUT',headers:{'Content-Type':'application/json','X-Grimoire':'1'},body:JSON.stringify({base:remote?rev:'',rev:next,data})});if(!res.ok)throw Error();rev=next;dirty=start!==JSON.stringify(data)}
-enabled=true;conflict=false;status.textContent=dirty?'Changes pending':'Synced · private';localStorage.setItem(key,JSON.stringify(data));localStorage.syncEnabled='yes';localStorage.syncRev=rev;localStorage.pending=dirty?'yes':'no'
-}catch{status.textContent='Sync incomplete · export a backup'}finally{busy=false}}
+ if(busy||(!manual&&(!enabled||conflict||$('editor').open||painting)))return;
+ busy=true;syncState.textContent='Checking…';
+ try{
+  const start=JSON.stringify(data),r=await fetch('/journal',{cache:'no-store'});
+  if(!r.ok)throw Error();
+  const remote=await r.json();
+  if(start!==JSON.stringify(data)||$('editor').open||painting){syncState.textContent='Sync deferred';return}
+  if(remote!==null&&(!valid(remote?.data)||typeof remote.rev!=='string'||!remote.rev))throw Error();
+  if(remote&&JSON.stringify(remote.data)===start){dirty=false;rev=remote.rev}
+  else if(remote&&(!enabled||remote.rev!==rev||!dirty)){
+   const choice=enabled&&!dirty&&rev&&remote.rev!==rev?'server':manual&&chooseCopy(remote);
+   if(!choice){conflict=true;syncState.textContent='Copies differ · Sync now to choose';return}
+   if(choice==='server'){data=remote.data;dirty=false;rev=remote.rev;current='World';draw()}
+   else dirty=true
+  }
+  if(!remote||dirty){
+   if(!remote&&rev&&(!manual||!confirm('Server is empty. Restore this journal to the server?'))){conflict=true;syncState.textContent='Empty server · sync paused';return}
+   const next=crypto.randomUUID();
+   const res=await fetch('/journal',{method:'PUT',headers:{'Content-Type':'application/json','X-Grimoire':'1'},body:JSON.stringify({base:remote?.rev||'',rev:next,data})});
+   if(res.status===409){conflict=true;syncState.textContent='Server changed · Sync now to compare';return}
+   if(!res.ok||res.redirected)throw Error();
+   rev=next;dirty=start!==JSON.stringify(data)
+  }
+  enabled=true;conflict=false;cacheJournal();
+  syncState.textContent=localRisk?(dirty?'Not saved · export now':'Synced · local storage unavailable'):dirty?'Changes pending':'Synced · private';
+ }catch{syncState.textContent=localRisk?'Save failed · export now':'Sync incomplete · retry or export'}finally{busy=false}
+}
 $('connect').onclick=()=>{if(enabled||confirm('Enable private sync? If the server is empty, this uploads your journal.'))sync(true)};
 setInterval(()=>{if(!document.hidden)sync()},20000);
+queueMicrotask(()=>{
+ $('out').onclick=()=>backupJournal(data,'journal');
+ $('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  let d;
+  try{d=JSON.parse(await f.text());if(d.grimoire!==1||!valid(d.data))throw Error()}
+  catch{alert('Invalid backup. No changes made.');return}
+  if(busy||painting||$('editor').open)return alert('Finish editing and wait for sync, then import again.');
+  if(!confirm('Replace all entries with '+d.data.length+' imported entries? '+(enabled?'The replacement will also sync to the server. ':'')+'Your current copy will download as a backup.'))return;
+  backupJournal(data,'before-import');data=d.data;current='World';tab='Guide';save()
+ };
+});
 
 ;(()=>{
   const box=document.createElement('dialog'), launch=document.createElement('button');
@@ -276,19 +712,213 @@ setInterval(()=>{if(!document.hidden)sync()},20000);
   links.onclick=()=>{openIndex();const r=entries().find(o=>o.i===idx);if(r)preview(r)};
 })();
 
+const facetKey={Story:'Progress',NPCs:'Faction',Gear:'Owner',Prep:'Priority',Sessions:'Location',Notes:'Topic',Monsters:'Type'};
+const chapterTools={
+ Guide:['Campaign entry','Subject','Scope'],Story:['Quest','Saga','Arc','Chapter','Progress'],Sessions:['Session','Date','Duration','Location'],NPCs:['NPC','Occupation','Faction','Species'],Monsters:['Creature','Size','Type','CR','AC','HP'],Gear:['Item','Owner','Quantity','Weight','Value'],Prep:['Project','Priority','Quantity','Print hours','Paint status'],Notes:['Note','Topic'],Places:['Place','Region'],Characters:['Blank sheet','Player','Level']
+};
+Object.assign(schemas,{
+ Story:schemas.Story+'|Progress|*Clue 1|*Clue 2|*Clue 3|*If ignored',
+ Sessions:'Date|Duration|Location|*Opening hook|*Character ties|*Possible scenes|*Secrets and clues|*Preparation|*Dutch narration|*Actual decisions|*Next session',
+ Notes:'Topic|*Player handout',NPCs:schemas.NPCs+'|*Reactions|*What they know',Monsters:schemas.Monsters+'|*Resistances and immunities|*Warning signs|*Alternatives to combat',
+ Gear:schemas.Gear+'|Rarity|Attunement|*Player handout',Prep:schemas.Prep+'|Filament g|Cost per kg|*Paint recipe|*Materials',
+ Places:schemas.Places+'|*Player handout'
+});
+const desk=$('desk'),fmt=n=>Math.round(n*100)/100;
+function workbench(){
+ desk.replaceChildren();
+ let [item,...keys]=chapterTools[tab];
+ $('add').textContent='+ '+item;
+ $('q').placeholder='Search '+chapters[tab][0].toLowerCase();
+ let rows=data.filter(a=>a[0]===tab).map(a=>parse(a[3])[1]);
+ let sum=fn=>fmt(rows.reduce((acc,r)=>acc+(Number(fn(r))||0),0));
+ if(tab==='Prep'&&rows.length)desk.textContent='Planned batches  ·  '+sum(r=>r['Print hours'])+' h  /  '+sum(r=>r['Filament g'])+' g  /  €'+sum(r=>r['Filament g']*r['Cost per kg']/1000)+' filament';
+ if(tab==='Gear'&&rows.length)desk.textContent='Inventory  ·  '+sum(r=>r.Quantity||1)+' items  /  '+sum(r=>(r.Quantity||1)*r.Weight)+' lb  /  '+sum(r=>(r.Quantity||1)*r.Value)+' gp';
+ if(['Story','NPCs','Gear','Prep','Sessions','Notes','Monsters'].includes(tab)){
+ let key=facetKey[tab];
+ let values=[...new Set(rows.map(r=>r[key]).filter(Boolean))].sort();
+ if(!values.includes(facet))facet='';if(values.length){let sel=document.createElement('select');sel.setAttribute('aria-label',key);sel.add(new Option('All · '+key,''));for(let v of values)sel.add(new Option(v,v));sel.value=facet;sel.onchange=()=>{facet=sel.value;draw()};desk.append(sel)}
+ }
+ desk.hidden=!desk.textContent&&!desk.children.length
+}
+let facet='',lastChapter='';
+function showMeta(b,t,m){
+ let info=chapterTools[t].slice(1).filter(k=>m[k]).map(k=>['HP','AC','CR','Quantity','Level'].includes(k)?k+' '+m[k]:m[k]).join('  ·  ');
+ if(info){let e=document.createElement('div');e.className='byline';e.textContent=info;b.append(e)}
+ if(['NPCs','Monsters'].includes(t)&&safePortrait(m.image)){let img=document.createElement('img');img.className='thumb';img.alt='';img.src=m.image;b.prepend(img)}
+}
+function decorate(){
+ let t=$('kind').value;
+ if(t==='Characters')return;
+ $('form').querySelector('h2').textContent=chapterTools[t][0];
+ let hints={'Print hours':'Total for this batch','Filament g':'Batch weight in grams','Cost per kg':'€/kg','Weight':'lb each','Value':'gp each','Owner':'Name or [[Character]]','Progress':'Active, complete, on hold…','Player handout':'Only this field appears in the handout','Opening hook':'What happens as play begins?','Character ties':'Give each hero a reason to care','If ignored':'Who acts next?','Priority':'Essential, later, optional…'};
+ for(let [k,x] of Object.entries(fields)){
+  if(hints[k])x.placeholder=hints[k];
+  if(['Print hours','Filament g','Cost per kg','Weight','Value','Quantity'].includes(k))x.inputMode='decimal';
+  if(k==='Player handout'){let btn=document.createElement('button');btn.type='button';btn.textContent='Print handout only';btn.onclick=()=>{if(!x.value.trim())return x.focus();$('paper').textContent=x.value;$('editor').close();window.print();$('editor').showModal()};x.parentNode.append(btn)}
+ }
+}
+
+;(()=>{
+// Level-one suggestions. Ability priorities are editable recommendations.
+// https://www.dndbeyond.com/sources/dnd/basic-rules-2014/step-by-step-characters
+const presets={
+ Barbarian:[12,'STR CON','STR CON DEX WIS CHA INT'],
+ Bard:[8,'DEX CHA','CHA DEX CON WIS INT STR','CHA'],
+ Cleric:[8,'WIS CHA','WIS CON STR DEX CHA INT','WIS'],
+ Druid:[8,'INT WIS','WIS CON DEX INT CHA STR','WIS'],
+ Fighter:[10,'STR CON','STR CON DEX WIS CHA INT'],
+ Monk:[8,'STR DEX','DEX WIS CON STR INT CHA'],
+ Paladin:[10,'WIS CHA','STR CHA CON WIS DEX INT'],
+ Ranger:[10,'STR DEX','DEX WIS CON STR INT CHA'],
+ Rogue:[8,'DEX INT','DEX INT CON CHA WIS STR'],
+ Sorcerer:[6,'CON CHA','CHA CON DEX WIS INT STR','CHA'],
+ Warlock:[8,'WIS CHA','CHA CON DEX WIS INT STR','CHA'],
+ Wizard:[6,'INT WIS','INT DEX CON WIS CHA STR','INT'],
+ Custom:[8,'','STR DEX CON INT WIS CHA']
+};
+const origins={
+ Human:['111111',30],'Hill dwarf':['002010',25],'Mountain dwarf':['202000',25],
+ 'High elf':['020100',30],'Wood elf':['020010',35],'Dark elf':['020001',30],
+ 'Lightfoot halfling':['020001',25],'Stout halfling':['021000',25],
+ Dragonborn:['200001',30],'Forest gnome':['010200',25],'Rock gnome':['001200',25],
+ 'Half-elf':['110002',30],'Half-orc':['201000',30],Tiefling:['000102',30],Custom:['000000',30]
+};
+const backgrounds={Acolyte:'Insight|Religion',Charlatan:'Deception|Sleight of Hand',Criminal:'Deception|Stealth',Entertainer:'Acrobatics|Performance','Folk Hero':'Animal Handling|Survival','Guild Artisan':'Insight|Persuasion',Hermit:'Medicine|Religion',Noble:'History|Persuasion',Outlander:'Athletics|Survival',Sage:'Arcana|History',Sailor:'Athletics|Perception',Soldier:'Athletics|Intimidation',Urchin:'Sleight of Hand|Stealth',Custom:''};
+const launch=document.createElement('button'),box=document.createElement('dialog');
+launch.id='createHero';launch.textContent='Build a hero';launch.hidden=true;
+$('add').before(launch);
+box.id='heroForge';box.setAttribute('aria-labelledby','forgeTitle');
+document.body.append(box);
+const visibility=()=>{launch.hidden=tab!=='Characters'};
+if(typeof MutationObserver!=='undefined')new MutationObserver(visibility).observe($('heading'),{childList:true});
+visibility();
+const options=values=>values.map(v=>'<option>'+v+'</option>').join('');
+const array=[15,14,13,12,10,8],cost=[0,1,2,3,4,5,7,9],sign=n=>n>=0?'+'+n:String(n);
+const statNames=['Strength','Dexterity','Constitution','Intelligence','Wisdom','Charisma'];
+box.innerHTML=`<form>
+<div class="forge-row"><span class="forge-label" id="forgeStep"></span><button type="button" id="forgeClose">Close</button></div>
+<h2 id="forgeTitle"></h2>
+<div id="forgeOrigin" class="forge-rule">
+<div class="forge-grid">
+<label>Hero name<input required maxlength="150" id="heroName" autocomplete="off"></label>
+<label>Player · optional<input id="heroPlayer" maxlength="120"></label>
+<label>Class<select id="heroClass">${options(Object.keys(presets))}</select></label>
+<label id="customClass" hidden>Custom class<input id="classText" maxlength="90"></label>
+<label id="customDie" hidden>Hit die<select id="classDie">${options([6,8,10,12])}</select></label>
+<label>Race<select id="heroRace">${options(Object.keys(origins))}</select></label>
+<label id="customRace" hidden>Custom race<input id="raceText" maxlength="90"></label>
+<label>Background<select id="heroPast">${options(Object.keys(backgrounds))}</select></label>
+<label id="customPast" hidden>Custom background<input id="pastText" maxlength="90"></label>
+<label>Walking speed · ft<input type="number" min="0" required id="heroSpeed" value="30"></label>
+</div>
+<label>What drives this hero? · optional<input id="heroGoal" placeholder="A promise, a grudge, a lost heirloom…"></label>
+<div class="forge-note" id="forgeAdvice"></div></div>
+<div id="forgeStats" class="forge-rule" hidden>
+<div class="forge-row"><label>Starting scores<select id="heroMethod">${options(['Standard array','Point buy · optional','Manual / rolled'])}</select></label><button id="heroSuggested" type="button">Suggest scores</button></div>
+<p class="forge-note" id="forgeTips"></p>
+<div class="forge-stat forge-label"><span>Ability</span><span>Base</span><span>Bonus</span><span>Total</span></div>
+<div id="forgeValues"></div>
+<p class="forge-note" id="forgeBudget" aria-live="polite"></p></div>
+<div id="forgeReview" class="forge-rule" hidden><div class="forge-review" id="heroSummary"></div>
+<div class="forge-grid"><label>Starting gear<textarea id="heroItems" placeholder="Weapons, armor, coins and packs"></textarea></label><label>Features &amp; traits<textarea id="heroTraits" placeholder="Class features and special abilities"></textarea></label></div>
+<details><summary>Choose additional trained skills</summary><small>Include your class choices here. Background and racial proficiencies are applied separately.</small><div class="forge-grid" id="extraSkills"></div></details><p class="forge-note">Check class skills, racial traits, languages, equipment, armor, spells and special features on the next sheet. Custom classes also need saves and casting details. Save there to add this hero to your roster.</p></div>
+<div id="forgeAlert" role="alert" class="forge-note forge-issue"></div>
+<div class="forge-row"><button type="button" id="heroBack">Back</button><button type="submit" class="gold" id="heroNext">Continue</button></div>
+</form>`;
+const form=box.querySelector('form'),klass=$('heroClass'),race=$('heroRace'),past=$('heroPast'),method=$('heroMethod');
+const training=skills.flatMap(s=>s.split('|').filter(Boolean)).map(name=>{let l=document.createElement('label'),x=document.createElement('input');x.type='checkbox';x.style.width='auto';x.style.minHeight='0';l.append(x,' '+name);$('extraSkills').append(l);return [name,x]});
+let step,base,bonus,planned;
+function show(i){
+ step=i;
+ $('forgeStep').textContent='Level 1   /   '+(i+1)+' of 3';
+ $('forgeTitle').textContent=['Origins','Ability scores','Review your hero'][i];
+ ['forgeOrigin','forgeStats','forgeReview'].forEach((id,j)=>$(id).hidden=i!==j);
+ $('heroBack').hidden=!i;$('heroNext').textContent=i===2?'Open character sheet':'Continue';
+ $('forgeAlert').textContent='';box.scrollTop=0;
+ if(i===1)values();
+}
+function customize(){
+ for(let [select,label,text] of [[klass,'customClass','classText'],[race,'customRace','raceText'],[past,'customPast','pastText']]){
+  $(label).hidden=select.value!=='Custom';$(text).disabled=$(label).hidden;$(text).required=!$(label).hidden;
+ }
+ $('customDie').hidden=klass.value!=='Custom';
+ const [die,saves,priority]=presets[klass.value];
+ $('forgeAdvice').textContent=saves?'Hit die d'+die+'  ·  Saves '+saves+'  ·  Suggested focus '+priority.slice(0,7):'Custom class · set your saving throw proficiencies on the sheet.';
+}
+function recommend(){
+ const order=presets[klass.value][2].split(' ');
+ base=abilities.map(a=>array[order.indexOf(a)]);
+}
+function values(){
+ const m=method.selectedIndex;
+ $('forgeTips').textContent=['Pick a score to swap it with another ability.','Spend up to 27 points before bonuses.','Enter the six scores you rolled or agreed with your DM.'][m]+' Adjust bonuses for homebrew.'+(race.value==='Half-elf'?' Half-elf uses STR and DEX as suggested +1 choices. Move them to two different non-CHA abilities if desired.':'')+'';
+ $('forgeValues').innerHTML=abilities.map((a,i)=>`<div class="forge-stat"><span title="${statNames[i]}">${a}</span>${m===2?'<input type="number" min="1" max="30" required>':'<select>'+options(m===0?array:[8,9,10,11,12,13,14,15])+'</select>'}<input type="number" required min="-29" max="29"><output></output></div>`).join('');
+ Array.from($('forgeValues').children).forEach((row,i)=>{
+  const [,b,c]=row.children;
+  b.setAttribute('aria-label',statNames[i]+' base');c.setAttribute('aria-label',statNames[i]+' bonus');
+  b.value=base[i];c.value=bonus[i];
+  b.oninput=()=>{let v=+b.value;if(!m){let j=base.indexOf(v);base[j]=base[i];$('forgeValues').children[j].children[1].value=base[i]}base[i]=v;update()};
+  c.oninput=()=>{bonus[i]=+c.value;update()};
+ });
+ update();
+}
+function update(){
+ const total=base.map((v,i)=>v+bonus[i]),mods=total.map(v=>Math.floor((v-10)/2)),spent=base.reduce((s,v)=>s+cost[v-8],0);
+ total.forEach((v,i)=>$('forgeValues').children[i].children[3].textContent=v+' ('+sign(mods[i])+')');
+ const points=method.selectedIndex===1;
+ $('forgeBudget').textContent=points?spent+' / 27 points spent':base.join(' · ')+' before bonuses';
+ const error=points&&spent>27?'Reduce your scores by '+(spent-27)+' points of cost.':total.some(v=>!Number.isInteger(v)||v<1||v>30)?'Every final score must be an integer from 1 to 30.':'';
+ $('forgeAlert').textContent=error;
+ if(error)return false;
+ const [d,saves,,caster]=presets[klass.value],die=klass.value==='Custom'?+$('classDie').value:d;
+ const hp=Math.max(1,die+mods[2]+Number(race.value==='Hill dwarf'));
+ const ac=10+mods[1]+(klass.value==='Barbarian'?mods[2]:klass.value==='Monk'?mods[4]:0);
+ const pick=(select,id)=>select.value==='Custom'?$(id).value.trim():select.value;
+ planned={'Player':$('heroPlayer').value.trim(),'Class and levels':pick(klass,'classText')+' 1',Level:1,Race:pick(race,'raceText'),Background:pick(past,'pastText'),Speed:$('heroSpeed').value,
+ 'Hit dice':'1d'+die,'Max HP':hp,'Current HP':hp,AC:ac,'Personality and bonds':$('heroGoal').value.trim(),'Casting ability':caster||'None'};
+ abilities.forEach((a,i)=>{planned[a]=total[i];if(saves.includes(a))planned[a+' save']='Proficient'});
+ for(let skill of backgrounds[past.value].split('|').filter(Boolean))planned[skill]='Proficient';
+ if(race.value.endsWith(' elf'))planned.Perception='Proficient';
+ if(race.value==='Half-orc')planned.Intimidation='Proficient';
+ if(caster)planned['Slots 1']=klass.value==='Warlock'?1:2;
+ $('heroSummary').textContent=[$('heroName').value.trim()+'  ·  '+planned['Class and levels'],planned.Race+'  ·  '+planned.Background,abilities.map((a,i)=>a+' '+total[i]).join('   '),'HP '+hp+'  ·  AC '+ac+' unarmored  ·  Speed '+planned.Speed+' ft','Initiative '+sign(mods[1])+'  ·  Proficiency +2',saves?'Saves '+saves:'',caster?'Spell DC '+(10+mods[abilities.indexOf(caster)])+'  ·  Spell attack '+sign(2+mods[abilities.indexOf(caster)]):'',points&&spent<27?(27-spent)+' points unspent':''].filter(Boolean).join('\n');
+ return true;
+}
+klass.onchange=()=>{customize();recommend()};
+race.onchange=()=>{customize();bonus=Array.from(origins[race.value][0],Number);$('heroSpeed').value=origins[race.value][1]};
+past.onchange=customize;
+method.onchange=()=>{if(!method.selectedIndex||method.selectedIndex===1&&base.some(v=>v<8||v>15))recommend();values()};
+$('heroSuggested').onclick=()=>{recommend();values()};
+$('heroBack').onclick=()=>{if(step===1&&!form.reportValidity())return;show(step-1)};
+$('forgeClose').onclick=()=>box.close();
+form.onsubmit=e=>{
+ e.preventDefault();
+ if(step===0){
+ if(['heroName','classText','pastText','raceText'].some(id=>!$(id).disabled&&!$(id).value.trim())){$('forgeAlert').textContent='Fill in the name and custom choices.';return}
+ show(1);return
+ }
+ if(!update())return;
+ if(step===1){show(2);return}
+ for(let [n,x] of training)if(x.checked)planned[n]='Proficient';
+ planned['Equipment and currency']=$('heroItems').value;planned['Features and traits']=$('heroTraits').value;
+ box.close();edit(-1);$('titleBox').value=$('heroName').value.trim();model=planned;build();$('editor').scrollTop=0;
+};
+launch.onclick=()=>{form.reset();$('forgeValues').replaceChildren();klass.value='Fighter';$('classDie').value='8';race.onchange();recommend();show(0);box.showModal();$('heroName').focus()};
+})();
+
 function draw(){
 $('heading').textContent=chapters[tab][0];$('chapter').textContent='CHAPTER '+['I','II','III','IV','V','VI','VII','VIII','IX','X'][names.indexOf(tab)];
 $('tabs').replaceChildren();$('list').replaceChildren();$('mapbox').hidden=tab!=='Places';$('atlas').replaceChildren(cv);if(tab==='Places')loadMap();
 for(let t of names){let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+chapters[t][1]+'"/></svg>'+chapters[t][0];b.className=t===tab?'active':'';b.onclick=()=>{document.querySelector("aside").classList.remove("open");tab=t;$('filter').value=$('q').value='';draw();scrollTo(0,0)};$('tabs').append(b)}
-let count=0;
-data.forEach(([t,s,n,v],i)=>{if(t!=tab||($('filter').value&&s!==$('filter').value)||![s,n,v].join(' ').toLowerCase().includes($('q').value.toLowerCase()))return;
-let meta;[v,meta]=parse(v);if(t==='Places'&&(meta.map||'World')!==current)return;let m=t==='Places'&&v.match(/^@pin (\d+) (\d+)\n/);if(m){let pin=document.createElement('button');pin.textContent=++count;pin.title=n;pin.style.left=Math.min(96,+m[1])+'%';pin.style.top=Math.min(93,+m[2])+'%';pin.onclick=e=>{e.stopPropagation();edit(i)};$('atlas').append(pin);n=count+'. '+n;v=v.slice(m[0].length)}
-let b=document.createElement('button');for(let [el,str] of [['small',s],['h2',n],['p',v.length>165?v.slice(0,165)+'…':v]]){let x=document.createElement(el);x.textContent=str;b.append(x)}b.onclick=()=>edit(i);$('list').append(b)});
-if(!$('list').children.length)$('list').textContent=$('q').value||$('filter').value?'No matching entries.':'Use + New entry to start this chapter.'}
+if(lastChapter!==tab){lastChapter=tab;facet=''}workbench();let count=0;
+data.forEach(([t,s,n,v],i)=>{if(t!=tab||($('filter').value&&s!==$('filter').value)||($('q').value&&![s,n,parse(v)[0],...Object.entries(parse(v)[1]).filter(([k])=>k!=='image').map(x=>x[1])].join(' ').toLowerCase().includes($('q').value.toLowerCase())))return;
+let meta;[v,meta]=parse(v);if(facet&&meta[facetKey[tab]]!==facet)return;if(t==='Places'&&(meta.map||'World')!==current)return;let m=t==='Places'&&v.match(/^@pin (\d+) (\d+)\n/);if(m){let pin=document.createElement('button');pin.textContent=++count;pin.title=n;pin.style.left=Math.min(96,+m[1])+'%';pin.style.top=Math.min(93,+m[2])+'%';pin.onclick=e=>{e.stopPropagation();edit(i)};$('atlas').append(pin);n=count+'. '+n;v=v.slice(m[0].length)}
+let b=document.createElement('button');for(let [el,str] of [['small',s],['h2',n],['p',v.length>165?v.slice(0,165)+'…':v]]){let x=document.createElement(el);x.textContent=str;b.append(x);if(el==='h2')showMeta(b,t,meta)}b.onclick=()=>edit(i);$('list').append(b)});
+if(!$('list').children.length)$('list').textContent=$('q').value||$('filter').value?'No matching entries.':'Create the first entry in this chapter.';renderRoster()}
 $('filter').onchange=draw;
 $('atlas').onclick=e=>{if(tool.value!=='Pin')return;let a=e.currentTarget.getBoundingClientRect();edit(-1);$('bodyBox').value='@pin '+Math.max(4,Math.min(96,Math.round(100*(e.clientX-a.left)/a.width)))+' '+Math.max(7,Math.min(93,Math.round(100*(e.clientY-a.top)/a.height)))+'\n'};
 function edit(i){idx=i;let [t,s,n,v]=data[i]||[tab==='All'?'Notes':tab,'Proposal','',''];$('kind').value=t;$('tag').value=s;$('titleBox').value=n;[v,model]=parse(v);if(t==='Places')model.map=current;build();$('bodyBox').value=v;$('remove').hidden=i<0;$('editor').showModal()}
-function save(){$('filter').value='';$('editor').close();persist();$('q').value='';draw()}
+function save(){facet='';$('filter').value='';$('editor').close();persist();$('q').value='';draw()}
 $('form').onsubmit=e=>{e.preventDefault();let a=['kind','tag','titleBox','bodyBox'].map(k=>$(k).value);if(!a[2].trim())return alert('Enter a title');collect();if(a[0]==='Places'&&!model.map)model.map=current;a[3]+=split+JSON.stringify(model);if(idx<0)data.unshift(a);else data[idx]=a;if(tab!='All')tab=a[0];save()};
 $('cancel').onclick=()=>$('editor').close();$('remove').onclick=()=>{if(idx>=0&&confirm('Delete this entry?')){data.splice(idx,1);save()}};
 $('add').onclick=()=>edit(-1);$('q').oninput=draw;
