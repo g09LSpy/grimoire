@@ -13,7 +13,17 @@ p.setDefaultTimeout(7500)
 const click=(action,id)=>p.locator('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).first().click()
 const save=()=>p.locator('dialog button[type=submit]').click()
 const fill=(id,value)=>p.locator('#'+id).fill(value)
-const snap=async name=>{await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'screenshots/'+name+'.png'})}
+const snap=async name=>{
+  await p.evaluate(()=>document.fonts.ready)
+  await p.screenshot({path:'screenshots/'+name+'.png'})
+  // Small review copies for clients that can read CI logs but cannot fetch artifact ZIPs.
+  if(process.env.GRIMOIRE_REVIEW==='synthetic'&&name!=='failure'){
+    const data=(await p.screenshot({type:'jpeg',quality:68})).toString('base64')
+    console.log('::group::Synthetic '+name+' preview')
+    for(let i=0;i<data.length;i+=3200)console.log('preview-'+name+' '+data.slice(i,i+3200))
+    console.log('::endgroup::')
+  }
+}
 fs.mkdirSync('screenshots',{recursive:true})
 try {
   await p.goto('http://127.0.0.1:4173/')

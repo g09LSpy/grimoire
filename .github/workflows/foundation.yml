@@ -25,6 +25,8 @@ jobs:
       - run: test -s dist/index.html
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.mjs
+        env:
+          GRIMOIRE_REVIEW: ${{ github.ref == 'refs/heads/main' && 'synthetic' || '' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -61,11 +63,13 @@ jobs:
         shell: bash
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358"
+          "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
           export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
           echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           npm run tauri -- android init --ci
+          # The CLI template targets API 37, absent from this runner's stable SDK index.
+          sed -i -E 's/(compileSdk|targetSdk) = 37/\1 = 36/g' src-tauri/gen/android/app/build.gradle.kts
       - run: npm run tauri -- icon seal512.png
       - name: Build ARM64 debug APK and check its contents
         if: runner.os == 'Linux'
@@ -74,7 +78,7 @@ jobs:
           npm run tauri -- android build --ci --debug --apk --target aarch64
           apk=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*debug.apk' -print -quit)
           test -s "$apk"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-contents.txt"
           grep -E '^lib/arm64-v8a/libgrimoire_lib\.so$' "$RUNNER_TEMP/apk-contents.txt"
           mkdir artifacts
