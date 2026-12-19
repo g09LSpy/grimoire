@@ -1,6 +1,6 @@
 # Maps delivery checklist
 
-Maps phase 5, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
+Maps phase 6, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
 
 ## 3.1 Map editing
 
@@ -25,7 +25,7 @@ Maps phase 5, based on 0.3.2. Each row tracks a requirement from the brief. Part
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
-| Partial | Heightmap-based terrain (elevation brush), automatic coastline generation, biome-by-height presets, mountain/hill auto-placement along elevation ridges, river generation from heightmap (flows downhill), lake fill, symbol rules that auto-place by biome, path tools, name generators for continents/seas/rivers/cities with fantasy culture presets (elven, dwarven, orcish, human variants, etc.), label tool with curve and tracking, map overlay for grids (square, hex, regional), scale rulers, "Mark all the cities" auto-label tool. | Scale ruler and grids exist. Elevation editing remains. |
+| Partial | Heightmap-based terrain (elevation brush), automatic coastline generation, biome-by-height presets, mountain/hill auto-placement along elevation ridges, river generation from heightmap (flows downhill), lake fill, symbol rules that auto-place by biome, path tools, name generators for continents/seas/rivers/cities with fantasy culture presets (elven, dwarven, orcish, human variants, etc.), label tool with curve and tracking, map overlay for grids (square, hex, regional), scale rulers, "Mark all the cities" auto-label tool. | Height import, raise/lower, climate regeneration and names. Manual hydrology editing is limited. |
 
 ## 3.3 Tactical drawing
 
@@ -96,14 +96,14 @@ Maps phase 5, based on 0.3.2. Each row tracks a requirement from the brief. Part
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
-| Partial | World generator — tectonic-style continents, heightmap, rivers, lakes, biomes by temperature+ moisture, mountains, forests, deserts, islands, ocean currents, climate zones, volcano placement, sliders — land %, continents count, roughness, sea level, temperature, rainfall. | Seeded continent generation only. |
-| Deferred | Realm generator — countries/states/provinces by Voronoi cells, capitals, towns, burgs, religions, cultures, languages, road network, trade routes, ports, borders, population numbers, editable ownership, generates linked child maps skeletons. | Pending implementation. |
+| Partial | World generator — tectonic-style continents, heightmap, rivers, lakes, biomes by temperature+ moisture, mountains, forests, deserts, islands, ocean currents, climate zones, volcano placement, sliders — land %, continents count, roughness, sea level, temperature, rainfall. | Seeded elevation contours, climate, drainage, ridges and currents. No tectonic plate simulation. |
+| Partial | Realm generator — countries/states/provinces by Voronoi cells, capitals, towns, burgs, religions, cultures, languages, road network, trade routes, ports, borders, population numbers, editable ownership, generates linked child maps skeletons. |  Voronoi states, capitals, linked city skeletons and roads. |
 | Partial | City generator — districts, walls, gates, streets, plazas, rivers, markets, castle, cathedral, slums, harbour, farmland, coloured by district type, each building clickable → generates house interior floor plan. | Editable settlements with generated interiors, limited templates. |
-| Partial | Town/village generator — layouts for hamlets, crossroads towns, riverside, hilltop, coastal. | Village and town generators with limited layout controls. |
-| Partial | Dungeon generator — rooms, corridors, doors, secret doors, traps, stairs, multi-level, themes (crypt, cave, mine, temple, fortress, sewer, ruins, mind-flayer lair), with room-keyed stocking — encounter/monster slots (CR-appropriate, 2024 rules), treasure, traps, hazards, puzzles, random tables. | Seeded rooms, corridors and keyed DM notes. Multi-level themed stocking remains. |
-| Deferred | Cave / wilderness encounter map generator — caves, forests, roads, ruins, rivers, camps. | Pending implementation. |
-| Partial | Building interior generator — houses, taverns, shops, temples, castles, ships, towers, with furniture automatically placed by room type. | One interior layout family. |
-| Deferred | Name generators — continents, nations, cities, rivers, mountains, taverns, shops, dungeons, factions, per-culture, click-to-apply to labels. | Pending implementation. |
+| Partial | Town/village generator — layouts for hamlets, crossroads towns, riverside, hilltop, coastal. | Six seedable settlement layouts. |
+| Partial | Dungeon generator — rooms, corridors, doors, secret doors, traps, stairs, multi-level, themes (crypt, cave, mine, temple, fortress, sewer, ruins, mind-flayer lair), with room-keyed stocking — encounter/monster slots (CR-appropriate, 2024 rules), treasure, traps, hazards, puzzles, random tables. | Keyed rooms, paired stairs, theme hazards, puzzles and monster slots. Party balancing remains. |
+| Partial | Cave / wilderness encounter map generator — caves, forests, roads, ruins, rivers, camps. |  Seeded editable caves and wilderness. |
+| Partial | Building interior generator — houses, taverns, shops, temples, castles, ships, towers, with furniture automatically placed by room type. | Seven furnished building types. |
+| Done | Name generators — continents, nations, cities, rivers, mountains, taverns, shops, dungeons, factions, per-culture, click-to-apply to labels. |  Six cultures and eleven name types. |
 | Done | Every generator must output real editable layers/objects, not a flat image. | Current generators return editable shapes. |
 
 ## 7 Editor controls

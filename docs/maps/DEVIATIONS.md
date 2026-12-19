@@ -22,3 +22,7 @@ The optional 3D preview, furniture occlusion and guaranteed door clearance remai
 ## Phase 5
 
 Cropping clips path control points. Creature tokens use available record size or a manual override. Automatic cross-device transport is outstanding.
+
+## Phase 6
+
+Continent height generation is a stylized model. Dungeon CR entries are prompts for DM review, not party-balanced encounters. Elevation grids are stored as scene arrays, and heightmap import needs a live device check.

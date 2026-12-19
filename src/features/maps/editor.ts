@@ -1,3 +1,4 @@
+import {generatorKinds,parameters,setupParameters,relief,heightImage,generatePatch,fantasyName} from './workshop.ts'
 import {entities} from './entities.ts'
 import {duplicateTree,reparent} from './hierarchy.ts'
 import {childFromSelection,simplifyView,parentLocator} from './detail.ts'
@@ -17,7 +18,7 @@ import {textures} from './terrain.ts'
 import {brushes,distribute,scatter,repeatable,descendants} from './studio.ts'
 import {entry,escape as e,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {generate,houses} from '../../data/maps.ts'
+import {houses} from '../../data/maps.ts'
 import {blank,chartOf,layers,levels,route,type Chart,type Shape,type Point} from './model.ts'
 import {publicShapes} from './render.ts'
 import {settlement,interior} from '../../data/settlement.ts'
@@ -58,7 +59,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   root.innerHTML=`<div class="atlas-bar">${path(row).map(go).join(' › ')}
     ${button('new','New world')}${button('child','New child')}${button('notes','Map notes')}
     <button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
-    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink'])}
+    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink','raiseLand','lowerLand'])}
     ${Object.entries(layers).map(([k,v])=>`<optgroup label="${k}">${options(v.split(' '))}</optgroup>`).join('')}</select>
     ${button('undo','Undo')}${button('redo','Redo')}${button('out','−')}<output id="zoom">100%</output>${button('in','+')}${button('fit','Fit')}${button('focus','Zoom to selection')}${button('expand','Full canvas')}<small id="resolution"></small>
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
@@ -155,7 +156,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <details><summary>Mouse & keys</summary><small>Focus the canvas to use shortcuts. B brush · M land · F stamps · T text · V select · Esc cancel. W / S or Shift-wheel size · E / D opacity · comma / period or Ctrl-wheel rotate · H / J mirror selection. Ctrl + G groups, Ctrl + Shift + G ungroups. Right-click a stamp for actions. Ctrl + Z undo · Ctrl + Y redo · Delete removes the selection.</small></details>
     <details open><summary>Living atlas</summary>
     <label>Settlement style<select id="style">${options(['Citadel','Harbour','Village'])}</select></label>
-    <label>Name & seed<input id="seed" value="Briar"></label>
+    <label>Name & seed<input id="seed" value="${e(chart.seed??'Briar')}"></label>
     ${button('settle','Place settlement')}${button('inside','Add interior')}
     <small>Choose a tool, then tap the map. Zoom out to see the landmark again.</small>
     <div id="landmarks" class="atlas-tree"></div></details>
@@ -169,8 +170,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <select aria-label="Units" id="unit">${options(['mi','ft','km','m'],chart.unit)}</select>
     <label>Columns<input type="number" id="cols" min="4" max="128"></label>
     <label>Rows<input type="number" id="rows" min="4" max="128"></label></details>
-    <details open><summary>Cartographer</summary><select id="generator" aria-label="Generator">${options(['Continent','City','Town','Dungeon'])}</select>
-    ${button('generate','Generate')}<small> Adds to this map.</small></details>
+    <details open><summary>Cartographer</summary><select id="generator" aria-label="Generator">${options(generatorKinds)}</select>
+    ${parameters}${button('generate','Generate')}${button('reroll','Reroll batch')}<small>Generate adds a batch. Reroll replaces the last batch of this type, including edits. Undo to restore.</small></details>
     <details open><summary>Pen & precision</summary>
       <label><input id="adaptive" type="checkbox" checked>Scale tools with zoom</label>
       <label><input id="curves" type="checkbox" checked>Smooth new paths</label>
@@ -210,6 +211,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const stage=root.querySelector<HTMLElement>('.atlas-stage')!
   const status=root.querySelector<HTMLElement>('.atlas-status')!
   const tool=el('tool')
+  setupParameters(root)
   let dirty=false,image='',saving=false
   const selected=new Set<string>(),hidden=new Set<string>()
   const history=timeline(chart),registry=toolRegistry()
@@ -557,7 +559,13 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     selected.clear()
     change({floor,floors:[...new Set([...(chart.floors??[0]),floor])]},'Visit floor '+floor)
   }
-  let roomRoll=0
+  let roomRoll=0,nameRoll=0
+  function build(kind:string,seed:string,replace=false,heights?:number[]){
+    if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
+    const next=generatePatch(chart,kind,seed,k=>el(k).value,active||undefined,replace,heights)
+    migrateChart({...chart,...next})
+    selected.clear();change(next,'Generate '+kind)
+  }
   async function run(key:string){
     switch(key){
       case 'renameLayer':if(active&&el('sheetName').value.trim())updateSheet({name:el('sheetName').value.trim()});return
@@ -690,9 +698,26 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         else return message('Keep at least two nodes.')
         return edit(s=>({...s,points}))
       }
-      case 'generate':{
-        const shapes=generate(el('generator').value,el('seed').value,chart.cols,chart.rows)
-        add(shapes.map(s=>({...s,id:uuid()})));return
+      case 'generate':case 'reroll':case 'rebuild':{
+        if(key==='reroll')el('seed').value=el('seed').value.replace(/ · (\d+)$/,'')+' · '+(Number(el('seed').value.match(/ · (\d+)$/)?.[1]??0)+1)
+        if(key==='rebuild'&&!chart.elevation)return message('Generate a world first.')
+        return build(el('generator').value,el('seed').value,key!=='generate',key==='rebuild'?chart.elevation:undefined)
+      }
+      case 'rollName':el('nameResult').value=fantasyName(el('seed').value+(++nameRoll),el('culture').value,el('nameType').value);return
+      case 'nameMark':if(el('nameResult').value)edit(s=>({...s,label:el('nameResult').value}));return
+      case 'cities':return change({shapes:chart.shapes.map(s=>s.kind==='city'&&!s.label&&!unavailable(s)?{...s,label:fantasyName(el('seed').value+s.id,el('culture').value,'City')}:s)},'Label cities')
+      case 'realmChildren':{
+        if(dirty||!index.has(row.id))return message('Save this realm before creating linked maps.')
+        const children:Row[]=[]
+        const shapes=chart.shapes.map(s=>{
+          if(s.kind!=='city'||s.link||unavailable(s))return s
+          const next=entry('Atlas',s.label||'New city','',{chart:{...blank('City',row.id),campaignId,styleId:chart.styleId}})
+          children.push(next)
+          return {...s,link:next.id}
+        })
+        if(!children.length)return message('All city marks are linked, or no cities are present.')
+        const parent=revise(row,{fields:{...row.fields,chart:{...chart,shapes}}})
+        return host.save(records.map(r=>r.id===row.id?parent:r).concat(children),row.id)
       }
       case 'export':return download(floorScene({...chart,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>zoom>=(s.reveal||0)&&zoom<(s.until||Infinity))},false),el('format').value,+el('density').value)
       case 'copy':{const ids=family(),visible=new Set(publicShapes(chart.shapes,chart.sheets))
@@ -768,6 +793,13 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     }
     switch(k){
       case 'historyStep':return seek(+v)
+      case 'heightFile':{
+        const file=field.files?.[0],source=chart;field.value=''
+        if(file)heightImage(file,chart).then(heights=>{
+          if(chart===source&&root.isConnected)build('World',el('seed').value,true,heights)
+        }).catch(fail)
+        return
+      }
       case 'bundleFile':{
         const file=field.files?.[0];field.value=''
         if(!file)return
@@ -807,7 +839,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'unit':change({unit:v});break
       case 'binding':return change({campaignId:v||campaignId})
       case 'parent':change({parent:v||undefined});break
-      case 'cols':case 'rows':case 'scale':if(v&&field.validity.valid)change({[k]:+v});else paint();break
+      case 'cols':case 'rows':case 'scale':if(v&&field.validity.valid)change({[k]:+v,...(k==='scale'?{}:{elevation:undefined})});else paint();break
       case 'grid':change({grid:field.checked});break
       case 'caption':edit(s=>({...s,label:v}));break
       case 'annotation':edit(s=>({...s,note:v}));break
@@ -914,6 +946,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       color:el('ink').value,texture:el('texture').value,textureScale:num('textureScale',.1,10),textureAngle:num('textureAngle',-360,360),
       gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:num('hardness',0,1),scatter:num('scatter',0,1),
       opacity:num('alpha',1,100)/100*num('flow',.05,1)
+    }
+    if(kind==='raiseLand'||kind==='lowerLand'){
+      try{build('World',el('seed').value,true,relief(chart,trace,num('diameter',1,30),kind==='raiseLand'?1:-1))}catch(error){fail(error)}
+      return
     }
     if(kind==='fill'||kind==='smooth'){
       const id=canvas.pick(rawPoint(ev.clientX,ev.clientY),s=>!unavailable(s)&&!locked.has(s.kind)&&!(s.dm&&locked.has('pin'))&&
