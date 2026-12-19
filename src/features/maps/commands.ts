@@ -174,7 +174,18 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
       }
     }
     dialog.onclose=()=>dialog.remove()
-    dialog.onkeydown=ev=>{ev.stopPropagation();if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();search.focus()}}
+    dialog.onkeydown=ev=>{
+      ev.stopPropagation()
+      if(ev.isComposing)return
+      if(ev.key==='Escape'){
+        // A populated search input otherwise consumes Escape to clear its text.
+        ev.preventDefault()
+        dialog.close()
+      }else if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){
+        ev.preventDefault()
+        search.focus()
+      }
+    }
     redraw();root.append(dialog);dialog.showModal();search.focus()
   }
   root.querySelector('.atlas-bar')!.append(button('Commands · Ctrl+K',open))
