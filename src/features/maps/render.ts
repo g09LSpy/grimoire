@@ -84,9 +84,13 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   const terrain:string[]=[], walls:string[]=[], floors:string[]=[], objects:string[]=[], labels:string[]=[], fog:string[]=[], reveals:string[]=[]
   let sea=false
   const bands:string[]=[]
+  let blend='normal'
   function flush(){
+    const mix=['multiply','screen','overlay','darken','lighten'].includes(blend)
+    if(mix)bands.push('<g style="mix-blend-mode:'+blend+'">')
     bands.push(land.flush(),paint.flush())
     bands.push(terrain.join(''),walls.join(''),floors.join(''),objects.join(''),'<g stroke="#f6e8be" stroke-width=".085" paint-order="stroke">'+labels.join('')+'</g>')
+    if(mix)bands.push('</g>')
     terrain.length=walls.length=floors.length=objects.length=labels.length=0
   }
   let band=0
@@ -98,7 +102,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   ordered.forEach((original,i)=>{
     const unit=original.detail??1
     const s=unit===1?original:{...original,points:original.points.map(([x,y])=>[(x-original.points[0][0])/unit,(y-original.points[0][1])/unit] as Point)}
-    if(band!==rank(s)){flush();band=rank(s)}
+    if(band!==rank(s)){flush();band=rank(s);blend=layerOf(s)?.blend??'normal'}
     if(!privateView&&!isPublic(s)||!s.points.length)return
     const [x,y]=s.points[0],[u,v]=s.points.at(-1)!
     const t=(unit===1?'':'translate('+original.points[0].join(' ')+') scale('+unit+') ')+transform(s)

@@ -99,3 +99,7 @@
 .atlas-pair input[type=checkbox]{width:auto}
 .atlas-stage:focus-visible{outline:2px solid var(--gold)}
 .atlas-tools input[type=color]{height:2.25rem;padding:.1rem}
+
+.atlas-stage>.atlas-overlay{position:relative;grid-area:1/1;z-index:1;pointer-events:all;background:transparent}
+.atlas #recovery:not([hidden]){display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;padding:.5rem;border-bottom:1px solid var(--rule)}
+.atlas #recovery span{flex:1}

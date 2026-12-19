@@ -1,0 +1,137 @@
+# Maps delivery checklist
+
+Maps phase 1, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
+
+## 3.1 Map editing
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Canvas — custom sizes, presets per map type, grid on/off, map resizing/cropping, background fill and texture, infinite-feeling pan/zoom with mini-map. | Cached canvas tiles, dimensions, zoom and grid work. Cropping and navigator remain. |
+| Partial | Layers — unlimited named layers with visibility, lock, opacity, blend mode, reorder, group, merge, duplicate, separate built-in layer stacks for base terrain, water, land features, stamps, paths, text, overlays, fog, lighting. | Named sheets support lock, visibility, opacity, ordering and merge into base. Blend modes and duplication added. Sheet groups remain. |
+| Partial | Terrain painting — brush-based painting of land/ocean/biomes with texture brushes (grassland, forest floor, desert, tundra, snow, savanna, swamp, volcanic, badlands, jungle, farmland, rocky, cobblestone, dirt, sand, ice, lava, void/astral, cursed ground), brush size, opacity, hardness, flow, scatter, texture rotation/scale, eraser, smooth/blur, fill bucket, gradient fill, noise-based blending between biomes, sharp vs soft edges. | Ten patterns plus plain ink, size, opacity and erasing. Soft edges, fills and noise blending remain. |
+| Partial | Ocean/water — depth-shaded oceans, shallow→deep gradient, wave patterns, shoreline foam/glow, rivers with width taper (source → mouth), lakes, ponds, waterfalls, swamps, tide lines, ice sheets, ocean currents, coast fade style options (hand-drawn ink coastline, watercolor, parchment, satellite-ish, modern-fantasy). | Land masks and river strokes only. |
+| Partial | Mountains/hills/forests/trees — brush-placed AND stamp-placed, scatter brush with density, size variance, rotation variance, biome-aware randomisation, "paint a forest/mountain range" tool that places hundreds of correct, non-overlapping, depth-sorted objects. | Seeded placement exists without collision or biome rules. |
+| Partial | Stamps/objects — drag, rotate, scale, flip, colour tint, opacity, shadow, z-order, snap, copy/ paste, multi-select, group, lock, align/distribute, mirror, array/radial/path-array duplicate. | Basic transforms, groups and batching work. Alignment and arrays remain. |
+| Partial | Roads/paths/borders — draw by spline/polyline with styles (dirt road, paved road, trail, river, railway, wall, fence, hedge, cliff line, border dashed, ancient road, bridge), width, dash patterns, curvature smoothing, auto-bridges where road crosses water, snap to points. | Editable paths and several strokes exist. Crossing detection and full styles remain. |
+| Partial | Political borders & regions — fill regions with colour/pattern, border strokes (inner/outer glow), labelled territories, ownership data (faction/country) stored per region. | Dashed regions only. |
+| Partial | Text — curved text along paths (rivers, coasts, roads), straight labels, banners, scroll headings, font library (10+ fantasy fonts), size, letter-spacing, colour, outline, shadow, glow, curve controls, label hierarchy (ocean/continent/country/city/POI sizes), auto-fit. | Single labels, curved labels and three generic font families. |
+| Partial | Symbols/icons — city, town, village, castle, fort, ruins, temple, tower, cave, mine, port, camp, shrine, battlefield, etc. (see section 5 for the full list), with legend integration. | Limited set without legend. |
+| Partial | Effects & lighting — shadows, ambient occlusion feel, global tint/colour grading, vignette, grain, parchment paper overlay, burnt edges, stains, folds/creases, ink bleed, torch glow, day/night, weather overlays (clouds, rain, snow, fog, storm), light sources with colour, radius, flicker animation. | Shadows, light halo and global filters only. |
+| Deferred | Frames/borders — decorative map frames, compass roses, scale bars, titles/cartouches, legends, mini-key, north arrow, sea monsters, ships, flourishes, corner ornaments. | Pending implementation. |
+| Deferred | Styles — a style switcher that re-skins the entire map (see 4). | Pending implementation. |
+| Partial | Import/export — image export (PNG/JPG/WebP) at selectable resolution, JSON project export, import background image/trace, import heightmap, import another Grimoire map as a layer. | Scaled PNG, private ZIP map archives with JSON and PNGs, single custom stamp upload. |
+
+## 3.2 Elevation and regional tools
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Heightmap-based terrain (elevation brush), automatic coastline generation, biome-by-height presets, mountain/hill auto-placement along elevation ridges, river generation from heightmap (flows downhill), lake fill, symbol rules that auto-place by biome, path tools, name generators for continents/seas/rivers/cities with fantasy culture presets (elven, dwarven, orcish, human variants, etc.), label tool with curve and tracking, map overlay for grids (square, hex, regional), scale rulers, "Mark all the cities" auto-label tool. | Scale ruler and grids exist. Elevation editing remains. |
+
+## 3.3 Tactical drawing
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Grid-based drawing — square and hex grid, snap on/off, multiple grid sizes, feet-per-square setting, wall tool with auto-joining corners, thick/thin/diagonal/curved walls, wall styles (stone, brick, wood, cave rock, ice, bone, flesh, ruined, magical force), doors (wood, iron, portcullis, secret, trapped, barred, double, arch), windows, archways, gates, with open/closed state, floor/pattern tool (stone, tile, wood, dirt, carpet, marble, grates, lava, water, runes, checkerboard, cobblestone), room tool (draw a room, auto-walls + floor), cave brush (organic cave walls), path tool (decor strips — rugs, rails, rivers), terrain blending, shapes (rectangle/ellipse/polygon/freehand), portal tool (teleporters, stairs, one-way doors), light tool (point/cone/area lights with colour and intensity), line-of-sight/shadow casting from walls and objects, object tool with smart-snap and "custom colours" per object, level tool (multiple floors in one map), roof tool (toggle roofs on/off, roof styles by building), prop sorting (above/below walls, overlay), tags & search in asset panel, custom asset pack import (PNG/WebP with metadata), random scatter tool. | Grid, rooms, corridors, basic objects, light glyphs and scatter only. |
+
+## 3.4 Sketch and furnishing
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Quick-sketch mode — instant black-and-white or parchment ink "hand-drawn" style from grid drawing, with textures like hatch shading, stippling and cross-hatching, wall shadows, floor tiles drawn as hand-inked patterns. | Hatching pattern and monochrome filter only. |
+| Partial | Auto-furnish — select a room and choose a theme (tavern, library, barracks, throne room, alchemist lab, crypt, kitchen, bedroom, shrine, prison, workshop, treasury) → auto-place furniture, props and lighting, user can reroll or edit. | Fixed interior generator only. |
+| Deferred | Interior 3-D-looking isometric preview option for buildings (optional stretch goal, document if skipped). | Pending implementation. |
+
+## 3.5 Generators
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | See section 6. | See generator rows. |
+
+## 3.6 Running a session
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Fog of war with reveal/hide brushes and rooms, dynamic line-of-sight from tokens, token placement with sizes (tiny → gargantuan), initiative markers, measurement tools (ruler, cone, circle, line, cube) using D&D 2024 areas of effect, grid calibration, player-view (second-screen) preview, ping markers, notes pins, GM-only layer. Fog and tokens are DATA stored with the map, they do not need to be networked in phase 1 but the model must allow it later (player companion app is a future phase). | Fog and reveal marks, ruler, tokens and some templates only. |
+
+## 4 Visual styles
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Classic Parchment Ink (hand-drawn, brown ink, aged paper) | Parchment colours only. |
+| Deferred | Watercolour Atlas | Awaiting a complete style and design review. |
+| Deferred | Vibrant Fantasy (painted) | Awaiting a complete style and design review. |
+| Deferred | Dark Grimoire (black/gold, occult) | Awaiting a complete style and design review. |
+| Deferred | Old Cartographer (engraved copperplate, hatching) | Awaiting a complete style and design review. |
+| Deferred | Medieval Illuminated Manuscript (gold leaf, borders) | Awaiting a complete style and design review. |
+| Deferred | Modern Fantasy (clean, vector, high contrast) | Awaiting a complete style and design review. |
+| Deferred | Battle-map Realistic (textured) | Awaiting a complete style and design review. |
+| Deferred | Blueprint / Architect (for buildings and cities) | Awaiting a complete style and design review. |
+| Deferred | Pixel/8-bit Retro | Awaiting a complete style and design review. |
+| Deferred | Frozen North / Norse (runic borders, cold palette) | Awaiting a complete style and design review. |
+| Deferred | Desert Sands / Arabian-inspired | Awaiting a complete style and design review. |
+| Partial | Save custom palettes and styles | Individual colour controls only. |
+| Deferred | Grain, hand-drawn variation, animation, lighting and sign-off on every pack | Pending visual review. |
+
+## 5 Asset collections
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | 2,500 distinct licensed or original assets with IDs, metadata, biome and style compatibility, anchors, shadow and tint, search, tags, favourite and recent lists, drag and drop, randomized variants, uploads and a compact offline atlas | 57 searchable previews with category filters, no full pack metadata. |
+| Partial | TERRAIN FEATURES — mountains (snowy/volcanic/rocky/jagged/rounded), hills, cliffs, canyons, mesas, craters, dunes, glaciers, geysers, volcanoes, caves, sinkholes, rifts, floating islands, bluffs, standing stones, oases, salt flats, reefs, atolls | Several terrain symbols, no full variant families. |
+| Partial | VEGETATION — 60+ tree types (oak, pine, birch, willow, palm, baobab, dead, burning, cursed, glowing, mushroom trees, giant trees, bamboo, cactus), bushes, flowers, grass, reeds, vines, mushrooms, crops, orchards, vineyards, hay bales, fields | Small plant selection. |
+| Partial | SETTLEMENTS (map-scale icons AND detailed top-down) — capital, city, large/small town, village, hamlet, castle, keep, fortress, citadel, tower, watchtower, walled city, port, harbor, farm, windmill, manor, monastery, temple, abbey, cathedral, mage tower, thieves' guild, elven treehouse city, dwarven hold gate, orc stronghold, floating city, underwater city, ruined city, nomad camp, military camp | A few settlement marks. |
+| Partial | BUILDINGS (city/town zoom, multiple styles by culture — medieval human, elven, dwarven, orcish, desert, Asian-inspired, Norse, gothic, steampunk) — houses, cottages, tavern, inn, smithy, bakery, butcher, alchemist, apothecary, general store, bank, bathhouse, library, school, arena, theatre, barracks, jail, guild halls, docks, warehouses, stables, markets, fountains, statues, bridges, gates, walls, towers, graveyards, ruins | Limited medieval building symbols. |
+| Partial | DUNGEON & INTERIOR PROPS — doors, traps (pit, spike, dart, scythe, collapsing floor, fire, poison gas, magic rune, pressure plate, tripwire), stairs, ladders, levers, chests, mimics, altars, sarcophagi, coffins, statues, pillars, fountains, braziers, torches, chandeliers, tables, chairs, beds, shelves, bookcases, barrels, crates, sacks, weapons racks, armour stands, kitchen items, laboratory items, cells, shackles, torture devices, rubble, bones, skulls, webs, slime, blood, fungi, crystals, portals, summoning circles, thrones, tapestries, rugs, wells, cauldrons, magic circles, gates, bridges, chasms, lava, pits, idols, treasure hoards, secret door markers, hidden switches | Basic furniture and markers. |
+| Partial | TOKENS / MARKERS — player tokens, NPC pins, monster tokens (with size categories), quest markers, danger markers, treasure markers, secret markers, encounter markers, clue markers, battle sites, camp, rest site, shrine, portal, teleport circle, trap marker, ambush point, condition icons (all 2024 conditions), status rings, initiative numbers | Generic tokens and private marks. |
+| Partial | WATER & SEA — ships (rowboat, caravel, galleon, longship, pirate, ghost, warship, airship), sea monsters (kraken, leviathan, serpent, whirlpool), icebergs, whirlpools, waves, reefs, docks, lighthouses, shipwrecks | Ship, reef and lighthouse. |
+| Deferred | CREATURES & ANIMALS (map flavour) — dragons, wyverns, giants, herds, birds, whales, wolves, bears, deer, camels, sandworms, roc, griffons, hydra | Pending implementation. |
+| Deferred | MAP DECORATION — compass roses (20+ styles), scale bars, cartouches, banners, ribbons, frames (30+), corner flourishes, borders, titles, stamps/seals, wax seals, torn edges, coffee stains, burn marks, fold lines, ink splatters, pins, push-pins, string | Pending implementation. |
+| Deferred | WEATHER & ATMOSPHERE — clouds, storms, rain, snow, fog banks, aurora, magical storms, volcanic ash, dust storms, light rays, fireflies, embers | Pending implementation. |
+| Partial | LIGHT & MAGIC EFFECTS — torch, lantern, campfire, magic glow, spell circles, runes (Elder Futhark, Dwarven, Elvish-inspired fictional runes), force-field, darkness, necrotic mist, radiant light, portals, lightning, fire, ice | Light, brazier and portal symbols. |
+| Partial | REGION OVERLAYS — political colours, climate zones, trade routes, travel-time heatmap, danger zones, faction control, magical-leyline network, travel paths with day counters | Tinted regions only. |
+| Partial | TERRAIN FILLS/TEXTURES — 100+ seamless textures (see 3.1 list plus cobblestone variants, floor tiles, wood types, carpets, marble, cave floors, wet stone, moss, bone, flesh, void) | Ten patterned fills. |
+| Partial | CUSTOM — user can import images/SVGs, slice sprite sheets, tag them, tint them, and save them as personal packs that sync across devices. | Single raster image, no pack library. |
+
+## 6 Procedural generators
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | World generator — tectonic-style continents, heightmap, rivers, lakes, biomes by temperature+ moisture, mountains, forests, deserts, islands, ocean currents, climate zones, volcano placement, sliders — land %, continents count, roughness, sea level, temperature, rainfall. | Seeded continent generation only. |
+| Deferred | Realm generator — countries/states/provinces by Voronoi cells, capitals, towns, burgs, religions, cultures, languages, road network, trade routes, ports, borders, population numbers, editable ownership, generates linked child maps skeletons. | Pending implementation. |
+| Partial | City generator — districts, walls, gates, streets, plazas, rivers, markets, castle, cathedral, slums, harbour, farmland, coloured by district type, each building clickable → generates house interior floor plan. | Editable settlements with generated interiors, limited templates. |
+| Partial | Town/village generator — layouts for hamlets, crossroads towns, riverside, hilltop, coastal. | Village and town generators with limited layout controls. |
+| Partial | Dungeon generator — rooms, corridors, doors, secret doors, traps, stairs, multi-level, themes (crypt, cave, mine, temple, fortress, sewer, ruins, mind-flayer lair), with room-keyed stocking — encounter/monster slots (CR-appropriate, 2024 rules), treasure, traps, hazards, puzzles, random tables. | Seeded rooms, corridors and keyed DM notes. Multi-level themed stocking remains. |
+| Deferred | Cave / wilderness encounter map generator — caves, forests, roads, ruins, rivers, camps. | Pending implementation. |
+| Partial | Building interior generator — houses, taverns, shops, temples, castles, ships, towers, with furniture automatically placed by room type. | One interior layout family. |
+| Deferred | Name generators — continents, nations, cities, rivers, mountains, taverns, shops, dungeons, factions, per-culture, click-to-apply to labels. | Pending implementation. |
+| Done | Every generator must output real editable layers/objects, not a flat image. | Current generators return editable shapes. |
+
+## 7 Editor controls
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Layout — central canvas, left tool palette, right context-sensitive panel (properties/assets/ layers/tree), top bar (project, undo/redo, zoom, grid, snap, view modes), bottom bar (coordinates, scale, zoom, layer indicator, status). Collapsible, dockable, remembers layout. Compact touch layout for mobile with bottom sheets and big hit targets. | Left tools, top controls and bottom status. Docking and phone sheets remain. |
+| Partial | Input — mouse, trackpad, touch (pinch/pan/rotate), stylus with pressure for brush size/opacity. Full keyboard shortcut set + shortcut customisation + cheat-sheet overlay. | Mouse, touch, pinch and fixed shortcuts. Pen pressure and remapping remain. |
+| Partial | Undo/redo with unlimited history (command pattern + snapshots), history panel, named checkpoints/versions ("Before the flood"), restore any version, autosave + crash recovery. | Uncapped in-session history, checkpoint snapshots, vault saves and local recovery drafts. Device crash recovery validation remains. |
+| Partial | Selection — rectangle, lasso, magic-wand-by-type, select-all-of-asset, select by layer, transform handles, nudge, snap guides, smart alignment guides. | Box and shift selection with snap and node editing. |
+| Partial | Search/command palette (Ctrl+K) — find assets, tools, layers, labels, linked entities. | Global search and stamp search are separate. |
+| Partial | Measuring — ruler with real-world units (miles/km/feet/travel days with selectable travel pace per 2024 rules), area measurement, travel route planner with time/distance calculation by terrain. | Distance and time with manual pace multipliers. |
+| Partial | View modes — edit view, "DM view" (secrets visible), "player view" (secrets hidden, fog on), presentation mode (hide UI, fullscreen), layer solo. | Editor, wide canvas and public export only. |
+| Deferred | Legend generator — auto-built from used symbols and colours, editable, placeable on map. | Pending implementation. |
+| Partial | Accessibility — colour-blind-safe overlay palettes, scalable UI, high contrast UI theme. | Existing light and dark chrome only. |
+| Deferred | Onboarding — starter templates per map level and style, example maps, short tutorial tour. | Pending implementation. |
+
+## 8 Campaign integration
+
+| Status | Acceptance criteria | Coverage or gap |
+|---|---|---|
+| Partial | Pins/markers link to Grimoire entities — NPCs, monsters (with token auto-created from the monster entry and correct size), locations, quests, items, session notes, encounters, factions. Clicking a pin opens a side card with the linked entity's data. | Journal pin and map links only. |
+| Partial | Per-pin DM notes, player-visible description, secret-until-revealed flag, "reveal to players" toggle, session-tagging ("first appeared in session 7"). | Labels and private notes only. |
+| Deferred | Encounter placement — drop a saved encounter on a battle map, auto-arrange tokens by size. | Pending implementation. |
+| Partial | Region data — each region/country/province/settlement stores population, ruler, faction, tags, notes, history, sortable overview table of all settlements on a map. | Region shapes lack structured settlement data. |
+| Partial | Timeline/travel — track the party's current position, draw their travelled route, auto- advance days of travel, log events along the route. | Party marker updates campaign location. |
+| Partial | Campaign binding — every map belongs to a campaign, maps can be shared across campaigns by duplication, world maps can be reused by multiple campaigns. | No explicit per-map campaign binding. |
+| Deferred | Random-encounter table zones painted onto the map by region (by 2024 DMG style tables). | Pending implementation. |
+| Deferred | Session recap generator can include maps visited and pins revealed. | Pending implementation. |
+| Partial | Own notes per map and per entity, with markdown. | Journal supports notes. Inline map annotation is plain text. |
+| Deferred | Homebrew pack format must be able to bundle maps and asset packs. | Pending implementation. |

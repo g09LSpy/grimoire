@@ -1,3 +1,8 @@
+import {surface} from './canvas.ts'
+import {timeline,drafts,type Draft,type Checkpoint} from './timeline.ts'
+import {toolRegistry} from './tools.ts'
+import {pack,unpack} from './bundle.ts'
+import {migrateChart} from './model.ts'
 import {palette,stampKinds} from './palette.ts'
 import {textures} from './terrain.ts'
 import {brushes,distribute,scatter,repeatable,descendants} from './studio.ts'
@@ -5,7 +10,7 @@ import {entry,escape as e,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {generate,houses} from '../../data/maps.ts'
 import {blank,chartOf,layers,levels,route,type Chart,type Shape,type Point} from './model.ts'
-import {render,publicShapes} from './render.ts'
+import {publicShapes} from './render.ts'
 import {settlement,interior} from '../../data/settlement.ts'
 import {makeIndex,simplify,bounds,worldPoints} from './geometry.ts'
 import {download} from './export.ts'
@@ -49,6 +54,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     ${button('undo','Undo')}${button('redo','Redo')}${button('out','−')}<output id="zoom">100%</output>${button('in','+')}${button('fit','Fit')}${button('focus','Zoom to selection')}${button('expand','Full canvas')}<small id="resolution"></small>
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
     <label><input id="multi" type="checkbox">Multi-select</label></div>
+    <div id="recovery" hidden><span></span>${button('resume','Recover draft')}${button('forget','Forget draft')}</div>
     <div class="atlas-layout"><div class="atlas-tools">
     <details id="workshop" open><summary>Drawing desk</summary>
     <div class="atlas-kit">${[['select','Select'],['coast','Land +'],['cutout','Land −'],['paint','Brush'],['erase','Erase'],['label','Text'],['road','Road'],['river','River'],['room','Room']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
@@ -58,11 +64,19 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Ink<input id="ink" type="color" value="#809961"></label>
     <label>Texture<select id="texture">${options(textures)}</select></label></div>
     <small id="penTip">Drag empty space to select marks. Shift-click to add a mark.</small></details>
+    <details id="chronicle"><summary>History & recovery</summary>
+    <label>Revisit edit<select id="historyStep"></select></label>
+    <label>Checkpoint name<input id="checkpointName" maxlength="80" placeholder="Before the flood"></label>
+    ${button('checkpoint','Keep checkpoint')}
+    <label>Saved scenes<select id="versions"></select></label>${button('restorePoint','Restore scene')}
+    <small>Save map to keep named scenes in the journal. Undo history lasts until this editor closes.</small></details>
     <details id="sheets"><summary>Map layers</summary>
     <select id="sheet" aria-label="Active map layer"></select>
     <label>New name<input id="sheetName" maxlength="60" placeholder="Optional"></label>
     ${button('newLayer','Add layer')}${button('renameLayer','Rename')}${button('assign','Move selection here')}
     <div id="sheetControls">
+    <label>Blend<select id="layerBlend">${options(['normal','multiply','screen','overlay','darken','lighten'])}</select></label>
+    ${button('cloneLayer','Duplicate layer')}
     ${button('lower','Lower layer')}${button('raise','Raise layer')}
     <label>Opacity<input type="range" min=".05" max="1" step=".05" id="sheetOpacity"></label>
     <label><input id="sheetHidden" type="checkbox">Hide from map and export</label>
@@ -124,6 +138,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     ${['Terrain','Mount','Weather'].map(k=>`<label>${k} ×<input id="${k}" type="number" step=".1" min=".1" value="1"></label>`).join('')}
     <output id="estimate"></output></details>
     <details><summary>Export</summary><small>Public layers at current detail, full map. Fog is a DM reminder and will not obscure the exported map.</small>
+    <small>Private archives include all hidden marks, notes and images.</small>
+    ${button('bundle','Save .grimoiremap')}<label>Open as a new map<input id="bundleFile" type="file" accept=".grimoiremap,.zip"></label>
     <label>PNG scale (up to 8K)<select id="density">${options(['1','2','4','8'])}</select></label><select id="format" aria-label="Export format">${options(['png','svg','pdf','print','dvtt','uvtt'])}</select>${button('export','Export')}</details>
     </div><div class="atlas-stage atlas-enter"></div></div><div class="atlas-status" role="status"></div>`
   const el=<T extends HTMLElement=HTMLInputElement>(key:string)=>root.querySelector<T>('#'+key)!
@@ -132,10 +148,26 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const tool=el('tool')
   let dirty=false,image='',saving=false
   const selected=new Set<string>(),hidden=new Set<string>()
-  const past:Chart[]=[],future:Chart[]=[]
+  const history=timeline(chart),registry=toolRegistry()
+  const checkpoints:Checkpoint[]=Array.isArray(row.fields.checkpoints)?row.fields.checkpoints.slice():[]
+  const campaignId=records.find(r=>r.kind==='Campaign')?.id
+  const recovery=drafts((campaignId??'local')+'/'+(maps.length?row.id:'first'),()=>message('Draft storage unavailable. Use Save map.'))
+  let pending:Draft|undefined
+  stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
+  const canvas=surface(stage)
+  let scene:Chart=chart,revision=0
+  const pickAt=(ev:MouseEvent)=>canvas.pick(rawPoint(ev.clientX,ev.clientY),s=>!unavailable(s)&&!locked.has(s.kind)&&!(s.dm&&locked.has('pin')))
+  function seek(index:number){
+    const previous=history.cursor
+    chart=history.go(index)
+    if(previous!==history.cursor){selected.clear();mark();paint()}
+  }
   const chosen=()=>chart.shapes.filter(s=>selected.has(s.id))
   const message=(s:string)=>{status.textContent=(dirty?'Unsaved · ':'')+s}
-  function mark(){dirty=true;host.dirty(true)}
+  function mark(){
+    dirty=true;host.dirty(true)
+    if(!pending)recovery.put({title:el('mapTitle').value,chart,at:Date.now(),revision:row.revision})
+  }
   let active=''
   const sheet=(id=active)=>chart.sheets?.find(s=>s.id===id)
   const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return l?.hidden||l?.locked}
@@ -146,6 +178,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     el('sheet').value=active
     el('sheetControls').hidden=!current
     el('sheetName').value=''
+    el('layerBlend').value=current?.blend??'normal'
     el('sheetOpacity').value=String(current?.opacity??1)
     el('sheetHidden').checked=!!current?.hidden
     el('sheetLocked').checked=!!current?.locked
@@ -185,7 +218,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   stage.oncontextmenu=ev=>{
     ev.preventDefault()
-    const id=(ev.target as Element).closest<SVGElement>('[data-id]')?.dataset.id
+    const id=pickAt(ev)
     if(!id)return
     if(!selected.has(id)){selected.clear();pick(id)}
     usePen('select');inspect()
@@ -236,9 +269,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const nodeMode=()=>tool.value==='nodes'
   let activeNode=-1
   function highlight(){
-    stage.querySelectorAll<SVGElement>('[data-id]').forEach(n=>{
-      n.classList.toggle('picked',selected.has(n.dataset.id!))
-    })
+    canvas.highlight(selected)
     stage.querySelector('#handles')?.remove()
     if(!nodeMode()||selected.size!==1)return
     const s=chosen()[0]
@@ -257,18 +288,15 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(force||previous!==key||!cache||box[0]<cache[0]||box[1]<cache[1]||box[2]>cache[2]||box[3]>cache[3]){
       cache=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
       const shapes=query(cache,zoom).filter(s=>!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
-      stage.innerHTML=render({...chart,shapes},true,chart.background||background,step())
+      scene={...chart,shapes}
       previous=key
-      if(locked.size||chart.sheets?.length){
-        const ids=new Set(shapes.filter(s=>unavailable(s)||locked.has(s.kind)||s.dm&&locked.has('pin')).map(s=>s.id))
-        stage.querySelectorAll<SVGElement>('[data-id]').forEach(n=>{if(ids.has(n.dataset.id!))n.style.pointerEvents='none'})
-      }
-      highlight()
     }
     const svg=stage.querySelector('svg')!
     svg.style.width='min(100cqw, '+(100*chart.cols/chart.rows)+'cqh)'
     svg.setAttribute('viewBox',[box[0],box[1],w,h].join(' '))
+    svg.style.aspectRatio=chart.cols+'/'+chart.rows
     svg.style.cursor=tool.value==='pan'?'grab':'crosshair'
+    canvas.draw(scene,box,chart.background||background,step(),revision+'|'+key)
     el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
     el('resolution').textContent='Grid · '+Number((chart.scale*step()).toPrecision(4))+' '+chart.unit
     if(nodeMode()&&stage.querySelector('#handles'))highlight()
@@ -305,6 +333,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   function paint(){
     for(const k of ['cols','rows','scale','level','unit','parent'] as const)el(k).value=String(chart[k]??'')
     sheetUI()
+    revision++
+    el('historyStep').innerHTML=history.labels().map((name,i)=>'<option value="'+i+'">'+i+' · '+e(name)+'</option>').join('')
+    el('historyStep').value=String(history.cursor)
+    el('versions').innerHTML=checkpoints.map((c,i)=>'<option value="'+i+'">'+e(c.name)+'</option>').reverse().join('')
     cache=undefined
     el('grid').checked=chart.grid
     el('gridType').value=chart.gridType??'square'
@@ -318,9 +350,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     el('landmarks').innerHTML=sites.map(s=>'<button data-site="'+e(s.id)+'">'+e(s.label||s.kind)+' · '+Math.round(s.until!*3.3)+'×</button>').join('')||'<small>Place a settlement or add detail to a selected mark.</small>'
     message(chart.level+' · '+chart.shapes.length+' marks · Wheel or pinch to zoom · Middle drag to pan · Fit to return')
   }
-  function change(patch:Partial<Chart>){
-    past.push(chart);if(past.length>50)past.shift()
-    future.length=0;chart={...chart,...patch};mark();paint()
+  function change(patch:Partial<Chart>,label?:string){
+    const n=(patch.shapes?.length??chart.shapes.length)-chart.shapes.length
+    const name=label??(n>0?'Place '+n+' · '+tool.value:n<0?'Remove '+(-n):patch.shapes?'Edit marks':Object.keys(patch).join(', '))
+    chart=history.apply(patch,name);mark();paint()
   }
   function edit(fn:(s:Shape)=>Shape){
     if(selected.size)change({shapes:chart.shapes.map(s=>selected.has(s.id)?fn(s):s)})
@@ -361,7 +394,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         insert(journal);attach({pinId:journal.id})
       }
     }
-    const fields={...row.fields,chart:updated}
+    const fields={...row.fields,chart:updated,checkpoints}
     const result=index.has(row.id)?revise(row,{title,fields}):{...row,title,fields}
     chartOf(result,maps)
     const changed=dirty||updated!==chart||!index.has(row.id)
@@ -390,6 +423,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     saving=true;root.inert=true
     try{
       cameras.set(row.id,[cx,cy,zoom]);await host.save(rows,destination)
+      await recovery.clear()
       if(action==='notes')host.show(result)
       if(journal)host.show(journal)
     }finally{root.inert=false;saving=false}
@@ -431,6 +465,19 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         active=uuid()
         return change({sheets:[...sheets,{id:active,name:name||'Layer '+(sheets.length+1)}]})
       }
+      case 'cloneLayer':{
+        const layer=sheet()
+        if(!layer)return
+        const part=chart.shapes.filter(s=>s.layer===active&&s.kind!=='party')
+        const ids=new Map(part.map(s=>[s.id,uuid()]))
+        const groups=new Map(part.filter(s=>s.group).map(s=>[s.group,uuid()]))
+        const visible=new Set(publicShapes(chart.shapes,chart.sheets))
+        active=uuid()
+        const copies=part.map(s=>({...s,layer:active,id:ids.get(s.id)!,group:groups.get(s.group),site:ids.get(s.site??''),dm:s.dm||!visible.has(s),link:undefined,pinId:undefined}))
+        selected.clear()
+        change({sheets:[...chart.sheets??[],{...layer,id:active,name:layer.name+' copy'}],shapes:[...chart.shapes,...copies]},'Duplicate layer')
+        return
+      }
       case 'assign':{
         if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
         return edit(s=>({...s,layer:active||undefined}))
@@ -461,11 +508,30 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'flipX':case 'flipY':return edit(s=>s.points.length===1?{...s,[key]:!s[key]}:s)
       case 'styleSelection':return edit(s=>({...s,color:el('ink').value,font:el('face').value,opacity:num('alpha',1,100)/100,shadow:el('stampShade').checked}))
       case 'save':case 'notes':case 'child':case 'new':case 'journal':return save(key)
-      case 'discard':host.dirty(false);host.navigate(row.id);return
-      case 'undo':case 'redo':{
-        const [from,to]=key==='undo'?[past,future]:[future,past]
-        if(!from.length)return
-        to.push(chart);chart=from.pop()!;selected.clear();mark();paint();return
+      case 'discard':await recovery.clear();host.dirty(false);host.navigate(row.id);return
+      case 'undo':case 'redo':return seek(history.cursor+(key==='undo'?-1:1))
+      case 'checkpoint':{
+        const name=el('checkpointName').value.trim()
+        if(!name)return message('Name the scene first.')
+        checkpoints.push({name,chart,at:Date.now()});el('checkpointName').value=''
+        mark();paint();message('Checkpoint recorded. Save map to keep it.');return
+      }
+      case 'restorePoint':case 'resume':{
+        const source=key==='resume'?pending:checkpoints[+el('versions').value]
+        if(!source)return message('No scene available.')
+        const next=migrateChart(source.chart)
+        if(key==='resume'&&pending){
+          el('mapTitle').value=pending.title;pending=undefined;el('recovery').hidden=true
+        }
+        selected.clear()
+        const reset=Object.fromEntries(Object.keys(chart).map(k=>[k,undefined]))
+        change({...reset,...next},'Restore scene');return
+      }
+      case 'forget':pending=undefined;el('recovery').hidden=true;await recovery.clear();if(dirty)mark();return
+      case 'bundle':{
+        const url=URL.createObjectURL(await pack(chart))
+        const link=document.createElement('a');link.download='atlas.grimoiremap';link.href=url
+        link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);return
       }
       case 'fit':return camera(chart.cols/2,chart.rows/2,1,true)
       case 'in':case 'out':return camera(cx,cy,zoom*(key==='in'?1.5:1/1.5),true)
@@ -555,7 +621,22 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       selected.clear();paint();return
     }
     switch(k){
+      case 'historyStep':return seek(+v)
+      case 'bundleFile':{
+        const file=field.files?.[0];field.value=''
+        if(!file)return
+        if(dirty)return message('Save or discard this map before importing.')
+        saving=true;root.inert=true
+        unpack(file).then(next=>{
+          const imported=entry('Atlas',file.name.replace(/\.[^.]+$/,'')||'Imported map','',{chart:{
+            ...next,parent:undefined,shapes:next.shapes.map(s=>({...s,link:undefined,pinId:undefined}))
+          }})
+          return host.save([...records,imported],imported.id)
+        }).catch(fail).finally(()=>{saving=false;root.inert=false})
+        return
+      }
       case 'sheet':active=v;sheetUI();return
+      case 'layerBlend':return updateSheet({blend:v})
       case 'sheetOpacity':return updateSheet({opacity:+v})
       case 'sheetHidden':return updateSheet({hidden:field.checked})
       case 'sheetLocked':return updateSheet({locked:field.checked})
@@ -623,7 +704,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     }
     if(pointer!==-1||!(ev.target as Element).closest('svg'))return
     dragNode=Number((ev.target as SVGElement).dataset.node??-1)
-    hit=(ev.target as Element).closest<SVGElement>('[data-id]')?.dataset.id||''
+    hit=pickAt(ev)||''
     pointer=ev.pointerId;trace=[point(ev)]
     const preview=document.createElementNS('http://www.w3.org/2000/svg','polyline')
     preview.setAttribute('id','trace');preview.setAttribute('fill','none')
@@ -708,8 +789,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     }
     if(kind==='ruler'){measured=trace.length>2&&!el('snap').checked?trace:[p,q];estimate();return}
     if(kind==='custom'&&!image)return message('Import a symbol in Stamp library first.')
-    const free='land biome river road border street rampart corridor label region'.split(' ').includes(kind)
-    const two='room fog reveal cone sphere cube'.split(' ').includes(kind)
+    const gesture=registry.get(kind)?.gesture
+    const free=gesture==='stroke',two=gesture==='drag'
     if((free||two)&&kind!=='label'&&trace.length===1)return message('Drag across the map to draw.')
     const points=free?simplify(trace,.05/zoom):two?[p,q]:[p]
     const detail=pen(),reveal=Math.max(1,Math.min(65536,+el('minimum').value||.25/detail))
@@ -733,5 +814,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=false)
   const last=cameras.get(row.id);if(last)[cx,cy,zoom]=last
   paint()
+  recovery.load().then(draft=>{
+    if(!draft||dirty||!root.isConnected)return
+    pending=draft;el('recovery').hidden=false
+    el('recovery').querySelector('span')!.textContent='Local draft · '+new Date(draft.at).toLocaleString()+(draft.revision!==row.revision?' · Based on an older revision. Review before saving.':'')
+  }).catch(()=>message('Draft recovery unavailable.'))
   if(row.fields.lines&&!row.fields.chart)message('Legacy overlay · marks are private. Unsupported symbols use pins. Original data retained.')
 }

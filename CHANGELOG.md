@@ -1,5 +1,8 @@
 # Grimoire
 
+## Maps · In development
+- Phase 1 adds cached canvas tiles, layer blending and duplication, scene history, recovery drafts, schema checks and private .grimoiremap archives.
+
 ## 0.3.2 · Cartographer’s desk
 - Search 57 stamp previews including 24 original additions. Place one mark, drag a trail or fill a rectangle with seeded variation.
 - Paint textured land or terrain. Cut land and erase paint within the same layer and detail band. Use W/S for size and E/D for opacity.

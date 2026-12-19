@@ -1,0 +1,194 @@
+import {render} from './render.ts'
+import {bounds,smoothPath} from './geometry.ts'
+import type {Chart,Point,Shape} from './model.ts'
+
+type Box=[number,number,number,number]
+type Item={s:Shape,b:Box,rank:number}
+const widths:Record<string,number>={road:.25,street:.63,river:.18,border:.09,rampart:.52,corridor:1.18}
+const brushes=['paint','erase','cutout','coast']
+const areas=['land','biome','region']
+const intersects=([l,t,r,b]:Box,[x,y,u,v]:Box)=>l<=u&&t<=v&&r>=x&&b>=y
+const between=(n:number,v:number,t:number)=>n>=Math.min(0,v)-t&&n<=Math.max(0,v)+t
+
+// Undo the shape's scale and rotation about its first point. Detail scales
+// mark widths, but saved path vertices are already in world coordinates.
+export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext2D){
+  const [a,b]=s.points[0],theta=(s.angle||0)*Math.PI/180,size=s.size??1,d=s.detail??1
+  const dx=(p[0]-a)/size,dy=(p[1]-b)/size,t=tolerance/size
+  const x=dx*Math.cos(theta)+dy*Math.sin(theta),y=dy*Math.cos(theta)-dx*Math.sin(theta)
+  const [endX,endY]=s.points.at(-1)!,u=endX-a,v=endY-b,k=s.kind
+  const brush=brushes.includes(k)
+  if(s.label&&(k!=='label'||s.points.length===1)){
+    const tx=k==='room'?u/2:0,ty=k==='room'?v/2+.17*d:k==='label'?0:.96*d
+    if(Math.abs(x-tx)<=d*.16*s.label.length+t&&Math.abs(y-ty+.16*d)<=.3*d+t)return true
+  }
+  if(k==='room'||(['fog','reveal'].includes(k)&&s.points.length<=2))return between(x,u,t)&&between(y,v,t)
+  if(k==='cube'){
+    const edge=Math.max(Math.abs(u),Math.abs(v))||d
+    return between(x,u<0?-edge:edge,t)&&between(y,v<0?-edge:edge,t)
+  }
+  if(k==='sphere')return Math.hypot(x,y)<=(Math.hypot(u,v)||d)+t
+  if(s.points.length===1&&!brush)return Math.max(Math.abs(x),Math.abs(y))<=.54*d+t
+  const radius=t+d*(brush?1:widths[k]??.1)*(s.weight??1)/2
+  if(s.points.length===1)return Math.hypot(x,y)<=radius
+  const polygon=areas.includes(k)||['fog','reveal','cone'].includes(k)
+  const points=k==='cone'?[[a,b],[endX-v/2,endY+u/2],[endX+v/2,endY-u/2]]:s.points
+  if(ctx&&(k==='label'||s.smooth&&!brush&&s.points.length>2)){
+    const control=points.length>2?points[Math.floor(points.length/2)]:[a+u/2,b+v/2-Math.hypot(u,v)*.14]
+    const path=new Path2D(k==='label'?'M'+a+','+b+'Q'+control+' '+endX+','+endY:smoothPath(s.points,polygon))
+    ctx.lineWidth=k==='label'?d+2*t:2*radius
+    return (polygon&&ctx.isPointInPath(path,a+x,b+y))||ctx.isPointInStroke(path,a+x,b+y)
+  }
+  let inside=false
+  for(let i=polygon?0:1;i<points.length;i++){
+    const [X,Y]=points[(i+points.length-1)%points.length],[U,V]=points[i]
+    const h=U-X,w=V-Y,r=x+a-X,z=y+b-Y
+    const f=Math.min(1,Math.max(0,(r*h+z*w)/(h*h+w*w||1)))
+    if((r-f*h)**2+(z-f*w)**2<=radius**2)return true
+    if((Y>y+b)!==(V>y+b)&&r<h*z/w)inside=!inside
+  }
+  return inside
+}
+
+function prepare(chart:Chart){
+  const sheets=new Map((chart.sheets??[]).map((layer,i)=>[layer.id,{...layer,order:i+1}]))
+  const brushed=chart.shapes.some(s=>brushes.includes(s.kind))
+  const items:Item[]=[]
+  for(const s of chart.shapes){
+    const sheet=sheets.get(s.layer||'')
+    if(sheet?.hidden||sheet?.opacity===0||s.opacity===0)continue
+    const k=s.kind,band=(sheet?.order??0)*32+Math.max(0,Math.round(-Math.log2(s.detail||1)/3))
+    const z=k==='coast'||k==='cutout'||k==='land'&&brushed?0:k==='paint'||k==='erase'?1:
+      areas.includes(k)||k in widths&&k!=='corridor'?2:k==='room'||k==='corridor'?3:k==='label'?5:4
+    items.push({s,b:bounds(s),rank:k==='fog'?Infinity:band*8+z})
+  }
+  return items
+}
+
+const tile=512
+// Cache pixels, not SVG documents. One extra pixel per side supplies the
+// bilinear sampling footprint at fractional camera offsets.
+async function raster(chart:Chart,background:string,step:number,x:number,y:number,scale:number){
+  const edge=tile+2,view=[x*tile-1,y*tile-1,edge,edge].map(n=>n/scale)
+  const svg=render(chart,true,background,step).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
+    'width="'+edge+'" height="'+edge+'" viewBox="'+view.join(' ')+'"')
+  const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))
+  try{
+    image.src=url
+    await image.decode()
+    const result=document.createElement('canvas')
+    result.width=result.height=edge
+    result.getContext('2d')!.drawImage(image,0,0)
+    return result
+  }finally{URL.revokeObjectURL(url)}
+}
+
+export function surface(stage:HTMLElement){
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
+  canvas.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none'
+  canvas.setAttribute('aria-hidden','true')
+  stage.prepend(canvas)
+  const overlay=stage.querySelector('svg')
+  if(overlay)overlay.style.position='relative'
+  const cache=new Map<string,Promise<HTMLCanvasElement>>()
+  let source:Shape[]|undefined,sheets:Chart['sheets']
+  let selected=new Set<string>(),items:Item[]=[],order:Item[]=[],epoch=0,revision='',tolerance=0
+  let repaint=()=>{},resize=()=>{}
+  const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
+  observer.observe(stage)
+  function find(p:Point,allow:(s:Shape)=>boolean){
+    const blocked=new Set<number>(),t=tolerance
+    const box:Box=[p[0]-t,p[1]-t,p[0]+t,p[1]+t]
+    for(const {s,b,rank} of order){
+      if(!intersects(b,box))continue
+      const cut=s.kind==='cutout'||s.kind==='erase'
+      if(blocked.has(rank)||!cut&&!allow(s))continue
+      if(!hitShape(s,p,cut?0:t,ctx))continue
+      if(cut){if((s.opacity??1)===1)blocked.add(rank);continue}
+      return s
+    }
+  }
+  function draw(chart:Chart,box:Box,background:string,step:number,key:string){
+    const request=++epoch
+    resize=()=>draw(chart,box,background,step,key)
+    const [l,t,r,b]=box,w=r-l,h=b-t
+    const css=Math.min(stage.clientWidth/w,stage.clientHeight/h)
+    if(!(css>0))return
+    const px=Math.min(window.devicePixelRatio||1,4096/(w*css),4096/(h*css),Math.sqrt(6400000/(w*h))/css)
+    const width=Math.round(w*css*px),height=Math.round(h*css*px)
+    const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
+    canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
+    const rev=JSON.stringify([key,chart.grid?step:0,background,chart.cols,chart.rows])
+    // The outermost tiles of a culled scene can be partially populated.
+    // A changed overscan query therefore invalidates its cached rasters.
+    if(revision!==rev||source!==chart.shapes||sheets!==chart.sheets){
+      revision=rev
+      source=chart.shapes;sheets=chart.sheets
+      cache.clear()
+      repaint=()=>{}
+      ctx.clearRect(0,0,canvas.width,canvas.height)
+      items=prepare(chart)
+      order=items.slice().sort((a,b)=>a.rank-b.rank).reverse()
+      canvas.dataset.count=String(items.length)
+      canvas.dataset.kinds=[...new Set(items.map(({s})=>s.kind))].join(' ')
+    }
+    tolerance=3/css
+    canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
+    canvas.dataset.ready='false'
+    const jobs:Promise<{x:number,y:number,image:HTMLCanvasElement}>[]=[]
+    for(let y=Math.floor(t*scale/tile);y<Math.ceil(b*scale/tile);y++){
+      for(let x=Math.floor(l*scale/tile);x<Math.ceil(r*scale/tile);x++){
+        const id=[scale,x,y].join(':')
+        let job=cache.get(id)
+        if(!job){
+          const rect:Box=[(x*tile-2)/scale,(y*tile-2)/scale,((x+1)*tile+2)/scale,((y+1)*tile+2)/scale]
+          const shapes=items.filter(o=>intersects(o.b,rect)).map(o=>o.s)
+          job=raster({...chart,shapes},background,step,x,y,scale)
+          const active=job
+          job.catch(()=>{if(cache.get(id)===active)cache.delete(id)})
+        }
+        cache.delete(id);cache.set(id,job)
+        if(cache.size>56)cache.delete(cache.keys().next().value!)
+        jobs.push(job.then(image=>({x,y,image})))
+      }
+    }
+    Promise.all(jobs).then(tiles=>{
+      if(request!==epoch)return
+      if(canvas.width!==width)canvas.width=width
+      if(canvas.height!==height)canvas.height=height
+      const sx=width/w,sy=height/h
+      repaint=()=>{
+        ctx.clearRect(0,0,width,height)
+        for(const {x,y,image} of tiles){
+          const left=(x*tile/scale-l)*sx,top=(y*tile/scale-t)*sy
+          const tw=tile*sx/scale,th=tile*sy/scale
+          ctx.save();ctx.beginPath()
+          ctx.rect(Math.round(left),Math.round(top),Math.round(left+tw)-Math.round(left),Math.round(top+th)-Math.round(top))
+          ctx.clip()
+          ctx.drawImage(image,left-sx/scale,top-sy/scale,tw+2*sx/scale,th+2*sy/scale)
+          ctx.restore()
+        }
+        if(!selected.size)return
+        ctx.save()
+        for(const {s,b:[x,y,u,v]} of items){
+          if(!selected.has(s.id))continue
+          const rect=[(x-l)*sx,(y-t)*sy,(u-x)*sx,(v-y)*sy] as Box
+          ctx.strokeStyle='#fff4c9';ctx.lineWidth=3*px;ctx.strokeRect(...rect)
+          ctx.strokeStyle='#a53b17';ctx.lineWidth=1.5*px;ctx.strokeRect(...rect)
+        }
+        ctx.restore()
+      }
+      repaint()
+      canvas.dataset.ready='true'
+    }).catch(error=>{
+      if(request!==epoch)return
+      canvas.dataset.ready='error'
+      console.error('Atlas raster failed',error)
+    })
+  }
+  return {draw,pick:(p:Point,allow:(s:Shape)=>boolean)=>find(p,allow)?.id??'',
+    highlight(ids:Set<string>){
+      if(selected.size===ids.size&&[...ids].every(id=>selected.has(id)))return
+      selected=new Set(ids);repaint()
+    }}
+}

@@ -1,0 +1,8 @@
+# Validation and delivery limits
+
+## Phase 1
+- The development workspace has Node 24, no npm executable, no cached Tauri dependency and no package registry DNS. GitHub did not report a run on the preceding push. No native binary or device FPS result is claimed.
+- The visual fixture captures the generated map through an offline SVG rasterizer. It does not show the interactive WebView. Playwright coverage is in tests/maps.browser.mjs and requires the normal development environment.
+- Canvas tiles cache rasterized vector scenes. Edits invalidate the full scene cache. Per-layer dirty rectangles, a shared stamp atlas and bitmap terrain source tiles remain open.
+- Portable archives store PNGs separately by hash. In the live vault images still use the compatible embedded format. No cross-device transport is configured. See the conflict policy in ARCHITECTURE.md.
+- Recovery is a debounced IndexedDB draft. It cannot cover changes made within the last half-second of a crash. Checkpoints are persisted with Save map.

@@ -2,8 +2,9 @@ import {stampKinds} from './palette.ts'
 import {textures} from './terrain.ts'
 export type Point=[number,number]
 export type Shape={id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
-export type Sheet={id:string,name:string,hidden?:boolean,locked?:boolean,opacity?:number}
-export type Chart={sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
+export type Sheet={blend?:string,id:string,name:string,hidden?:boolean,locked?:boolean,opacity?:number}
+export const MAP_VERSION=1
+export type Chart={schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
 import type {VaultRecord} from '../../sync/vault.ts'
 
 export const levels=['World','Continent','Country','Province','City','Town/Village','District','Street','Building interior','Dungeon level','Battle map']
@@ -22,16 +23,14 @@ export const layers={
 export const kinds=Object.values(layers).join(' ').split(' ')
 export function blank(level=levels[0],parent?:string):Chart{
   const i=levels.indexOf(level)
-  return {parent,level,cols:40,rows:24,unit:i>=4?'ft':'mi',scale:[100,50,10,1,500,100,50,10,5,5,5][i],grid:i>=7,shapes:[]}
+  return {schemaVersion:MAP_VERSION,...(parent===undefined?{}:{parent}),level,cols:40,rows:24,unit:i>=4?'ft':'mi',scale:[100,50,10,1,500,100,50,10,5,5,5][i],grid:i>=7,shapes:[]}
 }
 const between=(n:number,min:number,max:number)=>Number.isFinite(n)&&n>=min&&n<=max
-export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
-  const c=row.fields.chart as Chart
-  if(c!==undefined){
+function validate(c:Chart){
     if(!c||!levels.includes(c.level)||![c.rows,c.cols].every(n=>Number.isInteger(n)&&between(n,4,128))||
       !between(c.scale,0.001,1e6)||!['mi','ft','km','m'].includes(c.unit)||typeof c.grid!=='boolean'||
       (c.sheets!==undefined&&(!Array.isArray(c.sheets)||c.sheets.some(l=>!l||typeof l.id!=='string'||!l.id||typeof l.name!=='string'||
-        !between(l.opacity??1,0,1)||![l.hidden,l.locked].every(v=>v===undefined||typeof v==='boolean'))||new Set(c.sheets.map(l=>l.id)).size!==c.sheets.length))||
+        !["normal","multiply","screen","overlay","darken","lighten"].includes(l.blend??"normal")||!between(l.opacity??1,0,1)||![l.hidden,l.locked].every(v=>v===undefined||typeof v==='boolean'))||new Set(c.sheets.map(l=>l.id)).size!==c.sheets.length))||
       !['square','hex','isometric'].includes(c.gridType??'square')||!['none','sepia','night','mono'].includes(c.effect??'none')||
       !between(c.gridOpacity??.44,0,1)||![c.gridColor,c.background].every(v=>v===undefined||typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v))||
       (c.parent!==undefined&&typeof c.parent!=='string')||!Array.isArray(c.shapes)||
@@ -46,7 +45,50 @@ export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
         !between(s.reveal??0,0,1e6)||!between(s.until??1,0,1e6)||(s.smooth!==undefined&&typeof s.smooth!=='boolean')||
         (s.dm!==undefined&&typeof s.dm!=='boolean')||!between(s.size??1,0.01,100)||!between(s.angle??0,-1e6,1e6))||
       new Set(c.shapes.map(s=>s.id)).size!==c.shapes.length)throw Error('Invalid map. Original retained in journal.')
-    return c
+  const sheets=new Set(c.sheets?.map(l=>l.id))
+  const lookup=new Map(c.shapes.map(s=>[s.id,s]))
+  const done=new Set<string>()
+  for(const s of c.shapes){
+    if(s.layer!==undefined&&!sheets.has(s.layer))throw Error('Missing map layer.')
+    // Iterative to handle long site hierarchies without exhausting the stack.
+    const path=new Set<string>()
+    let node:Shape|undefined=s
+    while(node&&!done.has(node.id)){
+      if(path.has(node.id))throw Error('Circular map site.')
+      path.add(node.id)
+      if(node.site===undefined)break
+      node=lookup.get(node.site)
+      if(!node)throw Error('Missing map site.')
+    }
+    for(const id of path)done.add(id)
+  }
+}
+
+// Version 0 (unversioned through 0.3.2) already stores cell coordinates.
+export function migrateChart(input:unknown):Chart{
+  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid map.')
+  const version=(input as Chart).schemaVersion
+  if(version!==undefined&&version!==0&&version!==MAP_VERSION)
+    throw Error('Unsupported map schema. Original retained in journal.')
+  const chart=structuredClone(input) as Chart
+  validate(chart)
+  chart.schemaVersion=MAP_VERSION
+  return chart
+}
+export const serializeChart=(chart:Chart)=>JSON.stringify(migrateChart(chart))
+export const deserializeChart=(json:string)=>migrateChart(JSON.parse(json))
+
+export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
+  if(row.fields.chart!==undefined){
+    const chart=migrateChart(row.fields.chart)
+    const seen=new Set([row.id])
+    let parent=chart.parent
+    while(parent){
+      if(seen.has(parent))throw Error('Circular map parent.')
+      seen.add(parent)
+      parent=(maps.find(m=>m.id===parent)?.fields.chart as Chart|undefined)?.parent
+    }
+    return chart
   }
   const f=row.fields
   const chart=blank('World',maps.find(m=>m!==row&&m.title===f.parent)?.id)
