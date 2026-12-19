@@ -1,3 +1,4 @@
+import {catalogue,engraving} from './catalogue.ts'
 import {symbol} from '../../assets/symbols.ts'
 
 // Original atlas engravings. All coordinates are relative to the centre of one cell.
@@ -74,7 +75,31 @@ const shelves={
   Markers:'token pin party secret trap'
 }
 
-export function palette(root:HTMLElement,choose:(kind:string)=>void):void{
+const symbols=Object.entries(shelves).flatMap(([category,items])=>items.split(' ').map(id=>({
+  id,name:id,category,tags:[id],family:id
+})))
+const choices=[...symbols,...catalogue]
+const lookup=new Map(choices.map(c=>[c.id,c]))
+export function searchStamps(query:string,category:string,list?:string[]){
+  const words=query.trim().toLowerCase().split(/\s+/)
+  const items=list?list.map(id=>lookup.get(id)).filter((c):c is typeof choices[number]=>!!c):choices
+  return items.filter(c=>{
+    if(category&&category!==c.category)return false
+    const haystack=[c.id,c.name,c.category,...c.tags].join(' ').toLowerCase()
+    return words.every(w=>haystack.includes(w))
+  })
+}
+function remembered(key:string):string[]{
+  try{
+    const list=JSON.parse(localStorage.getItem('atlas-'+key)??'[]')
+    if(Array.isArray(list))return [...new Set(list.filter(id=>lookup.has(id)))]
+  }catch{/* Preferences are optional in a private WebView. */}
+  return []
+}
+function remember(key:string,list:string[]){
+  try{localStorage.setItem('atlas-'+key,JSON.stringify(list))}catch{/* Keep current session. */}
+}
+export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>void):void{
   root.classList.add('stamp-shelf')
   root.innerHTML=`<style>
     .stamp-shelf :is(input,select){width:100%;min-width:0}
@@ -82,33 +107,56 @@ export function palette(root:HTMLElement,choose:(kind:string)=>void):void{
     .stamp-shelf .impressions button{display:grid;align-content:start;justify-items:center;gap:.12rem;padding:.17rem .05rem;margin:0;font-size:.78rem;line-height:1.1;min-width:0}
     .stamp-shelf .impressions svg{width:2.55rem;height:2.55rem;border-radius:4px;background:radial-gradient(#fff0cc,#e6c997);color:#b56341}
     .stamp-shelf .impressions span{font-size:.76rem;line-height:1.15;letter-spacing:0;text-transform:capitalize}
+    .stamp-shelf .stamp-actions{display:grid;grid-template-columns:1fr 1fr;gap:.2rem}
+    .stamp-shelf .stamp-actions button{font-size:.86rem;padding:.35rem .1rem}
   </style>
   <input type="search" aria-label="Search stamps" placeholder="Search stamps">
-  <select aria-label="Stamp collection"><option value="">All stamps</option>${Object.keys(shelves).map(k=>`<option>${k}</option>`).join('')}</select>
-  <small aria-live="polite"></small><div class="impressions"></div>`
+  <select aria-label="Stamp collection"><option value="">All stamps</option><option>Favourites</option><option>Recent</option>${[...new Set(choices.map(c=>c.category))].map(k=>`<option>${k}</option>`).join('')}</select>
+  <small aria-live="polite"></small><div class="impressions"></div>
+  <div class="stamp-actions"><button type="button">Previous</button><button type="button">Next</button><button type="button">Favourite</button><button type="button">Randomise</button></div>`
   const search=root.querySelector('input')!,category=root.querySelector('select')!
   const panel=root.querySelector<HTMLElement>('.impressions')!,status=root.querySelector('small')!
-  let active='',count=0
-  function summary(){status.textContent=count+(count===1?' stamp':' stamps')+(active?' · '+active:'')}
-  function redraw(){
-    const query=search.value.toLowerCase().trim()
-    const matches=Object.entries(shelves).filter(([k])=>!category.value||k===category.value)
-      .flatMap(([,items])=>items.split(' ')).filter(kind=>kind.includes(query))
-    count=matches.length
-    panel.innerHTML=matches.map(kind=>`<button type="button" title="${kind}" data-stamp="${kind}" aria-pressed="${kind===active}">
-      <svg viewBox="-.58 -.58 1.16 1.16" aria-hidden="true">${stampArt(kind)||symbol(kind)}</svg><span>${kind}</span></button>`).join('')
-    panel.scrollTop=0
-    summary()
+  const [prev,next,fav,random]=Array.from(root.querySelectorAll<HTMLButtonElement>('.stamp-actions button'))
+  let active='',page=0,recent=remembered('recent'),favourites=remembered('favourites')
+  const limit=24
+  function redraw(reset=true){
+    const value=category.value
+    const list=value==='Recent'?recent:value==='Favourites'?favourites:undefined
+    const matches=searchStamps(search.value,list?'':value,list)
+    const pages=Math.max(1,Math.ceil(matches.length/limit))
+    page=Math.max(0,Math.min(pages-1,page))
+    status.textContent=matches.length+' · '+(page+1)+' / '+pages+(active?' · '+lookup.get(active)?.name:'')
+    prev.disabled=page===0;next.disabled=page===pages-1
+    fav.disabled=!active;fav.textContent=favourites.includes(active)?'★ Saved':'☆ Favourite'
+    random.disabled=!active||!engraving(active)
+    const top=panel.scrollTop
+    panel.innerHTML=matches.slice(page*limit,(page+1)*limit).map(({id,name})=>`<button type="button" title="${name}" data-stamp="${id}" aria-pressed="${id===active}">
+      <svg viewBox="-.58 -.58 1.16 1.16" aria-hidden="true">${engraving(id)||stampArt(id)||symbol(id)}</svg><span>${name}</span></button>`).join('')
+    panel.scrollTop=reset?0:top
+  }
+  function select(id:string){
+    active=id
+    recent=[id,...recent.filter(item=>item!==id)].slice(0,48)
+    remember('recent',recent)
+    redraw(false)
+    if(engraving(id))choose('motif',id)
+    else choose(id)
   }
   panel.onclick=event=>{
     const button=(event.target as Element).closest<HTMLButtonElement>('[data-stamp]')
-    if(!button)return
-    active=button.dataset.stamp!
-    panel.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
-    button.setAttribute('aria-pressed','true')
-    summary()
-    choose(active)
+    if(button)select(button.dataset.stamp!)
   }
-  search.oninput=category.onchange=redraw
+  prev.onclick=()=>{page--;redraw()}
+  next.onclick=()=>{page++;redraw()}
+  fav.onclick=()=>{
+    favourites=favourites.includes(active)?favourites.filter(id=>id!==active):[active,...favourites]
+    remember('favourites',favourites);redraw(false)
+  }
+  random.onclick=()=>{
+    const family=lookup.get(active)?.family
+    const others=catalogue.filter(c=>c.family===family&&c.id!==active)
+    if(others.length)select(others[Math.floor(Math.random()*others.length)].id)
+  }
+  search.oninput=category.onchange=()=>{page=0;redraw()}
   redraw()
 }

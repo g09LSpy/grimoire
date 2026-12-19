@@ -1,3 +1,5 @@
+import {engraving} from './catalogue.ts'
+import {routeArt,frameArt} from './linework.ts'
 import {styleScene,styleArt} from './styles.ts'
 import {ocean,fillInk} from './terrain.ts'
 import {smoothPath} from './geometry.ts'
@@ -40,6 +42,7 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
     `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width*(s.weight||1)}" ${extra}/>`
   const radius=()=>Math.hypot(u-x,v-y)||1
   const road=()=>s.smooth&&p.length>2?smoothPath(p,['land','biome','region'].includes(s.kind)):line(p)
+  if(s.routeStyle&&['road','street','river','border','rampart'].includes(s.kind))return routeArt(s,road())
   switch(s.kind){
     case 'land':return path(road()+'Z','none','#d8e0c2',.28)+path(road()+'Z',fillInk(s,defs)||color(s,'#e5ce96')!,ink,.085)
     case 'biome':return path(road()+'Z',fillInk(s,defs)||color(s,'#8eaa6a')!,'none',0,'opacity=".72"')
@@ -67,8 +70,8 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
       ?`<image href="${s.image}" x="${x-.5}" y="${y-.5}" width="1" height="1"/>`:''
     default:{
       if(!/^[a-z]+$/.test(s.kind))return ''
-      const id='glyph-'+s.kind
-      if(!defs.has(id))defs.set(id,`<g id="${id}">${stampKinds.includes(s.kind)?stampArt(s.kind):symbol(s.kind)}</g>`)
+      const id='glyph-'+(s.kind==='motif'&&/^[a-z0-9-]+$/.test(s.asset??'')?s.asset:s.kind)
+      if(!defs.has(id))defs.set(id,`<g id="${id}">${s.kind==='motif'?engraving(s.asset!):stampKinds.includes(s.kind)?stampArt(s.kind):symbol(s.kind)}</g>`)
       if(s.kind==='light'&&!defs.has('lamplight'))defs.set('lamplight','<radialGradient id="lamplight"><stop stop-color="#fffab4" stop-opacity=".85"/><stop offset="1" stop-color="#ffaa1a" stop-opacity="0"/></radialGradient>')
       const halo=s.kind==='light'?`<circle cx="${x}" cy="${y}" r="4" fill="url(#lamplight)" pointer-events="none"/>`:''
       return halo+`<use color="${color(s,'#b56341')}" href="#${id}" x="${x}" y="${y}"/>`
@@ -112,7 +115,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     const alpha=(s.opacity??1)*(layerOf(s)?.opacity??1)
     const opacity=Number.isFinite(alpha)&&alpha!==1?' opacity="'+alpha+'"':''
     const font=s.font&&['serif','sans-serif','monospace'].includes(s.font)?' font-family="'+s.font+'"':''
-    const textStyle=s.kind==='label'?font+' fill="'+safeInk(s.color,ink)+'"':''
+    const lettering=' letter-spacing="'+(s.tracking??0)+'" stroke="'+safeInk(s.outline,'#f6e8be')+'" stroke-width=".065" paint-order="stroke"'
+    const textStyle=s.kind==='label'?font+lettering+' fill="'+safeInk(s.color,ink)+'"':''
     const cut=s.kind==='cutout'||s.kind==='erase'
     const shadow=s.shadow&&!cut
     if(shadow&&!defs.has('shade'))defs.set('shade','<filter id="shade" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx=".09" dy=".12" stdDeviation=".065" flood-color="#211718" flood-opacity=".5"/></filter>')
@@ -161,5 +165,6 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}
     
     ${fog.length?`<g mask="url(#veil)" opacity=".55">${fog.join('')}</g>`:''}
+    ${frameArt(chart)}
   </svg>`)
 }

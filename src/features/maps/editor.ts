@@ -1,3 +1,5 @@
+import {crossings,frames,routes} from './linework.ts'
+import {arrange,arrangements,grove} from './arrange.ts'
 import {navigatorMap} from './navigator.ts'
 import {surface} from './canvas.ts'
 import {timeline,drafts,type Draft,type Checkpoint} from './timeline.ts'
@@ -50,7 +52,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   root.innerHTML=`<div class="atlas-bar">${path(row).map(go).join(' › ')}
     ${button('new','New world')}${button('child','New child')}${button('notes','Map notes')}
     <button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
-    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth'])}
+    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains'])}
     ${Object.entries(layers).map(([k,v])=>`<optgroup label="${k}">${options(v.split(' '))}</optgroup>`).join('')}</select>
     ${button('undo','Undo')}${button('redo','Redo')}${button('out','−')}<output id="zoom">100%</output>${button('in','+')}${button('fit','Fit')}${button('focus','Zoom to selection')}${button('expand','Full canvas')}<small id="resolution"></small>
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
@@ -61,7 +63,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Map style<select id="styleId"><option value="classic">Original</option><option value="parchment">Parchment ink</option><option value="watercolour">Watercolour</option></select></label>
     <label><input id="ocean" type="checkbox">Shaded sea</label></details>
     <details id="workshop" open><summary>Drawing desk</summary>
-    <div class="atlas-kit">${[['select','Select'],['coast','Land +'],['cutout','Land −'],['paint','Brush'],['erase','Erase'],['label','Text'],['road','Road'],['river','River'],['room','Room'],['fill','Fill'],['lake','Lake'],['smooth','Soften']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
+    <div class="atlas-kit">${[['select','Select'],['coast','Land +'],['cutout','Land −'],['paint','Brush'],['erase','Erase'],['label','Text'],['road','Road'],['river','River'],['room','Room'],['fill','Fill'],['lake','Lake'],['smooth','Soften'],['Forests','Grove'],['Mountains','Range']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
     <div class="atlas-pair">
     <label>Size<input type="number" id="diameter" min=".1" max="30" step=".1" value="1"></label>
     <label>Opacity %<input type="number" id="alpha" min="1" max="100" value="100"></label>
@@ -77,6 +79,20 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Second ink<input type="color" id="gradient" value="#ead29d"></label>
     <small>Fill recolours a land polygon, biome, room or stroke. Soften rounds a path or feathers a stroke.</small></details>
     <small id="penTip">Drag empty space to select marks. Shift-click to add a mark.</small></details>
+    <details><summary>Roads & lettering</summary>
+    <label>Path finish<select id="routeStyle">${options(['Default',...routes])}</select></label>
+    <label><input id="bridges" type="checkbox" checked>Bridge crossings</label>
+    <label>Inscription<input id="inscription" value="Place" maxlength="160"></label>
+    <label>Hierarchy<select id="typeScale">${options(['Site','Town','Realm','Continent','Ocean'])}</select></label>
+    <label>Letter spacing<input type="number" id="tracking" value="0" min="-.1" max="1" step=".025"></label>
+    <label>Outline<input type="color" id="outline" value="#f6e8be"></label>
+    ${button('finishPath','Restyle selection')}</details>
+    <details><summary>Border & compass</summary>
+    <label>Frame<select id="frame">${options(frames)}</select></label>
+    <label>Cartouche<input id="mapHeading" maxlength="80"></label>
+    <label><input type="checkbox" id="compass">Compass rose</label>
+    <label>Rose design<select id="rose">${options(Array.from({length:20},(_,i)=>String(i+1)))}</select></label>
+    <label><input type="checkbox" id="scaleBar">Scale bar</label></details>
     <details id="chronicle"><summary>History & recovery</summary>
     <label>Revisit edit<select id="historyStep"></select></label>
     <label>Checkpoint name<input id="checkpointName" maxlength="80" placeholder="Before the flood"></label>
@@ -139,6 +155,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     </details>
     <details id="inspector"><summary>Selection</summary><div id="selection"></div>
     <div class="atlas-pair">${button('group','Group')}${button('ungroup','Ungroup')}${button('back','Lower')}${button('front','Raise')}${button('flipX','Mirror H')}${button('flipY','Mirror V')}</div>
+    <label>Arrange<select id="arrangement">${options(arrangements)}</select></label>
+    <div class="atlas-pair"><label>Gap<input type="number" min=".05" max="100" step=".1" value="2" id="arrayGap"></label><label>Copies<input type="number" min="1" max="100" value="6" id="copies"></label></div>
+    ${button('arrange','Arrange selection')}
     <label>Typeface<select id="face">${options(['serif','sans-serif','monospace'])}</select></label>
     ${button('styleSelection','Apply ink, font, shadow & opacity')}
     ${button('copy','Copy')}${button('paste','Paste')}${button('delete','Delete')}
@@ -202,7 +221,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     change({sheets:chart.sheets?.map(l=>l.id===active?{...l,...patch}:l)})
   }
   const num=(id:string,min:number,max:number)=>Math.max(min,Math.min(max,Number(el(id).value)||min))
-  const stamp=(k:string)=>stampKinds.includes(k)||repeatable.includes(k)
+  let asset='fir-01'
+  const stamp=(k:string)=>k==='motif'||stampKinds.includes(k)||repeatable.includes(k)
   const brush=()=>brushes.includes(tool.value)
   function usePen(name:string){
     tool.value=name
@@ -213,7 +233,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     highlight()
     message('Active tool · '+name)
   }
-  palette(el('stampShelf'),usePen)
+  palette(el('stampShelf'),(k,id)=>{if(id)asset=id;usePen(k)})
   stage.tabIndex=0
   stage.setAttribute('aria-label','Atlas canvas')
   function adjust(key:string,d:number){
@@ -354,6 +374,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     el('versions').innerHTML=checkpoints.map((c,i)=>'<option value="'+i+'">'+e(c.name)+'</option>').reverse().join('')
     cache=undefined
     el('grid').checked=chart.grid
+    el('frame').value=chart.frame??'None'
+    el('compass').checked=!!chart.compass
+    el('rose').value=String((chart.rose??0)+1)
+    el('scaleBar').checked=!!chart.scaleBar
+    el('mapHeading').value=chart.mapHeading??''
     el('styleId').value=chart.styleId??'classic'
     el('ocean').checked=!!chart.ocean
     el('gridType').value=chart.gridType??'square'
@@ -523,6 +548,19 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         return change({shapes:key==='front'?rest.concat(chosen()):chosen().concat(rest)})
       }
       case 'flipX':case 'flipY':return edit(s=>s.points.length===1?{...s,[key]:!s[key]}:s)
+      case 'arrange':{
+        if(!selected.size)return message('Select marks to arrange.')
+        const marks=chosen()
+        if(marks.some(s=>s.site||s.until||s.kind==='party'))return message('Arrange independent marks only.')
+        const result=arrange(marks,el('arrangement').value,num('arrayGap',.05,100)*step(),Math.round(num('copies',1,100)))
+        const replacements=new Map(result.map(s=>[s.id,s]))
+        const shapes=chart.shapes.map(s=>replacements.get(s.id)??s)
+        const extras=result.filter(s=>!selected.has(s.id))
+        for(const s of extras)selected.add(s.id)
+        return change({shapes:shapes.concat(extras)},el('arrangement').value)
+      }
+      case 'finishPath':return edit(s=>s.kind==='label'?{...s,tracking:num('tracking',-.1,1),outline:el('outline').value}:
+        {...s,routeStyle:el('routeStyle').value==='Default'?undefined:el('routeStyle').value})
       case 'styleSelection':return edit(s=>({...s,color:el('ink').value,font:el('face').value,opacity:num('alpha',1,100)/100,shadow:el('stampShade').checked}))
       case 'save':case 'notes':case 'child':case 'new':case 'journal':return save(key)
       case 'discard':await recovery.clear();host.dirty(false);host.navigate(row.id);return
@@ -657,6 +695,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'sheetOpacity':return updateSheet({opacity:+v})
       case 'sheetHidden':return updateSheet({hidden:field.checked})
       case 'sheetLocked':return updateSheet({locked:field.checked})
+      case 'frame':case 'mapHeading':return change({[k]:v})
+      case 'compass':case 'scaleBar':return change({[k]:field.checked})
+      case 'rose':return change({rose:+v-1,compass:true})
       case 'styleId':return change({styleId:v})
       case 'ocean':return change({ocean:field.checked})
       case 'gridType':return change({gridType:v as Chart['gridType'],grid:true})
@@ -787,6 +828,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         return {...s,smooth:true,points:s.points.map(([x,y],i,a)=>i===0||i===a.length-1?[x,y]:[(2*x+a[i-1][0]+a[i+1][0])/4,(2*y+a[i-1][1]+a[i+1][1])/4] as Point)}
       })
     }
+    if(kind==='Forests'||kind==='Mountains'){
+      const d=pen(),marks=grove(chart,trace,kind,num('diameter',.1,30)*d,num('spacing',.2,20)*d,d,el('seed').value)
+      if(!marks.length)return message('No room for more stamps. Try a wider brush.')
+      return add(marks.map(s=>({...s,assetVersion:1,reveal:Math.max(1,.25/d)})))
+    }
     if(kind==='lake'){
       if(trace.length<3)return message('Outline the shore of your lake.')
       return add([{id:uuid(),kind:'biome',points:simplify(trace,.035/zoom),smooth:true,detail:pen(),...finish,color:'#388997',gradient:'#a4d6c6'}])
@@ -794,7 +840,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(kind==='settlement')return develop(p,false)
     if(kind==='building'){
       const base=chart.shapes.find(s=>s.id===hit&&s.points.length===1&&
-        ['house','roof','tower','temple','stall','ship','shrine','ruin','gate','custom','windmill','lighthouse','castle','tavern'].includes(s.kind))
+        ['house','roof','tower','temple','stall','ship','shrine','ruin','gate','custom','windmill','lighthouse','castle','tavern','motif'].includes(s.kind))
       return develop(base?.points[0]??p,true,base)
     }
     if(nodeMode()){
@@ -839,7 +885,14 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(brushes.includes(kind)){
       return add([{...s,points:simplify(trace,.025/zoom),weight:num('diameter',.1,30),...finish}])
     }
-    if(kind==='label'){s.label='Place';s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360)}
+    if(kind==='motif'){s.asset=asset;s.assetVersion=1}
+    if(['road','river','street','rampart','border'].includes(kind)&&el('routeStyle').value!=='Default')s.routeStyle=el('routeStyle').value
+    if(kind==='label'){
+      s.label=el('inscription').value||'Place'
+      const factor=[1,1.3,1.8,2.4,2.8][el<HTMLSelectElement>('typeScale').selectedIndex]
+      s.size=num('diameter',.1,30)*(points.length===1?factor:1)
+      s.angle=num('rotation',-360,360);s.tracking=num('tracking',-.1,1);s.outline=el('outline').value
+    }
     if(stamp(kind)){
       s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360);s.shadow=el('stampShade').checked
       if(kind==='custom')s.image=image
@@ -849,7 +902,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       return
     }
     const extras=kind==='street'?houses(points.map(([x,y])=>[x/detail,y/detail])).map(h=>({...h,kind:'roof',detail,reveal,points:h.points.map(([x,y])=>[x*detail,y*detail] as Point)})).filter(h=>h.points.every(([x,y])=>x>=0&&y>=0&&x<=chart.cols&&y<=chart.rows)):[]
-    add([s,...extras])
+    const bridges=el('bridges').checked&&['road','street'].includes(kind)?crossings(s,publicShapes(chart.shapes,chart.sheets).filter(m=>zoom>=(m.reveal||0)&&zoom<(m.until||Infinity))):[]
+    add([s,...extras,...bridges])
   }
   if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=false)
   const last=cameras.get(row.id);if(last)[cx,cy,zoom]=last

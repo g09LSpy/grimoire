@@ -10,3 +10,7 @@
 ## Phase 2
 
 The sea uses stylized depth. Geometric region fill does not flood connected raster pixels. Noise blending, height fields and on-device preview checks remain.
+
+## Phase 3
+
+The catalogue counts distinct generated variants across 12 families. Complete font packs, curve fitting, more cultures and user packs remain.

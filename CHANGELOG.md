@@ -1,6 +1,8 @@
 # Grimoire
 
 ## Maps · In development
+- Phase 3 adds 576 seeded stamp variants, alignment, arrays, grove and ridge brushes, path finishes, bridge crossings and marginal ornaments.
+- Phase 2 adds two paper styles, a draggable overview, 23 additional terrain motifs, lake outlines, brush controls, gradient fills and shaded oceans.
 - Phase 1 adds cached canvas tiles, layer blending and duplication, scene history, recovery drafts, schema checks and private .grimoiremap archives.
 
 ## 0.3.2 · Cartographer’s desk
