@@ -1,3 +1,4 @@
+import {navigatorMap} from './navigator.ts'
 import {surface} from './canvas.ts'
 import {timeline,drafts,type Draft,type Checkpoint} from './timeline.ts'
 import {toolRegistry} from './tools.ts'
@@ -49,20 +50,32 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   root.innerHTML=`<div class="atlas-bar">${path(row).map(go).join(' › ')}
     ${button('new','New world')}${button('child','New child')}${button('notes','Map notes')}
     <button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
-    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building'])}
+    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth'])}
     ${Object.entries(layers).map(([k,v])=>`<optgroup label="${k}">${options(v.split(' '))}</optgroup>`).join('')}</select>
     ${button('undo','Undo')}${button('redo','Redo')}${button('out','−')}<output id="zoom">100%</output>${button('in','+')}${button('fit','Fit')}${button('focus','Zoom to selection')}${button('expand','Full canvas')}<small id="resolution"></small>
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
     <label><input id="multi" type="checkbox">Multi-select</label></div>
     <div id="recovery" hidden><span></span>${button('resume','Recover draft')}${button('forget','Forget draft')}</div>
     <div class="atlas-layout"><div class="atlas-tools">
+    <details open><summary>Overview</summary><div id="lookout"></div>
+    <label>Map style<select id="styleId"><option value="classic">Original</option><option value="parchment">Parchment ink</option><option value="watercolour">Watercolour</option></select></label>
+    <label><input id="ocean" type="checkbox">Shaded sea</label></details>
     <details id="workshop" open><summary>Drawing desk</summary>
-    <div class="atlas-kit">${[['select','Select'],['coast','Land +'],['cutout','Land −'],['paint','Brush'],['erase','Erase'],['label','Text'],['road','Road'],['river','River'],['room','Room']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
+    <div class="atlas-kit">${[['select','Select'],['coast','Land +'],['cutout','Land −'],['paint','Brush'],['erase','Erase'],['label','Text'],['road','Road'],['river','River'],['room','Room'],['fill','Fill'],['lake','Lake'],['smooth','Soften']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
     <div class="atlas-pair">
     <label>Size<input type="number" id="diameter" min=".1" max="30" step=".1" value="1"></label>
     <label>Opacity %<input type="number" id="alpha" min="1" max="100" value="100"></label>
     <label>Ink<input id="ink" type="color" value="#809961"></label>
     <label>Texture<select id="texture">${options(textures)}</select></label></div>
+    <details><summary>Brush finish</summary>
+    <label>Hardness<input type="range" min="0" max="1" step=".05" value="1" id="hardness"></label>
+    <label>Flow<input type="range" min=".05" max="1" step=".05" value="1" id="flow"></label>
+    <label>Scatter<input type="range" min="0" max="1" step=".05" value="0" id="scatter"></label>
+    <label>Pattern scale<input type="number" min=".1" max="10" step=".1" value="1" id="textureScale"></label>
+    <label>Pattern angle<input type="number" min="-360" max="360" value="0" id="textureAngle"></label>
+    <label><input id="useGradient" type="checkbox">Gradient</label>
+    <label>Second ink<input type="color" id="gradient" value="#ead29d"></label>
+    <small>Fill recolours a land polygon, biome, room or stroke. Soften rounds a path or feathers a stroke.</small></details>
     <small id="penTip">Drag empty space to select marks. Shift-click to add a mark.</small></details>
     <details id="chronicle"><summary>History & recovery</summary>
     <label>Revisit edit<select id="historyStep"></select></label>
@@ -155,6 +168,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   let pending:Draft|undefined
   stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
   const canvas=surface(stage)
+  const overview=navigatorMap(el('lookout'),(x,y)=>camera(x,y,zoom))
   let scene:Chart=chart,revision=0
   const pickAt=(ev:MouseEvent)=>canvas.pick(rawPoint(ev.clientX,ev.clientY),s=>!unavailable(s)&&!locked.has(s.kind)&&!(s.dm&&locked.has('pin')))
   function seek(index:number){
@@ -296,6 +310,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     svg.setAttribute('viewBox',[box[0],box[1],w,h].join(' '))
     svg.style.aspectRatio=chart.cols+'/'+chart.rows
     svg.style.cursor=tool.value==='pan'?'grab':'crosshair'
+    overview(chart,box)
     canvas.draw(scene,box,chart.background||background,step(),revision+'|'+key)
     el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
     el('resolution').textContent='Grid · '+Number((chart.scale*step()).toPrecision(4))+' '+chart.unit
@@ -339,6 +354,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     el('versions').innerHTML=checkpoints.map((c,i)=>'<option value="'+i+'">'+e(c.name)+'</option>').reverse().join('')
     cache=undefined
     el('grid').checked=chart.grid
+    el('styleId').value=chart.styleId??'classic'
+    el('ocean').checked=!!chart.ocean
     el('gridType').value=chart.gridType??'square'
     el('effect').value=chart.effect??'none'
     el('gridColor').value=chart.gridColor??'#392d29'
@@ -640,6 +657,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'sheetOpacity':return updateSheet({opacity:+v})
       case 'sheetHidden':return updateSheet({hidden:field.checked})
       case 'sheetLocked':return updateSheet({locked:field.checked})
+      case 'styleId':return change({styleId:v})
+      case 'ocean':return change({ocean:field.checked})
       case 'gridType':return change({gridType:v as Chart['gridType'],grid:true})
       case 'gridOpacity':return change({gridOpacity:+v,grid:true})
       case 'gridColor':return change({gridColor:v,grid:true})
@@ -751,6 +770,27 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const kind=tool.value,p=trace[0],q=point(ev),dx=q[0]-p[0],dy=q[1]-p[1]
     if(String(q)!==String(trace.at(-1)))trace.push(q)
     if(locked.has(kind)||hidden.has(kind))return message('Show and unlock this layer before drawing.')
+    const finish={
+      color:el('ink').value,texture:el('texture').value,textureScale:num('textureScale',.1,10),textureAngle:num('textureAngle',-360,360),
+      gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:num('hardness',0,1),scatter:num('scatter',0,1),
+      opacity:num('alpha',1,100)/100*num('flow',.05,1)
+    }
+    if(kind==='fill'||kind==='smooth'){
+      const id=canvas.pick(rawPoint(ev.clientX,ev.clientY),s=>!unavailable(s)&&!locked.has(s.kind)&&!(s.dm&&locked.has('pin'))&&
+        (['land','room','paint','coast','biome'].includes(s.kind)||kind==='smooth'&&['river','road','street'].includes(s.kind)))
+      if(!id)return message('Choose a painted area, land polygon or room.')
+      selected.clear();selected.add(id)
+      return edit(s=>{
+        if(kind==='fill')return {...s,...finish}
+        if(brushes.includes(s.kind))return {...s,hardness:Math.max(0,(s.hardness??1)-.2)}
+        if(s.kind==='room')return s
+        return {...s,smooth:true,points:s.points.map(([x,y],i,a)=>i===0||i===a.length-1?[x,y]:[(2*x+a[i-1][0]+a[i+1][0])/4,(2*y+a[i-1][1]+a[i+1][1])/4] as Point)}
+      })
+    }
+    if(kind==='lake'){
+      if(trace.length<3)return message('Outline the shore of your lake.')
+      return add([{id:uuid(),kind:'biome',points:simplify(trace,.035/zoom),smooth:true,detail:pen(),...finish,color:'#388997',gradient:'#a4d6c6'}])
+    }
     if(kind==='settlement')return develop(p,false)
     if(kind==='building'){
       const base=chart.shapes.find(s=>s.id===hit&&s.points.length===1&&
@@ -797,7 +837,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const s:Shape={id:uuid(),kind,points,detail,reveal,weight:Math.max(.05,Math.min(30,+el('weight').value||1)),smooth:free&&el('curves').checked,dm:layers.Private.split(' ').includes(kind)}
     s.opacity=num('alpha',1,100)/100
     if(brushes.includes(kind)){
-      return add([{...s,points:simplify(trace,.025/zoom),weight:num('diameter',.1,30),texture:el('texture').value,color:el('ink').value}])
+      return add([{...s,points:simplify(trace,.025/zoom),weight:num('diameter',.1,30),...finish}])
     }
     if(kind==='label'){s.label='Place';s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360)}
     if(stamp(kind)){

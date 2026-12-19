@@ -1,15 +1,15 @@
 # Maps delivery checklist
 
-Maps phase 1, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
+Maps phase 2, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
 
 ## 3.1 Map editing
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
-| Partial | Canvas — custom sizes, presets per map type, grid on/off, map resizing/cropping, background fill and texture, infinite-feeling pan/zoom with mini-map. | Cached canvas tiles, dimensions, zoom and grid work. Cropping and navigator remain. |
+| Partial | Canvas — custom sizes, presets per map type, grid on/off, map resizing/cropping, background fill and texture, infinite-feeling pan/zoom with mini-map. | Cached canvas tiles, dimensions, zoom and grid work. Draggable overview with coordinates. Cropping remains. |
 | Partial | Layers — unlimited named layers with visibility, lock, opacity, blend mode, reorder, group, merge, duplicate, separate built-in layer stacks for base terrain, water, land features, stamps, paths, text, overlays, fog, lighting. | Named sheets support lock, visibility, opacity, ordering and merge into base. Blend modes and duplication added. Sheet groups remain. |
-| Partial | Terrain painting — brush-based painting of land/ocean/biomes with texture brushes (grassland, forest floor, desert, tundra, snow, savanna, swamp, volcanic, badlands, jungle, farmland, rocky, cobblestone, dirt, sand, ice, lava, void/astral, cursed ground), brush size, opacity, hardness, flow, scatter, texture rotation/scale, eraser, smooth/blur, fill bucket, gradient fill, noise-based blending between biomes, sharp vs soft edges. | Ten patterns plus plain ink, size, opacity and erasing. Soft edges, fills and noise blending remain. |
-| Partial | Ocean/water — depth-shaded oceans, shallow→deep gradient, wave patterns, shoreline foam/glow, rivers with width taper (source → mouth), lakes, ponds, waterfalls, swamps, tide lines, ice sheets, ocean currents, coast fade style options (hand-drawn ink coastline, watercolor, parchment, satellite-ish, modern-fantasy). | Land masks and river strokes only. |
+| Partial | Terrain painting — brush-based painting of land/ocean/biomes with texture brushes (grassland, forest floor, desert, tundra, snow, savanna, swamp, volcanic, badlands, jungle, farmland, rocky, cobblestone, dirt, sand, ice, lava, void/astral, cursed ground), brush size, opacity, hardness, flow, scatter, texture rotation/scale, eraser, smooth/blur, fill bucket, gradient fill, noise-based blending between biomes, sharp vs soft edges. | 33 patterns, hardness, flow, scatter, gradients, smoothing, rotation, scale and shape fill. Raster bucket and noise remain. |
+| Partial | Ocean/water — depth-shaded oceans, shallow→deep gradient, wave patterns, shoreline foam/glow, rivers with width taper (source → mouth), lakes, ponds, waterfalls, swamps, tide lines, ice sheets, ocean currents, coast fade style options (hand-drawn ink coastline, watercolor, parchment, satellite-ish, modern-fantasy). | Wave patterns, gradient sea, shoreline foam, lakes and rivers. Bathymetry and taper remain. |
 | Partial | Mountains/hills/forests/trees — brush-placed AND stamp-placed, scatter brush with density, size variance, rotation variance, biome-aware randomisation, "paint a forest/mountain range" tool that places hundreds of correct, non-overlapping, depth-sorted objects. | Seeded placement exists without collision or biome rules. |
 | Partial | Stamps/objects — drag, rotate, scale, flip, colour tint, opacity, shadow, z-order, snap, copy/ paste, multi-select, group, lock, align/distribute, mirror, array/radial/path-array duplicate. | Basic transforms, groups and batching work. Alignment and arrays remain. |
 | Partial | Roads/paths/borders — draw by spline/polyline with styles (dirt road, paved road, trail, river, railway, wall, fence, hedge, cliff line, border dashed, ancient road, bridge), width, dash patterns, curvature smoothing, auto-bridges where road crosses water, snap to points. | Editable paths and several strokes exist. Crossing detection and full styles remain. |
@@ -57,8 +57,8 @@ Maps phase 1, based on 0.3.2. Each row tracks a requirement from the brief. Part
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
-| Partial | Classic Parchment Ink (hand-drawn, brown ink, aged paper) | Parchment colours only. |
-| Deferred | Watercolour Atlas | Awaiting a complete style and design review. |
+| Partial | Classic Parchment Ink (hand-drawn, brown ink, aged paper) | Ink, grain, paper lighting and recolouring. Full font pack outstanding. |
+| Partial | Watercolour Atlas | Ink and terrain palette with paper lighting. Missing full font and frame set. |
 | Deferred | Vibrant Fantasy (painted) | Awaiting a complete style and design review. |
 | Deferred | Dark Grimoire (black/gold, occult) | Awaiting a complete style and design review. |
 | Deferred | Old Cartographer (engraved copperplate, hatching) | Awaiting a complete style and design review. |

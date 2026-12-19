@@ -6,3 +6,7 @@
 - Canvas tiles cache rasterized vector scenes. Edits invalidate the full scene cache. Per-layer dirty rectangles, a shared stamp atlas and bitmap terrain source tiles remain open.
 - Portable archives store PNGs separately by hash. In the live vault images still use the compatible embedded format. No cross-device transport is configured. See the conflict policy in ARCHITECTURE.md.
 - Recovery is a debounced IndexedDB draft. It cannot cover changes made within the last half-second of a crash. Checkpoints are persisted with Save map.
+
+## Phase 2
+
+The sea uses stylized depth. Geometric region fill does not flood connected raster pixels. Noise blending, height fields and on-device preview checks remain.

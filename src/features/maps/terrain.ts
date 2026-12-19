@@ -12,26 +12,95 @@ const motifs:Record<string,string>={
   Timber:'M0 0h20M0 10h20M3 5q6-4 13 0M5 16q3-3 6 0t6 0',
   Cobble:'M2 2h6l1 5-6 2zM12 2h6v7l-6-2zM1 12l8-1-2 7H2zM11 12l6-1 2 6-7 1z',
   Lava:'M0 5l8 3 5-6 7 3M8 8l-1 5 5 3-2 4M10 0l3 2',
+  Grassland:'M2 5l2 5 1-3m5 7 3 3 2-3m-5-9 2 3 2-6',
+  'Forest-floor':'M2 2Q9 1 8 8Q1 9 2 2M8 8l2 2m1 6q0-7 7-6-1 7-7 6l-2 2',
+  Desert:'M1 7q6-8 12 0l5 1M9 5l4 2M2 16q9-8 16 0',
+  Tundra:'M1 5h4l3-2m4 3h6M2 14l3-2h3m2 5h4l3-2',
+  Savanna:'M5 8v-4h3q2-3-3-2-5-1-3 2h3m9 12v-4h3q2-3-3-2-5-1-3 2h3',
+  Swamp:'M1 8q5 2 9 0M3 5l1-4m2 4 2-3m2 15q5-2 9 0m-6-3 2-5 1 5',
+  Volcanic:'M0 5l6 1 4-6m-4 6 3 7-4 3-5-1m20 0-5-4-6 2 1 7m10-15-5 6',
+  Badlands:'M2 4l5-2 6 3 5-1M2 7l5-2 6 3 5-1M1 15l8-2 4 3 5-1',
+  Jungle:'M2 6q3-6 6 0M5 3l-1 6m1-5 4-2m2 12q3-6 7 0m-4-3v6m0-5-4-2',
+  Farmland:'M1 2h8v6H1zM4 3v4m3-4v4M12 11h6v7h-6zM13 13h4m-4 3h4',
+  Rocky:'M2 6l3-4 5 4-3 3H3zM9 16l2-5 4-1 3 7z',
+  Cobblestone:'M2 5Q2 1 6 2T9 6Q8 10 4 8Z M11 13q4-6 7 0t-6 4zM1 14h5m8-9h3',
+  Dirt:'M1 4h3m3 2h1m4-4h1m1 6h3M3 15l2-1 3 2m3 1h2m4-5h1',
+  Ice:'M0 8l8 3 4-11M8 11l4 9m-3-10 7-5 4 3M5 4l2 3',
+  Astral:'M5 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM13 14h5m-2-3v6M4 16h.1M16 4h.1',
+  Void:'M11 8q4 4-1 5t-5-5Q6 1 13 4t3 11Q10 20 4 16',
+  'Cursed-ground':'M2 3l6 6m0-6L2 9m10 3 2 5 3-5m-2 1V9m-4-6h5',
+  Moss:'M2 7q-2-4 3-4t4 5M10 15q1-5 4-3 5-3 4 4',
+  Marble:'M0 3q8 6 10 1T20 3M0 13q8-5 9 1t11-1M8 12l-2-5',
+  Runes:'M2 9V2l6 4H2m10 12 5-8h-5l5 8',
+  Grate:'M0 5h20M0 15h20M5 0v20M15 0v20',
+  Glacier:'M0 4l4 2 4-6m-4 6 3 11-2 3M20 4l-6 1 2 9-9 3',
+  Reeds:'M3 16l3-13m0 13 3-11m4 7 3-10m-5 13h6',
   Hatching:'M0 10 10 0M0 20 20 0M10 20 20 10'
 }
 export const textures=Object.keys(motifs)
 export const safeInk=(v:string|undefined,fallback:string)=>v&&/^#[a-f0-9]{6}$/i.test(v)?v:fallback
+export function fillInk(s:Shape,defs:Map<string,string>){
+  const key=s.texture??'Plain',pattern=textures.includes(key)&&motifs[key]
+  const end=safeInk(s.gradient,'')
+  if(!pattern&&!end)return ''
+  let ink=safeInk(s.color,['coast','land'].includes(s.kind)?'#e5ce96':s.kind==='room'?'#eddbad':'#8eaa6a')
+  if(end){
+    const id='wash-'+defs.size,[x,y]=s.points[0],[u,v]=s.points.at(-1)!,r=(s.weight??1)/2
+    const single=x===u&&y===v
+    defs.set(id,`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${single?x-r:x}" y1="${y}" x2="${single?u+r:u}" y2="${v}"><stop stop-color="${ink}"/><stop offset="1" stop-color="${end}"/></linearGradient>`)
+    ink='url(#'+id+')'
+    if(!pattern)return ink
+  }
+  const scale=Number.isFinite(s.textureScale)?s.textureScale:1,angle=Number.isFinite(s.textureAngle)?s.textureAngle:0
+  const id='tile-'+key.replaceAll(' ','')+'-'+ink.replace(/[^a-z0-9]/gi,'')+'-'+scale+'-'+angle
+  const stroke=key==='Lava'?'#ff8b23':['Snow','Water','Astral','Ice','Glacier'].includes(key)?'#ffffff':'#352617'
+  if(!defs.has(id))defs.set(id,`<pattern id="${id}" patternTransform="rotate(${angle}) scale(${scale})" patternUnits="userSpaceOnUse" width="1" height="1" viewBox="0 0 20 20">
+    <rect width="20" height="20" fill="${end?'none':ink}"/>
+    <path d="${pattern}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-opacity="${key==='Lava' ? .85 : .34}"/>
+  </pattern>`)
+  if(end){
+    // Keep the gradient in map coordinates, independent of the repeating tile.
+    const wash='textured-'+defs.size,margin=(s.weight??1)*2
+    let [l,t]=s.points[0],r=l,b=t
+    for(const [x,y] of s.points){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+    const box=`x="${l-margin}" y="${t-margin}" width="${r-l+2*margin}" height="${b-t+2*margin}"`
+    defs.set(wash,`<pattern id="${wash}" patternUnits="userSpaceOnUse" ${box}><rect ${box} fill="${ink}"/><rect ${box} fill="url(#${id})"/></pattern>`)
+    return 'url(#'+wash+')'
+  }
+  return 'url(#'+id+')'
+}
 export function brush(s:Shape,defs:Map<string,string>,cut:boolean){
   const [x,y]=s.points[0],w=s.weight??1
-  let ink=cut?'black':safeInk(s.color,s.kind==='coast'?'#e5ce96':'#8eaa6a')
-  const key=s.texture??'Plain'
-  if(!cut&&textures.includes(key)&&motifs[key]){
-    const id='tile-'+key+ink.slice(1)
-    if(!defs.has(id))defs.set(id,`<pattern id="${id}" patternUnits="userSpaceOnUse" width="1" height="1" viewBox="0 0 20 20">
-      <rect width="20" height="20" fill="${ink}"/>
-      <path d="${motifs[key]}" fill="none" stroke="${key==='Lava'?'#ff8b23':key==='Snow'||key==='Water'?'#ffffff':'#352617'}" stroke-width="1.2" stroke-opacity="${key==='Lava' ? .85 : .34}"/>
-    </pattern>`)
-    ink='url(#'+id+')'
+  const ink=cut?'black':fillInk(s,defs)||safeInk(s.color,s.kind==='coast'?'#e5ce96':'#8eaa6a')
+  const stroke=(color:string,width:number)=>s.points.length===1?`<circle cx="${x}" cy="${y}" r="${width/2}" fill="${color}"/>`:
+    `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}"/>`
+  let marks=s.kind==='coast'&&!cut?stroke('#9dd3d0',w*1.14)+stroke('#fff7df',w*1.055):''
+  marks+=stroke(ink,w)
+  if(s.scatter){
+    let seed=127
+    for(const c of s.id)seed=Math.imul(seed,31)+c.charCodeAt(0)
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+    for(let i=0;i<Math.min(320,s.points.length*12);i++){
+      const [a,b]=s.points[Math.floor(rand()*s.points.length)],theta=rand()*Math.PI*2,r=w*(.46+rand()*.45*s.scatter)
+      marks+=`<circle cx="${a+r*Math.cos(theta)}" cy="${b+r*Math.sin(theta)}" r="${w*.13*rand()*s.scatter}" fill="${ink}"/>`
+    }
   }
-  return s.points.length===1?`<circle cx="${x}" cy="${y}" r="${w/2}" fill="${ink}"/>`:
-    `<path d="M${s.points.join('L')}" fill="none" stroke="${ink}" stroke-width="${w}"/>`
+  if(s.hardness===undefined||s.hardness>=1)return marks
+  const id='soft-'+defs.size
+  let l=x,r=x,t=y,b=y
+  for(const [a,c] of s.points){l=Math.min(a,l);r=Math.max(a,r);t=Math.min(c,t);b=Math.max(c,b)}
+  defs.set(id,`<filter id="${id}" filterUnits="userSpaceOnUse" x="${l-2*w}" y="${t-2*w}" width="${r-l+4*w}" height="${b-t+4*w}"><feGaussianBlur stdDeviation="${w*(1-s.hardness)*.22}"/></filter>`)
+  return `<g filter="url(#${id})">${marks}</g>`
 }
 
+export function ocean(chart:Chart,defs:Map<string,string>,base:string){
+  if(!chart.ocean)return base
+  const warm=chart.styleId==='parchment',deep=warm?'#7b816d':chart.styleId==='watercolour'?'#336c89':'#254e73'
+  defs.set('ocean',`<linearGradient id="depth" x2="0" y2="1"><stop stop-color="${safeInk(base,'#a8cdc4')}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
+  <pattern id="waves" width="4" height="2" patternUnits="userSpaceOnUse"><path d="M.2 .4q.28 .25 .56 0t.56 0M2 1.4q.25 .2 .5 0t.5 0t.5 0" fill="none" stroke="#fff9df" stroke-width=".045" opacity=".44"/></pattern>
+  <pattern id="ocean" patternUnits="userSpaceOnUse" width="${chart.cols}" height="${chart.rows}"><rect width="${chart.cols}" height="${chart.rows}" fill="url(#depth)"/><rect width="${chart.cols}" height="${chart.rows}" fill="url(#waves)"/></pattern>`)
+  return 'url(#ocean)'
+}
 // A mask affects only strokes already on this layer. Combine consecutive
 // erasures so adding fresh paint over a cleared area remains possible.
 export function inkLayer(chart:Chart,defs:Map<string,string>){

@@ -18,7 +18,7 @@ test('new stamp art and textures survive a map JSON roundtrip',()=>{
   for(const texture of textures)chart.shapes.push(mark('paint',texture,{texture}))
   const svg=render(reopen(chart),false)
   for(const name of stampKinds)assert.ok(svg.includes('glyph-'+name))
-  for(const key of textures.slice(1))assert.ok(svg.includes('tile-'+key))
+  for(const key of textures.slice(1))assert.ok(svg.includes('tile-'+key.replaceAll(' ','')))
   assert.doesNotMatch(svg,/data-id=|undefined|NaN/)
 })
 test('mask order, private ancestors and map styles',()=>{

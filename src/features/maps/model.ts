@@ -1,10 +1,10 @@
 import {stampKinds} from './palette.ts'
 import {textures} from './terrain.ts'
 export type Point=[number,number]
-export type Shape={id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
+export type Shape={hardness?:number,scatter?:number,textureScale?:number,textureAngle?:number,gradient?:string,id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
 export type Sheet={blend?:string,id:string,name:string,hidden?:boolean,locked?:boolean,opacity?:number}
 export const MAP_VERSION=1
-export type Chart={schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
+export type Chart={styleId?:string,ocean?:boolean,schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
 import type {VaultRecord} from '../../sync/vault.ts'
 
 export const levels=['World','Continent','Country','Province','City','Town/Village','District','Street','Building interior','Dungeon level','Battle map']
@@ -27,7 +27,7 @@ export function blank(level=levels[0],parent?:string):Chart{
 }
 const between=(n:number,min:number,max:number)=>Number.isFinite(n)&&n>=min&&n<=max
 function validate(c:Chart){
-    if(!c||!levels.includes(c.level)||![c.rows,c.cols].every(n=>Number.isInteger(n)&&between(n,4,128))||
+    if(!c||!["classic","parchment","watercolour"].includes(c.styleId??"classic")||(c.ocean!==undefined&&typeof c.ocean!=="boolean")||!levels.includes(c.level)||![c.rows,c.cols].every(n=>Number.isInteger(n)&&between(n,4,128))||
       !between(c.scale,0.001,1e6)||!['mi','ft','km','m'].includes(c.unit)||typeof c.grid!=='boolean'||
       (c.sheets!==undefined&&(!Array.isArray(c.sheets)||c.sheets.some(l=>!l||typeof l.id!=='string'||!l.id||typeof l.name!=='string'||
         !["normal","multiply","screen","overlay","darken","lighten"].includes(l.blend??"normal")||!between(l.opacity??1,0,1)||![l.hidden,l.locked].every(v=>v===undefined||typeof v==='boolean'))||new Set(c.sheets.map(l=>l.id)).size!==c.sheets.length))||
@@ -37,6 +37,8 @@ function validate(c:Chart){
       c.shapes.some(s=>!s||!kinds.includes(s.kind)||typeof s.id!=='string'||!s.id||
         !Array.isArray(s.points)||!s.points.length||s.points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(n=>between(n,-1e5,1e5)))||
         ![s.label,s.pinId,s.link,s.note,s.color,s.image,s.site,s.group,s.layer].every(v=>v===undefined||typeof v==='string')||
+        !between(s.hardness??1,0,1)||!between(s.scatter??0,0,1)||!between(s.textureScale??1,.1,10)||!between(s.textureAngle??0,-360,360)||
+        (s.gradient!==undefined&&(typeof s.gradient!=='string'||!/^#[0-9a-f]{6}$/i.test(s.gradient)))||
         !between(s.opacity??1,0,1)||![s.shadow,s.flipX,s.flipY].every(v=>v===undefined||typeof v==='boolean')||
         !textures.includes(s.texture??'Plain')||!['serif','sans-serif','monospace'].includes(s.font??'serif')||
         (s.image&&!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(s.image))||

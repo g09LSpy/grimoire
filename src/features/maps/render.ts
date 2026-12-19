@@ -1,3 +1,5 @@
+import {styleScene,styleArt} from './styles.ts'
+import {ocean,fillInk} from './terrain.ts'
 import {smoothPath} from './geometry.ts'
 import {symbol} from '../../assets/symbols.ts'
 import {stampArt,stampKinds} from './palette.ts'
@@ -39,8 +41,8 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
   const radius=()=>Math.hypot(u-x,v-y)||1
   const road=()=>s.smooth&&p.length>2?smoothPath(p,['land','biome','region'].includes(s.kind)):line(p)
   switch(s.kind){
-    case 'land':return path(road()+'Z','none','#d8e0c2',.28)+path(road()+'Z',color(s,'#e5ce96')!,ink,.085)
-    case 'biome':return path(road()+'Z',color(s,'#8eaa6a')!,'none',0,'opacity=".72"')
+    case 'land':return path(road()+'Z','none','#d8e0c2',.28)+path(road()+'Z',fillInk(s,defs)||color(s,'#e5ce96')!,ink,.085)
+    case 'biome':return path(road()+'Z',fillInk(s,defs)||color(s,'#8eaa6a')!,'none',0,'opacity=".72"')
     case 'region':return path(road()+'Z',color(s,'#aa582f')!,'#81311f',.075,'fill-opacity=".22" stroke-dasharray=".22 .12"')
     case 'rampart':return path(road(),'none','#452f29',.52)+path(road(),'none',color(s,'#b09a78'),.38)+path(road(),'none','#f8e6bf',.17,'stroke-dasharray=".19 .19"')
     case 'border':return path(road(),'none',color(s,'#8f3929'),.09,'stroke-dasharray=".28 .13"')
@@ -76,6 +78,7 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
 
 export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1):string {
   if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes,chart.sheets)}
+  chart=styleScene(chart)
   const {cols,rows,grid}=chart
   const defs=new Map<string,string>()
   const land=inkLayer(chart,defs),paint=inkLayer(chart,defs)
@@ -124,7 +127,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
       const d=room?rect([x,y],[u,v]):line(s.points)
       const floor=(paint:string,width:number)=>`<path d="${d}" fill="${room?paint:'none'}" stroke="${paint}" stroke-width="${width}"/>`
       walls.push(group(floor(ink,room ? .18 : 1.18),false))
-      floors.push(group(floor(color(s,'#eddbad')!,room ? .01 : 1)))
+      floors.push(group(floor(fillInk(s,defs)||color(s,'#eddbad')!,room ? .01 : 1)))
     }else if(s.kind==='fog'||s.kind==='reveal'){
       const d=s.points.length>2?line(s.points)+'Z':rect([x,y],[u,v])
       if(s.kind==='fog')fog.push(group(`<path d="${d}" fill="#261b21"/>`))
@@ -145,17 +148,18 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
       labels.push(group(`<text x="${room?(x+u)/2:x}" y="${room?(y+v)/2+.17:s.kind==='label'?y:y+.96}">${escape(s.label)}</text>`))
   })
   flush()
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${cols*32}" height="${rows*32}" viewBox="0 0 ${cols} ${rows}" stroke-linejoin="round" stroke-linecap="round" font-family="Georgia,serif" text-anchor="middle" fill="${ink}" font-size=".5">
+  const paper=ocean(chart,defs,safeInk(chart.background,backdrop||(sea?'#98b6b0':chart.shapes.some(s=>s.kind==='room')?'#9c8565':'#e7d199')))
+  return styleArt(chart,`<svg xmlns="http://www.w3.org/2000/svg" width="${cols*32}" height="${rows*32}" viewBox="0 0 ${cols} ${rows}" stroke-linejoin="round" stroke-linecap="round" font-family="Georgia,serif" text-anchor="middle" fill="${ink}" font-size=".5">
     <defs>${[...defs.values()].join('')}
       ${gridPattern(chart,gridStep)}
       ${fog.length?`<mask id="veil"><rect width="${cols}" height="${rows}" fill="white"/>${reveals.join('')}</mask>`:''}
     </defs>
     <g${effect}>
-    <rect width="${cols}" height="${rows}" fill="${safeInk(chart.background,backdrop||(sea?'#98b6b0':chart.shapes.some(s=>s.kind==='room')?'#9c8565':'#e7d199'))}"/>
+    <rect width="${cols}" height="${rows}" fill="${paper}"/>
     ${bands.join('')}
     </g>
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}
     
     ${fog.length?`<g mask="url(#veil)" opacity=".55">${fog.join('')}</g>`:''}
-  </svg>`
+  </svg>`)
 }
