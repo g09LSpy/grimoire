@@ -477,7 +477,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     pointer=-1;el('trace')?.remove()
     const kind=tool.value,p=trace[0],q=point(ev),dx=q[0]-p[0],dy=q[1]-p[1]
     if(String(q)!==String(trace.at(-1)))trace.push(q)
-    if(kind==='settlement'||kind==='building')return develop(p,kind==='building')
+    if(kind==='settlement')return develop(p,false)
+    if(kind==='building'){
+      const base=chart.shapes.find(s=>s.id===hit&&s.points.length===1&&
+        ['house','roof','tower','temple','stall','ship','shrine','ruin','gate','custom'].includes(s.kind))
+      return develop(base?.points[0]??p,true,base)
+    }
     if(nodeMode()){
       if(dragNode>=0&&selected.size===1){
         activeNode=dragNode
