@@ -1,6 +1,6 @@
 # Maps delivery checklist
 
-Maps phase 3, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
+Maps phase 4, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
 
 ## 3.1 Map editing
 
@@ -31,14 +31,14 @@ Maps phase 3, based on 0.3.2. Each row tracks a requirement from the brief. Part
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
-| Partial | Grid-based drawing — square and hex grid, snap on/off, multiple grid sizes, feet-per-square setting, wall tool with auto-joining corners, thick/thin/diagonal/curved walls, wall styles (stone, brick, wood, cave rock, ice, bone, flesh, ruined, magical force), doors (wood, iron, portcullis, secret, trapped, barred, double, arch), windows, archways, gates, with open/closed state, floor/pattern tool (stone, tile, wood, dirt, carpet, marble, grates, lava, water, runes, checkerboard, cobblestone), room tool (draw a room, auto-walls + floor), cave brush (organic cave walls), path tool (decor strips — rugs, rails, rivers), terrain blending, shapes (rectangle/ellipse/polygon/freehand), portal tool (teleporters, stairs, one-way doors), light tool (point/cone/area lights with colour and intensity), line-of-sight/shadow casting from walls and objects, object tool with smart-snap and "custom colours" per object, level tool (multiple floors in one map), roof tool (toggle roofs on/off, roof styles by building), prop sorting (above/below walls, overlay), tags & search in asset panel, custom asset pack import (PNG/WebP with metadata), random scatter tool. | Grid, rooms, corridors, basic objects, light glyphs and scatter only. |
+| Partial | Grid-based drawing — square and hex grid, snap on/off, multiple grid sizes, feet-per-square setting, wall tool with auto-joining corners, thick/thin/diagonal/curved walls, wall styles (stone, brick, wood, cave rock, ice, bone, flesh, ruined, magical force), doors (wood, iron, portcullis, secret, trapped, barred, double, arch), windows, archways, gates, with open/closed state, floor/pattern tool (stone, tile, wood, dirt, carpet, marble, grates, lava, water, runes, checkerboard, cobblestone), room tool (draw a room, auto-walls + floor), cave brush (organic cave walls), path tool (decor strips — rugs, rails, rivers), terrain blending, shapes (rectangle/ellipse/polygon/freehand), portal tool (teleporters, stairs, one-way doors), light tool (point/cone/area lights with colour and intensity), line-of-sight/shadow casting from walls and objects, object tool with smart-snap and "custom colours" per object, level tool (multiple floors in one map), roof tool (toggle roofs on/off, roof styles by building), prop sorting (above/below walls, overlay), tags & search in asset panel, custom asset pack import (PNG/WebP with metadata), random scatter tool. | Walls, rooms, caves, doors, windows, floors, ghost views and raycast lighting. Further roof styles and pack integration remain. |
 
 ## 3.4 Sketch and furnishing
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
 | Partial | Quick-sketch mode — instant black-and-white or parchment ink "hand-drawn" style from grid drawing, with textures like hatch shading, stippling and cross-hatching, wall shadows, floor tiles drawn as hand-inked patterns. | Hatching pattern and monochrome filter only. |
-| Partial | Auto-furnish — select a room and choose a theme (tavern, library, barracks, throne room, alchemist lab, crypt, kitchen, bedroom, shrine, prison, workshop, treasury) → auto-place furniture, props and lighting, user can reroll or edit. | Fixed interior generator only. |
+| Partial | Auto-furnish — select a room and choose a theme (tavern, library, barracks, throne room, alchemist lab, crypt, kitchen, bedroom, shrine, prison, workshop, treasury) → auto-place furniture, props and lighting, user can reroll or edit. | 12 seeded room themes with editable props, reroll and lighting. Door clearance still needs review. |
 | Deferred | Interior 3-D-looking isometric preview option for buildings (optional stretch goal, document if skipped). | Pending implementation. |
 
 ## 3.5 Generators

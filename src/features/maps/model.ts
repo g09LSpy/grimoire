@@ -1,13 +1,15 @@
+import {props} from './furnish.ts'
+import {wallStyles,doorStyles} from './dungeon.ts'
 import {catalogue} from './catalogue.ts'
 import {routes,frames} from './linework.ts'
 const assets=new Set(catalogue.map(a=>a.id))
 import {stampKinds} from './palette.ts'
 import {textures} from './terrain.ts'
 export type Point=[number,number]
-export type Shape={asset?:string,assetVersion?:number,routeStyle?:string,tracking?:number,outline?:string,hardness?:number,scatter?:number,textureScale?:number,textureAngle?:number,gradient?:string,id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
+export type Shape={floor?:number,destinationFloor?:number,furnished?:boolean,wallStyle?:string,doorStyle?:string,open?:boolean,radius?:number,intensity?:number,lightType?:string,asset?:string,assetVersion?:number,routeStyle?:string,tracking?:number,outline?:string,hardness?:number,scatter?:number,textureScale?:number,textureAngle?:number,gradient?:string,id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
 export type Sheet={blend?:string,id:string,name:string,hidden?:boolean,locked?:boolean,opacity?:number}
 export const MAP_VERSION=1
-export type Chart={frame?:string,mapHeading?:string,compass?:boolean,scaleBar?:boolean,rose?:number,styleId?:string,ocean?:boolean,schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
+export type Chart={floor?:number,floors?:number[],ghost?:number,hideRoofs?:boolean,frame?:string,mapHeading?:string,compass?:boolean,scaleBar?:boolean,rose?:number,styleId?:string,ocean?:boolean,schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
 import type {VaultRecord} from '../../sync/vault.ts'
 
 export const levels=['World','Continent','Country','Province','City','Town/Village','District','Street','Building interior','Dungeon level','Battle map']
@@ -19,7 +21,8 @@ export const layers={
   Architecture:'roof rampart tower temple stall well bridge ship shrine ruin gate',
   Scenery:'tree pine rock camp statue barrel',
   Furnishings:'bed table rug chest',
-  Interior:'room corridor door stairs light',
+  Props:props.join(' '),
+  Interior:'wall window room corridor door stairs light',
   Table:'token sphere cone cube',
   Private:'pin region party secret trap fog reveal'
 }
@@ -30,7 +33,8 @@ export function blank(level=levels[0],parent?:string):Chart{
 }
 const between=(n:number,min:number,max:number)=>Number.isFinite(n)&&n>=min&&n<=max
 function validate(c:Chart){
-    if(!c||!frames.includes(c.frame??'None')||(c.mapHeading!==undefined&&typeof c.mapHeading!=='string')||
+    if(!c||!Number.isSafeInteger(c.floor??0)||!between(c.ghost??0,0,1)||(c.hideRoofs!==undefined&&typeof c.hideRoofs!=='boolean')||
+      (c.floors!==undefined&&(!Array.isArray(c.floors)||!c.floors.every(Number.isSafeInteger)||!c.floors.includes(0)||!c.floors.includes(c.floor??0)))||!frames.includes(c.frame??'None')||(c.mapHeading!==undefined&&typeof c.mapHeading!=='string')||
       !between(c.rose??0,0,19)||![c.compass,c.scaleBar].every(v=>v===undefined||typeof v==='boolean')||!["classic","parchment","watercolour"].includes(c.styleId??"classic")||(c.ocean!==undefined&&typeof c.ocean!=="boolean")||!levels.includes(c.level)||![c.rows,c.cols].every(n=>Number.isInteger(n)&&between(n,4,128))||
       !between(c.scale,0.001,1e6)||!['mi','ft','km','m'].includes(c.unit)||typeof c.grid!=='boolean'||
       (c.sheets!==undefined&&(!Array.isArray(c.sheets)||c.sheets.some(l=>!l||typeof l.id!=='string'||!l.id||typeof l.name!=='string'||
@@ -41,6 +45,9 @@ function validate(c:Chart){
       c.shapes.some(s=>!s||!kinds.includes(s.kind)||typeof s.id!=='string'||!s.id||
         !Array.isArray(s.points)||!s.points.length||s.points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(n=>between(n,-1e5,1e5)))||
         ![s.label,s.pinId,s.link,s.note,s.color,s.image,s.site,s.group,s.layer].every(v=>v===undefined||typeof v==='string')||
+        !Number.isSafeInteger(s.floor??0)||!Number.isSafeInteger(s.destinationFloor??0)||![s.open,s.furnished].every(v=>v===undefined||typeof v==='boolean')||
+        (s.wallStyle!==undefined&&!wallStyles.includes(s.wallStyle))||(s.doorStyle!==undefined&&!doorStyles.includes(s.doorStyle))||
+        !between(s.radius??4,.1,100)||!between(s.intensity??1,0,1)||!['Point','Cone','Area'].includes(s.lightType??'Point')||
         (s.kind==='motif'&&!assets.has(s.asset??''))||(s.assetVersion!==undefined&&s.assetVersion!==1)||
         (s.routeStyle!==undefined&&!routes.includes(s.routeStyle))||!between(s.tracking??0,-.1,1)||
         (s.outline!==undefined&&(typeof s.outline!=='string'||!/^#[0-9a-f]{6}$/i.test(s.outline)))||

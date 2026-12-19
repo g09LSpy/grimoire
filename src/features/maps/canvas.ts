@@ -4,7 +4,7 @@ import type {Chart,Point,Shape} from './model.ts'
 
 type Box=[number,number,number,number]
 type Item={s:Shape,b:Box,rank:number}
-const widths:Record<string,number>={road:.25,street:.63,river:.18,border:.09,rampart:.52,corridor:1.18}
+const widths:Record<string,number>={wall:.32,road:.25,street:.63,river:.18,border:.09,rampart:.52,corridor:1.18}
 const brushes=['paint','erase','cutout','coast']
 const areas=['land','biome','region']
 const intersects=([l,t,r,b]:Box,[x,y,u,v]:Box)=>l<=u&&t<=v&&r>=x&&b>=y
@@ -31,7 +31,7 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
   if(s.points.length===1&&!brush)return Math.max(Math.abs(x),Math.abs(y))<=.54*d+t
   const radius=t+d*(brush?1:widths[k]??.1)*(s.weight??1)/2
   if(s.points.length===1)return Math.hypot(x,y)<=radius
-  const polygon=areas.includes(k)||['fog','reveal','cone'].includes(k)
+  const polygon=k==='cave'&&s.points.length>2||areas.includes(k)||['fog','reveal','cone'].includes(k)
   const points=k==='cone'?[[a,b],[endX-v/2,endY+u/2],[endX+v/2,endY-u/2]]:s.points
   if(ctx&&(k==='label'||s.smooth&&!brush&&s.points.length>2)){
     const control=points.length>2?points[Math.floor(points.length/2)]:[a+u/2,b+v/2-Math.hypot(u,v)*.14]
@@ -142,7 +142,8 @@ export function surface(stage:HTMLElement){
         let job=cache.get(id)
         if(!job){
           const rect:Box=[(x*tile-2)/scale,(y*tile-2)/scale,((x+1)*tile+2)/scale,((y+1)*tile+2)/scale]
-          const shapes=items.filter(o=>intersects(o.b,rect)).map(o=>o.s)
+          const lit=items.some(o=>o.s.kind==='light'&&o.s.radius&&intersects(o.b,rect))
+          const shapes=items.filter(o=>intersects(o.b,rect)||lit&&['wall','door','room','window','cave'].includes(o.s.kind)).map(o=>o.s)
           job=raster({...chart,shapes},background,step,x,y,scale)
           const active=job
           job.catch(()=>{if(cache.get(id)===active)cache.delete(id)})

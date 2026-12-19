@@ -1,3 +1,6 @@
+import {floorScene,stairsPair,smartJoin} from './floors.ts'
+import {wallStyles,doorStyles} from './dungeon.ts'
+import {themes,furnish} from './furnish.ts'
 import {crossings,frames,routes} from './linework.ts'
 import {arrange,arrangements,grove} from './arrange.ts'
 import {navigatorMap} from './navigator.ts'
@@ -52,7 +55,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   root.innerHTML=`<div class="atlas-bar">${path(row).map(go).join(' › ')}
     ${button('new','New world')}${button('child','New child')}${button('notes','Map notes')}
     <button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
-    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains'])}
+    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink'])}
     ${Object.entries(layers).map(([k,v])=>`<optgroup label="${k}">${options(v.split(' '))}</optgroup>`).join('')}</select>
     ${button('undo','Undo')}${button('redo','Redo')}${button('out','−')}<output id="zoom">100%</output>${button('in','+')}${button('fit','Fit')}${button('focus','Zoom to selection')}${button('expand','Full canvas')}<small id="resolution"></small>
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
@@ -93,6 +96,24 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label><input type="checkbox" id="compass">Compass rose</label>
     <label>Rose design<select id="rose">${options(Array.from({length:20},(_,i)=>String(i+1)))}</select></label>
     <label><input type="checkbox" id="scaleBar">Scale bar</label></details>
+    <details id="keep"><summary>Dungeon & floors</summary>
+    <div class="atlas-kit">${[['room','Room'],['wall','Wall'],['cavern','Cave'],['door','Door'],['window','Window'],['light','Light']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
+    <label>Walls<select id="masonry">${options(wallStyles)}</select></label>
+    <label>Doors<select id="gateStyle">${options(doorStyles)}</select></label>
+    ${button('swing','Open / close door')}
+    <label>Room theme<select id="themeRoom">${options(themes)}</select></label>
+    ${button('furnish','Furnish room')}${button('rerollRoom','Reroll')}
+    <small>Select a room, then furnish it. Reroll replaces generated furniture.</small>
+    <label>Light shape<select id="lightType">${options(['Point','Cone','Area'])}</select></label>
+    <label>Glow<input type="color" id="lightColor" value="#ffd779"></label>
+    <label>Radius<input type="number" id="radius" value="4" min=".1" max="40" step=".1"></label>
+    <label>Intensity<input type="range" id="intensity" value=".8" min=".01" max="1" step=".01"></label>
+    <label>Current floor<select id="floor"></select></label>
+    ${button('below','Add below')}${button('above','Add above')}
+    <label>Ghost neighbours<input id="ghost" type="range" min="0" max="1" step=".05"></label>
+    <label><input id="hideRoofs" type="checkbox">Hide roofs</label>
+    <label>Stairs to<select id="destination"></select></label>
+    <button type="button" data-pen="stairLink">Place linked stairs</button></details>
     <details id="chronicle"><summary>History & recovery</summary>
     <label>Revisit edit<select id="historyStep"></select></label>
     <label>Checkpoint name<input id="checkpointName" maxlength="80" placeholder="Before the flood"></label>
@@ -188,7 +209,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
   const canvas=surface(stage)
   const overview=navigatorMap(el('lookout'),(x,y)=>camera(x,y,zoom))
-  let scene:Chart=chart,revision=0
+  let floorView=chart,scene:Chart=chart,revision=0
   const pickAt=(ev:MouseEvent)=>canvas.pick(rawPoint(ev.clientX,ev.clientY),s=>!unavailable(s)&&!locked.has(s.kind)&&!(s.dm&&locked.has('pin')))
   function seek(index:number){
     const previous=history.cursor
@@ -203,7 +224,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   let active=''
   const sheet=(id=active)=>chart.sheets?.find(s=>s.id===id)
-  const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return l?.hidden||l?.locked}
+  const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return (s.floor??0)!==(chart.floor??0)||l?.hidden||l?.locked}
   function sheetUI(){
     const current=sheet()
     if(!current)active=''
@@ -312,8 +333,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     stage.querySelector('svg')!.insertAdjacentHTML('beforeend','<g id="handles" stroke-width="'+r*.24+'"><polyline points="'+pts.join(' ')+'" fill="none" stroke="#1b7180" pointer-events="none"/>'+pts.map(([x,y],i)=>'<circle data-node="'+i+'" r="'+r+'" fill="'+(activeNode===i?'#e98b39':'#fff3c9')+'" stroke="#2b4856" cx="'+x+'" cy="'+y+'"/>').join('')+'</g>')
   }
   function frame(force=false){
-    if(indexed!==chart.shapes){
-      indexed=chart.shapes;query=makeIndex(indexed);cache=undefined
+    if(indexed!==floorView.shapes){
+      indexed=floorView.shapes;query=makeIndex(indexed);cache=undefined
       thresholds=[...new Set(indexed.flatMap(s=>[s.reveal||0,s.until||Infinity]))].sort((a,b)=>a-b)
       background=indexed.some(s=>s.kind==='land'||s.kind==='coast')?'#98b6b0':indexed.some(s=>s.kind==='room'&&!s.site)?'#9c8565':'#e7d199'
     }
@@ -330,7 +351,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     svg.setAttribute('viewBox',[box[0],box[1],w,h].join(' '))
     svg.style.aspectRatio=chart.cols+'/'+chart.rows
     svg.style.cursor=tool.value==='pan'?'grab':'crosshair'
-    overview(chart,box)
+    overview(floorView,box)
     canvas.draw(scene,box,chart.background||background,step(),revision+'|'+key)
     el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
     el('resolution').textContent='Grid · '+Number((chart.scale*step()).toPrecision(4))+' '+chart.unit
@@ -368,6 +389,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   function paint(){
     for(const k of ['cols','rows','scale','level','unit','parent'] as const)el(k).value=String(chart[k]??'')
     sheetUI()
+    floorView=floorScene(chart,true)
+    const levelsHere=(chart.floors??[0]).slice().sort((a,b)=>a-b)
+    el('floor').innerHTML=options(levelsHere.map(String),String(chart.floor??0))
+    el('destination').innerHTML=options(levelsHere.filter(n=>n!==(chart.floor??0)).map(String))
+    el('ghost').value=String(chart.ghost??0)
+    el('hideRoofs').checked=!!chart.hideRoofs
     revision++
     el('historyStep').innerHTML=history.labels().map((name,i)=>'<option value="'+i+'">'+i+' · '+e(name)+'</option>').join('')
     el('historyStep').value=String(history.cursor)
@@ -402,7 +429,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   function add(items:Shape[]){
     if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
-    items=items.map(s=>({...s,layer:active||undefined}))
+    items=items.map(s=>({...s,layer:active||undefined,floor:chart.floor??0}))
     selected.clear()
     if(items.length===1)selected.add(items[0].id)
     const rest=items.some(s=>s.kind==='party')?chart.shapes.filter(s=>s.kind!=='party'):chart.shapes
@@ -483,10 +510,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(detail<.00002)return message('This is the finest detail level.')
     const until=Math.max((base?.reveal||1)*1.1,.24/detail)
     if(!base&&(sheet()?.locked||sheet()?.hidden))return message('Choose a visible, unlocked layer.')
-    const anchor:Shape={layer:base?base.layer:active||undefined,...(base||{id:uuid(),kind:inside?'roof':'city',points:[center],label:seed,detail:size,reveal:Math.max(1,.2/size)}),until}
+    const anchor:Shape={floor:chart.floor??0,layer:base?base.layer:active||undefined,...(base||{id:uuid(),kind:inside?'roof':'city',points:[center],label:seed,detail:size,reveal:Math.max(1,.2/size)}),until}
     const items=inside?interior(seed):settlement(seed,el('style').value)
     const transform=(p:Point):Point=>[center[0]+p[0]*detail,center[1]+p[1]*detail]
-    const children=items.map(s=>({...s,points:s.points.map(transform),id:uuid(),site:anchor.id,layer:anchor.layer,detail,reveal:until,dm:anchor.dm||s.dm}))
+    const children=items.map(s=>({...s,points:s.points.map(transform),id:uuid(),site:anchor.id,floor:anchor.floor,layer:anchor.layer,detail,reveal:until,dm:anchor.dm||s.dm}))
     const shapes=base?chart.shapes.map(s=>s===base?anchor:s):[...chart.shapes,anchor]
     selected.clear();tool.value='select';change({shapes:shapes.concat(children)})
     focus(anchor);message('Detail added · '+items.length+' editable marks. Zoom out for the overview.')
@@ -499,9 +526,27 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(chart.shapes.some(s=>ids.has(s.id)&&unavailable(s)))return message('Show and unlock all linked layers first.')
     change({shapes:chart.shapes.map(s=>ids.has(s.id)?{...s,points:s.points.map(([x,y])=>[x+dx,y+dy] as Point)}:s)})
   }
+  function visitFloor(floor:number){
+    selected.clear()
+    change({floor,floors:[...new Set([...(chart.floors??[0]),floor])]},'Visit floor '+floor)
+  }
+  let roomRoll=0
   async function run(key:string){
     switch(key){
       case 'renameLayer':if(active&&el('sheetName').value.trim())updateSheet({name:el('sheetName').value.trim()});return
+      case 'above':return visitFloor(Math.max(...chart.floors??[0])+1)
+      case 'below':return visitFloor(Math.min(...chart.floors??[0])-1)
+      case 'swing':return edit(s=>s.kind==='door'?{...s,doorStyle:s.doorStyle??'Wood',open:!s.open}:s)
+      case 'furnish':case 'rerollRoom':{
+        const room=chosen()[0]
+        if(selected.size!==1||room?.kind!=='room')return message('Select a single room to furnish.')
+        const old=new Set(chart.shapes.filter(s=>s.site===room.id&&s.furnished).map(s=>s.id))
+        if(chart.shapes.some(s=>s.site&&old.has(s.site)||old.has(s.id)&&(unavailable(s)||s.note||s.pinId||s.link)))return message('Keep existing linked or annotated furnishings. Use a new room.')
+        roomRoll=key==='rerollRoom'?roomRoll+1:0
+        const batch=furnish(room,el('themeRoom').value,el('seed').value+roomRoll)
+        if(!batch.length)return message('Enlarge the room to fit furnishings.')
+        return change({shapes:chart.shapes.filter(s=>!old.has(s.id)).concat(batch)},'Furnish '+el('themeRoom').value)
+      }
       case 'newLayer':{
         const sheets=chart.sheets??[],name=el('sheetName').value.trim()
         active=uuid()
@@ -616,7 +661,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         const shapes=generate(el('generator').value,el('seed').value,chart.cols,chart.rows)
         add(shapes.map(s=>({...s,id:uuid()})));return
       }
-      case 'export':return download({...chart,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>zoom>=(s.reveal||0)&&zoom<(s.until||Infinity))},el('format').value,+el('density').value)
+      case 'export':return download(floorScene({...chart,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>zoom>=(s.reveal||0)&&zoom<(s.until||Infinity))},false),el('format').value,+el('density').value)
       case 'copy':{const ids=family(),visible=new Set(publicShapes(chart.shapes,chart.sheets))
         clipboard=chart.shapes.filter(s=>ids.has(s.id)&&s.kind!=='party').map(s=>visible.has(s)?s:{...s,dm:true})
         message(clipboard.length+' copied');return}
@@ -695,6 +740,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'sheetOpacity':return updateSheet({opacity:+v})
       case 'sheetHidden':return updateSheet({hidden:field.checked})
       case 'sheetLocked':return updateSheet({locked:field.checked})
+      case 'floor':return visitFloor(+v)
+      case 'ghost':return change({ghost:+v})
+      case 'hideRoofs':selected.clear();return change({hideRoofs:field.checked})
       case 'frame':case 'mapHeading':return change({[k]:v})
       case 'compass':case 'scaleBar':return change({[k]:field.checked})
       case 'rose':return change({rose:+v-1,compass:true})
@@ -726,6 +774,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   let trace:Point[]=[],hit='',pointer=-1
   const point=(ev:PointerEvent):Point=>{
     const [x,y]=rawPoint(ev.clientX,ev.clientY)
+    if(['window','door','wall'].includes(tool.value)&&el('snap').checked){
+      const joined=smartJoin([x,y],floorView,.35*step())
+      if(joined[0]!==x||joined[1]!==y)return joined
+    }
     if(el('magnet').checked){
       let best=chart.cols/zoom/80,target:Point|undefined
       for(const s of query([x-best,y-best,x+best,y+best],zoom)){
@@ -833,6 +885,17 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       if(!marks.length)return message('No room for more stamps. Try a wider brush.')
       return add(marks.map(s=>({...s,assetVersion:1,reveal:Math.max(1,.25/d)})))
     }
+    if(kind==='stairLink'){
+      if(!el('destination').value)return message('Add another floor first.')
+      if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
+      const pair=stairsPair(p,chart.floor??0,+el('destination').value,pen()).map(s=>({...s,layer:active||undefined}))
+      selected.clear();usePen('select')
+      return change({shapes:chart.shapes.concat(pair)},'Link stairs')
+    }
+    if(kind==='cavern'){
+      if(trace.length<3)return message('Trace an enclosed cave.')
+      return add([{kind:'cave',id:uuid(),detail:pen(),points:trace,wallStyle:el('masonry').value,...finish}])
+    }
     if(kind==='lake'){
       if(trace.length<3)return message('Outline the shore of your lake.')
       return add([{id:uuid(),kind:'biome',points:simplify(trace,.035/zoom),smooth:true,detail:pen(),...finish,color:'#388997',gradient:'#a4d6c6'}])
@@ -857,6 +920,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(kind==='select'){
       const group=ev.shiftKey||el('multi').checked
       const mark=chart.shapes.find(s=>s.id===hit)
+      if(mark?.destinationFloor!==undefined&&!group&&!dx&&!dy)return visitFloor(mark.destinationFloor)
       if(mark?.link&&!group&&!dx&&!dy&&children.some(m=>m.id===mark.link))return navigate(mark.link)
       if(!group&&!selected.has(hit))selected.clear()
       if(hit){
@@ -885,6 +949,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(brushes.includes(kind)){
       return add([{...s,points:simplify(trace,.025/zoom),weight:num('diameter',.1,30),...finish}])
     }
+    if(kind==='wall')s.wallStyle=el('masonry').value
+    if(kind==='room'){s.texture=finish.texture;s.textureScale=finish.textureScale;s.textureAngle=finish.textureAngle}
+    if(kind==='light'){s.color=el('lightColor').value;s.radius=num('radius',.1,40);s.intensity=num('intensity',0,1);s.lightType=el('lightType').value}
+    if(kind==='door'){s.doorStyle=el('gateStyle').value;s.dm=['Secret','Trapped'].includes(s.doorStyle)}
+    if(kind==='window')s.angle=num('rotation',-360,360)
     if(kind==='motif'){s.asset=asset;s.assetVersion=1}
     if(['road','river','street','rampart','border'].includes(kind)&&el('routeStyle').value!=='Default')s.routeStyle=el('routeStyle').value
     if(kind==='label'){
@@ -902,7 +971,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       return
     }
     const extras=kind==='street'?houses(points.map(([x,y])=>[x/detail,y/detail])).map(h=>({...h,kind:'roof',detail,reveal,points:h.points.map(([x,y])=>[x*detail,y*detail] as Point)})).filter(h=>h.points.every(([x,y])=>x>=0&&y>=0&&x<=chart.cols&&y<=chart.rows)):[]
-    const bridges=el('bridges').checked&&['road','street'].includes(kind)?crossings(s,publicShapes(chart.shapes,chart.sheets).filter(m=>zoom>=(m.reveal||0)&&zoom<(m.until||Infinity))):[]
+    const bridges=el('bridges').checked&&['road','street'].includes(kind)?crossings(s,publicShapes(chart.shapes,chart.sheets).filter(m=>(m.floor??0)===(chart.floor??0)&&zoom>=(m.reveal||0)&&zoom<(m.until||Infinity))):[]
     add([s,...extras,...bridges])
   }
   if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=false)

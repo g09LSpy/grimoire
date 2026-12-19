@@ -14,3 +14,7 @@ The sea uses stylized depth. Geometric region fill does not flood connected rast
 ## Phase 3
 
 The catalogue counts distinct generated variants across 12 families. Complete font packs, curve fitting, more cultures and user packs remain.
+
+## Phase 4
+
+The optional 3D preview, furniture occlusion and guaranteed door clearance remain open. Reroll or move props if a doorway is blocked.

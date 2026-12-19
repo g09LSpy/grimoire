@@ -1,3 +1,5 @@
+import {dungeonArt} from './dungeon.ts'
+import {propArt,props} from './furnish.ts'
 import {engraving} from './catalogue.ts'
 import {routeArt,frameArt} from './linework.ts'
 import {styleScene,styleArt} from './styles.ts'
@@ -12,7 +14,7 @@ import type {Chart,Point,Shape} from './model.ts'
 // Standalone SVG uses XML 1.0, unlike the embedded HTML preview.
 const escape=(s:string)=>encode(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'�')
 const privateKinds = new Set(['secret','trap','pin','region','party','fog','reveal'])
-export const isPublic = (s:Shape)=>!s.dm && !privateKinds.has(s.kind)
+export const isPublic = (s:Shape)=>!s.dm && !['Secret','Trapped'].includes(s.doorStyle??'') && !privateKinds.has(s.kind)
 export function publicShapes(shapes:Shape[],sheets:Chart['sheets']=[]){
   const muted=new Set(sheets.filter(l=>l.hidden).map(l=>l.id))
   const children=new Map<string,string[]>(),hidden=new Set<string>()
@@ -71,7 +73,7 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
     default:{
       if(!/^[a-z]+$/.test(s.kind))return ''
       const id='glyph-'+(s.kind==='motif'&&/^[a-z0-9-]+$/.test(s.asset??'')?s.asset:s.kind)
-      if(!defs.has(id))defs.set(id,`<g id="${id}">${s.kind==='motif'?engraving(s.asset!):stampKinds.includes(s.kind)?stampArt(s.kind):symbol(s.kind)}</g>`)
+      if(!defs.has(id))defs.set(id,`<g id="${id}">${s.kind==='motif'?engraving(s.asset!):props.includes(s.kind)?propArt(s.kind):stampKinds.includes(s.kind)?stampArt(s.kind):symbol(s.kind)}</g>`)
       if(s.kind==='light'&&!defs.has('lamplight'))defs.set('lamplight','<radialGradient id="lamplight"><stop stop-color="#fffab4" stop-opacity=".85"/><stop offset="1" stop-color="#ffaa1a" stop-opacity="0"/></radialGradient>')
       const halo=s.kind==='light'?`<circle cx="${x}" cy="${y}" r="4" fill="url(#lamplight)" pointer-events="none"/>`:''
       return halo+`<use color="${color(s,'#b56341')}" href="#${id}" x="${x}" y="${y}"/>`
@@ -122,7 +124,11 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     if(shadow&&!defs.has('shade'))defs.set('shade','<filter id="shade" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx=".09" dy=".12" stdDeviation=".065" flood-color="#211718" flood-opacity=".5"/></filter>')
     const group=(content:string,hit=true)=>`<g${privateView&&hit?' data-id="'+escape(s.id)+'"':''}${t?' transform="'+t+'"':''}${opacity}${textStyle}${shadow?' filter="url(#shade)"':''}>${content}</g>`
     const room=s.kind==='room'
-    if(cut||s.kind==='coast'||s.kind==='paint'){
+    if(s.kind==='wall'||s.kind==='window'||(s.kind==='cave'&&s.points.length>2)||(s.kind==='door'&&s.doorStyle)||(s.kind==='light'&&s.radius)){
+      const world='<g'+(privateView?' data-id="'+escape(s.id)+'"':'')+opacity+'>'+dungeonArt(original,s.kind==='light'&&chart.ghost?{...chart,shapes:chart.shapes.filter(m=>(m.floor??0)===(s.floor??0))}:chart,defs)+'</g>'
+      if(s.kind==='cave')terrain.push(world)
+      else objects.push(world)
+    }else if(cut||s.kind==='coast'||s.kind==='paint'){
       const layer=s.kind==='coast'||s.kind==='cutout'?land:paint
       if(s.kind==='coast')sea=true
       layer.add(group(brush(s,defs,cut),!cut),cut)

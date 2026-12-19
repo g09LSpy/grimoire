@@ -8,9 +8,9 @@ export function toolRegistry(){
     if(!tool.id||tools.has(tool.id))throw Error('Duplicate atlas tool '+tool.id)
     tools.set(tool.id,tool)
   }
-  for(const id of ['select','pan','nodes','ruler','settlement','building','fill','smooth','lake','Forests','Mountains',...kinds]){
+  for(const id of ['select','pan','nodes','ruler','settlement','building','fill','smooth','lake','Forests','Mountains','cavern','stairLink',...kinds]){
     const gesture=['select','pan','nodes','ruler'].includes(id)?'navigate':
-      'lake land biome river road border street rampart corridor label region'.split(' ').includes(id)?'stroke':
+      'cavern wall lake land biome river road border street rampart corridor label region'.split(' ').includes(id)?'stroke':
       'room fog reveal cone sphere cube'.split(' ').includes(id)?'drag':
       'coast cutout paint erase'.split(' ').includes(id)?'brush':'tap'
     register({id,gesture,title:id[0].toUpperCase()+id.slice(1)})
