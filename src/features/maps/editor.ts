@@ -1,3 +1,6 @@
+import {entities} from './entities.ts'
+import {duplicateTree,reparent} from './hierarchy.ts'
+import {childFromSelection,simplifyView,parentLocator} from './detail.ts'
 import {floorScene,stairsPair,smartJoin} from './floors.ts'
 import {wallStyles,doorStyles} from './dungeon.ts'
 import {themes,furnish} from './furnish.ts'
@@ -31,7 +34,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const maps=records.filter(r=>r.kind==='Atlas')
   const index=new Map(maps.map(r=>[r.id,r]))
   const row=index.get(id)??maps[0]??entry('Atlas','New world')
-  const go=(r:Row)=>`<button data-chart="${e(r.id)}" ${r===row?'aria-current="page"':''}>${e(r.title)}</button>`
+  const go=(r:Row)=>`<button draggable="true" data-chart="${e(r.id)}" ${r===row?'aria-current="page"':''}>${e(r.title)}</button>`
   const charts=new Map<string,Chart>()
   for(const m of maps){
     try{charts.set(m.id,chartOf(m,maps))}catch{/* Keep unreadable originals accessible in the journal. */}
@@ -159,6 +162,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <details open><summary>Map & scale</summary>
     <label>Name<input id="mapTitle" value="${e(row.title)}" maxlength="160"></label>
     <label>Level<select id="level">${options(levels,chart.level)}</select></label>
+    <label>Child level<select id="childLevel">${options(levels,levels[Math.min(levels.length-1,levels.indexOf(chart.level)+1)])}</select></label>
+    ${button('cropChild','Create child from selection')}
     <label>Parent<select id="parent">${choices(maps.filter(m=>!path(m).includes(row)),chart.parent)}</select></label>
     <label>One cell<input type="number" id="scale" min=".001" max="1000000" step="any"></label>
     <select aria-label="Units" id="unit">${options(['mi','ft','km','m'],chart.unit)}</select>
@@ -183,7 +188,13 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     ${button('styleSelection','Apply ink, font, shadow & opacity')}
     ${button('copy','Copy')}${button('paste','Paste')}${button('delete','Delete')}
     ${button('rotate','Rotate 15°')}${button('grow','Larger')}${button('shrink','Smaller')}</details>
-    <details><summary>Map tree</summary><div class="atlas-tree">${tree.map(a=>`<div style="padding-left:${Math.min(5,a.length-1)*.65}rem">${go(a.at(-1)!)}</div>`).join('')}</div></details>
+    <details><summary>Campaign links</summary><div id="entityPanel"></div></details>
+    <details><summary>Map tree</summary>
+    <label>Campaign<select id="binding">${choices(records.filter(r=>r.kind==='Campaign'),chart.campaignId??records.find(r=>r.kind==='Campaign')?.id)}</select></label>
+    <label>Copy branch to<select id="copyTo">${choices(records.filter(r=>r.kind==='Campaign'),chart.campaignId)}</select></label>
+    ${button('duplicateBranch','Duplicate branch')}
+    <small>Drag a saved map onto its new parent. Use Parent under Map & scale on touch screens.</small>
+    <div id="locator"></div><div class="atlas-tree">${tree.map(a=>`<div style="padding-left:${Math.min(5,a.length-1)*.65}rem">${go(a.at(-1)!)}</div>`).join('')}</div></details>
     <details><summary>Layers & symbols</summary>${Object.keys(layers).map(k=>`<label><input type="checkbox" checked data-layer="${k}">${k}</label><label><input type="checkbox" data-lock="${k}">Lock ${k}</label>`).join('')}
     ${button('paint','Apply colour')}</details>
     <details id="travel"><summary>Travel estimate</summary><small>Draw with the ruler. Adjust the pace and multipliers for your table.</small>
@@ -203,7 +214,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const selected=new Set<string>(),hidden=new Set<string>()
   const history=timeline(chart),registry=toolRegistry()
   const checkpoints:Checkpoint[]=Array.isArray(row.fields.checkpoints)?row.fields.checkpoints.slice():[]
-  const campaignId=records.find(r=>r.kind==='Campaign')?.id
+  const campaignId=chart.campaignId??records.find(r=>r.kind==='Campaign')?.id
   const recovery=drafts((campaignId??'local')+'/'+(maps.length?row.id:'first'),()=>message('Draft storage unavailable. Use Save map.'))
   let pending:Draft|undefined
   stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
@@ -298,7 +309,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     else return
     ev.preventDefault()
   }
+  const refreshEntities=entities(el('entityPanel'),records,{chart:()=>chart,chosen,edit,add,center:()=>[cx,cy],show:r=>dirty?message("Save the map before opening a record."):host.show(r),message})
+  if(chart.parent&&charts.has(chart.parent))parentLocator(el('locator'),charts.get(chart.parent)!,row.id)
   function inspect(){
+    refreshEntities()
     const items=chosen(),s=items[0]
     el('selection').innerHTML=items.length===1?`<strong>${e(s.kind)}</strong>
       <label>Label<input id="caption" value="${e(s.label??'')}"></label>
@@ -339,11 +353,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       background=indexed.some(s=>s.kind==='land'||s.kind==='coast')?'#98b6b0':indexed.some(s=>s.kind==='room'&&!s.site)?'#9c8565':'#e7d199'
     }
     const box=view(),w=chart.cols/zoom,h=chart.rows/zoom
-    const key=[chart.cols,chart.rows,chart.grid?step():0,thresholds.findIndex(z=>z>zoom),...hidden,'/',...locked].join('|')
+    const pixels=Math.min(stage.clientWidth/w,stage.clientHeight/h)
+    const key=[Math.floor(Math.log2(Math.max(.01,pixels))*4),chart.cols,chart.rows,chart.grid?step():0,thresholds.findIndex(z=>z>zoom),...hidden,'/',...locked].join('|')
     if(force||previous!==key||!cache||box[0]<cache[0]||box[1]<cache[1]||box[2]>cache[2]||box[3]>cache[3]){
       cache=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
       const shapes=query(cache,zoom).filter(s=>!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
-      scene={...chart,shapes}
+      scene={...chart,shapes:simplifyView(shapes,pixels)}
       previous=key
     }
     const svg=stage.querySelector('svg')!
@@ -389,6 +404,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   function paint(){
     for(const k of ['cols','rows','scale','level','unit','parent'] as const)el(k).value=String(chart[k]??'')
     sheetUI()
+    el('binding').value=chart.campaignId??campaignId??''
     floorView=floorScene(chart,true)
     const levelsHere=(chart.floors??[0]).slice().sort((a,b)=>a-b)
     el('floor').innerHTML=options(levelsHere.map(String),String(chart.floor??0))
@@ -439,6 +455,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const title=el('mapTitle').value.trim()
     if(!title)throw Error('Name this map first.')
     let rows=records.slice(),destination=row.id,updated=chart
+    if(index.has(row.id)&&chart.parent!==charts.get(row.id)?.parent)rows=reparent(records,row.id,chart.parent??'')
     const insert=(r:Row)=>{
       const i=rows.findIndex(x=>x.id===r.id)
       if(i<0)rows.push(r);else rows[i]=r
@@ -449,12 +466,22 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       if(selectedMark)updated={...updated,shapes:updated.shapes.map(s=>s===selectedMark?{...s,...patch}:s)}
     }
     let journal:Row|undefined
-    if(action==='child'||action==='new'){
-      const child=action==='child'
-      const level=child?levels[Math.min(levels.indexOf(chart.level)+1,levels.length-1)]:levels[0]
-      const next=entry('Atlas',child&&selectedMark?.label||'New '+level,'',{chart:blank(level,child?row.id:undefined)})
+    if(action==='child'||action==='new'||action==='cropChild'){
+      const child=action!=='new'
+      const level=child?el('childLevel').value:levels[0]
+      if(action==='cropChild'&&!selected.size)throw Error('Select a location or area to crop first.')
+      const source=action==='cropChild'?childFromSelection(chart,chosen(),level,row.id):blank(level,child?row.id:undefined)
+      source.campaignId=chart.campaignId??campaignId
+      if(child&&chart.styleId)source.styleId=chart.styleId
+      const next=entry('Atlas',child&&selectedMark?.label||'New '+level,'',{chart:source})
       insert(next);destination=next.id
-      if(child)attach({link:next.id})
+      if(child&&selectedMark)attach({link:next.id})
+      else if(action==='cropChild'){
+        const points=chosen().map(s=>s.points[0])
+        const center:Point=[0,0]
+        for(const [x,y] of points){center[0]+=x/points.length;center[1]+=y/points.length}
+        updated={...chart,shapes:chart.shapes.concat({id:uuid(),kind:'pin',dm:true,floor:chart.floor,points:[center],link:next.id,label:next.title})}
+      }
     }
     if(action==='journal'&&selectedMark){
       journal=rows.find(r=>r.kind==='Pins'&&r.id===selectedMark.pinId)
@@ -463,7 +490,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         insert(journal);attach({pinId:journal.id})
       }
     }
-    const fields={...row.fields,chart:updated,checkpoints}
+    const fields={...row.fields,chart:{...updated,campaignId:updated.campaignId??campaignId},checkpoints}
     const result=index.has(row.id)?revise(row,{title,fields}):{...row,title,fields}
     chartOf(result,maps)
     const changed=dirty||updated!==chart||!index.has(row.id)
@@ -475,7 +502,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       return
     }
     const marker=updated.shapes.find(s=>s.kind==='party')
-    const campaign=rows.find(r=>r.kind==='Campaign')
+    const campaign=rows.find(r=>r.kind==='Campaign'&&(!fields.chart.campaignId||r.id===fields.chart.campaignId))
     const prior=charts.get(row.id)?.shapes.find(s=>s.kind==='party')
     const moved=prior?.label!==marker?.label||JSON.stringify(prior?.points)!==JSON.stringify(marker?.points)
     if(marker&&(moved||title!==row.title&&campaign?.fields.partyMap===row.id)){
@@ -484,7 +511,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       insert(campaign?revise(campaign,{fields:patch}):entry('Campaign','Campaign','',patch))
       for(const m of maps){
         const c=charts.get(m.id)
-        if(m!==row&&c?.shapes.some(s=>s.kind==='party'))insert(revise(m,{fields:{...m.fields,chart:{...c,shapes:c.shapes.filter(s=>s.kind!=='party')}}}))
+        if(m!==row&&(c?.campaignId??campaignId)===fields.chart.campaignId&&c?.shapes.some(s=>s.kind==='party'))insert(revise(m,{fields:{...m.fields,chart:{...c,shapes:c.shapes.filter(s=>s.kind!=='party')}}}))
       }
     }else if(prior&&!marker&&campaign?.fields.partyMap===row.id){
       insert(revise(campaign,{fields:{...campaign.fields,Location:'',partyMap:''}}))
@@ -607,7 +634,13 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'finishPath':return edit(s=>s.kind==='label'?{...s,tracking:num('tracking',-.1,1),outline:el('outline').value}:
         {...s,routeStyle:el('routeStyle').value==='Default'?undefined:el('routeStyle').value})
       case 'styleSelection':return edit(s=>({...s,color:el('ink').value,font:el('face').value,opacity:num('alpha',1,100)/100,shadow:el('stampShade').checked}))
-      case 'save':case 'notes':case 'child':case 'new':case 'journal':return save(key)
+      case 'duplicateBranch':{
+        if(dirty||!index.has(row.id))return message('Save the current map before duplicating.')
+        const copies=duplicateTree(records,row.id,el('copyTo').value||chart.campaignId)
+        if(copies.length)await host.save(records.concat(copies),copies[0].id)
+        return
+      }
+      case 'cropChild':case 'save':case 'notes':case 'child':case 'new':case 'journal':return save(key)
       case 'discard':await recovery.clear();host.dirty(false);host.navigate(row.id);return
       case 'undo':case 'redo':return seek(history.cursor+(key==='undo'?-1:1))
       case 'checkpoint':{
@@ -682,6 +715,19 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'paint':return edit(s=>({...s,color:el('ink').value}))
     }
   }
+  root.ondragstart=ev=>{
+    const from=(ev.target as HTMLElement).closest<HTMLElement>('[data-chart]')?.dataset.chart
+    if(from)ev.dataTransfer?.setData('application/x-atlas-map',from)
+  }
+  root.ondragover=ev=>{if((ev.target as HTMLElement).closest('[data-chart]'))ev.preventDefault()}
+  root.ondrop=ev=>{
+    ev.preventDefault()
+    const to=(ev.target as HTMLElement).closest<HTMLElement>('[data-chart]')?.dataset.chart
+    const from=ev.dataTransfer?.getData('application/x-atlas-map')
+    if(!from||!to||!index.has(from)||!index.has(to)||from===to||saving)return
+    if(dirty)return message('Save the map before moving a branch.')
+    try{const rows=reparent(records,from,to);host.save(rows,row.id).catch(fail)}catch(error){fail(error)}
+  }
   root.onclick=ev=>{
     const b=(ev.target as Element).closest('button')
     if(!b||saving)return
@@ -729,7 +775,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         saving=true;root.inert=true
         unpack(file).then(next=>{
           const imported=entry('Atlas',file.name.replace(/\.[^.]+$/,'')||'Imported map','',{chart:{
-            ...next,parent:undefined,shapes:next.shapes.map(s=>({...s,link:undefined,pinId:undefined}))
+            ...next,campaignId,parent:undefined,shapes:next.shapes.map(s=>({...s,link:undefined,pinId:undefined,entityId:undefined}))
           }})
           return host.save([...records,imported],imported.id)
         }).catch(fail).finally(()=>{saving=false;root.inert=false})
@@ -759,6 +805,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         message('select pan'.split(' ').includes(v)?'Drag to '+v:'Tap for symbols, drag for shapes and paths.');break
       case 'level':{const {scale,unit}=blank(v);change({level:v,scale,unit});break}
       case 'unit':change({unit:v});break
+      case 'binding':return change({campaignId:v||campaignId})
       case 'parent':change({parent:v||undefined});break
       case 'cols':case 'rows':case 'scale':if(v&&field.validity.valid)change({[k]:+v});else paint();break
       case 'grid':change({grid:field.checked});break

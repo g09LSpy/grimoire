@@ -1,0 +1,107 @@
+import {entry,revise} from '../../core/journal.ts'
+import type {VaultRecord as Row} from '../../sync/vault.ts'
+import {chartOf,migrateChart,type Chart} from './model.ts'
+import type {Checkpoint} from './timeline.ts'
+
+// Resolve only charts involved in the operation. An unreadable unrelated map
+// must not prevent a DM from repairing a different branch of the journal.
+function tree(records:Row[]){
+  const maps=records.filter(r=>r.kind==='Atlas')
+  const index=new Map(maps.map(m=>[m.id,m]))
+  if(index.size!==maps.length)throw Error('Ambiguous map IDs. Reload the journal.')
+  const cache=new Map<string,Chart>()
+  function get(id:string){
+    const row=index.get(id)
+    if(!row)throw Error('Map no longer available. Reload the journal.')
+    if(!cache.has(id))cache.set(id,chartOf(row,maps))
+    return cache.get(id)!
+  }
+  function lineage(id:string){
+    const seen=new Set<string>()
+    let cursor:string|undefined=id
+    while(cursor){
+      if(seen.has(cursor))throw Error('Circular map parent.')
+      seen.add(cursor)
+      cursor=get(cursor).parent
+    }
+    return seen
+  }
+  return {maps,get,index,lineage}
+}
+
+export function duplicateTree(records:Row[],id:string,campaignId?:string):Row[]{
+  const {maps,get,index,lineage}=tree(records)
+  get(id);lineage(id)
+  const children=new Map<string,string[]>()
+  for(const row of maps){
+    const ref=row.fields.chart as Chart|undefined
+    const parent=ref===undefined?maps.find(m=>m!==row&&m.title===row.fields.parent)?.id:ref?.parent
+    if(!parent)continue
+    if(!children.has(parent))children.set(parent,[])
+    children.get(parent)!.push(row.id)
+  }
+  const ids=new Map<string,string>(),queue=[id]
+  for(const key of queue){
+    if(ids.has(key))throw Error('Circular map branch.')
+    get(key)
+    ids.set(key,crypto.randomUUID())
+    for(const child of children.get(key)??[])queue.push(child)
+  }
+  const target=campaignId||get(id).campaignId
+  return queue.map(key=>{
+    const source=index.get(key)!,chart=get(key)
+    // Keep references stable between a cloned scene and its cloned checkpoints.
+    const marks=new Map<string,string>(),groups=new Map<string,string>(),layers=new Map<string,string>()
+    function fresh(table:Map<string,string>,old:string){
+      if(!table.has(old))table.set(old,crypto.randomUUID())
+      return table.get(old)!
+    }
+    function copy(scene:Chart):Chart{
+      const party=new Set(scene.shapes.filter(s=>s.kind==='party').map(s=>s.id))
+      const shapes=scene.shapes.filter(s=>!party.has(s.id)).map(s=>({
+        ...s,id:fresh(marks,s.id),link:ids.get(s.link??''),pinId:undefined,
+        entityId:ids.get(s.entityId??'')??(target===chart.campaignId?s.entityId:undefined),
+        group:s.group?fresh(groups,s.group):undefined,layer:s.layer?fresh(layers,s.layer):undefined,
+        site:s.site&&!party.has(s.site)?fresh(marks,s.site):undefined,
+        dm:s.site&&party.has(s.site)?true:s.dm
+      }))
+      const sheets=scene.sheets?.map(l=>({...l,id:fresh(layers,l.id)}))
+      return migrateChart({...scene,campaignId:target,parent:key===id?undefined:ids.get(chart.parent!),shapes,sheets})
+    }
+    const fields=structuredClone(source.fields)
+    delete fields.parent
+    delete fields.lines
+    fields.chart=copy(chart)
+    if(Array.isArray(fields.checkpoints))fields.checkpoints=fields.checkpoints.map((c:Checkpoint)=>({
+      ...c,chart:copy(migrateChart(c.chart))
+    }))
+    const next=entry('Atlas',source.title+(key===id?' (copy)':''),source.body,fields)
+    return {...next,id:ids.get(key)!,ownerId:source.ownerId,role:source.role,
+      notes:structuredClone(source.notes),tags:structuredClone(source.tags),review:structuredClone(source.review)}
+  })
+}
+
+export function reparent(records:Row[],id:string,parent:string):Row[]{
+  const {get,lineage}=tree(records)
+  const chart=get(id)
+  lineage(id)
+  if(parent){
+    if(lineage(parent).has(id))throw Error('A map cannot be moved below itself.')
+    const destination=get(parent)
+    if(destination.campaignId&&chart.campaignId&&destination.campaignId!==chart.campaignId)
+      throw Error('Duplicate this branch into the destination campaign first.')
+  }
+  if((chart.parent??'')===parent)return records
+  return records.map(row=>{
+    if(row.kind!=='Atlas')return row
+    if(row.id===id){
+      const moved=migrateChart({...chart,parent:parent||undefined})
+      return revise(row,{fields:{...row.fields,chart:moved}})
+    }
+    if(row.id!==chart.parent)return row
+    const old=get(row.id)
+    if(!old.shapes.some(s=>s.link===id))return row
+    const shapes=old.shapes.map(s=>s.link===id?{...s,link:undefined}:s)
+    return revise(row,{fields:{...row.fields,chart:{...old,shapes}}})
+  })
+}

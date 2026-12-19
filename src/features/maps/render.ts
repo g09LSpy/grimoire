@@ -14,7 +14,7 @@ import type {Chart,Point,Shape} from './model.ts'
 // Standalone SVG uses XML 1.0, unlike the embedded HTML preview.
 const escape=(s:string)=>encode(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'�')
 const privateKinds = new Set(['secret','trap','pin','region','party','fog','reveal'])
-export const isPublic = (s:Shape)=>!s.dm && !['Secret','Trapped'].includes(s.doorStyle??'') && !privateKinds.has(s.kind)
+export const isPublic = (s:Shape)=>!s.dm && !['Secret','Trapped'].includes(s.doorStyle??'') && (!privateKinds.has(s.kind)||s.kind==='pin'&&s.revealed===true)
 export function publicShapes(shapes:Shape[],sheets:Chart['sheets']=[]){
   const muted=new Set(sheets.filter(l=>l.hidden).map(l=>l.id))
   const children=new Map<string,string[]>(),hidden=new Set<string>()

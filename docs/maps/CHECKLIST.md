@@ -1,6 +1,6 @@
 # Maps delivery checklist
 
-Maps phase 4, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
+Maps phase 5, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
 
 ## 3.1 Map editing
 
@@ -125,12 +125,12 @@ Maps phase 4, based on 0.3.2. Each row tracks a requirement from the brief. Part
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
-| Partial | Pins/markers link to Grimoire entities — NPCs, monsters (with token auto-created from the monster entry and correct size), locations, quests, items, session notes, encounters, factions. Clicking a pin opens a side card with the linked entity's data. | Journal pin and map links only. |
-| Partial | Per-pin DM notes, player-visible description, secret-until-revealed flag, "reveal to players" toggle, session-tagging ("first appeared in session 7"). | Labels and private notes only. |
-| Deferred | Encounter placement — drop a saved encounter on a battle map, auto-arrange tokens by size. | Pending implementation. |
-| Partial | Region data — each region/country/province/settlement stores population, ruler, faction, tags, notes, history, sortable overview table of all settlements on a map. | Region shapes lack structured settlement data. |
+| Partial | Pins/markers link to Grimoire entities — NPCs, monsters (with token auto-created from the monster entry and correct size), locations, quests, items, session notes, encounters, factions. Clicking a pin opens a side card with the linked entity's data. | Linked campaign cards, sized tokens, journal links and child portals. |
+| Partial | Per-pin DM notes, player-visible description, secret-until-revealed flag, "reveal to players" toggle, session-tagging ("first appeared in session 7"). | DM notes, explicit reveal, public description and first-session tag. |
+| Partial | Encounter placement — drop a saved encounter on a battle map, auto-arrange tokens by size. |  Structured rosters and exact-title Prep lines. |
+| Partial | Region data — each region/country/province/settlement stores population, ruler, faction, tags, notes, history, sortable overview table of all settlements on a map. | Editable ruler, population, tags, faction and sortable register. Dedicated region history remains. |
 | Partial | Timeline/travel — track the party's current position, draw their travelled route, auto- advance days of travel, log events along the route. | Party marker updates campaign location. |
-| Partial | Campaign binding — every map belongs to a campaign, maps can be shared across campaigns by duplication, world maps can be reused by multiple campaigns. | No explicit per-map campaign binding. |
+| Partial | Campaign binding — every map belongs to a campaign, maps can be shared across campaigns by duplication, world maps can be reused by multiple campaigns. | Campaign binding and branch duplication. Legacy records can be unbound. |
 | Deferred | Random-encounter table zones painted onto the map by region (by 2024 DMG style tables). | Pending implementation. |
 | Deferred | Session recap generator can include maps visited and pins revealed. | Pending implementation. |
 | Partial | Own notes per map and per entity, with markdown. | Journal supports notes. Inline map annotation is plain text. |

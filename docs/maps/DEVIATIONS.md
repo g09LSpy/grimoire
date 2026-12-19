@@ -18,3 +18,7 @@ The catalogue counts distinct generated variants across 12 families. Complete fo
 ## Phase 4
 
 The optional 3D preview, furniture occlusion and guaranteed door clearance remain open. Reroll or move props if a doorway is blocked.
+
+## Phase 5
+
+Cropping clips path control points. Creature tokens use available record size or a manual override. Automatic cross-device transport is outstanding.
