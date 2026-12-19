@@ -113,13 +113,13 @@ async function safety(){
     panel('Original workbench',`<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')+
     panel('Recovery',history.map(h=>`<div class="row"><div>${e(h.label)}</div>${h.id.startsWith('raw:')?btn('raw','Download',h.id):btn('restore','Restore',h.id)}</div>`).join('')||'<p>Snapshots are made before each change.</p>')
 }
-let atlasId='', atlasDirty=false
+let atlasId='', atlasDirty=false, heroDirty=false
 window.addEventListener('beforeunload',event=>{
-  if(atlasDirty){event.preventDefault();event.returnValue=true}
+  if(atlasDirty||heroDirty){event.preventDefault();event.returnValue=true}
 })
 async function render(){
   const stamp=++draw
-  const body=current==='Campaign'?home():current==='Vault'?await safety():['Rules','Legal'].includes(current)?await library():current==='Maps'?'<div id="atlas"></div>'+chapter():chapter()
+  const body=current==='Campaign'?home():current==='Vault'?await safety():['Rules','Legal'].includes(current)?await library():current==='Characters'?'<div id="company"></div>':current==='Maps'?'<div id="atlas"></div>'+chapter():chapter()
   if(stamp!==draw)return
   const pin=byId(side), f=campaign()?.fields||{}
   $('#shell').innerHTML=`<aside class="rail"><div class="brand"><img src="/seal192.png" alt="">Grimoire</div>
@@ -133,6 +133,19 @@ async function render(){
   measureBar.disconnect()
   measureBar.observe($('.now'))
   $('[data-action="theme"]').setAttribute('aria-label','Switch theme')
+  if(current==='Characters'){
+    const {mount}=await import('./features/characters/editor.ts')
+    if(stamp!==draw)return
+    mount($('#company'),vault.records,{
+      show,notify,download,dirty:value=>{heroDirty=value},
+      save:async row=>{
+        if(busy)throw Error('Save already in progress.')
+        busy=true
+        try{await put(row);heroDirty=false;notify('Character saved')}
+        finally{busy=false}
+      }
+    })
+  }
   if(current==='Maps'){
     const {mount}=await import('./features/maps/editor.ts')
     if(stamp!==draw)return
@@ -160,7 +173,7 @@ const schema:Record<string,string[]>={
 }
 function edit(kind:string,existing?:Row){
   const r=existing||entry(kind,'')
-  const fields=[...new Set([...(schema[kind]||[]),...Object.keys(r.fields)])].filter(k=>k!=='partyMap'&&k!=='done'&&k!=='Race'&&(typeof r.fields[k]==='string'||r.fields[k]===undefined||typeof r.fields[k]==='number'))
+  const fields=[...new Set([...(schema[kind]||[]),...Object.keys(r.fields)])].filter(k=>!(r.fields.hero&&['Player','Class and levels','Species','Background','AC','Current HP','Max HP','Weapon mastery'].includes(k))&&k!=='partyMap'&&k!=='done'&&k!=='Race'&&(typeof r.fields[k]==='string'||r.fields[k]===undefined||typeof r.fields[k]==='number'))
   modal(existing?'Edit '+kind:kind==='Campaign'?'Start a campaign':'Add to '+kind,
     input('title','Name',r.title,'required autofocus maxlength="600"')+
     (r.review.length?`<p>Check against the 2024 rules · ${e(r.review.join(', '))}</p><label><input id="reviewed" type="checkbox">I reviewed these choices</label>`:'')+
@@ -356,6 +369,7 @@ function confirmUpdate(version:string){
 }
 async function act(action:string,id=''){
   const [key,num]=id.split('|'), r=byId(key)!
+  if(heroDirty){notify('Save or discard character changes first.');return}
   if(atlasDirty){notify('Save or discard map edits first.');return}
   switch(action){
     case 'check':return checkUpdates()
@@ -417,7 +431,7 @@ class Journal extends HTMLElement {
     })
     document.addEventListener('keydown',ev=>{
       if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){
-        ev.preventDefault();if(!dialog.open&&!atlasDirty)palette()
+        ev.preventDefault();if(!dialog.open&&!atlasDirty&&!heroDirty)palette()
       }
     })
     this.onchange=ev=>{

@@ -1,5 +1,10 @@
 # Grimoire
 
+## 0.3.0 · Company ledger
+- Open Characters for guided creation, quick rolls with locks or manual entry. Track PCs, NPCs and pre-gens in the same journal.
+- Arrange scores, spend points, filter the spellbook, advance levels and review automatic statistics. Check prerequisites, special features and custom effects manually.
+- Print a sheet without the private journal. Character JSON includes private fields. Use full vault packs to keep note history and attachments.
+
 ## 0.2.0 · Windows updates
 - In Vault, check GitHub for newer Windows releases or opt into checks on launch. Checks include previews and send no journal data.
 - Confirm to download and verify the x64 installer against GitHub’s SHA-256 digest. Grimoire closes when setup starts. Portable users can switch to the installed edition this way.

@@ -1,5 +1,5 @@
-# Grimoire • Phase 1 maps
-Stop at the Maps gate. Phase 2 requires separate approval.
+# Grimoire • Phase 2 characters
+Stop at the Characters gate. Phase 3 requires separate approval.
 Node 24, TypeScript, IndexedDB, Tauri 2. Run npm install, npm test and npm run build. Retain the Python host and its legacy journal. Test migration first, always back up before conversion or replacement. Never commit journals, personal data, signing keys or private planning.
 DM only. Offline first, no analytics or AI generation. Use only attributed SRD 5.2.1 rules, original or licensed art, no research product references. Keep private notes, history, links and tags on every record. Preserve ownership and revisions. Use deterministic generators, lazy assets, indexed search and reusable components. Target <2s boot, <100ms search at 10k, 60fps maps at 5k objects.
 For each phase, spawn the named agents explicitly, in parallel where independent (maximum four). Architect owns core, designer owns theme/assets, data-dev owns data/packs, sync-dev owns sync/server, release-dev owns native/CI. Feature agents own their matching src/features folder. QA owns tests. Scope each task and return short summaries. Plan privately first. End with tests, read-only reviewer on the diff, designer approval, changelog, commit and tag. Stop and report before proceeding. No player features.
