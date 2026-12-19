@@ -112,9 +112,13 @@ async function safety(){
     panel('Original workbench',`<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')+
     panel('Recovery',history.map(h=>`<div class="row"><div>${e(h.label)}</div>${h.id.startsWith('raw:')?btn('raw','Download',h.id):btn('restore','Restore',h.id)}</div>`).join('')||'<p>Snapshots are made before each change.</p>')
 }
+let atlasId='', atlasDirty=false
+window.addEventListener('beforeunload',event=>{
+  if(atlasDirty){event.preventDefault();event.returnValue=true}
+})
 async function render(){
   const stamp=++draw
-  const body=current==='Campaign'?home():current==='Vault'?await safety():['Rules','Legal'].includes(current)?await library():chapter()
+  const body=current==='Campaign'?home():current==='Vault'?await safety():['Rules','Legal'].includes(current)?await library():current==='Maps'?'<div id="atlas"></div>'+chapter():chapter()
   if(stamp!==draw)return
   const pin=byId(side), f=campaign()?.fields||{}
   $('#shell').innerHTML=`<aside class="rail"><div class="brand"><img src="/seal192.png" alt="">Grimoire</div>
@@ -128,6 +132,24 @@ async function render(){
   measureBar.disconnect()
   measureBar.observe($('.now'))
   $('[data-action="theme"]').setAttribute('aria-label','Switch theme')
+  if(current==='Maps'){
+    const {mount}=await import('./features/maps/editor.ts')
+    if(stamp!==draw)return
+    mount($('#atlas'),vault.records,atlasId,{
+      dirty:value=>{atlasDirty=value},notify,show,
+      navigate:id=>{atlasId=id;render().catch(error)},
+      save:async (rows,id)=>{
+        if(busy)throw Error('Save already in progress.')
+        busy=true
+        try{
+          const next={...vault,records:rows}
+          next.version=await writeVault(next)
+          vault=next;search=buildIndex(rows);atlasId=id;atlasDirty=false
+          await render();notify('Atlas saved')
+        }finally{busy=false}
+      }
+    })
+  }
   const width=$<HTMLInputElement>('#width')
   if(width){const resize=()=>{document.body.style.setProperty('--side',width.value+'%');localStorage.setItem('width',width.value)};width.oninput=resize;resize()}
 }
@@ -137,7 +159,7 @@ const schema:Record<string,string[]>={
 }
 function edit(kind:string,existing?:Row){
   const r=existing||entry(kind,'')
-  const fields=[...new Set([...(schema[kind]||[]),...Object.keys(r.fields)])].filter(k=>k!=='done'&&k!=='Race'&&(typeof r.fields[k]==='string'||r.fields[k]===undefined||typeof r.fields[k]==='number'))
+  const fields=[...new Set([...(schema[kind]||[]),...Object.keys(r.fields)])].filter(k=>k!=='partyMap'&&k!=='done'&&k!=='Race'&&(typeof r.fields[k]==='string'||r.fields[k]===undefined||typeof r.fields[k]==='number'))
   modal(existing?'Edit '+kind:kind==='Campaign'?'Start a campaign':'Add to '+kind,
     input('title','Name',r.title,'required autofocus maxlength="600"')+
     (r.review.length?`<p>Check against the 2024 rules · ${e(r.review.join(', '))}</p><label><input id="reviewed" type="checkbox">I reviewed these choices</label>`:'')+
@@ -161,11 +183,11 @@ function edit(kind:string,existing?:Row){
 }
 function show(r:Row){
   const notes=r.notes.map((note,i)=>({note,i})).sort((a,b)=>+b.note.pinned-+a.note.pinned)
-  const details=Object.entries(r.fields).filter(([k,v])=>k!=='lines'&&typeof v!=='object'&&v!=='').map(([k,v])=>`<div class="row"><strong>${e(k)}</strong><div>${e(v)}</div></div>`).join('')
+  const details=Object.entries(r.fields).filter(([k,v])=>k!=='partyMap'&&k!=='lines'&&typeof v!=='object'&&v!=='').map(([k,v])=>`<div class="row"><strong>${e(k)}</strong><div>${e(v)}</div></div>`).join('')
   modal(r.title,`<div class="actions"><span class="badge">${e(r.kind)}</span>${btn('edit','Edit',r.id)}${btn('pin',side===r.id?'Unpin':'Pin beside page',side===r.id?'':r.id)}${btn('export','Pack',r.id)}${btn('print','Print')}</div>
     ${r.review.length?'<p>2024 review needed · '+e(r.review.join(', '))+'</p>':''}
     ${photo(r.imageId)}${details}${prose(r.body)}
-    ${r.kind==='Atlas'?btn('classic','Open original cartography tools'):''}
+    ${r.kind==='Atlas'?btn('atlas','Open map',r.id)+btn('classic','Original tools'):''}
     <section class="private stack"><h3>Private DM notes</h3>
     ${notes.map(({note:n,i})=>`<div class="panel">${prose(n.text)}${photo(n.imageId)}<div class="split"><small>${e(new Date(n.at).toLocaleString())}</small>${btn('toggle',n.pinned?'Unpin':'Pin',r.id+'|'+i)}</div></div>`).join('')}
     ${area('append','Quick append · Markdown and [[links]]')}
@@ -249,16 +271,26 @@ function review(){
       const assets=[...vault.assets]
       const ids=new Map(pending.map(a=>[a.id,crypto.randomUUID()]))
       const used=new Set<string>()
+      const copies=new Map(draft.map((r,i)=>[r.id,$<HTMLInputElement>('#use'+i).checked&&byId(r.id)&&val('conflicts')!=='skip'?crypto.randomUUID():r.id]))
       const remap=(r:Row,id:string):Row=>{
         const image=(key?:string)=>{if(key){used.add(key);return ids.get(key)}}
-        return {...r,id,imageId:image(r.imageId),notes:r.notes.map(n=>({...n,imageId:image(n.imageId)})),history:(r.history as Row[]|undefined)?.map(h=>remap(h,id))}
+        const fields=structuredClone(r.fields)
+        if(r.kind==='Campaign'&&typeof fields.partyMap==='string')fields.partyMap=copies.get(fields.partyMap)??fields.partyMap
+        const chart=fields.chart
+        if(r.kind==='Atlas'&&chart&&typeof chart==='object'&&'shapes' in chart&&Array.isArray(chart.shapes)){
+          if('parent' in chart&&typeof chart.parent==='string')chart.parent=copies.get(chart.parent)??chart.parent
+          for(const s of chart.shapes)if(s&&typeof s==='object'){
+            for(const k of ['link','pinId'])if(copies.has(s[k]))s[k]=copies.get(s[k])
+          }
+        }
+        return {...r,fields,id,imageId:image(r.imageId),notes:r.notes.map(n=>({...n,imageId:image(n.imageId)})),history:(r.history as Row[]|undefined)?.map(h=>remap(h,id))}
       }
       const rows:Row[]=[]
       draft.forEach((r,i)=>{
         if(!$<HTMLInputElement>('#use'+i).checked)return
         const duplicate=byId(r.id)
         if(duplicate&&val('conflicts')==='skip')return
-        const copy=remap(r,duplicate?crypto.randomUUID():r.id)
+        const copy=remap(r,copies.get(r.id)!)
         const title=val('name'+i)
         rows.push({...copy,kind:val('kind'+i),title:title===r.title.replace(/[\r\n]/g,'')?r.title:title})
       })
@@ -276,7 +308,9 @@ async function pack(records:Row[]){
 }
 async function act(action:string,id=''){
   const [key,num]=id.split('|'), r=byId(key)!
+  if(atlasDirty){notify('Save or discard map edits first.');return}
   switch(action){
+    case 'atlas':atlasId=id;current='Maps';dialog.close();break
     case 'close':dialog.close();return
     case 'theme':document.body.dataset.theme=document.body.dataset.theme==='dark'?'light':'dark'
       localStorage.setItem('look-v2',document.body.dataset.theme);break
@@ -333,7 +367,7 @@ class Journal extends HTMLElement {
     })
     document.addEventListener('keydown',ev=>{
       if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){
-        ev.preventDefault();if(!dialog.open)palette()
+        ev.preventDefault();if(!dialog.open&&!atlasDirty)palette()
       }
     })
     this.onchange=ev=>{

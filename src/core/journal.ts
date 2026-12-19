@@ -28,7 +28,7 @@ export function splitNotes(raw:string){
 }
 
 export function buildIndex(rows:VaultRecord[]){
-  const text=rows.map(r=>[r.title,r.kind,r.body,...r.tags,...r.notes.map(n=>n.text),JSON.stringify(r.fields,(key,v)=>key==='lines'?undefined:v)].join(' ').toLowerCase())
+  const text=rows.map(r=>[r.title,r.kind,r.body,...r.tags,...r.notes.map(n=>n.text),JSON.stringify(r.fields,(key,v)=>key==='lines'||key==='image'?undefined:v)].join(' ').toLowerCase())
   return (query:string,limit=60)=>{
     const words=query.toLowerCase().trim().split(/\s+/)
     const hits:VaultRecord[]=[]

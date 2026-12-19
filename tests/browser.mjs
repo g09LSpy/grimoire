@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
 const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
-const browser=await chromium.launch()
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const context=await browser.newContext({viewport:{width:1366,height:920}})
 const p=await context.newPage()
 const errors=[]
