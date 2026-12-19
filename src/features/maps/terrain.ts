@@ -37,6 +37,41 @@ const motifs:Record<string,string>={
   Reeds:'M3 16l3-13m0 13 3-11m4 7 3-10m-5 13h6',
   Hatching:'M0 10 10 0M0 20 20 0M10 20 20 10'
 }
+// Engrave six complementary tile layouts for each material. The inset marks
+// fit a 5 × 5 cell and the backing joins at matching coordinates on repeat.
+const materials:Record<string,string>={
+  Slate:'M.8 1.5L3.8 1L4 3.4L1.4 4Z',
+  Brick:'M.75 1.4H4.25V3.6H.75Z',
+  Parquet:'M1 3.8L2.5 1L4 3.8',
+  Carpet:'M2.5 .8L4.2 2.5L2.5 4.2L.8 2.5ZM2.5 2.4v.2',
+  Checkerboard:'M1 1H4V4H1ZM1.1 1.1L3.9 3.9M1 2.5H4',
+  Bone:'M1 1L4 4M.8 2V.8H2M3 4.2H4.2V3',
+  Flesh:'M1 2C2 .5 3 4.5 4 2M2 3.9L3 3',
+  Stipple:'M1 1h.1M3.5 2.5h.1M1.5 4h.1',
+  Lichen:'M1 2Q2 .7 3 2T4 3Q2 4.5 1 2Z',
+  'Wet-stone':'M1 3Q2.5 1 4 3M2 1H3',
+  'Cave-floor':'M1 1L2 2L1.5 4M2 2L4 3',
+  'Void-stars':'M1 2.5H4M2.5 .7V4.3M3.7 1h.1',
+  Wildflower:'M1 1L4 4M1 4L4 1M2.5 1V4',
+  Bracken:'M1 4L4 1M1 2L2.5 2.5L3 4'
+}
+const layouts:Record<string,[string,number[][]]>={
+  Mosaic:['M0 0H20M0 10H20M0 0V20M10 0V20',[[2,2],[12,12]]],
+  Dapple:['',[[1,2],[12,1],[7,8],[2,14],[14,14]]],
+  Course:['M0 0H20M0 10H20M10 0V10M0 10V20',[[2,2],[12,2],[7,12]]],
+  Trellis:['M0 10L10 0L20 10L10 20Z',[[7,7],[1,1],[14,14]]],
+  Ribbon:['M0 2H20M0 9H20M0 15Q5 11 10 15T20 15',[[2,3],[12,3]]],
+  Cluster:['',[[2,1],[8,3],[13,8],[4,10],[9,14]]]
+}
+for(const [material,path] of Object.entries(materials)){
+  for(const [layout,[background,offsets]] of Object.entries(layouts)){
+    const tile=offsets.map(([x,y])=>path.replace(/([MLQTCHV])([^MLQTCHVhvlZ]+)/g,(_,command:string,args:string)=>{
+      const nums=args.trim().split(/\s+/).map(Number)
+      return command+nums.map((n,i)=>Number((n+(command==='V'||i%2?y:x)).toFixed(2))).join(' ')
+    })).join('')
+    motifs[material+'-'+layout]=background+tile
+  }
+}
 export const textures=Object.keys(motifs)
 export const safeInk=(v:string|undefined,fallback:string)=>v&&/^#[a-f0-9]{6}$/i.test(v)?v:fallback
 export function fillInk(s:Shape,defs:Map<string,string>){

@@ -1,6 +1,7 @@
 # Grimoire
 
 ## Maps · In development
+- Phase 7 adds twelve style treatments, custom packs, travel logs and fog-aware table preview.
 - Phase 6 adds editable worlds, climate and elevation, Voronoi realms, settlements, multi-floor dungeons, encounters, interiors and cultural names.
 - Phase 5 adds linked record cards, encounter rosters, campaign binding, branch duplication, reparenting, cropped children and zoom-based detail.
 - Phase 4 adds floor navigation, paired stairs, ghost floors, wall snapping, door states, cave outlines, shadowed lights and 12 furnishing themes.

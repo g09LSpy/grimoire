@@ -4,7 +4,9 @@ import {catalogue,engraving} from '../src/features/maps/catalogue.ts'
 import {searchStamps} from '../src/features/maps/palette.ts'
 
 test('catalogue has stable, distinct, self-contained drawings and metadata',()=>{
-  assert.ok(catalogue.length>=576)
+  assert.ok(catalogue.length>=2500)
+  assert.ok(new Set(catalogue.filter(c=>c.category==='Forests').map(c=>c.family)).size>=60)
+  assert.ok(new Set(catalogue.map(c=>c.family)).size>=160)
   assert.equal(new Set(catalogue.map(item=>item.id)).size,catalogue.length)
   const drawings=new Set()
   for(const item of catalogue){
@@ -25,4 +27,7 @@ test('stamp query combines family, tags, category and saved ordering',()=>{
   assert.equal(searchStamps('pine snow','Architecture').length,0)
   assert.ok(searchStamps('FoRt 01','Architecture').some(c=>c.id==='keep-01'))
   assert.deepEqual(searchStamps('','',['missing','mill-01','volcano']).map(c=>c.id),['mill-01','volcano'])
+  for(const name of ['dragon','comet','caravel','torch','sarcophagus','pine','seal','hazard','citadel']){
+    assert.ok(searchStamps(name,'').some(c=>c.id===name+'-01'))
+  }
 })

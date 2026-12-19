@@ -1,3 +1,4 @@
+import {legendArt} from './table.ts'
 import {dungeonArt} from './dungeon.ts'
 import {propArt,props} from './furnish.ts'
 import {engraving} from './catalogue.ts'
@@ -143,7 +144,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
       if(s.kind==='fog')fog.push(group(`<path d="${d}" fill="#261b21"/>`))
       else{
         reveals.push(group(`<path d="${d}" fill="black"/>`,false))
-        objects.push(group(`<path d="${d}" fill="none" stroke="#478471" stroke-width=".05" stroke-dasharray=".15 .1"/>`))
+        if(!chart.tablePreview)objects.push(group(`<path d="${d}" fill="none" stroke="#478471" stroke-width=".05" stroke-dasharray=".15 .1"/>`))
       }
     }else{
       if(s.kind==='land')sea=true
@@ -154,6 +155,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
       if(brushed&&s.kind==='land')land.add(group(art))
       else layer.push(group(art))
     }
+    if(s.kind==='token'&&s.initiative!==undefined&&privateView&&!chart.tablePreview)
+      objects.push(group(`<circle cx="${x+.38}" cy="${y-.38}" r=".24" fill="#732e20"/><text x="${x+.38}" y="${y-.29}" font-size=".26" fill="#fff4d4">${s.initiative}</text>`))
     if(s.label&&(s.kind!=='label'||s.points.length===1))
       labels.push(group(`<text x="${room?(x+u)/2:x}" y="${room?(y+v)/2+.17:s.kind==='label'?y:y+.96}">${escape(s.label)}</text>`))
   })
@@ -170,7 +173,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     </g>
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}
     
-    ${fog.length?`<g mask="url(#veil)" opacity=".55">${fog.join('')}</g>`:''}
+    ${fog.length?`<g mask="url(#veil)" opacity="${chart.tablePreview?1:.55}">${fog.join('')}</g>`:''}
+    ${chart.legend?legendArt(chart):''}
     ${frameArt(chart)}
   </svg>`)
 }

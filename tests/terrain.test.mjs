@@ -16,7 +16,9 @@ test('terrain fills have distinct original paths, reusable transforms and safe f
     paths.add(xml.match(/<path d="([^"]+)"/)[1])
   }
   assert.equal(paths.size,textures.length-1)
-  assert(paths.size>=30)
+  assert(paths.size>=100)
+  for(const name of ['Bone','Flesh','Wet-stone','Checkerboard','Parquet','Carpet','Void-stars'])assert.ok(textures.includes(name+'-Mosaic'))
+  for(const path of paths)assert.doesNotMatch(path,/NaN|undefined|Infinity/)
 })
 
 test('coastal spray is deterministic with soft edges, shore foam and gradient ink',()=>{

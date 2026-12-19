@@ -118,16 +118,16 @@ export function pdf(canvas:HTMLCanvasElement,tiles:boolean){
 }
 
 export async function download(chart:Chart,format:string,density=1){
-  const scale=format==='png'?Math.min(density,8192/(32*Math.max(chart.cols,chart.rows)),Math.sqrt(32000000/(1024*chart.rows*chart.cols))):1
+  const scale=['png','jpeg','webp'].includes(format)?Math.min(density,8192/(32*Math.max(chart.cols,chart.rows)),Math.sqrt(32000000/(1024*chart.rows*chart.cols))):1
   const markup=render(chart,false).replace(/width="\d+" height="\d+"/,'width="'+Math.round(chart.cols*32*scale)+'" height="'+Math.round(chart.rows*32*scale)+'"')
   const svg=new Blob([markup],{type:'image/svg+xml'})
   if(format==='svg')return save(svg,'atlas.svg')
   const canvas=await raster(svg)
   if(format==='print'||format==='pdf')return save(pdf(canvas,format==='print'),format==='print'?'tiles-actual-size.pdf':'atlas.pdf')
-  if(format==='png'){
-    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve))
-    if(!blob)throw Error('Could not encode PNG')
-    return save(blob,'atlas.png')
+  if(['png','jpeg','webp'].includes(format)){
+    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/'+format,.95))
+    if(!blob||blob.type!=='image/'+format)throw Error('Encoder unavailable. Try PNG.')
+    return save(blob,'atlas.'+(format==='jpeg'?'jpg':format))
   }
   if(format==='dvtt'||format==='uvtt'){
     const image=canvas.toDataURL().split(',')[1]

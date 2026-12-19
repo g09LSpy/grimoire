@@ -1,3 +1,8 @@
+import {packs} from './packs.ts'
+import {styleNames,weatherNames} from './styles.ts'
+import {present} from './presentation.ts'
+import {distanceLog,recordLeg,recap} from './journey.ts'
+import {legendArt} from './table.ts'
 import {generatorKinds,parameters,setupParameters,relief,heightImage,generatePatch,fantasyName} from './workshop.ts'
 import {entities} from './entities.ts'
 import {duplicateTree,reparent} from './hierarchy.ts'
@@ -19,7 +24,7 @@ import {brushes,distribute,scatter,repeatable,descendants} from './studio.ts'
 import {entry,escape as e,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {houses} from '../../data/maps.ts'
-import {blank,chartOf,layers,levels,route,type Chart,type Shape,type Point} from './model.ts'
+import {blank,chartOf,layers,levels,type Chart,type Shape,type Point} from './model.ts'
 import {publicShapes} from './render.ts'
 import {settlement,interior} from '../../data/settlement.ts'
 import {makeIndex,simplify,bounds,worldPoints} from './geometry.ts'
@@ -58,8 +63,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   root.className='atlas'
   root.innerHTML=`<div class="atlas-bar">${path(row).map(go).join(' › ')}
     ${button('new','New world')}${button('child','New child')}${button('notes','Map notes')}
-    <button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
-    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink','raiseLand','lowerLand'])}
+    ${button('present','Table preview')}<button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
+    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink','raiseLand','lowerLand','placeKey'])}
     ${Object.entries(layers).map(([k,v])=>`<optgroup label="${k}">${options(v.split(' '))}</optgroup>`).join('')}</select>
     ${button('undo','Undo')}${button('redo','Redo')}${button('out','−')}<output id="zoom">100%</output>${button('in','+')}${button('fit','Fit')}${button('focus','Zoom to selection')}${button('expand','Full canvas')}<small id="resolution"></small>
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
@@ -67,7 +72,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <div id="recovery" hidden><span></span>${button('resume','Recover draft')}${button('forget','Forget draft')}</div>
     <div class="atlas-layout"><div class="atlas-tools">
     <details open><summary>Overview</summary><div id="lookout"></div>
-    <label>Map style<select id="styleId"><option value="classic">Original</option><option value="parchment">Parchment ink</option><option value="watercolour">Watercolour</option></select></label>
+    <label>Map style<select id="styleId">${Object.entries(styleNames).map(([id,name])=>'<option value="'+id+'">'+e(name)+'</option>').join('')}</select></label>
+    <label>Weather<select id="weatherArt">${options(weatherNames)}</select></label>
+    <details><summary>My palette</summary>
+    ${['paper','ink','sea','land','grass'].map((key,i)=>'<label>'+key+'<input type="color" id="sw-'+key+'" value="'+['#ecd4a2','#493022','#97aba0','#e2c38b','#acaa62'][i]+'"></label>').join('')}
+    ${button('swatches','Save on map')}${button('resetSwatches','Reset colours')}</details>
     <label><input id="ocean" type="checkbox">Shaded sea</label></details>
     <details id="workshop" open><summary>Drawing desk</summary>
     <div class="atlas-kit">${[['select','Select'],['coast','Land +'],['cutout','Land −'],['paint','Brush'],['erase','Erase'],['label','Text'],['road','Road'],['river','River'],['room','Room'],['fill','Fill'],['lake','Lake'],['smooth','Soften'],['Forests','Grove'],['Mountains','Range']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
@@ -118,6 +127,17 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label><input id="hideRoofs" type="checkbox">Hide roofs</label>
     <label>Stairs to<select id="destination"></select></label>
     <button type="button" data-pen="stairLink">Place linked stairs</button></details>
+    <div id="packs"></div>
+    <details><summary>Table & legend</summary>
+    <small>Table preview keeps fog. Select a public token first to use its sight. Tap the preview to ping.</small>
+    <label>Initiative<input type="number" id="initiative" min="-100" max="1000" value="10"></label>
+    <label>Sight in cells<input type="number" min="1" max="100" id="vision" value="6"></label>
+    ${button('tokenStats','Set on selected tokens')}
+    ${button('fogRoom','Fog room')}${button('clearRoom','Reveal room')}
+    <label><input type="checkbox" id="legend">Show symbol key</label>
+    <button data-pen="placeKey">Place key</button>
+    <label>Selected symbol name<input id="legendName" maxlength="40"></label>
+    ${button('renameKey','Rename in key')}</details>
     <details id="chronicle"><summary>History & recovery</summary>
     <label>Revisit edit<select id="historyStep"></select></label>
     <label>Checkpoint name<input id="checkpointName" maxlength="80" placeholder="Before the flood"></label>
@@ -201,11 +221,15 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <details id="travel"><summary>Travel estimate</summary><small>Draw with the ruler. Adjust the pace and multipliers for your table.</small>
     <label>Pace (mph)<input type="number" id="pace" min=".1" step=".1" value="3"></label>
     ${['Terrain','Mount','Weather'].map(k=>`<label>${k} ×<input id="${k}" type="number" step=".1" min=".1" value="1"></label>`).join('')}
-    <output id="estimate"></output></details>
+    <label>Travel pace<select id="speed">${options(['Normal','Fast','Slow'])}</select></label>
+    <output id="estimate"></output>
+    <label>Journey event<input id="eventLog" maxlength="320"></label>
+    ${button('travelLeg','Record route & move party')}
+    <label>DM recap<textarea id="recap" readonly rows="5"></textarea></label></details>
     <details><summary>Export</summary><small>Public layers at current detail, full map. Fog is a DM reminder and will not obscure the exported map.</small>
     <small>Private archives include all hidden marks, notes and images.</small>
     ${button('bundle','Save .grimoiremap')}<label>Open as a new map<input id="bundleFile" type="file" accept=".grimoiremap,.zip"></label>
-    <label>PNG scale (up to 8K)<select id="density">${options(['1','2','4','8'])}</select></label><select id="format" aria-label="Export format">${options(['png','svg','pdf','print','dvtt','uvtt'])}</select>${button('export','Export')}</details>
+    <label>Image scale (up to 8K)<select id="density">${options(['1','2','4','8'])}</select></label><select id="format" aria-label="Export format">${options(['png','jpeg','webp','svg','pdf','print','dvtt','uvtt'])}</select>${button('export','Export')}</details>
     </div><div class="atlas-stage atlas-enter"></div></div><div class="atlas-status" role="status"></div>`
   const el=<T extends HTMLElement=HTMLInputElement>(key:string)=>root.querySelector<T>('#'+key)!
   const stage=root.querySelector<HTMLElement>('.atlas-stage')!
@@ -267,6 +291,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     highlight()
     message('Active tool · '+name)
   }
+  packs(el('packs'),png=>{image=png;usePen('custom')},message)
   palette(el('stampShelf'),(k,id)=>{if(id)asset=id;usePen(k)})
   stage.tabIndex=0
   stage.setAttribute('aria-label','Atlas canvas')
@@ -360,7 +385,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(force||previous!==key||!cache||box[0]<cache[0]||box[1]<cache[1]||box[2]>cache[2]||box[3]>cache[3]){
       cache=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
       const shapes=query(cache,zoom).filter(s=>!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
-      scene={...chart,shapes:simplifyView(shapes,pixels)}
+      scene={...chart,legend:false,shapes:simplifyView(shapes,pixels)}
       previous=key
     }
     const svg=stage.querySelector('svg')!
@@ -368,6 +393,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     svg.setAttribute('viewBox',[box[0],box[1],w,h].join(' '))
     svg.style.aspectRatio=chart.cols+'/'+chart.rows
     svg.style.cursor=tool.value==='pan'?'grab':'crosshair'
+    if(svg.dataset.legend!==revision+'-'+key){
+      svg.dataset.legend=revision+'-'+key
+      svg.querySelector('.atlas-key')?.remove()
+      if(chart.legend)svg.insertAdjacentHTML('beforeend','<g pointer-events="none" class="atlas-key">'+legendArt({...floorView,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>(s.floor??0)===(chart.floor??0)&&zoom>=(s.reveal??0)&&zoom<(s.until??Infinity))})+'</g>')
+    }
     overview(floorView,box)
     canvas.draw(scene,box,chart.background||background,step(),revision+'|'+key)
     el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
@@ -424,6 +454,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     el('rose').value=String((chart.rose??0)+1)
     el('scaleBar').checked=!!chart.scaleBar
     el('mapHeading').value=chart.mapHeading??''
+    el('weatherArt').value=chart.weather??'None'
+    el('legend').checked=!!chart.legend
+    el('recap').value=recap(chart,el('mapTitle').value)
+    for(const k of ['paper','ink','sea','land','grass'])el('sw-'+k).value=chart.swatches?.[k]??el('sw-'+k).defaultValue
     el('styleId').value=chart.styleId??'classic'
     el('ocean').checked=!!chart.ocean
     el('gridType').value=chart.gridType??'square'
@@ -581,6 +615,25 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         const batch=furnish(room,el('themeRoom').value,el('seed').value+roomRoll)
         if(!batch.length)return message('Enlarge the room to fit furnishings.')
         return change({shapes:chart.shapes.filter(s=>!old.has(s.id)).concat(batch)},'Furnish '+el('themeRoom').value)
+      }
+      case 'present':return present(chart,zoom,chosen().find(s=>s.kind==='token'&&!s.dm))
+      case 'tokenStats':return edit(s=>s.kind==='token'?{...s,initiative:num('initiative',-100,1000),radius:num('vision',1,100)}:s)
+      case 'fogRoom':case 'clearRoom':{
+        const room=chosen()[0]
+        if(room?.kind!=='room')return message('Select a room first.')
+        return add([{id:uuid(),kind:key==='fogRoom'?'fog':'reveal',points:room.points,angle:room.angle,size:room.size,detail:room.detail,dm:true,site:room.id}])
+      }
+      case 'renameKey':{
+        const mark=chosen()[0]
+        if(!mark)return message('Select a symbol first.')
+        return change({legend:true,legendNames:{...chart.legendNames,[mark.asset??mark.kind]:el('legendName').value}})
+      }
+      case 'swatches':return change({styleId:chart.styleId&&chart.styleId!=='classic'?chart.styleId:'parchment',swatches:Object.fromEntries(['paper','ink','sea','land','grass'].map(k=>[k,el('sw-'+k).value]))})
+      case 'resetSwatches':return change({swatches:undefined})
+      case 'travelLeg':{
+        const patch=recordLeg(chart,measured,+el('pace').value,+el('Terrain').value*+el('Mount').value*+el('Weather').value,el('eventLog').value)
+        selected.clear();change(patch,'Record journey')
+        measured=[];el('eventLog').value='';return
       }
       case 'newLayer':{
         const sheets=chart.sheets??[],name=el('sheetName').value.trim()
@@ -769,8 +822,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   let measured:Point[]=[]
   function estimate(){
-    const {distance,hours}=route(measured,chart,+el('pace').value,+el('Terrain').value*+el('Mount').value*+el('Weather').value)
-    const text=Number.isFinite(hours)&&hours>=0?`${distance.toFixed(2)} ${chart.unit} · ${(hours*60).toFixed(1)} min (${hours.toFixed(2)} h)`:'Enter positive speeds.'
+    if(!['pace','Terrain','Mount','Weather'].every(k=>+el(k).value>0))return message('Use positive speeds and multipliers.')
+    const {distance,hours,area,days}=distanceLog(measured,chart,+el('pace').value,+el('Terrain').value*+el('Mount').value*+el('Weather').value)
+    const text=Number.isFinite(hours)&&hours>=0?`${distance.toFixed(2)} ${chart.unit} · ${(hours*60).toFixed(1)} min (${hours.toFixed(2)} h) · ${days.toFixed(2)} days · ${area.toFixed(2)} ${chart.unit}²`:'Enter positive speeds.'
     el('estimate').textContent=text;message(text)
   }
   async function importSymbol(file:File){
@@ -824,6 +878,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'frame':case 'mapHeading':return change({[k]:v})
       case 'compass':case 'scaleBar':return change({[k]:field.checked})
       case 'rose':return change({rose:+v-1,compass:true})
+      case 'speed':el('pace').value=v==='Fast'?'4':v==='Slow'?'2':'3';estimate();return
+      case 'legend':return change({legend:field.checked})
+      case 'weatherArt':return change({weather:v})
       case 'styleId':return change({styleId:v})
       case 'ocean':return change({ocean:field.checked})
       case 'gridType':return change({gridType:v as Chart['gridType'],grid:true})
@@ -947,6 +1004,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:num('hardness',0,1),scatter:num('scatter',0,1),
       opacity:num('alpha',1,100)/100*num('flow',.05,1)
     }
+    if(kind==='placeKey')return change({legend:true,legendPoint:p})
     if(kind==='raiseLand'||kind==='lowerLand'){
       try{build('World',el('seed').value,true,relief(chart,trace,num('diameter',1,30),kind==='raiseLand'?1:-1))}catch(error){fail(error)}
       return

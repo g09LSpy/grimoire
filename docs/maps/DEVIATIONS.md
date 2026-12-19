@@ -26,3 +26,7 @@ Cropping clips path control points. Creature tokens use available record size or
 ## Phase 6
 
 Continent height generation is a stylized model. Dungeon CR entries are prompts for DM review, not party-balanced encounters. Elevation grids are stored as scene arrays, and heightmap import needs a live device check.
+
+## Phase 7
+
+Styles share vector geometry. Weather is static. Pack import is local. Table preview runs inside the editor. Device and installer checks remain open.

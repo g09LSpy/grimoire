@@ -1,3 +1,4 @@
+import {styleNames,weatherNames} from './styles.ts'
 import {props} from './furnish.ts'
 import {wallStyles,doorStyles} from './dungeon.ts'
 import {catalogue} from './catalogue.ts'
@@ -6,10 +7,10 @@ const assets=new Set(catalogue.map(a=>a.id))
 import {stampKinds} from './palette.ts'
 import {textures} from './terrain.ts'
 export type Point=[number,number]
-export type Shape={batch?:string,entityId?:string,description?:string,sessionTag?:string,population?:number,ruler?:string,faction?:string,regionTags?:string,tokenSize?:string,revealed?:boolean,floor?:number,destinationFloor?:number,furnished?:boolean,wallStyle?:string,doorStyle?:string,open?:boolean,radius?:number,intensity?:number,lightType?:string,asset?:string,assetVersion?:number,routeStyle?:string,tracking?:number,outline?:string,hardness?:number,scatter?:number,textureScale?:number,textureAngle?:number,gradient?:string,id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
+export type Shape={initiative?:number,journeyDays?:number,batch?:string,entityId?:string,description?:string,sessionTag?:string,population?:number,ruler?:string,faction?:string,regionTags?:string,tokenSize?:string,revealed?:boolean,floor?:number,destinationFloor?:number,furnished?:boolean,wallStyle?:string,doorStyle?:string,open?:boolean,radius?:number,intensity?:number,lightType?:string,asset?:string,assetVersion?:number,routeStyle?:string,tracking?:number,outline?:string,hardness?:number,scatter?:number,textureScale?:number,textureAngle?:number,gradient?:string,id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
 export type Sheet={blend?:string,id:string,name:string,hidden?:boolean,locked?:boolean,opacity?:number}
 export const MAP_VERSION=1
-export type Chart={elevation?:number[],seed?:string,batches?:Record<string,string>,campaignId?:string,floor?:number,floors?:number[],ghost?:number,hideRoofs?:boolean,frame?:string,mapHeading?:string,compass?:boolean,scaleBar?:boolean,rose?:number,styleId?:string,ocean?:boolean,schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
+export type Chart={legend?:boolean,legendNames?:Record<string,string>,legendPoint?:Point,weather?:string,swatches?:Record<string,string>,tablePreview?:boolean,elevation?:number[],seed?:string,batches?:Record<string,string>,campaignId?:string,floor?:number,floors?:number[],ghost?:number,hideRoofs?:boolean,frame?:string,mapHeading?:string,compass?:boolean,scaleBar?:boolean,rose?:number,styleId?:string,ocean?:boolean,schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
 import type {VaultRecord} from '../../sync/vault.ts'
 
 export const levels=['World','Continent','Country','Province','City','Town/Village','District','Street','Building interior','Dungeon level','Battle map']
@@ -37,7 +38,10 @@ function validate(c:Chart){
       (c.batches!==undefined&&(!c.batches||typeof c.batches!=='object'||Array.isArray(c.batches)||Object.values(c.batches).some(id=>typeof id!=='string')))||
       (c.elevation!==undefined&&(!Array.isArray(c.elevation)||c.elevation.length!==c.rows*c.cols||c.elevation.some(x=>!between(x,0,1))))||(c.campaignId!==undefined&&typeof c.campaignId!=='string')||!Number.isSafeInteger(c.floor??0)||!between(c.ghost??0,0,1)||(c.hideRoofs!==undefined&&typeof c.hideRoofs!=='boolean')||
       (c.floors!==undefined&&(!Array.isArray(c.floors)||!c.floors.every(Number.isSafeInteger)||!c.floors.includes(0)||!c.floors.includes(c.floor??0)))||!frames.includes(c.frame??'None')||(c.mapHeading!==undefined&&typeof c.mapHeading!=='string')||
-      !between(c.rose??0,0,19)||![c.compass,c.scaleBar].every(v=>v===undefined||typeof v==='boolean')||!["classic","parchment","watercolour"].includes(c.styleId??"classic")||(c.ocean!==undefined&&typeof c.ocean!=="boolean")||!levels.includes(c.level)||![c.rows,c.cols].every(n=>Number.isInteger(n)&&between(n,4,128))||
+      !between(c.rose??0,0,19)||![c.compass,c.scaleBar].every(v=>v===undefined||typeof v==='boolean')||!Object.hasOwn(styleNames,c.styleId??'classic')||!weatherNames.includes(c.weather??'None')||
+      (c.swatches!==undefined&&(!c.swatches||typeof c.swatches!=='object'||Object.values(c.swatches).some(v=>typeof v!=='string'||!/^#[a-f0-9]{6}$/i.test(v))))||
+      (c.legend!==undefined&&typeof c.legend!=='boolean')||(c.legendPoint!==undefined&&(!Array.isArray(c.legendPoint)||c.legendPoint.length!==2||!c.legendPoint.every(x=>Number.isFinite(x))))||
+      (c.legendNames!==undefined&&(!c.legendNames||typeof c.legendNames!=='object'||Object.values(c.legendNames).some(v=>typeof v!=='string')))||c.tablePreview!==undefined||(c.ocean!==undefined&&typeof c.ocean!=="boolean")||!levels.includes(c.level)||![c.rows,c.cols].every(n=>Number.isInteger(n)&&between(n,4,128))||
       !between(c.scale,0.001,1e6)||!['mi','ft','km','m'].includes(c.unit)||typeof c.grid!=='boolean'||
       (c.sheets!==undefined&&(!Array.isArray(c.sheets)||c.sheets.some(l=>!l||typeof l.id!=='string'||!l.id||typeof l.name!=='string'||
         !["normal","multiply","screen","overlay","darken","lighten"].includes(l.blend??"normal")||!between(l.opacity??1,0,1)||![l.hidden,l.locked].every(v=>v===undefined||typeof v==='boolean'))||new Set(c.sheets.map(l=>l.id)).size!==c.sheets.length))||
@@ -46,7 +50,7 @@ function validate(c:Chart){
       (c.parent!==undefined&&typeof c.parent!=='string')||!Array.isArray(c.shapes)||
       c.shapes.some(s=>!s||!kinds.includes(s.kind)||typeof s.id!=='string'||!s.id||
         !Array.isArray(s.points)||!s.points.length||s.points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(n=>between(n,-1e5,1e5)))||
-        !between(s.population??0,0,1e12)||![s.batch,s.entityId,s.description,s.sessionTag,s.ruler,s.faction,s.regionTags,s.tokenSize,s.label,s.pinId,s.link,s.note,s.color,s.image,s.site,s.group,s.layer].every(v=>v===undefined||typeof v==='string')||
+        !between(s.initiative??0,-100,1000)||!between(s.journeyDays??0,0,1e15)||!between(s.population??0,0,1e12)||![s.batch,s.entityId,s.description,s.sessionTag,s.ruler,s.faction,s.regionTags,s.tokenSize,s.label,s.pinId,s.link,s.note,s.color,s.image,s.site,s.group,s.layer].every(v=>v===undefined||typeof v==='string')||
         !Number.isSafeInteger(s.floor??0)||!Number.isSafeInteger(s.destinationFloor??0)||![s.revealed,s.open,s.furnished].every(v=>v===undefined||typeof v==='boolean')||
         (s.wallStyle!==undefined&&!wallStyles.includes(s.wallStyle))||(s.doorStyle!==undefined&&!doorStyles.includes(s.doorStyle))||
         !between(s.radius??4,.1,100)||!between(s.intensity??1,0,1)||!['Point','Cone','Area'].includes(s.lightType??'Point')||
