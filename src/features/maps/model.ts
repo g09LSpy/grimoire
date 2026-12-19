@@ -1,5 +1,5 @@
 export type Point=[number,number]
-export type Shape={id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string}
+export type Shape={id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number}
 export type Chart={parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,shapes:Shape[]}
 import type {VaultRecord} from '../../sync/vault.ts'
 
@@ -7,6 +7,9 @@ export const levels=['World','Continent','Country','Province','City','Town/Villa
 export const layers={
   Landscape:'land biome river mountain forest hill',
   Settlement:'road border city street house label custom',
+  Architecture:'roof rampart tower temple stall well bridge ship shrine ruin gate',
+  Scenery:'tree pine rock camp statue barrel',
+  Furnishings:'bed table rug chest',
   Interior:'room corridor door stairs light',
   Table:'token sphere cone cube',
   Private:'pin region party secret trap fog reveal'
@@ -25,9 +28,11 @@ export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
       (c.parent!==undefined&&typeof c.parent!=='string')||!Array.isArray(c.shapes)||
       c.shapes.some(s=>!s||!kinds.includes(s.kind)||typeof s.id!=='string'||!s.id||
         !Array.isArray(s.points)||!s.points.length||s.points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(n=>between(n,-1e5,1e5)))||
-        ![s.label,s.pinId,s.link,s.note,s.color,s.image].every(v=>v===undefined||typeof v==='string')||
+        ![s.label,s.pinId,s.link,s.note,s.color,s.image,s.site].every(v=>v===undefined||typeof v==='string')||
         (s.image&&!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(s.image))||
         (s.color&&!/^#[a-fA-F0-9]{6}$/.test(s.color))||
+        !between(s.detail??1,0.000001,100)||!between(s.weight??1,.05,30)||
+        !between(s.reveal??0,0,1e6)||!between(s.until??1,0,1e6)||(s.smooth!==undefined&&typeof s.smooth!=='boolean')||
         (s.dm!==undefined&&typeof s.dm!=='boolean')||!between(s.size??1,0.01,100)||!between(s.angle??0,-1e6,1e6))||
       new Set(c.shapes.map(s=>s.id)).size!==c.shapes.length)throw Error('Invalid map. Original retained in journal.')
     return c

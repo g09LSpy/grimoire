@@ -1,4 +1,4 @@
-import {render,isPublic} from './render.ts'
+import {render,isPublic,publicShapes} from './render.ts'
 import type {Chart} from './model.ts'
 
 function save(blob:Blob,name:string){
@@ -32,7 +32,7 @@ export function universal(chart:Chart,image:string){
   const portals=[], lights=[]
   ctx.scale(res,res)
   ctx.lineCap=ctx.lineJoin='round'
-  for(const s of chart.shapes.filter(isPublic)){
+  for(const s of publicShapes(chart.shapes)){
     const [[x,y]]=s.points, angle=(s.angle||0)*Math.PI/180, size=s.size??1
     if(s.kind==='light')lights.push({position:point(x,y),range:4*size,intensity:1,color:'ffffd887',shadows:true})
     if(s.kind==='door'){

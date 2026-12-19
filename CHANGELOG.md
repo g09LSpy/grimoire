@@ -1,5 +1,10 @@
 # Grimoire
 
+## 0.3.1 · Living atlas
+- In Maps, choose Citadel, Harbour or Village and Place settlement. Tap the map, then use Fit or zoom into named sites. Select a roof to build an interior on the same canvas.
+- Zoom with the wheel or pinch. Pan with middle drag, Alt-drag or Pan. Edit path nodes, lock layers and adjust zoom visibility, snapping, spline smoothing and stroke weight.
+- Added viewport culling, 20 new symbols and inherited privacy for generated sites. Older linked maps retain their separate navigation.
+
 ## 0.3.0 · Company ledger
 - Open Characters for guided creation, quick rolls with locks or manual entry. Track PCs, NPCs and pre-gens in the same journal.
 - Arrange scores, spend points, filter the spellbook, advance levels and review automatic statistics. Check prerequisites, special features and custom effects manually.

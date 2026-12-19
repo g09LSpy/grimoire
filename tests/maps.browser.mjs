@@ -5,7 +5,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 
 const server=await preview({preview:{host:'127.0.0.1',port:4174,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
-const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'})
+const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',hasTouch:true})
 const p=await context.newPage()
 const errors=[]
 p.on('pageerror',err=>errors.push(err.message))
@@ -17,18 +17,45 @@ const stage=p.locator('.atlas-stage svg').first()
 const nameIs=title=>p.waitForFunction(t=>document.querySelector('#mapTitle')?.value===t,title)
 async function snap(name){
   await p.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0)})
-  if(name==='phone')await stage.evaluate(svg=>svg.scrollIntoView({block:'center',behavior:'instant'}))
+  if(name==='phone'||name.startsWith('living-'))await stage.evaluate(svg=>svg.scrollIntoView({block:'center',behavior:'instant'}))
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await p.screenshot({path:'screenshots/atlas-'+name+'.png'})
+  if(name.startsWith('living-')){
+    const data=(await p.screenshot({type:'jpeg',quality:75})).toString('base64')
+    console.log('::group::Atlas review '+name)
+    for(let i=0;i<data.length;i+=3000)console.log('citypreview-'+name+' '+data.slice(i,i+3000))
+    console.log('::endgroup::')
+  }
 }
 await mkdir('screenshots',{recursive:true})
 try {
   await p.goto('http://127.0.0.1:4174/')
   await maps()
+  const count=()=>stage.locator('[data-id]').count()
+  const tapCenter=async()=>{
+    const {width,height}=await stage.boundingBox()
+    await stage.tap({position:{x:width/2,y:height/2}})
+  }
+  await click('settle')
+  await tapCenter()
+  assert.ok(await count()>=300,'Opening a city reveals its streets and buildings')
+  await snap('living-city')
+  await click('fit')
+  assert.equal(await stage.locator('use[href="#glyph-city"]').count(),1)
+  assert.equal(await stage.locator('[data-id]').evaluateAll(nodes=>new Set(nodes.map(n=>n.dataset.id)).size),1)
+  await p.locator('[data-site]').first().click()
+  assert.ok(await count()>=300,'Reopening a site restores city detail')
+  await click('inside')
+  await tapCenter()
+  await stage.locator('use[href="#glyph-bed"]').first().waitFor()
+  await snap('living-interior')
+  await click('undo')
+  await click('undo')
+  await click('fit')
+  assert.equal(await count(),0)
   await input.fill('The Briar Sea')
   await p.selectOption('#generator','Continent')
   await click('generate')
-  const count=()=>stage.locator('[data-id]').count()
   const marks=await count()
   assert.ok(marks>5)
   await click('undo')
@@ -95,11 +122,31 @@ try {
   await p.selectOption('#generator','City')
   for(let i=0;i<10&&await count()<500;i++)await click('generate')
   await p.selectOption('#tool','pan')
-  await p.locator('.atlas-stage canvas').waitFor()
+  const view=()=>stage.evaluate(svg=>{
+    const {x,y,width,height}=svg.viewBox.baseVal
+    return {x,y,width,height}
+  })
+  await click('fit')
+  const fit=await view()
   await click('in')
-  assert.equal(await p.locator('.atlas-stage canvas').evaluate(n=>n.style.width),'125%')
+  const zoomed=await view()
+  assert.ok(Math.abs(fit.width/zoomed.width-1.5)<.001)
+  assert.ok(Math.abs(fit.height/zoomed.height-1.5)<.001)
+  await stage.evaluate(svg=>svg.scrollIntoView({block:'center',behavior:'instant'}))
+  const box=await stage.boundingBox()
+  const x=box.x+box.width/2,y=box.y+box.height/2
+  await p.mouse.move(x,y)
+  await p.mouse.down()
+  await p.mouse.move(x-60,y-40,{steps:6})
+  await p.mouse.up()
+  await p.waitForFunction(([x,y])=>{
+    const view=document.querySelector('.atlas-stage svg').viewBox.baseVal
+    return view.x>x&&view.y>y
+  },[zoomed.x,zoomed.y])
+  const panned=await view()
+  assert.equal(panned.width,zoomed.width)
+  assert.equal(panned.height,zoomed.height)
   await p.selectOption('#tool','select')
-  assert.equal(await p.locator('.atlas-stage canvas').count(),0)
   assert.ok(await stage.isVisible())
   await click('discard')
   assert.deepEqual(errors,[])
