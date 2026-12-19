@@ -28,6 +28,7 @@ jobs:
         env:
           GRIMOIRE_REVIEW: ${{ github.ref == 'refs/heads/main' && 'synthetic' || '' }}
       - run: node tests/maps.browser.mjs
+      - run: node tests/updates.browser.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -90,6 +91,8 @@ jobs:
         run: |
           npm run tauri -- build --ci --bundles nsis
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --release --lib --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path artifacts
           Copy-Item -LiteralPath src-tauri/target/release/grimoire.exe -Destination artifacts/Grimoire-portable.exe
           $setup = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe')
@@ -101,3 +104,34 @@ jobs:
           path: artifacts/
           if-no-files-found: error
           retention-days: 7
+
+  preview:
+    needs: packages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish new version as a preview
+        run: |
+          set -euo pipefail
+          version=$(gh api "repos/$GH_REPO/contents/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Already published $tag"
+            exit 0
+          fi
+          gh run download "$GITHUB_RUN_ID" -n Grimoire-Windows-x64 -D files
+          gh run download "$GITHUB_RUN_ID" -n Grimoire-Android-arm64-debug -D files
+          cd files
+          setup="Grimoire_${version}_x64-setup.exe"
+          test -s "$setup"
+          sha256sum *.exe *.apk > SHA256SUMS.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Grimoire $version preview" --notes "Install $setup on Windows x64. Open Vault to check for future previews. Export a full pack before upgrading. Android is a debug build and may use a different signing key." *.exe *.apk SHA256SUMS.txt
+          digest=$(gh api "repos/$GH_REPO/releases/tags/$tag" | jq -r --arg name "$setup" '.assets[] | select(.name==$name) | .digest')
+          test "$digest" = "sha256:$(sha256sum "$setup" | cut -d' ' -f1)"

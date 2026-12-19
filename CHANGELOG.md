@@ -1,5 +1,10 @@
 # Grimoire
 
+## 0.2.0 · Windows updates
+- In Vault, check GitHub for newer Windows releases or opt into checks on launch. Checks include previews and send no journal data.
+- Confirm to download and verify the x64 installer against GitHub’s SHA-256 digest. Grimoire closes when setup starts. Portable users can switch to the installed edition this way.
+- For future previews, bump package.json and Cargo.toml together. A successful main build publishes the version once. Never replace an existing release.
+
 ## Phase 1 · Linked atlas
 - Added linked maps, editable seeded terrain, settlements and keyed dungeons. Mark the party, measure travel and keep private layers and pin journals.
 - Save explicitly to the versioned vault. Legacy map data remains intact. Unknown legacy marks appear as private pins.

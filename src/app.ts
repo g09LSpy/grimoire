@@ -109,6 +109,7 @@ async function library(){
 async function safety(){
   const history=await backups()
   return panel('Local vault',`<p>${vault.records.length} entries · ${vault.assets.length} attachments · Revision ${vault.version}</p><p>This journal stays in this browser or app. Save a pack before clearing site data or changing devices. Sync is off.</p><div class="actions">${btn('import','Bring in a campaign','','primary')}${btn('export','Export full pack')}${btn('selection','Choose entries')}</div>`,'vault')+
+    (nativeUpdates?panel('Grimoire updates','<div id="updates">'+updateControls()+'</div>','vault'):'')+
     panel('Original workbench',`<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')+
     panel('Recovery',history.map(h=>`<div class="row"><div>${e(h.label)}</div>${h.id.startsWith('raw:')?btn('raw','Download',h.id):btn('restore','Restore',h.id)}</div>`).join('')||'<p>Snapshots are made before each change.</p>')
 }
@@ -306,10 +307,59 @@ async function pack(records:Row[]){
   const {exportPack}=await import('./packs/pack.ts')
   download(await exportPack({records,assets:vault.assets}),'Grimoire-'+Date.now()+'.grimoirepack')
 }
+const bridge=(window as any).__TAURI_INTERNALS__
+const nativeUpdates=!!bridge?.invoke && navigator.userAgent.includes('Windows NT')
+const autoKey='windows-check-on-launch'
+let checking=false, available='', status='Checks include GitHub previews.'
+function updateControls(){
+  return `<p role="status">${e(status)}</p>
+    <div class="actions">${checking?'':(available?btn('install','Update to '+e(available),'','primary'):'')+btn('check','Check for updates')}</div>
+    <label class="row"><input type="checkbox" id="auto-check" ${localStorage.getItem(autoKey)==='yes'?'checked':''}> Check on launch</label>`
+}
+async function checkUpdates(onLaunch=false){
+  if(!nativeUpdates||checking)return
+  const refresh=()=>{
+    const controls=document.getElementById('updates')
+    if(controls)controls.innerHTML=updateControls()
+  }
+  checking=true
+  status='Checking GitHub for updates…'
+  refresh()
+  try{
+    available=await bridge.invoke('check_update')||''
+    status=available?'Grimoire '+available+' is available.':'Grimoire is up to date.'
+    if(onLaunch&&available)notify(status+' Open Vault to install.')
+  }catch(err){
+    available=''
+    status='Could not check for updates. '+String(err)
+  }finally{checking=false;refresh()}
+}
+function confirmUpdate(version:string){
+  if(!nativeUpdates||checking||!version)return
+  modal('Install Grimoire '+version+'?',`<p>Grimoire will download and verify the Windows installer, then close. Follow the setup prompts. If you use the portable copy, this installs a separate app.</p>
+    <p>Save a full pack from Vault first if you need a backup.</p><p id="progress" role="status"></p>`,async()=>{
+    const submit=dialog.querySelector<HTMLButtonElement>('button[type=submit]')!
+    const prevent=(ev:Event)=>ev.preventDefault()
+    dialog.addEventListener('cancel',prevent)
+    submit.disabled=true
+    $('#error').textContent=''
+    $('#progress').textContent='Downloading and verifying the installer…'
+    try{
+      await bridge.invoke('install_update',{version})
+      $('#progress').textContent='Setup started.'
+    }catch(err){
+      $('#progress').textContent=''
+      submit.disabled=false
+      throw err
+    }finally{dialog.removeEventListener('cancel',prevent)}
+  },'Install update')
+}
 async function act(action:string,id=''){
   const [key,num]=id.split('|'), r=byId(key)!
   if(atlasDirty){notify('Save or discard map edits first.');return}
   switch(action){
+    case 'check':return checkUpdates()
+    case 'install':return confirmUpdate(available)
     case 'atlas':atlasId=id;current='Maps';dialog.close();break
     case 'close':dialog.close();return
     case 'theme':document.body.dataset.theme=document.body.dataset.theme==='dark'?'light':'dark'
@@ -372,12 +422,15 @@ class Journal extends HTMLElement {
     })
     this.onchange=ev=>{
       const box=ev.target as HTMLInputElement
+      if(box.id==='auto-check'){localStorage.setItem(autoKey,box.checked?'yes':'no');return}
       if(!box.dataset.task)return
       const r=byId(box.dataset.task)!
       box.disabled=true
       put(revise(r,{fields:{...r.fields,done:box.checked}})).catch(err=>{box.checked=!box.checked;box.disabled=false;error(err)})
     }
-    boot().catch(err=>{this.textContent='Cannot open your vault. '+err})
+    boot().then(()=>{
+      if(nativeUpdates&&localStorage.getItem(autoKey)==='yes')return checkUpdates(true)
+    }).catch(err=>{this.textContent='Cannot open your vault. '+err})
     if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)&&location.hostname!=='tauri.localhost'){
       navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>notify('Offline cache unavailable.'))
     }
