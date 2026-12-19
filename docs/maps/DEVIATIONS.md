@@ -30,3 +30,7 @@ Continent height generation is a stylized model. Dungeon CR entries are prompts 
 ## Phase 7
 
 Styles share vector geometry. Weather is static. Pack import is local. Table preview runs inside the editor. Device and installer checks remain open.
+
+## Phase 8
+
+Native builds, live browser interactions, device performance, backup and sync across devices and visual approval remain unverified. Node mock canvas median cold preparation was 6.9 ms at 1,500 marks and 22.1 ms at 5,000. Cached pan p95 was 0.04 ms in both runs excluding image decoding, GPU work and display. Screens are synthetic SVG rasterizations, not application captures. Full commercial feature and artwork parity remains open.

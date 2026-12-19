@@ -100,7 +100,7 @@ function store(changes:Stamp[]=[],remove?:string):Promise<Stamp[]>{
   })
 }
 
-export function packs(root:HTMLElement,choose:(png:string)=>void,message:(s:string)=>void):void{
+export function packs(root:HTMLElement,choose:(png:string)=>void,message:(s:string)=>void){
   root.innerHTML=`<details><summary>Personal stamps</summary>
     <label>Name<input name="title" maxlength="80"></label>
     <label>Tags, separated by commas<input name="tags" maxlength="300"></label>
@@ -196,4 +196,8 @@ export function packs(root:HTMLElement,choose:(png:string)=>void,message:(s:stri
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
   save([]).catch(fail)
+  return {
+    selection:()=>JSON.stringify({format:'grimoire-stamps',version:1,items:matches()}),
+    importPack:(raw:string)=>upload(new File([raw],'homebrew.json',{type:'application/json'}))
+  }
 }

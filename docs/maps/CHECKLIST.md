@@ -1,6 +1,6 @@
 # Maps delivery checklist
 
-Maps phase 7, based on 0.3.2. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
+Maps phase 8, 0.4.0 preview. Each row tracks a requirement from the brief. Partial means only the features described in the last column are present. Deferred items have no verified implementation. Done records code coverage, with device validation tracked separately in the phase reports.
 
 ## 3.1 Map editing
 
@@ -39,7 +39,7 @@ Maps phase 7, based on 0.3.2. Each row tracks a requirement from the brief. Part
 |---|---|---|
 | Partial | Quick-sketch mode — instant black-and-white or parchment ink "hand-drawn" style from grid drawing, with textures like hatch shading, stippling and cross-hatching, wall shadows, floor tiles drawn as hand-inked patterns. | Hatching pattern and monochrome filter only. |
 | Partial | Auto-furnish — select a room and choose a theme (tavern, library, barracks, throne room, alchemist lab, crypt, kitchen, bedroom, shrine, prison, workshop, treasury) → auto-place furniture, props and lighting, user can reroll or edit. | 12 seeded room themes with editable props, reroll and lighting. Door clearance still needs review. |
-| Deferred | Interior 3-D-looking isometric preview option for buildings (optional stretch goal, document if skipped). | Pending implementation. |
+| Deferred | Interior 3-D-looking isometric preview option for buildings (optional stretch goal, document if skipped). | Optional stretch goal skipped. Current renderer uses planar geometry with no wall heights. |
 
 ## 3.5 Generators
 
@@ -70,7 +70,7 @@ Maps phase 7, based on 0.3.2. Each row tracks a requirement from the brief. Part
 | Partial | Frozen North / Norse (runic borders, cold palette) | Cold palette. |
 | Partial | Desert Sands / Arabian-inspired | Warm palette. |
 | Partial | Save custom palettes and styles | Chart swatches. |
-| Deferred | Grain, hand-drawn variation, animation, lighting and sign-off on every pack | Pending visual review. |
+| Partial | Grain, hand-drawn variation, animation, lighting and sign-off on every pack | Static grain, lighting and variants. Animation and full style approval remain. |
 
 ## 5 Asset collections
 
@@ -110,16 +110,16 @@ Maps phase 7, based on 0.3.2. Each row tracks a requirement from the brief. Part
 
 | Status | Acceptance criteria | Coverage or gap |
 |---|---|---|
-| Partial | Layout — central canvas, left tool palette, right context-sensitive panel (properties/assets/ layers/tree), top bar (project, undo/redo, zoom, grid, snap, view modes), bottom bar (coordinates, scale, zoom, layer indicator, status). Collapsible, dockable, remembers layout. Compact touch layout for mobile with bottom sheets and big hit targets. | Left tools, top controls and bottom status. Docking and phone sheets remain. |
-| Partial | Input — mouse, trackpad, touch (pinch/pan/rotate), stylus with pressure for brush size/opacity. Full keyboard shortcut set + shortcut customisation + cheat-sheet overlay. | Mouse, touch, pinch and fixed shortcuts. Pen pressure and remapping remain. |
+| Partial | Layout — central canvas, left tool palette, right context-sensitive panel (properties/assets/ layers/tree), top bar (project, undo/redo, zoom, grid, snap, view modes), bottom bar (coordinates, scale, zoom, layer indicator, status). Collapsible, dockable, remembers layout. Compact touch layout for mobile with bottom sheets and big hit targets. | Saved dock and swap preferences, mobile trays, layer and tool readout. No floating panels. |
+| Partial | Input — mouse, trackpad, touch (pinch/pan/rotate), stylus with pressure for brush size/opacity. Full keyboard shortcut set + shortcut customisation + cheat-sheet overlay. | Pinch, pan, stamp twist, per-stroke pen pressure and remappable tool keys. No continuous stroke taper. |
 | Partial | Undo/redo with unlimited history (command pattern + snapshots), history panel, named checkpoints/versions ("Before the flood"), restore any version, autosave + crash recovery. | Uncapped in-session history, checkpoint snapshots, vault saves and local recovery drafts. Device crash recovery validation remains. |
 | Partial | Selection — rectangle, lasso, magic-wand-by-type, select-all-of-asset, select by layer, transform handles, nudge, snap guides, smart alignment guides. | Box and shift selection with snap and node editing. |
-| Partial | Search/command palette (Ctrl+K) — find assets, tools, layers, labels, linked entities. | Global search and stamp search are separate. |
+| Partial | Search/command palette (Ctrl+K) — find assets, tools, layers, labels, linked entities. | Search tools, stamps, current-floor labels, layers and records. No global fuzzy matching. |
 | Partial | Measuring — ruler with real-world units (miles/km/feet/travel days with selectable travel pace per 2024 rules), area measurement, travel route planner with time/distance calculation by terrain. | Pace presets, terrain factor, area, time and days. |
 | Partial | View modes — edit view, "DM view" (secrets visible), "player view" (secrets hidden, fog on), presentation mode (hide UI, fullscreen), layer solo. | Editor, wide view and sanitized table preview with fog. |
 | Partial | Legend generator — auto-built from used symbols and colours, editable, placeable on map. | Map key for up to twelve entries. |
-| Partial | Accessibility — colour-blind-safe overlay palettes, scalable UI, high contrast UI theme. | Existing light and dark chrome only. |
-| Deferred | Onboarding — starter templates per map level and style, example maps, short tutorial tour. | Pending implementation. |
+| Partial | Accessibility — colour-blind-safe overlay palettes, scalable UI, high contrast UI theme. | Contrast and enlarged controls. Colour-blind palettes unverified. |
+| Partial | Onboarding — starter templates per map level and style, example maps, short tutorial tour. | 11 starter setups and a seven-step tour. No prebuilt examples for every style. |
 
 ## 8 Campaign integration
 
@@ -131,7 +131,7 @@ Maps phase 7, based on 0.3.2. Each row tracks a requirement from the brief. Part
 | Partial | Region data — each region/country/province/settlement stores population, ruler, faction, tags, notes, history, sortable overview table of all settlements on a map. | Editable ruler, population, tags, faction and sortable register. Dedicated region history remains. |
 | Partial | Timeline/travel — track the party's current position, draw their travelled route, auto- advance days of travel, log events along the route. | Private route log, party marker and day counts. |
 | Partial | Campaign binding — every map belongs to a campaign, maps can be shared across campaigns by duplication, world maps can be reused by multiple campaigns. | Campaign binding and branch duplication. Legacy records can be unbound. |
-| Deferred | Random-encounter table zones painted onto the map by region (by 2024 DMG style tables). | Pending implementation. |
+| Partial | Random-encounter table zones painted onto the map by region (by 2024 DMG style tables). | Choose a painted region and roll on its private custom table. No built-in DMG tables. |
 | Partial | Session recap generator can include maps visited and pins revealed. | Map-level log and revealed pins. |
 | Partial | Own notes per map and per entity, with markdown. | Journal supports notes. Inline map annotation is plain text. |
-| Deferred | Homebrew pack format must be able to bundle maps and asset packs. | Pending implementation. |
+| Partial | Homebrew pack format must be able to bundle maps and asset packs. | Single-map ZIP can include a filtered personal pack. No multi-map homebrew collection. |

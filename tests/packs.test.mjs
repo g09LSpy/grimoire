@@ -25,3 +25,17 @@ test('external SVG entities and stylesheets are rejected before parsing',()=>{
   for(const value of ['<!DOCTYPE svg><svg/>','<?xml-stylesheet href="other.css"?><svg/>'])
     assert.throws(()=>safeVector(value),/standalone/)
 })
+
+import {pack,unpack} from '../src/features/maps/bundle.ts'
+import {blank} from '../src/features/maps/model.ts'
+import {tableView} from '../src/features/maps/table.ts'
+test('map with optional homebrew stamps and a private region table',async()=>{
+  const chart=blank()
+  chart.shapes.push({kind:'region',id:'a',points:[[1,1],[2,1],[2,2]],encounters:'secret patrol'})
+  let received
+  const scene=await unpack(await pack(chart,archive(source)),async raw=>{received=readPack(raw)})
+  assert.equal(received.items[0].png,png)
+  assert.equal(scene.shapes[0].encounters,'secret patrol')
+  assert.ok(!JSON.stringify(tableView(scene)).includes('secret patrol'))
+  await assert.rejects(pack(chart,archive({...source,png:'bad'})))
+})

@@ -108,6 +108,7 @@ export function entities(root:HTMLElement,records:Row[],api:API):()=>void{
       <details><summary>Region & settlement</summary>
       <label>Population<input type="number" min="0" max="1000000000000" step="1" data-field="population" value="${s.population??''}"></label>
       ${['ruler','faction','regionTags'].map(k=>`<label>${k==='regionTags'?'Tags':k}<input data-field="${k}" value="${e(s[k as keyof Shape]??'')}"></label>`).join('')}
+      ${s.kind==='region'?'<label>Private encounter table · one outcome per line<textarea data-field="encounters">'+e(s.encounters??'')+'</textarea></label>'+button('rollZone','Roll encounter'):''}
       </details>`:'<small>Select one mark to edit its record, notes and region details.</small>'
     table()
   }
@@ -124,6 +125,12 @@ export function entities(root:HTMLElement,records:Row[],api:API):()=>void{
   root.onclick=event=>{
     const op=(event.target as Element).closest<HTMLButtonElement>('[data-entity]')?.dataset.entity
     if(!op)return
+    if(op==='rollZone'){
+      const outcomes=(one()?.encounters??'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+      if(!outcomes.length)return api.message('Add an encounter on each line first.')
+      const roll=Math.floor(Math.random()*outcomes.length)
+      return api.message('Encounter '+(roll+1)+' of '+outcomes.length+' · '+outcomes[roll])
+    }
     const r=byId.get(choices.value)
     if(['name','population','faction'].includes(op)){
       reverse=op===sort?!reverse:false;sort=op;table();register.querySelector('details')!.open=true;return

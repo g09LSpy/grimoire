@@ -66,6 +66,24 @@ function prepare(chart:Chart){
 }
 
 const tile=512
+type Tile={job:Promise<HTMLCanvasElement>,shapes:Shape[],generation:number}
+// Split hit testing spatially without changing reverse paint order. Large
+// polygons may span many buckets, so cap the subdivision at 16 × 16.
+function picker(items:Item[],chart:Chart){
+  const sorted=items.slice().sort((a,b)=>a.rank-b.rank).reverse()
+  if(sorted.length<256)return (_p:Point)=>sorted
+  const side=Math.min(16,Math.ceil(Math.sqrt(items.length/20)))
+  const buckets=Array.from({length:side*side},()=>[] as Item[])
+  const cell=(x:number,span:number)=>Math.max(0,Math.min(side-1,Math.floor(side*x/span)))
+  for(const item of sorted){
+    const [l,t,r,b]=item.b
+    // Include a neighbour for pointer tolerance near bucket boundaries.
+    const x0=Math.max(0,cell(l,chart.cols)-1),x1=Math.min(side-1,cell(r,chart.cols)+1)
+    const y0=Math.max(0,cell(t,chart.rows)-1),y1=Math.min(side-1,cell(b,chart.rows)+1)
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)buckets[y*side+x].push(item)
+  }
+  return ([x,y]:Point)=>buckets[cell(y,chart.rows)*side+cell(x,chart.cols)]
+}
 // Cache pixels, not SVG documents. One extra pixel per side supplies the
 // bilinear sampling footprint at fractional camera offsets.
 async function raster(chart:Chart,background:string,step:number,x:number,y:number,scale:number){
@@ -90,16 +108,17 @@ export function surface(stage:HTMLElement){
   stage.prepend(canvas)
   const overlay=stage.querySelector('svg')
   if(overlay)overlay.style.position='relative'
-  const cache=new Map<string,Promise<HTMLCanvasElement>>()
+  const cache=new Map<string,Tile>()
   let source:Shape[]|undefined,sheets:Chart['sheets']
-  let selected=new Set<string>(),items:Item[]=[],order:Item[]=[],epoch=0,revision='',tolerance=0
+  let selected=new Set<string>(),items:Item[]=[],order:(p:Point)=>Item[]=()=>[],epoch=0,revision='',tolerance=0
+  let generation=0,lights:Item[]=[]
   let repaint=()=>{},resize=()=>{}
   const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
   observer.observe(stage)
   function find(p:Point,allow:(s:Shape)=>boolean){
     const blocked=new Set<number>(),t=tolerance
     const box:Box=[p[0]-t,p[1]-t,p[0]+t,p[1]+t]
-    for(const {s,b,rank} of order){
+    for(const {s,b,rank} of order(p)){
       if(!intersects(b,box))continue
       const cut=s.kind==='cutout'||s.kind==='erase'
       if(blocked.has(rank)||!cut&&!allow(s))continue
@@ -119,16 +138,21 @@ export function surface(stage:HTMLElement){
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
     const rev=JSON.stringify([key,chart.grid?step:0,background,chart.cols,chart.rows])
-    // The outermost tiles of a culled scene can be partially populated.
-    // A changed overscan query therefore invalidates its cached rasters.
-    if(revision!==rev||source!==chart.shapes||sheets!==chart.sheets){
+    // A change in content or visibility must drop old pixels immediately.
+    // Panning can supply a new overscan list with many unchanged tiles.
+    const reset=revision!==rev||sheets!==chart.sheets
+    if(reset){
       revision=rev
-      source=chart.shapes;sheets=chart.sheets
       cache.clear()
       repaint=()=>{}
       ctx.clearRect(0,0,canvas.width,canvas.height)
+    }
+    if(reset||source!==chart.shapes){
+      generation++
+      source=chart.shapes;sheets=chart.sheets
       items=prepare(chart)
-      order=items.slice().sort((a,b)=>a.rank-b.rank).reverse()
+      order=picker(items,chart)
+      lights=items.filter(o=>o.s.kind==='light'&&o.s.radius)
       canvas.dataset.count=String(items.length)
       canvas.dataset.kinds=[...new Set(items.map(({s})=>s.kind))].join(' ')
     }
@@ -136,21 +160,29 @@ export function surface(stage:HTMLElement){
     canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
     canvas.dataset.ready='false'
     const jobs:Promise<{x:number,y:number,image:HTMLCanvasElement}>[]=[]
+    const capacity=Math.max(16,Math.min(56,Math.ceil(width*height/(tile*tile))*3))
     for(let y=Math.floor(t*scale/tile);y<Math.ceil(b*scale/tile);y++){
       for(let x=Math.floor(l*scale/tile);x<Math.ceil(r*scale/tile);x++){
         const id=[scale,x,y].join(':')
-        let job=cache.get(id)
-        if(!job){
+        let cached=cache.get(id)
+        if(!cached||cached.generation!==generation){
           const rect:Box=[(x*tile-2)/scale,(y*tile-2)/scale,((x+1)*tile+2)/scale,((y+1)*tile+2)/scale]
-          const lit=items.some(o=>o.s.kind==='light'&&o.s.radius&&intersects(o.b,rect))
+          const lit=lights.some(o=>intersects(o.b,rect))
           const shapes=items.filter(o=>intersects(o.b,rect)||lit&&['wall','door','room','window','cave'].includes(o.s.kind)).map(o=>o.s)
-          job=raster({...chart,shapes},background,step,x,y,scale)
-          const active=job
-          job.catch(()=>{if(cache.get(id)===active)cache.delete(id)})
+          // Compare ordered immutable marks. A newly exposed tile edge can
+          // acquire objects which were absent from the previous overscan.
+          const previous=cached?.shapes
+          if(cached&&previous&&previous.length===shapes.length&&previous.every((s,i)=>s===shapes[i])){
+            cached.generation=generation
+          }else{
+            const job=raster({...chart,shapes},background,step,x,y,scale)
+            cached={job,shapes,generation}
+            job.catch(()=>{if(cache.get(id)?.job===job)cache.delete(id)})
+          }
         }
-        cache.delete(id);cache.set(id,job)
-        if(cache.size>56)cache.delete(cache.keys().next().value!)
-        jobs.push(job.then(image=>({x,y,image})))
+        cache.delete(id);cache.set(id,cached)
+        while(cache.size>capacity)cache.delete(cache.keys().next().value!)
+        jobs.push(cached.job.then(image=>({x,y,image})))
       }
     }
     Promise.all(jobs).then(tiles=>{

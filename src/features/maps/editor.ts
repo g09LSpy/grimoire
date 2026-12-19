@@ -1,3 +1,5 @@
+import {installLayout} from './layout.ts'
+import {installCommands} from './commands.ts'
 import {packs} from './packs.ts'
 import {styleNames,weatherNames} from './styles.ts'
 import {present} from './presentation.ts'
@@ -87,6 +89,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Texture<select id="texture">${options(textures)}</select></label></div>
     <details><summary>Brush finish</summary>
     <label>Hardness<input type="range" min="0" max="1" step=".05" value="1" id="hardness"></label>
+    <label><input id="pressure" type="checkbox" checked>Pen pressure · size and flow</label>
     <label>Flow<input type="range" min=".05" max="1" step=".05" value="1" id="flow"></label>
     <label>Scatter<input type="range" min="0" max="1" step=".05" value="0" id="scatter"></label>
     <label>Pattern scale<input type="number" min=".1" max="10" step=".1" value="1" id="textureScale"></label>
@@ -228,6 +231,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>DM recap<textarea id="recap" readonly rows="5"></textarea></label></details>
     <details><summary>Export</summary><small>Public layers at current detail, full map. Fog is a DM reminder and will not obscure the exported map.</small>
     <small>Private archives include all hidden marks, notes and images.</small>
+    <label><input id="includeStamps" type="checkbox">Bundle personal stamps matching the current filter</label>
     ${button('bundle','Save .grimoiremap')}<label>Open as a new map<input id="bundleFile" type="file" accept=".grimoiremap,.zip"></label>
     <label>Image scale (up to 8K)<select id="density">${options(['1','2','4','8'])}</select></label><select id="format" aria-label="Export format">${options(['png','jpeg','webp','svg','pdf','print','dvtt','uvtt'])}</select>${button('export','Export')}</details>
     </div><div class="atlas-stage atlas-enter"></div></div><div class="atlas-status" role="status"></div>`
@@ -291,7 +295,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     highlight()
     message('Active tool · '+name)
   }
-  packs(el('packs'),png=>{image=png;usePen('custom')},message)
+  const library=packs(el('packs'),png=>{image=png;usePen('custom')},message)
   palette(el('stampShelf'),(k,id)=>{if(id)asset=id;usePen(k)})
   stage.tabIndex=0
   stage.setAttribute('aria-label','Atlas canvas')
@@ -318,6 +322,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     el('inspector').scrollIntoView({block:'nearest'})
   }
   root.onkeydown=ev=>{
+    if(ev.defaultPrevented)return
     if((ev.target as Element).closest('input,textarea,select,[contenteditable]')||saving)return
     const key=ev.key.toLowerCase(),ctrl=ev.ctrlKey||ev.metaKey
     if(key==='escape'){
@@ -723,7 +728,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       }
       case 'forget':pending=undefined;el('recovery').hidden=true;await recovery.clear();if(dirty)mark();return
       case 'bundle':{
-        const url=URL.createObjectURL(await pack(chart))
+        const url=URL.createObjectURL(await pack(chart,el("includeStamps").checked?library.selection():undefined))
         const link=document.createElement('a');link.download='atlas.grimoiremap';link.href=url
         link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);return
       }
@@ -859,7 +864,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         if(!file)return
         if(dirty)return message('Save or discard this map before importing.')
         saving=true;root.inert=true
-        unpack(file).then(next=>{
+        unpack(file,async raw=>{
+          if(confirm('Also import bundled stamps into your personal library? Matching artwork will use the bundled tags.'))await library.importPack(raw)
+        }).then(next=>{
           const imported=entry('Atlas',file.name.replace(/\.[^.]+$/,'')||'Imported map','',{chart:{
             ...next,campaignId,parent:undefined,shapes:next.shapes.map(s=>({...s,link:undefined,pinId:undefined,entityId:undefined}))
           }})
@@ -937,7 +944,18 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   let pan:{id:number,x:number,y:number}|undefined,dragNode=-1
   const touches=new Map<number,Point>()
-  let pinch=0
+  let pinch=0,pressure=1,samples=0,space=false
+  let center:Point=[0,0],twist=0
+  const midpoint=(a:Point,b:Point):Point=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
+  const angle=(a:Point,b:Point)=>Math.atan2(b[1]-a[1],b[0]-a[0])
+  function sample(ev:PointerEvent){
+    if(ev.pointerType==='pen'&&ev.pressure>0&&brush()&&el('pressure').checked){
+      pressure+=(.3+.7*ev.pressure-pressure)/++samples
+    }
+  }
+  stage.onkeydown=ev=>{if(ev.code==='Space'){space=true;ev.preventDefault()}}
+  stage.onkeyup=ev=>{if(ev.code==='Space')space=false}
+  stage.onblur=()=>{space=false}
   const span=()=>{const [a,b]=[...touches.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
   stage.onpointerdown=ev=>{
     if(ev.button>1)return
@@ -945,14 +963,15 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     stage.setPointerCapture(ev.pointerId)
     if(ev.pointerType==='touch'){
       touches.set(ev.pointerId,[ev.clientX,ev.clientY])
-      if(touches.size>=2){pointer=-1;pan=undefined;pinch=span();el('trace')?.remove();return}
+      if(touches.size>=2){pointer=-1;pan=undefined;pinch=span();const [a,b]=[...touches.values()];center=midpoint(a,b);twist=angle(a,b);el('trace')?.remove();return}
     }
-    if(tool.value==='pan'||ev.button===1||ev.altKey){
+    if(space||tool.value==='pan'||ev.button===1||ev.altKey){
       pan={id:ev.pointerId,x:ev.clientX,y:ev.clientY};return
     }
     if(pointer!==-1||!(ev.target as Element).closest('svg'))return
     dragNode=Number((ev.target as SVGElement).dataset.node??-1)
     hit=pickAt(ev)||''
+    pressure=1;samples=0;sample(ev)
     pointer=ev.pointerId;trace=[point(ev)]
     const preview=document.createElementNS('http://www.w3.org/2000/svg','polyline')
     preview.setAttribute('id','trace');preview.setAttribute('fill','none')
@@ -970,7 +989,16 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       touches.set(ev.pointerId,[ev.clientX,ev.clientY])
       if(touches.size>=2){
         const [a,b]=[...touches.values()],next=span()
-        if(pinch&&next)magnify((a[0]+b[0])/2,(a[1]+b[1])/2,next/pinch)
+        if(pinch&&next){
+          const mid=midpoint(a,b),[x,y]=rawPoint(...center),[u,v]=rawPoint(...mid)
+          camera(cx+x-u,cy+y-v,zoom)
+          magnify(...mid,next/pinch)
+          center=mid
+          if(stamp(tool.value)){
+            const turn=angle(a,b)-twist
+            if(Math.abs(turn)>.08){adjust('rotation',Math.round(Math.atan2(Math.sin(turn),Math.cos(turn))*180/Math.PI));twist=angle(a,b)}
+          }
+        }
         pinch=next;return
       }
     }
@@ -985,6 +1013,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       const handle=stage.querySelector('[data-node="'+dragNode+'"]')
       handle?.setAttribute('cx',String(p[0]));handle?.setAttribute('cy',String(p[1]))
     }
+    sample(ev)
+    if(samples)el('trace')?.setAttribute('stroke-width',String(num('diameter',.1,30)*pen()*pressure))
     trace.push(p)
     const [a,b]=trace[0],[x,y]=p
     const box=tool.value==='select'&&!hit||stamp(tool.value)&&el('placement').value==='Area'
@@ -1088,7 +1118,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const s:Shape={id:uuid(),kind,points,detail,reveal,weight:Math.max(.05,Math.min(30,+el('weight').value||1)),smooth:free&&el('curves').checked,dm:layers.Private.split(' ').includes(kind)}
     s.opacity=num('alpha',1,100)/100
     if(brushes.includes(kind)){
-      return add([{...s,points:simplify(trace,.025/zoom),weight:num('diameter',.1,30),...finish}])
+      return add([{...s,points:simplify(trace,.025/zoom),weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:finish.opacity*pressure}])
     }
     if(kind==='wall')s.wallStyle=el('masonry').value
     if(kind==='room'){s.texture=finish.texture;s.textureScale=finish.textureScale;s.textureAngle=finish.textureAngle}
@@ -1118,6 +1148,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=false)
   const last=cameras.get(row.id);if(last)[cx,cy,zoom]=last
   paint()
+  installLayout(root)
+  installCommands(root,()=>chart.shapes.filter(s=>s.label&&!unavailable(s)&&!hidden.has(s.kind)).map(s=>({
+    label:'Find · '+s.label,
+    run:()=>{selected.clear();pick(s.id);focus(s);highlight();inspect()}
+  })))
   recovery.load().then(draft=>{
     if(!draft||dirty||!root.isConnected)return
     pending=draft;el('recovery').hidden=false

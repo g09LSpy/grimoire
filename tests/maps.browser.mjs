@@ -41,6 +41,12 @@ try {
     const {width,height}=await stage.boundingBox()
     await stage.tap({position:{x:width/2,y:height/2}})
   }
+  await stage.evaluate(s=>s.parentElement.focus())
+  await p.keyboard.press('Control+k')
+  const commands=p.getByRole('dialog',{name:'Atlas commands'})
+  await commands.getByRole('searchbox').fill('volcano')
+  await commands.getByRole('button',{name:/volcano/i}).first().waitFor()
+  await p.keyboard.press('Escape')
   await p.locator('#stamps summary').click()
   await p.getByRole('searchbox',{name:'Search stamps'}).fill('volcano')
   await p.locator('[data-stamp="volcano"]').click()

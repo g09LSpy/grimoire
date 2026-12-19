@@ -1,0 +1,92 @@
+# Grimoire Maps • A first expedition
+
+Start with a stretch of coastline, link one port to a tavern, then prepare the cellar for play. A map is an editable Atlas journal record. **Save map** writes it into the current vault. An exported image captures only one view.
+
+Use **Tools** for drawing and **Properties** for the selected mark, campaign links, layers, overview, map settings and export. On a narrow screen, switch between the two panels or tap the open panel's button again to give the canvas more space. On desktop, **Swap sides** moves the panels. **Contrast** and **A+** adjust the controls. Layout preferences are stored locally where available.
+
+Focus the map and press **Ctrl+K** or choose **Commands**. Search, open the seven-step tour, assign tool keys or choose among eleven starting setups. **Apply setup** changes the controls. Click **Generate** separately to add editable marks.
+
+Hold Space while dragging to pan. Two fingers pan and pinch to zoom. Twist with a stamp tool active to set its rotation. The pen pressure option applies average stroke pressure to brush width and flow. Turn it off for uniform strokes.
+
+## 1. Draw the coast
+
+1. Open **Maps**. If an existing map appears, choose **New world**. Under **Map & scale**, name the map *Salt Marches*, set **Level** to World and choose 40 columns and 24 rows. Set **One cell** and the unit before measuring distances.
+2. In **Overview**, choose **Watercolour Atlas** and turn on **Shaded sea**. In **Living atlas**, enter a name and seed. The seed guides generation and variation.
+3. In **Cartographer**, select **World**. Adjust land percentage, continents, roughness, sea level, temperature and rainfall. Choose **Generate**. Each batch adds editable marks. **Reroll batch** replaces the last batch of that type, including your changes to it.
+4. To change the generated relief, choose **Raise** or **Lower** and drag. **Apply sea & climate** rebuilds the generated world. An imported PNG, JPEG or WebP heightmap supplies brightness values at the map's cell resolution.
+5. Add a named layer for local edits. Use **Land +** and **Land -** for shores, **Brush** and **Erase** for paint. **Fill** recolours a whole supported shape. **Soften** rounds a path or feathers a painted stroke. **Grove** and **Range** scatter editable trees and peaks.
+6. Under **History & recovery**, name a checkpoint and choose **Keep checkpoint**. Press **Save map** to preserve the scene and checkpoint.
+
+![A coastal map with a river, islands and towns](screens/phase-2.png)
+
+## 2. Build the port
+
+There are two ways to move from a wide view to a detailed location.
+
+- **Stay on one canvas.** In **Living atlas**, choose **Harbour**, **Place settlement**, then tap the coast. Zoom into the settlement. Choose **Add interior** and tap a building. Zoom out or use **Fit** to see its exterior again. The landmark list jumps back to that detail.
+- **Create a separate map.** Select the port or a region, choose a **Child level** under **Map & scale** and use **Create child from selection**. This clips supported terrain and paths to the selection bounds. **New child** starts with a blank scene. A single selected mark can link to the new child. Click the mark in Select mode to enter it. Return using the breadcrumb above the canvas.
+
+![Amberfleet harbour](screens/phase-1.png)
+
+Use **Map tree** to inspect the branch. Drag a saved map onto its parent or use **Parent** under **Map & scale** on touch screens. Save first. **Copy branch to** and **Duplicate branch** create a separate branch for another campaign. Check linked records after copying.
+
+## 3. Prepare the tavern and cellar
+
+1. Create a child at **Building interior** level. In **Cartographer**, select **Interior** and choose **Tavern**. Alternatively, drag out a room, select it and use **Dungeon & floors → Room theme → Furnish room**. **Reroll** replaces generated furniture. Check that doorways remain clear.
+2. Draw walls, pick a door style, then place doors and windows along edges. Select a door to **Open / close door**. Place point, cone or area lighting with the desired radius, glow and intensity.
+3. Use **Add below** to create a cellar. Switch back to the tavern, set **Stairs to** to the cellar and choose **Place linked stairs**. Tap the landing. The two stairs share a position. Click either in Select mode to travel. **Ghost neighbours** shows adjacent floors for alignment in the editor.
+4. For a larger dungeon, generate a **Stronghold** with a theme and floor count. Inspect the private room keys for traps, hazards, puzzles and treasure. Check candidate monster CRs against your actual party before play.
+
+## 4. Connect campaign records
+
+In **Campaign links**, search by record title or chapter. Select a mark and choose **Link mark**, or choose **Place pin** to create one at the viewport centre. A linked mark shows a private record card. **Open record** opens the journal entry. Add a description, private notes and first-session tag. Under **Region & settlement**, record population, ruler, faction and tags. Sort the **Places** table by clicking a heading.
+
+**Drop token** uses a creature's recorded size, defaulting to Medium. Use the override if necessary. To place an encounter, choose a saved roster or a Prep entry containing one creature title per line, such as `3 × Wolf`. Match the titles exactly. Review the resulting group for missing creatures. The tool arranges footprints around the centre and avoids existing tokens on that floor. Check walls and terrain before play.
+
+## 5. Run the session
+
+- **Keep secrets private.** New encounter tokens and campaign pins start private. Use **Reveal mark** deliberately. A label on a revealed mark may be visible to players. Keep secrets in **DM notes**.
+- **Preview before sharing.** Select a room and choose **Fog room** or **Reveal room** in **Table & legend**. Set initiative and sight on tokens. Select a public token for its sight view, or clear selection for exploration fog. **Table preview** opens inside Grimoire. Tap the preview to ping. Close it before editing. It is not a networked player screen.
+- **Record travel.** Choose **ruler** and drag. Turn Snap off for a winding route. Under **Travel estimate**, choose a pace and adjust multipliers. Add a journey event and select **Record route & move party**. Review the DM recap and save. This updates the party location and a map travel log.
+
+## Controls
+
+Focus the canvas first. Text and numeric inputs keep their own keyboard behaviour.
+
+| Action | Input |
+|---|---|
+| Zoom and pan | Wheel or pinch to zoom. Middle drag, Alt-drag or Pan to move. Drag the Overview frame for longer jumps. |
+| Select | V, then click or drag a rectangle from empty space. Shift-click or enable Multi-select to extend selection. |
+| Paint, land, stamps, text | B, M, F, T |
+| Adjust size or opacity | W/S or Shift-wheel for size. E/D for opacity. |
+| Rotate and mirror | Comma/period or Ctrl-wheel to rotate. H/J to mirror selected stamps. |
+| Copy, paste and group | Ctrl+C, Ctrl+V, Ctrl+G. Ctrl+Shift+G ungroups. |
+| Edit a line | Use Nodes to drag a vertex. Selection also offers insertion and deletion. |
+| History and save | Ctrl+Z, Ctrl+Y, Ctrl+S |
+| Cancel or remove | Esc cancels the gesture. Delete removes selected marks. |
+
+## Recovery, transfer and export
+
+**Undo history** lasts for the editing session. Revisit an edit from **History & recovery**. A new edit after undo replaces the redo branch. For older saved states, use named checkpoints. **Recover draft** restores a local recovery copy when one is available. The latest half-second of work may not be in the draft. **Discard** abandons unsaved changes.
+
+| Goal | Use | Important detail |
+|---|---|---|
+| Keep working in the same vault | Save map | Also saves named checkpoints. |
+| Transfer an editable scene | Export → Save .grimoiremap | Private ZIP with scene and embedded artwork. Includes hidden marks and notes. |
+| Open an archive | Export → Open as a new map | Save current edits first. Import creates a new map and clears external journal and child links. |
+| Share an image | Export → PNG, JPEG, WebP or SVG | Full active floor at the current detail level. **Image export does not hide unexplored areas behind fog.** Inspect the output first. |
+| Move personal stamps | Personal stamps → Export matches | Transfer the JSON pack separately. |
+
+Image scaling is capped at 8,192 pixels per side and 32 megapixels. The archive contains one scene. Include filtered personal stamps with the optional bundle checkbox. Child records and other campaign data need a vault backup. Keep a vault backup. Automatic device-to-device sync is not configured.
+
+## Region encounters
+
+Draw a region and select it. Under **Region & settlement**, enter one private outcome per line and move focus out of the field. Choose **Roll encounter** to pick an outcome with equal probability. Repeat a line to give it more weight. Only the DM sees the result.
+
+## If something looks wrong
+
+- **Eraser misses a stroke.** Match its named layer and zoom detail. Disable **Scale tools with zoom** for a single detail level. Use **Land -** for land and **Erase** for paint.
+- **A mark disappears.** Check the floor, hidden layers, roof toggle, zoom thresholds and any linked interior. Use **Fit** and the landmark list.
+- **A mark appears in an export.** Use **DM only** or the named layer's **Hide from map and export**. Temporary category visibility and fog are editing aids.
+
+See the [asset guide](ASSET-GUIDE.md), [style guide](STYLE-GUIDE.md), [delivery checklist](CHECKLIST.md) and [known limits](DEVIATIONS.md).

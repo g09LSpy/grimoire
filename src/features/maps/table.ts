@@ -22,7 +22,7 @@ export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
   const keys=new Map(sheets.map((l,i)=>[l.id,'sheet-'+i]))
   const shown=allowed.find(s=>s.id===token?.id&&s.kind==='token')
   const shapes:Shape[]=allowed.map((s,i)=>{
-    const {id,initiative,journeyDays,note,description,sessionTag,population,ruler,faction,regionTags,batch,entityId,site,link,pinId,
+    const {id,initiative,journeyDays,note,description,sessionTag,population,ruler,faction,encounters,regionTags,batch,entityId,site,link,pinId,
       layer,destinationFloor,dm,group,...art}=s
     return {...art,points:s.points.map(([x,y])=>[x,y]),id:'mark-'+i,layer:keys.get(layer??'')}
   })

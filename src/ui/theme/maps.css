@@ -111,3 +111,78 @@
 .atlas-presentation span{position:absolute;width:3rem;height:3rem;border:4px solid #ffc651;border-radius:50%;box-shadow:0 0 12px #9a2614;transform:translate(-50%,-50%);pointer-events:none}
 @media(prefers-reduced-motion:no-preference){.atlas-presentation span{animation:map-pulse 1.6s ease-out forwards}@keyframes map-pulse{from{transform:translate(-50%,-50%) scale(.25)}to{opacity:0;transform:translate(-50%,-50%) scale(2)}}}
 .atlas-tools [hidden]{display:none!important}
+
+/* Paired parchment leaves around a single canvas. The controls remain in
+   the same DOM when the page becomes a narrow touch workspace. */
+.atlas-layout:has(.atlas-properties){
+  display:flex;
+  --atlas-sheet:0;
+  --dock-width:clamp(12.5rem,21cqw,17rem);
+}
+.atlas-layout.atlas-reverse{flex-direction:row-reverse}
+.atlas-layout:has(.atlas-properties) .atlas-tools{
+  flex:0 0 var(--dock-width);
+  max-width:100%;
+  background:var(--grain),linear-gradient(to bottom,var(--paper),var(--leaf) 8rem);
+  border-inline:1px solid var(--rule);
+  overscroll-behavior:contain;
+  padding-inline:.65rem;
+  scroll-padding-block:.4rem;
+}
+.atlas-layout:has(.atlas-properties) .atlas-stage{flex:1 1 0%}
+.atlas-layout.desk-off #atlas-desk,.atlas-layout.properties-off .atlas-properties{display:none}
+.atlas-docks{
+  display:flex;align-items:center;flex-wrap:wrap;gap:.25rem;
+  background:var(--grain),var(--paper);
+  border-bottom:1px solid var(--rule);
+  padding:.25rem .55rem;
+}
+.atlas-docks button{min-height:2rem;padding:.25rem .6rem;font-size:.95rem}
+.atlas-docks button[aria-expanded=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px var(--gold)}
+.atlas-docks button:nth-child(4){margin-inline-start:auto}
+.atlas-tools>details[open]>summary{box-shadow:inset 0 -1px var(--line);margin-block-end:.35rem}
+.atlas-tools>details>summary:hover{background:var(--glow)}
+.atlas-tools details details{padding-left:.5rem;border-left:2px solid var(--line)}
+.atlas-tools details details summary{font-family:var(--body);font-size:1rem}
+.atlas-tools :is(summary,button,input,textarea,select):focus-visible,.atlas-docks button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.atlas-tools :is(label,select,textarea,input,button,.atlas-tree){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.atlas-tools :is(input[type=range],input[type=color]){cursor:pointer}
+.atlas-tools table{display:block;max-width:100%;overflow-x:auto}
+.atlas-layer-readout{display:block;padding:0 .7rem .4rem;color:var(--gold);font:650 .83rem/1.3 var(--display)}
+.atlas.atlas-contrast{
+  --leaf:#fff;--field:#fff;--ink:#15100c;--paper:#fff6e2;--muted:#362217;
+  --line:#775632;--rule:#49311c;--gold:#633800;--accent:#650b19;--focus:#044c9a;
+  color:var(--ink);color-scheme:light
+}
+body[data-theme=dark] .atlas.atlas-contrast{
+  --leaf:#14110f;--field:#090909;--ink:#fff;--paper:#100e0c;--muted:#faf0d5;
+  --line:#cfa676;--rule:#f4d2a8;--gold:#ffd588;--accent:#ffcca0;--focus:#99d9ff;
+  color-scheme:dark
+}
+.atlas-large .atlas-tools :is(label,summary,input,button,textarea,select,small),.atlas-large .atlas-bar :is(button,input,select){font-size:1.15rem}
+.atlas-large .atlas-kit{grid-template-columns:repeat(2,minmax(0,1fr))}
+.atlas-large .atlas-tools :is(summary,button,input:not([type=checkbox]),select){min-height:2.9rem}
+@container (max-width:49rem){
+  .atlas-layout:has(.atlas-properties){
+    --atlas-sheet:1;--atlas-height:48dvh;
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .atlas-docks button:nth-child(3){display:none}
+  .atlas-docks{padding:.25rem;gap:.22rem}
+  .atlas-docks button{padding-inline:.4rem;min-height:2.75rem}
+  .atlas-layout:has(.atlas-properties) .atlas-stage{order:-1;flex:0 0 var(--atlas-height);height:var(--atlas-height)}
+  .atlas-layout:has(.atlas-properties) .atlas-tools{
+    flex:0 1 auto;width:100%;height:auto;max-height:34dvh;
+    border:0;border-top:3px double var(--rule);
+    padding-bottom:max(.75rem,env(safe-area-inset-bottom));
+  }
+  .atlas-layout:has(.atlas-properties) .atlas-tools:before{
+    content:"";display:block;width:2.5rem;margin:.2rem auto;
+    border-top:3px solid var(--line);border-radius:.3rem;
+  }
+  .atlas-wide .atlas-layout:has(.atlas-properties){flex:1 0 auto;--atlas-height:43dvh}
+  .atlas-tools :is(summary,button,input:not([type=checkbox]),select),.atlas-bar :is(button,select){min-height:2.75rem}
+  .atlas-tools label:has(>input[type=checkbox]){min-height:2.75rem}
+  .atlas-bar{gap:.24rem}
+  .atlas-bar [data-chart]{max-width:100%;overflow-wrap:anywhere}
+}

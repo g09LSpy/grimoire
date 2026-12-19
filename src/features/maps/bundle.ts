@@ -1,3 +1,4 @@
+import {readPack} from './packs.ts'
 import {migrateChart,type Chart} from './model.ts'
 
 // Private single-map interchange. ZIP STORE keeps sizes bounded before decoding.
@@ -84,7 +85,7 @@ async function unzip(blob:Blob){
   return files
 }
 
-export async function pack(chart:Chart):Promise<Blob>{
+export async function pack(chart:Chart,custom?:string):Promise<Blob>{
   const scene=migrateChart(chart)
   const assets=new Map<string,Uint8Array>(),names=new Map<string,string>()
   let total=0,expanded=0
@@ -104,12 +105,12 @@ export async function pack(chart:Chart):Promise<Blob>{
     check(expanded<=limit*2)
     shape.image=path
   }
-  const manifest=encode.encode(JSON.stringify({format:'grimoiremap',version:1,chart:scene}))
+  const manifest=encode.encode(JSON.stringify({format:'grimoiremap',version:1,chart:scene,stamps:custom===undefined?undefined:readPack(custom)}))
   check(expanded+manifest.length<=limit*2)
   return zip(new Map([['map.json',manifest],...assets]))
 }
 
-export async function unpack(blob:Blob):Promise<Chart>{
+export async function unpack(blob:Blob,receive?:(raw:string)=>Promise<void>):Promise<Chart>{
   const files=await unzip(blob),json=files.get('map.json')
   check(json)
   const manifest=JSON.parse(decode.decode(json))
@@ -130,5 +131,11 @@ export async function unpack(blob:Blob):Promise<Chart>{
     check(expanded<=limit*2)
   }
   check(images.size===files.size-1)
-  return migrateChart(manifest.chart)
+  const chart=migrateChart(manifest.chart)
+  if(manifest.stamps!==undefined){
+    const raw=JSON.stringify(manifest.stamps)
+    readPack(raw)
+    if(receive)await receive(raw)
+  }
+  return chart
 }
