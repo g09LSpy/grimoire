@@ -98,6 +98,34 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   // Retain the mounted SVG while changing scale metadata or inspecting a mark.
   let previous:Chart|undefined,visibility=''
+  // During pan, composite a single bitmap instead of repainting thousands of SVG nodes.
+  // Never persist this private preview or pass it to the public export pipeline.
+  let previewVersion=0
+  async function panPreview(){
+    const version=++previewVersion
+    const svg=stage.querySelector('svg')!
+    stage.querySelector('canvas')?.remove()
+    svg.style.display='block'
+    svg.style.touchAction=tool.value==='pan'?'auto':'none'
+    if(tool.value!=='pan'||chart.shapes.length<500)return
+    const src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}))
+    try{
+      const image=new Image()
+      image.src=src
+      await image.decode()
+      if(version!==previewVersion||!svg.isConnected)return
+      const canvas=document.createElement('canvas')
+      const ratio=Math.min(2,2048/Math.max(chart.cols*16,chart.rows*16))
+      canvas.width=chart.cols*16*ratio;canvas.height=chart.rows*16*ratio
+      const ctx=canvas.getContext('2d')
+      if(!ctx)return
+      ctx.drawImage(image,0,0,canvas.width,canvas.height)
+      canvas.style.cssText='max-width:none;height:auto;will-change:transform;width:'+zoom+'%'
+      svg.style.display='none'
+      stage.append(canvas)
+    }catch{/* Leave the interactive vector surface visible if decoding fails. */}
+    finally{URL.revokeObjectURL(src)}
+  }
   function paint(){
     for(const k of ['cols','rows','scale','level','unit','parent'] as const)el(k).value=String(chart[k]??'')
     el('grid').checked=chart.grid
@@ -110,7 +138,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const svg=stage.querySelector('svg')!
     svg.style.width=zoom+'%'
     svg.style.touchAction=tool.value==='pan'?'auto':'none'
-    highlight();inspect()
+    highlight();inspect();void panPreview()
     message(chart.level+' · '+chart.shapes.length+' marks · 1 cell = '+chart.scale+' '+chart.unit+' · Select to move, Shift to group, tap a link to descend.')
   }
   function change(patch:Partial<Chart>){
@@ -203,7 +231,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       }
       case 'in':case 'out':
         zoom=Math.max(25,Math.min(600,zoom+(key==='in'?25:-25)))
-        el('zoom').textContent=zoom+'%';stage.querySelector('svg')!.style.width=zoom+'%';return
+        el('zoom').textContent=zoom+'%';stage.querySelectorAll('svg,canvas').forEach(n=>(n as SVGElement|HTMLCanvasElement).style.width=zoom+'%');return
       case 'generate':{
         const shapes=generate(el('generator').value,el('seed').value,chart.cols,chart.rows)
         add(shapes.map(s=>({...s,id:uuid()})));return
@@ -243,7 +271,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=128
     canvas.getContext('2d')!.drawImage(bitmap,0,0,128,128);bitmap.close()
-    image=canvas.toDataURL();tool.value='custom';message('Tap to place your symbol.')
+    image=canvas.toDataURL();tool.value='custom';void panPreview();message('Tap to place your symbol.')
   }
   root.onchange=ev=>{
     const field=ev.target as HTMLInputElement,k=field.id,v=field.value
@@ -253,7 +281,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     }
     switch(k){
       case 'tool':
-        stage.querySelector('svg')!.style.touchAction=v==='pan'?'auto':'none'
+        void panPreview()
         if(v==='ruler')el<HTMLDetailsElement>('travel').open=true
         message('select pan'.split(' ').includes(v)?'Drag to '+v:'Tap for symbols, drag for shapes and paths.');break
       case 'level':{const {scale,unit}=blank(v);change({level:v,scale,unit});break}
@@ -276,7 +304,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const step=el('snap').checked?1:100
     return [Math.round(x*step)/step,Math.round(y*step)/step]
   }
+  let pan:{id:number,x:number,y:number}|undefined
   stage.onpointerdown=ev=>{
+    if(tool.value==='pan'&&ev.pointerType==='mouse'&&!ev.button){
+      pan={id:ev.pointerId,x:ev.clientX+stage.scrollLeft,y:ev.clientY+stage.scrollTop}
+      stage.setPointerCapture(ev.pointerId);return
+    }
     if(ev.button||pointer!==-1||tool.value==='pan'||!(ev.target as Element).closest('svg'))return
     hit=(ev.target as Element).closest<SVGElement>('[data-id]')?.dataset.id||''
     pointer=ev.pointerId;trace=[point(ev)]
@@ -287,13 +320,17 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     stage.querySelector('svg')!.append(preview)
   }
   stage.onpointermove=ev=>{
+    if(pan?.id===ev.pointerId){
+      stage.scrollTo(pan.x-ev.clientX,pan.y-ev.clientY);return
+    }
     if(ev.pointerId!==pointer)return
     const p=point(ev),last=trace.at(-1)!
     if(Math.hypot(p[0]-last[0],p[1]-last[1])<.08)return
     trace.push(p);el('trace').setAttribute('points',trace.join(' '))
   }
-  stage.onpointercancel=()=>{pointer=-1;el('trace')?.remove()}
+  stage.onpointercancel=()=>{pan=undefined;pointer=-1;el('trace')?.remove()}
   stage.onpointerup=ev=>{
+    if(pan?.id===ev.pointerId){pan=undefined;return}
     if(pointer!==ev.pointerId)return
     pointer=-1;el('trace')?.remove()
     const kind=tool.value,p=trace[0],q=point(ev),dx=q[0]-p[0],dy=q[1]-p[1]
