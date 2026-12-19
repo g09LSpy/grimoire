@@ -32,7 +32,7 @@ export function universal(chart:Chart,image:string){
   const portals=[], lights=[]
   ctx.scale(res,res)
   ctx.lineCap=ctx.lineJoin='round'
-  for(const s of publicShapes(chart.shapes)){
+  for(const s of publicShapes(chart.shapes,chart.sheets)){
     const [[x,y]]=s.points, angle=(s.angle||0)*Math.PI/180, size=s.size??1
     if(s.kind==='light')lights.push({position:point(x,y),range:4*size,intensity:1,color:'ffffd887',shadows:true})
     if(s.kind==='door'){
@@ -117,8 +117,10 @@ export function pdf(canvas:HTMLCanvasElement,tiles:boolean){
   return new Blob(parts,{type:'application/pdf'})
 }
 
-export async function download(chart:Chart,format:string){
-  const svg=new Blob([render(chart,false)],{type:'image/svg+xml'})
+export async function download(chart:Chart,format:string,density=1){
+  const scale=format==='png'?Math.min(density,8192/(32*Math.max(chart.cols,chart.rows)),Math.sqrt(32000000/(1024*chart.rows*chart.cols))):1
+  const markup=render(chart,false).replace(/width="\d+" height="\d+"/,'width="'+Math.round(chart.cols*32*scale)+'" height="'+Math.round(chart.rows*32*scale)+'"')
+  const svg=new Blob([markup],{type:'image/svg+xml'})
   if(format==='svg')return save(svg,'atlas.svg')
   const canvas=await raster(svg)
   if(format==='print'||format==='pdf')return save(pdf(canvas,format==='print'),format==='print'?'tiles-actual-size.pdf':'atlas.pdf')

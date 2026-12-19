@@ -1,10 +1,15 @@
+import {stampKinds} from './palette.ts'
+import {textures} from './terrain.ts'
 export type Point=[number,number]
-export type Shape={id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number}
-export type Chart={parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,shapes:Shape[]}
+export type Shape={id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
+export type Sheet={id:string,name:string,hidden?:boolean,locked?:boolean,opacity?:number}
+export type Chart={sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
 import type {VaultRecord} from '../../sync/vault.ts'
 
 export const levels=['World','Continent','Country','Province','City','Town/Village','District','Street','Building interior','Dungeon level','Battle map']
 export const layers={
+  Brushes:'coast cutout paint erase',
+  Collection:stampKinds.join(' '),
   Landscape:'land biome river mountain forest hill',
   Settlement:'road border city street house label custom',
   Architecture:'roof rampart tower temple stall well bridge ship shrine ruin gate',
@@ -25,10 +30,16 @@ export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
   if(c!==undefined){
     if(!c||!levels.includes(c.level)||![c.rows,c.cols].every(n=>Number.isInteger(n)&&between(n,4,128))||
       !between(c.scale,0.001,1e6)||!['mi','ft','km','m'].includes(c.unit)||typeof c.grid!=='boolean'||
+      (c.sheets!==undefined&&(!Array.isArray(c.sheets)||c.sheets.some(l=>!l||typeof l.id!=='string'||!l.id||typeof l.name!=='string'||
+        !between(l.opacity??1,0,1)||![l.hidden,l.locked].every(v=>v===undefined||typeof v==='boolean'))||new Set(c.sheets.map(l=>l.id)).size!==c.sheets.length))||
+      !['square','hex','isometric'].includes(c.gridType??'square')||!['none','sepia','night','mono'].includes(c.effect??'none')||
+      !between(c.gridOpacity??.44,0,1)||![c.gridColor,c.background].every(v=>v===undefined||typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v))||
       (c.parent!==undefined&&typeof c.parent!=='string')||!Array.isArray(c.shapes)||
       c.shapes.some(s=>!s||!kinds.includes(s.kind)||typeof s.id!=='string'||!s.id||
         !Array.isArray(s.points)||!s.points.length||s.points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(n=>between(n,-1e5,1e5)))||
-        ![s.label,s.pinId,s.link,s.note,s.color,s.image,s.site].every(v=>v===undefined||typeof v==='string')||
+        ![s.label,s.pinId,s.link,s.note,s.color,s.image,s.site,s.group,s.layer].every(v=>v===undefined||typeof v==='string')||
+        !between(s.opacity??1,0,1)||![s.shadow,s.flipX,s.flipY].every(v=>v===undefined||typeof v==='boolean')||
+        !textures.includes(s.texture??'Plain')||!['serif','sans-serif','monospace'].includes(s.font??'serif')||
         (s.image&&!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(s.image))||
         (s.color&&!/^#[a-fA-F0-9]{6}$/.test(s.color))||
         !between(s.detail??1,0.000001,100)||!between(s.weight??1,.05,30)||

@@ -1,5 +1,12 @@
 # Grimoire
 
+## 0.3.2 · Cartographer’s desk
+- Search 57 stamp previews including 24 original additions. Place one mark, drag a trail or fill a rectangle with seeded variation.
+- Paint textured land or terrain. Cut land and erase paint within the same layer and detail band. Use W/S for size and E/D for opacity.
+- Create, order, hide and lock named layers. Group marks, flip stamps, add shadows and choose square, hex or isometric guides.
+- Select paper and atmosphere, change label styling and increase PNG resolution up to 8192 pixels on the longest side and 32 megapixels.
+- Keep inherited privacy when copying nested sites. Back up your journal before updating. Maps using new stamps require this version or later.
+
 ## 0.3.1 · Living atlas
 - Add interior now attaches rooms to the building you tap and hides its exterior while inside.
 - In Maps, choose Citadel, Harbour or Village and Place settlement. Tap the map, then use Fit or zoom into named sites. Select a roof to build an interior on the same canvas.

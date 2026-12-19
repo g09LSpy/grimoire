@@ -1,3 +1,6 @@
+import {palette,stampKinds} from './palette.ts'
+import {textures} from './terrain.ts'
+import {brushes,distribute,scatter,repeatable,descendants} from './studio.ts'
 import {entry,escape as e,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {generate,houses} from '../../data/maps.ts'
@@ -47,6 +50,42 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
     <label><input id="multi" type="checkbox">Multi-select</label></div>
     <div class="atlas-layout"><div class="atlas-tools">
+    <details id="workshop" open><summary>Drawing desk</summary>
+    <div class="atlas-kit">${[['select','Select'],['coast','Land +'],['cutout','Land −'],['paint','Brush'],['erase','Erase'],['label','Text'],['road','Road'],['river','River'],['room','Room']].map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')}</div>
+    <div class="atlas-pair">
+    <label>Size<input type="number" id="diameter" min=".1" max="30" step=".1" value="1"></label>
+    <label>Opacity %<input type="number" id="alpha" min="1" max="100" value="100"></label>
+    <label>Ink<input id="ink" type="color" value="#809961"></label>
+    <label>Texture<select id="texture">${options(textures)}</select></label></div>
+    <small id="penTip">Drag empty space to select marks. Shift-click to add a mark.</small></details>
+    <details id="sheets"><summary>Map layers</summary>
+    <select id="sheet" aria-label="Active map layer"></select>
+    <label>New name<input id="sheetName" maxlength="60" placeholder="Optional"></label>
+    ${button('newLayer','Add layer')}${button('renameLayer','Rename')}${button('assign','Move selection here')}
+    <div id="sheetControls">
+    ${button('lower','Lower layer')}${button('raise','Raise layer')}
+    <label>Opacity<input type="range" min=".05" max="1" step=".05" id="sheetOpacity"></label>
+    <label><input id="sheetHidden" type="checkbox">Hide from map and export</label>
+    <label><input id="sheetLocked" type="checkbox">Lock layer</label>
+    ${button('mergeBase','Merge into base')}</div>
+    <small>Top layer first. Brush erasers affect this layer at the same detail level. Turn off adaptive scaling to keep a single detail level.</small></details>
+    <details id="stamps"><summary>Stamp library</summary>
+    <div id="stampShelf"></div>
+    <label>Place<select id="placement">${options(['Single','Trail','Area'])}</select></label>
+    <div class="atlas-pair">
+    <label>Spacing<input id="spacing" type="number" value="1.2" min=".2" max="20" step=".1"></label>
+    <label>Jitter %<input id="jitter" type="number" value="0" min="0" max="100"></label>
+    <label>Angle °<input type="number" id="rotation" min="-360" max="360" value="0"></label>
+    <label><input id="stampShade" type="checkbox">Shadow</label></div>
+    <label>Import stamp<input type="file" id="symbol" accept="image/png,image/jpeg,image/webp"></label>
+    <small>Trail follows a drag. Area fills a rectangle. Adjust size above. The map seed controls variation.</small></details>
+    <details><summary>Paper & grid</summary>
+    <label>Grid style<select id="gridType">${options(['square','hex','isometric'])}</select></label>
+    <label>Grid ink<input id="gridColor" type="color"></label>
+    <label>Grid opacity<input id="gridOpacity" type="range" min="0" max="1" step=".01"></label>
+    <label>Paper<input id="background" type="color"></label>${button('autoPaper','Automatic paper')}
+    <label>Atmosphere<select id="effect">${options(['none','sepia','night','mono'])}</select></label></details>
+    <details><summary>Mouse & keys</summary><small>Focus the canvas to use shortcuts. B brush · M land · F stamps · T text · V select · Esc cancel. W / S or Shift-wheel size · E / D opacity · comma / period or Ctrl-wheel rotate · H / J mirror selection. Ctrl + G groups, Ctrl + Shift + G ungroups. Right-click a stamp for actions. Ctrl + Z undo · Ctrl + Y redo · Delete removes the selection.</small></details>
     <details open><summary>Living atlas</summary>
     <label>Settlement style<select id="style">${options(['Citadel','Harbour','Village'])}</select></label>
     <label>Name & seed<input id="seed" value="Briar"></label>
@@ -72,18 +111,20 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       <small>Use Nodes to drag a vertex. Select one to insert or delete a point.</small>
     </details>
     <details id="inspector"><summary>Selection</summary><div id="selection"></div>
+    <div class="atlas-pair">${button('group','Group')}${button('ungroup','Ungroup')}${button('back','Lower')}${button('front','Raise')}${button('flipX','Mirror H')}${button('flipY','Mirror V')}</div>
+    <label>Typeface<select id="face">${options(['serif','sans-serif','monospace'])}</select></label>
+    ${button('styleSelection','Apply ink, font, shadow & opacity')}
     ${button('copy','Copy')}${button('paste','Paste')}${button('delete','Delete')}
     ${button('rotate','Rotate 15°')}${button('grow','Larger')}${button('shrink','Smaller')}</details>
     <details><summary>Map tree</summary><div class="atlas-tree">${tree.map(a=>`<div style="padding-left:${Math.min(5,a.length-1)*.65}rem">${go(a.at(-1)!)}</div>`).join('')}</div></details>
     <details><summary>Layers & symbols</summary>${Object.keys(layers).map(k=>`<label><input type="checkbox" checked data-layer="${k}">${k}</label><label><input type="checkbox" data-lock="${k}">Lock ${k}</label>`).join('')}
-    <label>Import symbol<input type="file" id="symbol" accept="image/png,image/jpeg,image/webp"></label>
-    <label>Ink<input id="ink" type="color" value="#809961"></label>${button('paint','Apply colour')}</details>
+    ${button('paint','Apply colour')}</details>
     <details id="travel"><summary>Travel estimate</summary><small>Draw with the ruler. Adjust the pace and multipliers for your table.</small>
     <label>Pace (mph)<input type="number" id="pace" min=".1" step=".1" value="3"></label>
     ${['Terrain','Mount','Weather'].map(k=>`<label>${k} ×<input id="${k}" type="number" step=".1" min=".1" value="1"></label>`).join('')}
     <output id="estimate"></output></details>
     <details><summary>Export</summary><small>Public layers at current detail, full map. Fog is a DM reminder and will not obscure the exported map.</small>
-    <select id="format" aria-label="Export format">${options(['png','svg','pdf','print','dvtt','uvtt'])}</select>${button('export','Export')}</details>
+    <label>PNG scale (up to 8K)<select id="density">${options(['1','2','4','8'])}</select></label><select id="format" aria-label="Export format">${options(['png','svg','pdf','print','dvtt','uvtt'])}</select>${button('export','Export')}</details>
     </div><div class="atlas-stage atlas-enter"></div></div><div class="atlas-status" role="status"></div>`
   const el=<T extends HTMLElement=HTMLInputElement>(key:string)=>root.querySelector<T>('#'+key)!
   const stage=root.querySelector<HTMLElement>('.atlas-stage')!
@@ -95,6 +136,80 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const chosen=()=>chart.shapes.filter(s=>selected.has(s.id))
   const message=(s:string)=>{status.textContent=(dirty?'Unsaved · ':'')+s}
   function mark(){dirty=true;host.dirty(true)}
+  let active=''
+  const sheet=(id=active)=>chart.sheets?.find(s=>s.id===id)
+  const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return l?.hidden||l?.locked}
+  function sheetUI(){
+    const current=sheet()
+    if(!current)active=''
+    el('sheet').innerHTML=[...chart.sheets??[]].reverse().map(l=>'<option value="'+e(l.id)+'">'+e(l.name)+'</option>').join('')+'<option value="">Base map</option>'
+    el('sheet').value=active
+    el('sheetControls').hidden=!current
+    el('sheetName').value=''
+    el('sheetOpacity').value=String(current?.opacity??1)
+    el('sheetHidden').checked=!!current?.hidden
+    el('sheetLocked').checked=!!current?.locked
+  }
+  function updateSheet(patch:Partial<import('./model.ts').Sheet>){
+    selected.clear()
+    change({sheets:chart.sheets?.map(l=>l.id===active?{...l,...patch}:l)})
+  }
+  const num=(id:string,min:number,max:number)=>Math.max(min,Math.min(max,Number(el(id).value)||min))
+  const stamp=(k:string)=>stampKinds.includes(k)||repeatable.includes(k)
+  const brush=()=>brushes.includes(tool.value)
+  function usePen(name:string){
+    tool.value=name
+    if(brush())el<HTMLDetailsElement>('workshop').open=true
+    el('penTip').textContent=brush()?'Drag or tap. Shift-wheel changes diameter. Erase removes paint. Land − cuts land.':stamp(name)?'Tap to stamp. Choose Trail or Area for multiple copies.':'Drag to draw or select. Shift-click extends a selection.'
+    root.querySelectorAll<HTMLButtonElement>('[data-pen]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pen===name)))
+    stage.focus({preventScroll:true})
+    highlight()
+    message('Active tool · '+name)
+  }
+  palette(el('stampShelf'),usePen)
+  stage.tabIndex=0
+  stage.setAttribute('aria-label','Atlas canvas')
+  function adjust(key:string,d:number){
+    const select=tool.value==='select'&&selected.size
+    if(key==='rotation'&&select)return edit(s=>({...s,angle:((s.angle||0)+d)%360}))
+    if(key==='diameter'&&select)return edit(s=>({...s,size:Math.min(30,Math.max(.1,(s.size||1)+d))}))
+    if(key==='alpha'&&select)return edit(s=>({...s,opacity:Math.min(1,Math.max(.01,(s.opacity??1)+d/100))}))
+    const field=el(key)
+    field.value=String(key==='rotation'?(+field.value+d)%360:Math.min(+field.max,Math.max(+field.min,Math.round((+field.value+d)*10)/10)))
+    message(tool.value+' · '+key+' '+field.value)
+  }
+  function pick(id:string,remove=false){
+    const item=chart.shapes.find(s=>s.id===id)
+    const members=item?.group?chart.shapes.filter(s=>s.group===item.group&&!unavailable(s)&&!hidden.has(s.kind)&&!locked.has(s.kind)&&!(s.dm&&(hidden.has('pin')||locked.has('pin')))):[item]
+    for(const s of members)if(s)remove?selected.delete(s.id):selected.add(s.id)
+  }
+  stage.oncontextmenu=ev=>{
+    ev.preventDefault()
+    const id=(ev.target as Element).closest<SVGElement>('[data-id]')?.dataset.id
+    if(!id)return
+    if(!selected.has(id)){selected.clear();pick(id)}
+    usePen('select');inspect()
+    el('inspector').scrollIntoView({block:'nearest'})
+  }
+  root.onkeydown=ev=>{
+    if((ev.target as Element).closest('input,textarea,select,[contenteditable]')||saving)return
+    const key=ev.key.toLowerCase(),ctrl=ev.ctrlKey||ev.metaKey
+    if(key==='escape'){
+      pointer=-1;pan=undefined;el('trace')?.remove();selected.clear();inspect();usePen('select');return
+    }
+    if(pointer!==-1||pan)return
+    const action=(ctrl?{z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',v:'paste',g:ev.shiftKey?'ungroup':'group',s:'save'}:{delete:'delete',h:'flipX',j:'flipY'})[key]
+    const penKey=({b:'paint',m:'coast',t:'label',v:'select'} as Record<string,string>)[key]
+    if(action)run(action).catch(fail)
+    else if(ctrl)return
+    else if(penKey)usePen(penKey)
+    else if(key==='f'){el<HTMLDetailsElement>('stamps').open=true;el('stampShelf').querySelector('input')!.focus()}
+    else if(['w','s'].includes(key))adjust('diameter',(key==='w'?1:-1)*(ev.shiftKey?1:.1))
+    else if(['e','d'].includes(key))adjust('alpha',(key==='e'?1:-1)*(ev.shiftKey?10:1))
+    else if([',','.','<','>'].includes(key))adjust('rotation',('>.'.includes(key)?1:-1)*(ev.altKey?1:15))
+    else return
+    ev.preventDefault()
+  }
   function inspect(){
     const items=chosen(),s=items[0]
     el('selection').innerHTML=items.length===1?`<strong>${e(s.kind)}</strong>
@@ -135,17 +250,17 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(indexed!==chart.shapes){
       indexed=chart.shapes;query=makeIndex(indexed);cache=undefined
       thresholds=[...new Set(indexed.flatMap(s=>[s.reveal||0,s.until||Infinity]))].sort((a,b)=>a-b)
-      background=indexed.some(s=>s.kind==='land')?'#98b6b0':indexed.some(s=>s.kind==='room'&&!s.site)?'#9c8565':'#e7d199'
+      background=indexed.some(s=>s.kind==='land'||s.kind==='coast')?'#98b6b0':indexed.some(s=>s.kind==='room'&&!s.site)?'#9c8565':'#e7d199'
     }
     const box=view(),w=chart.cols/zoom,h=chart.rows/zoom
     const key=[chart.cols,chart.rows,chart.grid?step():0,thresholds.findIndex(z=>z>zoom),...hidden,'/',...locked].join('|')
     if(force||previous!==key||!cache||box[0]<cache[0]||box[1]<cache[1]||box[2]>cache[2]||box[3]>cache[3]){
       cache=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
       const shapes=query(cache,zoom).filter(s=>!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
-      stage.innerHTML=render({...chart,shapes},true,background,step())
+      stage.innerHTML=render({...chart,shapes},true,chart.background||background,step())
       previous=key
-      if(locked.size){
-        const ids=new Set(shapes.filter(s=>locked.has(s.kind)||s.dm&&locked.has('pin')).map(s=>s.id))
+      if(locked.size||chart.sheets?.length){
+        const ids=new Set(shapes.filter(s=>unavailable(s)||locked.has(s.kind)||s.dm&&locked.has('pin')).map(s=>s.id))
         stage.querySelectorAll<SVGElement>('[data-id]').forEach(n=>{if(ids.has(n.dataset.id!))n.style.pointerEvents='none'})
       }
       highlight()
@@ -177,6 +292,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   stage.onwheel=ev=>{
     ev.preventDefault()
     if(pointer!==-1)return
+    if(ev.shiftKey)return adjust('diameter',ev.deltaY<0?.2:-.2)
+    if(ev.ctrlKey)return adjust('rotation',(ev.deltaY<0?1:-1)*(ev.altKey?1:15))
     magnify(ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*(ev.deltaMode?0.04:.0025)))))
   }
   function focus(s:Shape){
@@ -187,8 +304,15 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   function paint(){
     for(const k of ['cols','rows','scale','level','unit','parent'] as const)el(k).value=String(chart[k]??'')
+    sheetUI()
+    cache=undefined
     el('grid').checked=chart.grid
+    el('gridType').value=chart.gridType??'square'
+    el('effect').value=chart.effect??'none'
+    el('gridColor').value=chart.gridColor??'#392d29'
+    el('gridOpacity').value=String(chart.gridOpacity??.44)
     camera(cx,cy,zoom,true)
+    el('background').value=chart.background||background
     highlight();inspect()
     const sites=chart.shapes.filter(s=>s.until)
     el('landmarks').innerHTML=sites.map(s=>'<button data-site="'+e(s.id)+'">'+e(s.label||s.kind)+' · '+Math.round(s.until!*3.3)+'×</button>').join('')||'<small>Place a settlement or add detail to a selected mark.</small>'
@@ -202,6 +326,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(selected.size)change({shapes:chart.shapes.map(s=>selected.has(s.id)?fn(s):s)})
   }
   function add(items:Shape[]){
+    if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
+    items=items.map(s=>({...s,layer:active||undefined}))
     selected.clear()
     if(items.length===1)selected.add(items[0].id)
     const rest=items.some(s=>s.kind==='party')?chart.shapes.filter(s=>s.kind!=='party'):chart.shapes
@@ -280,25 +406,60 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const detail=size/(inside?30:24)
     if(detail<.00002)return message('This is the finest detail level.')
     const until=Math.max((base?.reveal||1)*1.1,.24/detail)
-    const anchor:Shape={...(base||{id:uuid(),kind:inside?'roof':'city',points:[center],label:seed,detail:size,reveal:Math.max(1,.2/size)}),until}
+    if(!base&&(sheet()?.locked||sheet()?.hidden))return message('Choose a visible, unlocked layer.')
+    const anchor:Shape={layer:base?base.layer:active||undefined,...(base||{id:uuid(),kind:inside?'roof':'city',points:[center],label:seed,detail:size,reveal:Math.max(1,.2/size)}),until}
     const items=inside?interior(seed):settlement(seed,el('style').value)
     const transform=(p:Point):Point=>[center[0]+p[0]*detail,center[1]+p[1]*detail]
-    const children=items.map(s=>({...s,points:s.points.map(transform),id:uuid(),site:anchor.id,detail,reveal:until,dm:anchor.dm||s.dm}))
+    const children=items.map(s=>({...s,points:s.points.map(transform),id:uuid(),site:anchor.id,layer:anchor.layer,detail,reveal:until,dm:anchor.dm||s.dm}))
     const shapes=base?chart.shapes.map(s=>s===base?anchor:s):[...chart.shapes,anchor]
     selected.clear();tool.value='select';change({shapes:shapes.concat(children)})
     focus(anchor);message('Detail added · '+items.length+' editable marks. Zoom out for the overview.')
   }
   function family(){
-    const ids=new Set(selected)
-    for(const s of chart.shapes)if(s.site&&ids.has(s.site))ids.add(s.id)
-    return ids
+    return descendants(chart.shapes,selected)
   }
   function move(dx:number,dy:number){
     const ids=family()
+    if(chart.shapes.some(s=>ids.has(s.id)&&unavailable(s)))return message('Show and unlock all linked layers first.')
     change({shapes:chart.shapes.map(s=>ids.has(s.id)?{...s,points:s.points.map(([x,y])=>[x+dx,y+dy] as Point)}:s)})
   }
   async function run(key:string){
     switch(key){
+      case 'renameLayer':if(active&&el('sheetName').value.trim())updateSheet({name:el('sheetName').value.trim()});return
+      case 'newLayer':{
+        const sheets=chart.sheets??[],name=el('sheetName').value.trim()
+        active=uuid()
+        return change({sheets:[...sheets,{id:active,name:name||'Layer '+(sheets.length+1)}]})
+      }
+      case 'assign':{
+        if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
+        return edit(s=>({...s,layer:active||undefined}))
+      }
+      case 'raise':case 'lower':{
+        const sheets=[...chart.sheets??[]],i=sheets.findIndex(s=>s.id===active),j=i+(key==='raise'?1:-1)
+        if(i<0||!sheets[j])return
+        ;[sheets[i],sheets[j]]=[sheets[j],sheets[i]]
+        return change({sheets})
+      }
+      case 'mergeBase':{
+        if(!active||sheet()?.locked||sheet()?.hidden)return message('Show and unlock the layer first.')
+        const id=active
+        active=''
+        return change({sheets:chart.sheets?.filter(l=>l.id!==id),shapes:chart.shapes.map(s=>s.layer===id?{...s,layer:undefined}:s)})
+      }
+      case 'autoPaper':return change({background:undefined})
+      case 'group':case 'ungroup':{
+        if(key==='group'&&selected.size<2)return message('Select two or more marks.')
+        const group=key==='group'?uuid():undefined
+        return edit(s=>({...s,group}))
+      }
+      case 'front':case 'back':{
+        if(!selected.size)return
+        const rest=chart.shapes.filter(s=>!selected.has(s.id))
+        return change({shapes:key==='front'?rest.concat(chosen()):chosen().concat(rest)})
+      }
+      case 'flipX':case 'flipY':return edit(s=>s.points.length===1?{...s,[key]:!s[key]}:s)
+      case 'styleSelection':return edit(s=>({...s,color:el('ink').value,font:el('face').value,opacity:num('alpha',1,100)/100,shadow:el('stampShade').checked}))
       case 'save':case 'notes':case 'child':case 'new':case 'journal':return save(key)
       case 'discard':host.dirty(false);host.navigate(row.id);return
       case 'undo':case 'redo':{
@@ -334,15 +495,19 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         const shapes=generate(el('generator').value,el('seed').value,chart.cols,chart.rows)
         add(shapes.map(s=>({...s,id:uuid()})));return
       }
-      case 'export':return download({...chart,shapes:publicShapes(chart.shapes).filter(s=>zoom>=(s.reveal||0)&&zoom<(s.until||Infinity))},el('format').value)
-      case 'copy':{const ids=family();clipboard=chart.shapes.filter(s=>ids.has(s.id)&&s.kind!=='party');message(clipboard.length+' copied');return}
+      case 'export':return download({...chart,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>zoom>=(s.reveal||0)&&zoom<(s.until||Infinity))},el('format').value,+el('density').value)
+      case 'copy':{const ids=family(),visible=new Set(publicShapes(chart.shapes,chart.sheets))
+        clipboard=chart.shapes.filter(s=>ids.has(s.id)&&s.kind!=='party').map(s=>visible.has(s)?s:{...s,dm:true})
+        message(clipboard.length+' copied');return}
       case 'paste':{
         const ids=new Map(clipboard.map(s=>[s.id,uuid()]))
-        if(clipboard.length)add(clipboard.map(s=>({...s,id:ids.get(s.id)!,site:ids.get(s.site||''),pinId:undefined,link:undefined,points:s.points.map(([x,y])=>[x+step(),y+step()] as Point)})))
+        const groups=new Map(clipboard.filter(s=>s.group).map(s=>[s.group,uuid()]))
+        if(clipboard.length)add(clipboard.map(s=>({...s,id:ids.get(s.id)!,group:groups.get(s.group),site:ids.get(s.site||''),pinId:undefined,link:undefined,points:s.points.map(([x,y])=>[x+step(),y+step()] as Point)})))
         return
       }
       case 'delete':{
         const ids=family()
+    if(chart.shapes.some(s=>ids.has(s.id)&&unavailable(s)))return message('Show and unlock all linked layers first.')
         if(ids.size>selected.size&&!confirm('Delete this landmark and all its detail?'))return
         const shapes=chart.shapes.filter(s=>!ids.has(s.id));selected.clear();change({shapes});return
       }
@@ -354,6 +519,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   root.onclick=ev=>{
     const b=(ev.target as Element).closest('button')
     if(!b||saving)return
+    if(b.dataset.pen){usePen(b.dataset.pen);return}
     if(b.dataset.site){const s=chart.shapes.find(s=>s.id===b.dataset.site);if(s)focus(s);return}
     if(b.dataset.chart)navigate(b.dataset.chart)
     if(b.dataset.map)run(b.dataset.map).catch(fail)
@@ -389,8 +555,17 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       selected.clear();paint();return
     }
     switch(k){
+      case 'sheet':active=v;sheetUI();return
+      case 'sheetOpacity':return updateSheet({opacity:+v})
+      case 'sheetHidden':return updateSheet({hidden:field.checked})
+      case 'sheetLocked':return updateSheet({locked:field.checked})
+      case 'gridType':return change({gridType:v as Chart['gridType'],grid:true})
+      case 'gridOpacity':return change({gridOpacity:+v,grid:true})
+      case 'gridColor':return change({gridColor:v,grid:true})
+      case 'background':return change({background:v})
+      case 'effect':return change({effect:v as Chart['effect']})
       case 'tool':
-        highlight()
+        usePen(v)
         if(v==='ruler')el<HTMLDetailsElement>('travel').open=true
         message('select pan'.split(' ').includes(v)?'Drag to '+v:'Tap for symbols, drag for shapes and paths.');break
       case 'level':{const {scale,unit}=blank(v);change({level:v,scale,unit});break}
@@ -413,13 +588,20 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(el('magnet').checked){
       let best=chart.cols/zoom/80,target:Point|undefined
       for(const s of query([x-best,y-best,x+best,y+best],zoom)){
-        if(hidden.has(s.kind)||selected.has(s.id))continue
+        if(unavailable(s)||hidden.has(s.kind)||selected.has(s.id))continue
         for(const p of worldPoints(s)){
           const d=Math.hypot(x-p[0],y-p[1])
           if(d<best){best=d;target=p}
         }
       }
       if(target)return target
+    }
+    if(brush())return [x,y]
+    if(chart.grid&&el('snap').checked&&chart.gridType&&chart.gridType!=='square'){
+      const h=step(),w=h*(chart.gridType==='hex'?Math.sqrt(3):2)
+      const near=(offset:number):Point=>[(Math.round(x/w-offset)+offset)*w,(Math.round(y/h-offset)+offset)*h]
+      const a=near(0),b=near(.5)
+      return Math.hypot(a[0]-x,a[1]-y)<Math.hypot(b[0]-x,b[1]-y)?a:b
     }
     const grid=el('snap').checked?step():step()/1000
     return [Math.round(x/grid)*grid,Math.round(y/grid)*grid]
@@ -430,6 +612,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const span=()=>{const [a,b]=[...touches.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
   stage.onpointerdown=ev=>{
     if(ev.button>1)return
+    stage.focus({preventScroll:true})
     stage.setPointerCapture(ev.pointerId)
     if(ev.pointerType==='touch'){
       touches.set(ev.pointerId,[ev.clientX,ev.clientY])
@@ -445,6 +628,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const preview=document.createElementNS('http://www.w3.org/2000/svg','polyline')
     preview.setAttribute('id','trace');preview.setAttribute('fill','none')
     preview.setAttribute('stroke','#9c351a');preview.setAttribute('stroke-width',String(.1/zoom))
+    if(brush()){
+      preview.setAttribute('stroke',el('ink').value)
+      preview.setAttribute('stroke-width',String(num('diameter',.1,30)*pen()))
+      preview.setAttribute('opacity','.65')
+    }
+    preview.setAttribute('pointer-events','none')
     stage.querySelector('svg')!.append(preview)
   }
   stage.onpointermove=ev=>{
@@ -467,7 +656,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       const handle=stage.querySelector('[data-node="'+dragNode+'"]')
       handle?.setAttribute('cx',String(p[0]));handle?.setAttribute('cy',String(p[1]))
     }
-    trace.push(p);el('trace')?.setAttribute('points',trace.join(' '))
+    trace.push(p)
+    const [a,b]=trace[0],[x,y]=p
+    const box=tool.value==='select'&&!hit||stamp(tool.value)&&el('placement').value==='Area'
+    el('trace')?.setAttribute('points',box?[[a,b],[x,b],[x,y],[a,y],[a,b]].join(' '):trace.join(' '))
   }
   stage.onpointercancel=ev=>{touches.delete(ev.pointerId);pan=undefined;pointer=-1;el('trace')?.remove();highlight()}
   stage.onpointerup=ev=>{
@@ -477,10 +669,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     pointer=-1;el('trace')?.remove()
     const kind=tool.value,p=trace[0],q=point(ev),dx=q[0]-p[0],dy=q[1]-p[1]
     if(String(q)!==String(trace.at(-1)))trace.push(q)
+    if(locked.has(kind)||hidden.has(kind))return message('Show and unlock this layer before drawing.')
     if(kind==='settlement')return develop(p,false)
     if(kind==='building'){
       const base=chart.shapes.find(s=>s.id===hit&&s.points.length===1&&
-        ['house','roof','tower','temple','stall','ship','shrine','ruin','gate','custom'].includes(s.kind))
+        ['house','roof','tower','temple','stall','ship','shrine','ruin','gate','custom','windmill','lighthouse','castle','tavern'].includes(s.kind))
       return develop(base?.points[0]??p,true,base)
     }
     if(nodeMode()){
@@ -500,21 +693,40 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       if(mark?.link&&!group&&!dx&&!dy&&children.some(m=>m.id===mark.link))return navigate(mark.link)
       if(!group&&!selected.has(hit))selected.clear()
       if(hit){
-        if(group&&selected.has(hit)&&!dx&&!dy)selected.delete(hit);else selected.add(hit)
+        pick(hit,group&&selected.has(hit)&&!dx&&!dy)
         if(dx||dy)return move(dx,dy)
+      }else if(dx||dy){
+        const box:Box=[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])]
+        for(const s of query(box,zoom)){
+          const [a,b]=s.points[0]
+          if(!unavailable(s)&&a>=box[0]&&a<=box[2]&&b>=box[1]&&b<=box[3]&&!locked.has(s.kind)&&!hidden.has(s.kind)&&!(s.dm&&(locked.has('pin')||hidden.has('pin')))&&!['cutout','erase'].includes(s.kind)){
+            if(!s.group)selected.add(s.id);else if(!selected.has(s.id))pick(s.id)
+          }
+        }
       }
       highlight();inspect();return
     }
     if(kind==='ruler'){measured=trace.length>2&&!el('snap').checked?trace:[p,q];estimate();return}
-    if(kind==='custom'&&!image)return message('Import a symbol in Layers & symbols first.')
+    if(kind==='custom'&&!image)return message('Import a symbol in Stamp library first.')
     const free='land biome river road border street rampart corridor label region'.split(' ').includes(kind)
     const two='room fog reveal cone sphere cube'.split(' ').includes(kind)
-    if((free||two)&&trace.length===1)return message('Drag across the map to draw.')
+    if((free||two)&&kind!=='label'&&trace.length===1)return message('Drag across the map to draw.')
     const points=free?simplify(trace,.05/zoom):two?[p,q]:[p]
     const detail=pen(),reveal=Math.max(1,Math.min(65536,+el('minimum').value||.25/detail))
     const s:Shape={id:uuid(),kind,points,detail,reveal,weight:Math.max(.05,Math.min(30,+el('weight').value||1)),smooth:free&&el('curves').checked,dm:layers.Private.split(' ').includes(kind)}
-    if(kind==='label')s.label='Place'
-    if(kind==='custom')s.image=image
+    s.opacity=num('alpha',1,100)/100
+    if(brushes.includes(kind)){
+      return add([{...s,points:simplify(trace,.025/zoom),weight:num('diameter',.1,30),texture:el('texture').value,color:el('ink').value}])
+    }
+    if(kind==='label'){s.label='Place';s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360)}
+    if(stamp(kind)){
+      s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360);s.shadow=el('stampShade').checked
+      if(kind==='custom')s.image=image
+      const marks=distribute(trace,el('placement').value,num('spacing',.2,20)*detail*s.size,kind==='custom'?32:500)
+      add(scatter(s,marks,num('jitter',0,100)/100,el('seed').value+kind,uuid))
+      if(marks.length>1)message(marks.length+' stamps placed · Undo removes this batch')
+      return
+    }
     const extras=kind==='street'?houses(points.map(([x,y])=>[x/detail,y/detail])).map(h=>({...h,kind:'roof',detail,reveal,points:h.points.map(([x,y])=>[x*detail,y*detail] as Point)})).filter(h=>h.points.every(([x,y])=>x>=0&&y>=0&&x<=chart.cols&&y<=chart.rows)):[]
     add([s,...extras])
   }

@@ -1,5 +1,7 @@
 import {smoothPath} from './geometry.ts'
 import {symbol} from '../../assets/symbols.ts'
+import {stampArt,stampKinds} from './palette.ts'
+import {brush,gridPattern,atmosphere,inkLayer,safeInk} from './terrain.ts'
 import {escape as encode} from '../../core/journal.ts'
 import type {Chart,Point,Shape} from './model.ts'
 
@@ -7,10 +9,11 @@ import type {Chart,Point,Shape} from './model.ts'
 const escape=(s:string)=>encode(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'�')
 const privateKinds = new Set(['secret','trap','pin','region','party','fog','reveal'])
 export const isPublic = (s:Shape)=>!s.dm && !privateKinds.has(s.kind)
-export function publicShapes(shapes:Shape[]){
+export function publicShapes(shapes:Shape[],sheets:Chart['sheets']=[]){
+  const muted=new Set(sheets.filter(l=>l.hidden).map(l=>l.id))
   const children=new Map<string,string[]>(),hidden=new Set<string>()
   for(const s of shapes){
-    if(!isPublic(s))hidden.add(s.id)
+    if(!isPublic(s)||muted.has(s.layer??''))hidden.add(s.id)
     if(s.site){
       if(!children.has(s.site))children.set(s.site,[])
       children.get(s.site)!.push(s.id)
@@ -63,7 +66,7 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
     default:{
       if(!/^[a-z]+$/.test(s.kind))return ''
       const id='glyph-'+s.kind
-      if(!defs.has(id))defs.set(id,`<g id="${id}">${symbol(s.kind)}</g>`)
+      if(!defs.has(id))defs.set(id,`<g id="${id}">${stampKinds.includes(s.kind)?stampArt(s.kind):symbol(s.kind)}</g>`)
       if(s.kind==='light'&&!defs.has('lamplight'))defs.set('lamplight','<radialGradient id="lamplight"><stop stop-color="#fffab4" stop-opacity=".85"/><stop offset="1" stop-color="#ffaa1a" stop-opacity="0"/></radialGradient>')
       const halo=s.kind==='light'?`<circle cx="${x}" cy="${y}" r="4" fill="url(#lamplight)" pointer-events="none"/>`:''
       return halo+`<use color="${color(s,'#b56341')}" href="#${id}" x="${x}" y="${y}"/>`
@@ -72,29 +75,47 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
 }
 
 export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1):string {
-  if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes)}
+  if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes,chart.sheets)}
   const {cols,rows,grid}=chart
   const defs=new Map<string,string>()
+  const land=inkLayer(chart,defs),paint=inkLayer(chart,defs)
+  const effect=atmosphere(chart,defs)
+  const brushed=chart.shapes.some(s=>['paint','erase','cutout','coast'].includes(s.kind))
   const terrain:string[]=[], walls:string[]=[], floors:string[]=[], objects:string[]=[], labels:string[]=[], fog:string[]=[], reveals:string[]=[]
   let sea=false
   const bands:string[]=[]
   function flush(){
+    bands.push(land.flush(),paint.flush())
     bands.push(terrain.join(''),walls.join(''),floors.join(''),objects.join(''),'<g stroke="#f6e8be" stroke-width=".085" paint-order="stroke">'+labels.join('')+'</g>')
     terrain.length=walls.length=floors.length=objects.length=labels.length=0
   }
   let band=0
   const depth=(s:Shape)=>Math.max(0,Math.round(-Math.log2(s.detail||1)/3))
-  const ordered=chart.shapes.slice().sort((a,b)=>depth(a)-depth(b))
+  const sheets=new Map((chart.sheets??[]).map((s,i)=>[s.id,{...s,order:i+1}]))
+  const layerOf=(s:Shape)=>sheets.get(s.layer??'')
+  const rank=(s:Shape)=>(layerOf(s)?.order??0)*32+depth(s)
+  const ordered=chart.shapes.filter(s=>!layerOf(s)?.hidden).sort((a,b)=>rank(a)-rank(b))
   ordered.forEach((original,i)=>{
     const unit=original.detail??1
     const s=unit===1?original:{...original,points:original.points.map(([x,y])=>[(x-original.points[0][0])/unit,(y-original.points[0][1])/unit] as Point)}
-    if(band!==depth(s)){flush();band=depth(s)}
+    if(band!==rank(s)){flush();band=rank(s)}
     if(!privateView&&!isPublic(s)||!s.points.length)return
     const [x,y]=s.points[0],[u,v]=s.points.at(-1)!
     const t=(unit===1?'':'translate('+original.points[0].join(' ')+') scale('+unit+') ')+transform(s)
-    const group=(content:string,hit=true)=>`<g${privateView&&hit?' data-id="'+escape(s.id)+'"':''}${t?' transform="'+t+'"':''}>${content}</g>`
+    const alpha=(s.opacity??1)*(layerOf(s)?.opacity??1)
+    const opacity=Number.isFinite(alpha)&&alpha!==1?' opacity="'+alpha+'"':''
+    const font=s.font&&['serif','sans-serif','monospace'].includes(s.font)?' font-family="'+s.font+'"':''
+    const textStyle=s.kind==='label'?font+' fill="'+safeInk(s.color,ink)+'"':''
+    const cut=s.kind==='cutout'||s.kind==='erase'
+    const shadow=s.shadow&&!cut
+    if(shadow&&!defs.has('shade'))defs.set('shade','<filter id="shade" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx=".09" dy=".12" stdDeviation=".065" flood-color="#211718" flood-opacity=".5"/></filter>')
+    const group=(content:string,hit=true)=>`<g${privateView&&hit?' data-id="'+escape(s.id)+'"':''}${t?' transform="'+t+'"':''}${opacity}${textStyle}${shadow?' filter="url(#shade)"':''}>${content}</g>`
     const room=s.kind==='room'
-    if(room||s.kind==='corridor'){
+    if(cut||s.kind==='coast'||s.kind==='paint'){
+      const layer=s.kind==='coast'||s.kind==='cutout'?land:paint
+      if(s.kind==='coast')sea=true
+      layer.add(group(brush(s,defs,cut),!cut),cut)
+    }else if(room||s.kind==='corridor'){
       // Paint all outlines first, then all floors, so overlapping rooms open into each other.
       const d=room?rect([x,y],[u,v]):line(s.points)
       const floor=(paint:string,width:number)=>`<path d="${d}" fill="${room?paint:'none'}" stroke="${paint}" stroke-width="${width}"/>`
@@ -110,7 +131,11 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     }else{
       if(s.kind==='land')sea=true
       const layer=['land','biome','river','road','border','street','region','rampart'].includes(s.kind)?terrain:objects
-      layer.push(group(drawing(s,defs,i)))
+      let art=drawing(s,defs,i)
+      if(s.points.length===1&&(s.flipX||s.flipY)&&s.kind!=='label')
+        art=`<g transform="translate(${x} ${y}) scale(${s.flipX?-1:1} ${s.flipY?-1:1}) translate(${-x} ${-y})">${art}</g>`
+      if(brushed&&s.kind==='land')land.add(group(art))
+      else layer.push(group(art))
     }
     if(s.label&&(s.kind!=='label'||s.points.length===1))
       labels.push(group(`<text x="${room?(x+u)/2:x}" y="${room?(y+v)/2+.17:s.kind==='label'?y:y+.96}">${escape(s.label)}</text>`))
@@ -118,11 +143,13 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   flush()
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${cols*32}" height="${rows*32}" viewBox="0 0 ${cols} ${rows}" stroke-linejoin="round" stroke-linecap="round" font-family="Georgia,serif" text-anchor="middle" fill="${ink}" font-size=".5">
     <defs>${[...defs.values()].join('')}
-      <pattern id="cells" patternTransform="scale(${gridStep})" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M0 1V0H1" stroke="#392d29" stroke-opacity=".44" stroke-width=".044" fill="none"/></pattern>
+      ${gridPattern(chart,gridStep)}
       ${fog.length?`<mask id="veil"><rect width="${cols}" height="${rows}" fill="white"/>${reveals.join('')}</mask>`:''}
     </defs>
-    <rect width="${cols}" height="${rows}" fill="${backdrop||(sea?'#98b6b0':chart.shapes.some(s=>s.kind==='room')?'#9c8565':'#e7d199')}"/>
+    <g${effect}>
+    <rect width="${cols}" height="${rows}" fill="${safeInk(chart.background,backdrop||(sea?'#98b6b0':chart.shapes.some(s=>s.kind==='room')?'#9c8565':'#e7d199'))}"/>
     ${bands.join('')}
+    </g>
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}
     
     ${fog.length?`<g mask="url(#veil)" opacity=".55">${fog.join('')}</g>`:''}
