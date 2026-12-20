@@ -3,7 +3,7 @@ import { changes, rewind, type Frame } from './history.ts'
 
 export type { Asset }
 export type Note = {text:string, at:string, pinned:boolean, imageId?:string}
-export type VaultRecord = Omit<MigratedRecord,'notes'> & {notes:Note[], history?:unknown[]}
+export type VaultRecord = Omit<MigratedRecord,'notes'> & {campaignId?:string, notes:Note[], history?:unknown[]}
 export type Vault = {records:VaultRecord[], assets:Asset[], version:number}
 type Snapshot = {records:Frame<VaultRecord>, assets:Frame<Asset>}
 type Label = {id:string, label:string, at:number}
@@ -159,3 +159,4 @@ export function backups():Promise<{id:string,label:string}[]> {
     return [...h.history,...raw].sort((a,b)=>b.at-a.at).map(({id,label})=>({id,label}))
   })
 }
+
