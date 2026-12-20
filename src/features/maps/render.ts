@@ -33,6 +33,24 @@ const ink='#442f24'
 const color=(s:Shape,fallback:string)=>/^#[0-9a-f]{6}$/i.test(String(s.color))?s.color:fallback
 const line=(points:Point[])=>'M'+points.join('L')
 const rect=([x,y]:Point,[u,v]:Point)=>`M${x},${y}H${u}V${v}H${x}Z`
+// Reuse one filter per recipe. Apply tonal changes before the cast shadow so
+// lifting the black point cannot bleach a shadow or change source alpha.
+function treatment(s:Shape,defs:Map<string,string>){
+  if(!(s.shadow||s.hue||s.saturation!=null||s.contrast!=null||s.brightness!=null))return ''
+  const tone=(v:number|undefined)=>Number.isFinite(v)?Math.min(2,Math.max(0,v!)):1
+  const h=Number.isFinite(s.hue)?Math.min(180,Math.max(-180,s.hue!)):0
+  const sat=tone(s.saturation),c=tone(s.contrast),b=tone(s.brightness)
+  const adjusted=h!==0||sat!==1||b!==1||c!==1
+  if(!s.shadow&&!adjusted)return ''
+  const id=adjusted?['adjust',h,sat,c,b,Number(!!s.shadow)].join('-'):'shade'
+  if(!defs.has(id)){
+    const channels=['R','G','B'].map(k=>`<feFunc${k} type="linear" slope="${b*c}" intercept="${(1-c)*b/2}"/>`).join('')
+    const tint=adjusted?`<feColorMatrix type="hueRotate" values="${h}"/><feColorMatrix type="saturate" values="${sat}"/><feComponentTransfer>${channels}</feComponentTransfer>`:''
+    const shadow=s.shadow?'<feDropShadow dx=".09" dy=".12" stdDeviation=".065" flood-color="#211718" flood-opacity=".5"/>':''
+    defs.set(id,`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"${adjusted?' color-interpolation-filters="sRGB"':''}>${tint}${shadow}</filter>`)
+  }
+  return ' filter="url(#'+id+')"'
+}
 export function transform(s:Shape){
   const [x,y]=s.points[0]
   return s.angle||s.size!==undefined&&s.size!==1
@@ -121,9 +139,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     const lettering=' letter-spacing="'+(s.tracking??0)+'" stroke="'+safeInk(s.outline,'#f6e8be')+'" stroke-width=".065" paint-order="stroke"'
     const textStyle=s.kind==='label'?font+lettering+' fill="'+safeInk(s.color,ink)+'"':''
     const cut=s.kind==='cutout'||s.kind==='erase'
-    const shadow=s.shadow&&!cut
-    if(shadow&&!defs.has('shade'))defs.set('shade','<filter id="shade" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx=".09" dy=".12" stdDeviation=".065" flood-color="#211718" flood-opacity=".5"/></filter>')
-    const group=(content:string,hit=true)=>`<g${privateView&&hit?' data-id="'+escape(s.id)+'"':''}${t?' transform="'+t+'"':''}${opacity}${textStyle}${shadow?' filter="url(#shade)"':''}>${content}</g>`
+    const filter=cut?'':treatment(s,defs)
+    const group=(content:string,hit=true)=>`<g${privateView&&hit?' data-id="'+escape(s.id)+'"':''}${t?' transform="'+t+'"':''}${opacity}${textStyle}${filter}>${content}</g>`
     const room=s.kind==='room'
     if(s.kind==='wall'||s.kind==='window'||(s.kind==='cave'&&s.points.length>2)||(s.kind==='door'&&s.doorStyle)||(s.kind==='light'&&s.radius)){
       const world='<g'+(privateView?' data-id="'+escape(s.id)+'"':'')+opacity+'>'+dungeonArt(original,s.kind==='light'&&chart.ghost?{...chart,shapes:chart.shapes.filter(m=>(m.floor??0)===(s.floor??0))}:chart,defs)+'</g>'

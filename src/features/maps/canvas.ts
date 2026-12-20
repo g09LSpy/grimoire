@@ -66,7 +66,16 @@ function prepare(chart:Chart){
 }
 
 const tile=512
-type Tile={job:Promise<HTMLCanvasElement>,shapes:Shape[],generation:number}
+type Tile={job:Promise<HTMLCanvasElement>,image?:HTMLCanvasElement,shapes:Shape[],generation:number}
+type ReadyTile={x:number,y:number,image:HTMLCanvasElement}
+// Only chart-wide pixels invalidate every tile. Marks, including private
+// marks and ghosted floors, are checked by ordered identity per tile below.
+function backdrop(c:Chart,background:string,step:number){
+  return JSON.stringify([background,c.cols,c.rows,c.background,c.grid,c.grid?step:0,c.gridColor,
+    c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.ocean,c.compass,c.rose,
+    c.frame,c.mapHeading,c.scaleBar,c.scale,c.unit,c.tablePreview,c.ghost,c.floor,c.hideRoofs,
+    c.sheets,c.legend,c.legendPoint,c.legendNames])
+}
 // Split hit testing spatially without changing reverse paint order. Large
 // polygons may span many buckets, so cap the subdivision at 16 × 16.
 function picker(items:Item[],chart:Chart){
@@ -111,7 +120,8 @@ export function surface(stage:HTMLElement){
   const cache=new Map<string,Tile>()
   let source:Shape[]|undefined,sheets:Chart['sheets']
   let selected=new Set<string>(),items:Item[]=[],order:(p:Point)=>Item[]=()=>[],epoch=0,revision='',tolerance=0
-  let generation=0,lights:Item[]=[]
+  let generation=0,lights:Item[]=[],viewKey='',rendered=0
+  let last:{tiles:ReadyTile[],scale:number}|undefined
   let repaint=()=>{},resize=()=>{}
   const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
   observer.observe(stage)
@@ -127,9 +137,9 @@ export function surface(stage:HTMLElement){
       return s
     }
   }
-  function draw(chart:Chart,box:Box,background:string,step:number,key:string){
+  function draw(chart:Chart,box:Box,background:string,step:number,key:string,immutable=false){
     const request=++epoch
-    resize=()=>draw(chart,box,background,step,key)
+    resize=()=>draw(chart,box,background,step,key,immutable)
     const [l,t,r,b]=box,w=r-l,h=b-t
     const css=Math.min(stage.clientWidth/w,stage.clientHeight/h)
     if(!(css>0))return
@@ -137,17 +147,16 @@ export function surface(stage:HTMLElement){
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
-    const rev=JSON.stringify([key,chart.grid?step:0,background,chart.cols,chart.rows])
-    // A change in content or visibility must drop old pixels immediately.
-    // Panning can supply a new overscan list with many unchanged tiles.
-    const reset=revision!==rev||sheets!==chart.sheets
-    if(reset){
-      revision=rev
-      cache.clear()
+    const rev=backdrop(chart,background,step)
+    const reset=revision!==rev||!immutable&&(key!==viewKey||sheets!==chart.sheets)
+    if(reset)cache.clear()
+    if(reset||key!==viewKey){
+      last=undefined
       repaint=()=>{}
       ctx.clearRect(0,0,canvas.width,canvas.height)
     }
-    if(reset||source!==chart.shapes){
+    if(reset||source!==chart.shapes||sheets!==chart.sheets||key!==viewKey){
+      revision=rev;viewKey=key
       generation++
       source=chart.shapes;sheets=chart.sheets
       items=prepare(chart)
@@ -159,7 +168,7 @@ export function surface(stage:HTMLElement){
     tolerance=3/css
     canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
     canvas.dataset.ready='false'
-    const jobs:Promise<{x:number,y:number,image:HTMLCanvasElement}>[]=[]
+    const jobs:Promise<ReadyTile>[]=[],ready:ReadyTile[]=[]
     const capacity=Math.max(16,Math.min(56,Math.ceil(width*height/(tile*tile))*3))
     for(let y=Math.floor(t*scale/tile);y<Math.ceil(b*scale/tile);y++){
       for(let x=Math.floor(l*scale/tile);x<Math.ceil(r*scale/tile);x++){
@@ -176,29 +185,33 @@ export function surface(stage:HTMLElement){
             cached.generation=generation
           }else{
             const job=raster({...chart,shapes},background,step,x,y,scale)
-            cached={job,shapes,generation}
+            rendered++
+            const entry:Tile={job,shapes,generation}
+            cached=entry
+            job.then(image=>{entry.image=image},()=>{})
             job.catch(()=>{if(cache.get(id)?.job===job)cache.delete(id)})
           }
         }
         cache.delete(id);cache.set(id,cached)
         while(cache.size>capacity)cache.delete(cache.keys().next().value!)
-        jobs.push(cached.job.then(image=>({x,y,image})))
+        if(cached.image)ready.push({x,y,image:cached.image})
+        else jobs.push(cached.job.then(image=>({x,y,image})))
       }
     }
-    Promise.all(jobs).then(tiles=>{
-      if(request!==epoch)return
+    canvas.dataset.rasters=String(rendered)
+    function present(tiles:ReadyTile[],density:number){
       if(canvas.width!==width)canvas.width=width
       if(canvas.height!==height)canvas.height=height
       const sx=width/w,sy=height/h
       repaint=()=>{
         ctx.clearRect(0,0,width,height)
         for(const {x,y,image} of tiles){
-          const left=(x*tile/scale-l)*sx,top=(y*tile/scale-t)*sy
-          const tw=tile*sx/scale,th=tile*sy/scale
+          const left=(x*tile/density-l)*sx,top=(y*tile/density-t)*sy
+          const tw=tile*sx/density,th=tile*sy/density
           ctx.save();ctx.beginPath()
           ctx.rect(Math.round(left),Math.round(top),Math.round(left+tw)-Math.round(left),Math.round(top+th)-Math.round(top))
           ctx.clip()
-          ctx.drawImage(image,left-sx/scale,top-sy/scale,tw+2*sx/scale,th+2*sy/scale)
+          ctx.drawImage(image,left-sx/density,top-sy/density,tw+2*sx/density,th+2*sy/density)
           ctx.restore()
         }
         if(!selected.size)return
@@ -212,8 +225,21 @@ export function surface(stage:HTMLElement){
         ctx.restore()
       }
       repaint()
+    }
+    // Keep the map under the cursor while an exposed strip decodes.
+    // Never use stale tiles for a visibility, layer or revision change.
+    if(jobs.length){
+      if(last)present(last.tiles,last.scale)
+      else if(ready.length)present(ready,scale)
+    }
+    const finish=(tiles:ReadyTile[])=>{
+      if(request!==epoch)return
+      last={tiles,scale}
+      present(tiles,scale)
       canvas.dataset.ready='true'
-    }).catch(error=>{
+    }
+    if(!jobs.length)return finish(ready)
+    Promise.all(jobs).then(tiles=>finish(ready.concat(tiles))).catch(error=>{
       if(request!==epoch)return
       canvas.dataset.ready='error'
       console.error('Atlas raster failed',error)

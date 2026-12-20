@@ -1,6 +1,7 @@
 import {blank,migrateChart,type Chart,type Shape,type Point} from './model.ts'
 import {worldPoints} from './geometry.ts'
 import {publicShapes,render} from './render.ts'
+import {catalogue} from './catalogue.ts'
 
 type Box=[number,number,number,number]
 const surfaces=new Set(['land','biome','region'])
@@ -104,15 +105,22 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
 }
 
 const major=new Set(['city','castle','tower','temple','region','label'])
+const proxies:Record<string,string>={Forests:'tree',Mountains:'mountain',Architecture:'house',Districts:'house',Vessels:'ship'}
+const proxyKind=new Map(catalogue.map(a=>[a.id,proxies[a.category]]))
+// Geometry and history use immutable marks. Keep the low-detail representation
+// stable across overscan refreshes and unrelated edits for dirty tile detection.
+const previews=new WeakMap<Shape,Map<number,Shape>>()
 export function simplifyView(shapes:Shape[],pixelsPerCell:number):Shape[]{
   return shapes.map(s=>{
     const px=(s.detail??1)*(s.size??1)*pixelsPerCell
     const hide=s.label&&px<(major.has(s.kind)||s.link||s.until?10:17)
-    const simple=s.kind==='motif'&&px<13
+    const simple=s.kind==='motif'&&px<13&&proxyKind.get(s.asset??'')
     if(!hide&&!simple&&(!s.shadow||px>=13))return s
-    const kind=simple?(/^(fir|oak|birch|cedar)-/.test(s.asset??'')?'tree':
-      /^(ridge|peak|mesa|crag)-/.test(s.asset??'')?'mountain':'house'):s.kind
-    return {...s,kind,label:hide?undefined:s.label,shadow:px>=13&&s.shadow}
+    const key=(hide?1:0)+(px<13?2:0)
+    let cache=previews.get(s)
+    if(!cache){cache=new Map();previews.set(s,cache)}
+    if(!cache.has(key))cache.set(key,{...s,kind:simple||s.kind,label:hide?undefined:s.label,shadow:px>=13&&s.shadow})
+    return cache.get(key)!
   })
 }
 

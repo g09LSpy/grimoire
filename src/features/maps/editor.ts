@@ -404,7 +404,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       if(chart.legend)svg.insertAdjacentHTML('beforeend','<g pointer-events="none" class="atlas-key">'+legendArt({...floorView,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>(s.floor??0)===(chart.floor??0)&&zoom>=(s.reveal??0)&&zoom<(s.until??Infinity))})+'</g>')
     }
     overview(floorView,box)
-    canvas.draw(scene,box,chart.background||background,step(),revision+'|'+key)
+    canvas.draw(scene,box,chart.background||background,step(),revision+'|'+key,true)
     el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
     el('resolution').textContent='Grid · '+Number((chart.scale*step()).toPrecision(4))+' '+chart.unit
     if(nodeMode()&&stage.querySelector('#handles'))highlight()

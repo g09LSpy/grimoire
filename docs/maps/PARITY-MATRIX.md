@@ -6,7 +6,7 @@ Baseline f9efd86. Sources refer to [audit](INKARNATE-AUDIT.md) unless linked. St
 |---|---|---|---|---|---|---|---|
 | Workspace | Tool context, separate organization panels | Editor overview | two long docks | centralize active controls | partial | three desktop widths | visual review |
 | Navigation | pointer zoom, pan, contextual tools | Controls guide | middle, Space, Alt, focus and wheel | secondary actions and previews | partial | pointer tests | modifier coverage |
-| Rendering | interactive at scale | brief | tiled SVG raster, whole cache invalidated | local dirty tiles | partial | pan 5k and 20k | WebView measurements |
+| Rendering | interactive at scale | brief | tiled SVG raster, whole cache invalidated | local dirty tiles | 1 of 15 rerasterized | graphics.browser.mjs 5k and 20k | WebView measurements |
 | Land | mask add and subtract, shore effects | Land tool | per-sheet coast strokes | richer shores | partial | paint then cut | connected flood and depth |
 | Paint | texture library, blend brushes | Brush tool | dropdown and patterned fills | preview swatches and presets | partial | stroke, undo, reload | custom texture blending |
 | Stamps | catalogue, variants, transforms | Stamp tool | generated variants, trail, area | curated silhouettes, mixed sets, grading | partial | place and replace | 2,500 distinct illustrations unverified |
