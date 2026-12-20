@@ -40,7 +40,7 @@ with ThreadingHTTPServer(("127.0.0.1",48964), Site) as server:
         print("Verified",len(manifest)+1,"responses")
         server.shutdown()
     else:
-        print("Grimoire 0.4.0 preview",url,"  Close this window to stop serving.")
+        print("Grimoire 0.5.0 preview",url,"  Close this window to stop serving.")
         webbrowser.open(url)
         try: server.serve_forever()
         except KeyboardInterrupt: pass

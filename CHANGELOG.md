@@ -1,5 +1,14 @@
 # Grimoire
 
+## 0.5.0 · Windows Map Studio preview
+
+- Open Studio from Maps for a dark desktop workspace, contextual controls, tool rail, asset previews and adjustable docks. Tab hides the interface.
+- New map offers 24 setups and live previews. Start with a blank grid, import a reference image or edit an example such as Port Amber or Castle Highwatch.
+- Paint with saved brushes, mix stamp families, adjust colour, plot paths node by node, edit filled shapes and transform groups with handles. Search objects and solo a layer.
+- Six new style treatments and 18 original illustration plates accompany a revised world generator. Export transparent artwork and grid-free images at a chosen width.
+- Unchanged tiles can be reused after edits. Large edits still have measurable latency. See [the Windows guide](docs/maps/USER-GUIDE.md) and [validation limits](docs/maps/DEVIATIONS.md).
+- Export a full vault backup before updating. Existing maps retain their original schema. New artwork IDs may be unknown to older applications.
+
 ## 0.4.0 · Atlas preview
 - Phase 8 adds adjustable docks, command search, starter setups, brush pressure, private encounter tables and bundled stamp packs.
 - Phase 7 adds twelve style treatments, custom packs, travel logs and fog-aware table preview.
