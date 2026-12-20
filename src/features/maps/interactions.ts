@@ -133,7 +133,7 @@ export function installInteractions(c:Context){
   const cursor=group('atlas-cursor'),transform=group('atlas-transform'),path=group('atlas-path')
   const px=()=>svg.viewBox.baseVal.width/Math.max(1,svg.getBoundingClientRect().width)
   let frame:Frame|undefined,drag:Drag|undefined,hover:PointerEvent|undefined
-  let lastStamp='motif',cursorKey='',holdSpace=false,rightMoved=false,raf=0
+  let lastStamp='motif',cursorKey='',cursorImage='',holdSpace=false,rightMoved=false,raf=0
   const label=document.createElement('label')
   const plot=document.createElement('input')
   plot.id='plotPath';plot.type='checkbox'
@@ -183,8 +183,8 @@ export function installInteractions(c:Context){
     const angle=+field('rotation').value,opacity=+field('alpha').value/100
     cursor.style.display='';cursor.setAttribute('transform','translate('+x+' '+y+')')
     const key=[kind,c.asset(),size,angle,opacity,snap,px(),field('ink').value].join('/')
-    if(cursorKey===key&&kind!=='custom')return
-    cursorKey=key
+    if(cursorKey===key&&cursorImage===c.image())return
+    cursorKey=key;cursorImage=c.image()
     const r=px()*8
     const guides=snap?'<path d="M-'+r+' 0H'+r+'M0 -'+r+'V'+r+'" fill="none" stroke="#52e1ef" stroke-width="'+px()*1.7+'"/>':''
     let art=''
@@ -295,9 +295,25 @@ export function installInteractions(c:Context){
   stage.addEventListener('pointerup',ev=>{
     if(!drag||drag.id!==ev.pointerId)return
     update(ev)
-    const {angle,scale}=drag,f=frame
+    const {mode,angle,scale}=drag,f=frame
     reset()
-    if(f&&!c.busy()&&(angle!==0||scale!==1))c.edit(s=>transformed(s,f,angle,scale))
+    if(mode==='pan'){
+      // Chromium dispatches contextmenu on press on Linux and on release on
+      // Windows. Always distinguish a click from a pan here, after the drag.
+      if(!rightMoved&&!c.busy()){
+        if(draft)finish()
+        else menu(c,ev)
+      }
+      rightMoved=false
+    }else if(f&&!c.busy()&&(angle!==0||scale!==1)){
+      const next=new Map(c.chosen().map(s=>[s.id,transformed(s,f,angle,scale)]))
+      for(const s of next.values()){
+        if(s.points.some(([x,y])=>Math.abs(x)>1e5||Math.abs(y)>1e5)){
+          c.message('Selection would exceed the map coordinate limit.');return
+        }
+      }
+      c.edit(s=>next.get(s.id)??s)
+    }
     queue()
   },true)
   stage.addEventListener('pointercancel',reset)
@@ -305,11 +321,7 @@ export function installInteractions(c:Context){
   stage.addEventListener('blur',()=>{holdSpace=false;hover=undefined;queue()})
   stage.addEventListener('contextmenu',ev=>{
     suppress(ev)
-    if(!rightMoved&&!c.busy()&&!drag){
-      if(draft)finish()
-      else menu(c,ev)
-    }
-    rightMoved=false
+    if(ev.button!==2&&!c.busy()&&!drag)menu(c,ev)
   },true)
   stage.addEventListener('dblclick',ev=>{
     if(draft&&!c.busy()){finish();return}

@@ -5,7 +5,7 @@ export function connectPaths(scene:Chart,items:Shape[]){
   const [a,b]=items
   if(items.length!==2||!['road','river','wall','border','rampart','corridor'].includes(a.kind)||a.kind!==b.kind||
     a.floor!==b.floor||a.layer!==b.layer||a.site!==b.site||a.group!==b.group||!!a.dm!==!!b.dm||
-    b.label||b.note||b.link||b.pinId||b.entityId||b.description||b.encounters||scene.shapes.some(s=>s.site===b.id))
+    b.label||b.note||b.link||b.pinId||b.entityId||b.description||b.encounters||b.sessionTag||b.ruler||b.faction||b.regionTags||b.population!==undefined||b.tokenSize||b.batch!==a.batch||b.destinationFloor!==undefined||scene.shapes.some(s=>s.site===b.id))
     throw Error('Select two matching lines on one layer. Keep links, notes and labels on separate marks.')
   const p=worldPoints(a),q=worldPoints(b)
   const distance=(x:Point,y:Point)=>Math.hypot(x[0]-y[0],x[1]-y[1])

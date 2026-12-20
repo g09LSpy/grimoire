@@ -16,6 +16,8 @@ Click the canvas once to focus it, or choose a tool. While typing in a field, fi
 | Hold Ctrl while drawing | Bypass snapping. Hold before the drag for both endpoints |
 | M, X | Add land, switch between adding and cutting land |
 | B, T | Paint or label. Drag to draw a stroke or a curved label |
+| L, R | Start a road or a private region with Click nodes enabled |
+| Click nodes | Click to add vertices. Ctrl snaps the next angle to 15°. Backspace or Ctrl+Z removes the last vertex. Enter, double-click or right-click completes. Escape cancels. Clear Click nodes to resume freehand drawing |
 | F, O | Browse stamps or reuse the last stamp |
 | Alt + wheel | Cycle variants in the active generated stamp family |
 | W/S or Shift + wheel | Increase or decrease diameter. Shift + W/S changes by whole units |
@@ -31,4 +33,4 @@ Click the canvas once to focus it, or choose a tool. While typing in a field, fi
 
 ## Scope of the comparison
 
-The [research notes](INKARNATE-AUDIT.md) link the source pages for the stamp, brush, land, line and shape tools. This table describes Grimoire. In particular, Ctrl temporarily bypasses snapping and Alt-drag pans. Paths are drawn by dragging and edited through Nodes. The reference editor's manual node completion shortcuts and modifier combinations differ. Camera, context menu, selection, nudge, stacking, workspace and link controls above are Grimoire mappings. Stamp previews show the base symbol before jitter, style treatment and lighting.
+The [research notes](INKARNATE-AUDIT.md) link the source pages for the stamp, brush, land, line and shape tools. This table describes Grimoire. Ctrl temporarily bypasses grid snapping and Alt-drag pans. L and R use specific Grimoire tools. Paths can also be drawn by dragging and edited through Nodes. Camera, context menu, selection, nudge, stacking, workspace and link controls above are Grimoire mappings. Stamp previews show the base symbol before jitter, style treatment and lighting.

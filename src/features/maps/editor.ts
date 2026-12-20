@@ -1,3 +1,4 @@
+import {wizard} from './wizard.ts'
 import {organize,connectPaths} from './organization.ts'
 import {catalogue} from './catalogue.ts'
 import {enhanceWorkspace} from './workspace.ts'
@@ -68,7 +69,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const tree=maps.map(m=>path(m)).sort((a,b)=>a.map(r=>r.title).join('/').localeCompare(b.map(r=>r.title).join('/')))
   root.className='atlas'
   root.innerHTML=`<div class="atlas-bar">${path(row).map(go).join(' › ')}
-    ${button('new','New world')}${button('child','New child')}${button('notes','Map notes')}
+    ${/Android/i.test(navigator.userAgent)?button('new','New world'):button('wizard','New map')}${button('child','New child')}${button('notes','Map notes')}
     ${button('present','Table preview')}<button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
     <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink','raiseLand','lowerLand','placeKey'])}
     ${Object.entries(layers).map(([k,v])=>`<optgroup label="${k}">${options(v.split(' '))}</optgroup>`).join('')}</select>
@@ -283,14 +284,14 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     dirty=true;host.dirty(true)
     if(!pending)recovery.put({title:el('mapTitle').value,chart,at:Date.now(),revision:row.revision})
   }
-  let active=''
+  let active=chart.sheets?.find(l=>l.name==='Drawing'&&!l.locked&&!l.hidden)?.id??''
   const sheet=(id=active)=>chart.sheets?.find(s=>s.id===id)
   const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return (s.floor??0)!==(chart.floor??0)||l?.hidden||l?.locked}
   let refreshStack=()=>{}
   function sheetUI(){
-    refreshStack()
     const current=sheet()
     if(!current)active=''
+    refreshStack()
     el('sheet').innerHTML=[...chart.sheets??[]].reverse().map(l=>'<option value="'+e(l.id)+'">'+e(l.name)+'</option>').join('')+'<option value="">Base map</option>'
     el('sheet').value=active
     el('sheetControls').hidden=!current
@@ -347,7 +348,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   root.onkeydown=ev=>{
     if(ev.defaultPrevented)return
-    if((ev.target as Element).closest('input,textarea,select,[contenteditable]')||saving)return
+    if((ev.target as Element).closest('dialog,input,textarea,select,[contenteditable]')||saving)return
     const key=ev.key.toLowerCase(),ctrl=ev.ctrlKey||ev.metaKey
     if(key==='escape'){
       pointer=-1;pan=undefined;el('trace')?.remove();selected.clear();inspect();usePen('select');return
@@ -395,10 +396,20 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   let activeNode=-1
   let gestures:ReturnType<typeof installInteractions>|undefined
   const typeOptions=()=>({bold:el('typeBold').checked,italic:el('typeItalic').checked,halo:el('typeHalo').checked,align:el('typeAlign').value as Shape['align']})
+  let inkChanged=false
+  el('ink').addEventListener('input',()=>{inkChanged=true})
+  el('texture').addEventListener('change',()=>{inkChanged=true})
+  function applyFinish(s:Shape){
+    if(['land','biome','room'].includes(s.kind)){
+      s.texture=el('texture').value;s.textureScale=num('textureScale',.1,10);s.textureAngle=num('textureAngle',-360,360)
+    }
+    if(inkChanged&&['land','biome','room','river','road','border','label','street','wall'].includes(s.kind))s.color=el('ink').value
+  }
   function addPath(points:Point[],kind:string){
     if(locked.has(kind)||hidden.has(kind))return message('Show and unlock the layer first.')
     const path:Shape={id:uuid(),kind,points,weight:num('weight',.05,30),opacity:num('alpha',1,100)/100,
-      smooth:el('curves').checked,detail:pen(),reveal:Math.max(1,+el('minimum').value||.25/pen()),dm:layers.Private.split(' ').includes(kind)}
+      smooth:el('curves').checked,detail:pen(),reveal:Math.max(1,Math.min(65536,+el('minimum').value||.25/pen())),dm:layers.Private.split(' ').includes(kind)}
+    applyFinish(path)
     if(kind==='wall')path.wallStyle=el('masonry').value
     if(['road','river','street','rampart','border'].includes(kind)&&el('routeStyle').value!=='Default')path.routeStyle=el('routeStyle').value
     const bridges=el('bridges').checked&&['road','street'].includes(kind)?crossings(path,publicShapes(chart.shapes,chart.sheets).filter(m=>(m.floor??0)===(chart.floor??0)&&zoom>=(m.reveal||0)&&zoom<(m.until||Infinity))):[]
@@ -643,6 +654,13 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   async function run(key:string){
     switch(key){
+      case 'wizard':
+        if(dirty)return message('Save or discard this map before creating another.')
+        return wizard(root,async (title,source)=>{
+          const next=entry('Atlas',title,'',{chart:{...source,campaignId}})
+          saving=true
+          try{await host.save([...records,next],next.id)}finally{saving=false}
+        })
       case 'renameLayer':if(active&&el('sheetName').value.trim())updateSheet({name:el('sheetName').value.trim()});return
       case 'above':return visitFloor(Math.max(...chart.floors??[0])+1)
       case 'below':return visitFloor(Math.min(...chart.floors??[0])-1)
@@ -1180,6 +1198,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const points=free?simplify(trace,.05/zoom):two?[p,q]:[p]
     const detail=pen(),reveal=Math.max(1,Math.min(65536,+el('minimum').value||.25/detail))
     const s:Shape={id:uuid(),kind,points,detail,reveal,weight:Math.max(.05,Math.min(30,+el('weight').value||1)),smooth:free&&el('curves').checked,dm:layers.Private.split(' ').includes(kind)}
+    applyFinish(s)
     s.opacity=num('alpha',1,100)/100
     if(brushes.includes(kind)){
       return add([{...s,points:simplify(trace,.025/zoom),weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:finish.opacity*pressure}])
