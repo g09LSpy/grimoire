@@ -1,0 +1,21 @@
+# Windows map studio comparison
+
+Baseline f9efd86. Sources refer to [audit](INKARNATE-AUDIT.md) unless linked. Status describes tested scope only. Grimoire-specific targets are marked brief.
+
+| Feature | Reference behaviour | Evidence | 0.4.0 | Improvement | Status | Check | Remaining gap |
+|---|---|---|---|---|---|---|---|
+| Workspace | Tool context, separate organization panels | Editor overview | two long docks | centralize active controls | partial | three desktop widths | visual review |
+| Navigation | pointer zoom, pan, contextual tools | Controls guide | middle, Space, Alt, focus and wheel | secondary actions and previews | partial | pointer tests | modifier coverage |
+| Rendering | interactive at scale | brief | tiled SVG raster, whole cache invalidated | local dirty tiles | partial | pan 5k and 20k | WebView measurements |
+| Land | mask add and subtract, shore effects | Land tool | per-sheet coast strokes | richer shores | partial | paint then cut | connected flood and depth |
+| Paint | texture library, blend brushes | Brush tool | dropdown and patterned fills | preview swatches and presets | partial | stroke, undo, reload | custom texture blending |
+| Stamps | catalogue, variants, transforms | Stamp tool | generated variants, trail, area | curated silhouettes, mixed sets, grading | partial | place and replace | 2,500 distinct illustrations unverified |
+| Shapes | click control points | Line and shape | freehand and node drag | precision creation and splitting | partial | edit nodes | cubic handles |
+| Labels | styled labels on paths | brief | three font families, tracking, outlines | typesetting controls | partial | export and reopen | font library, collision layout |
+| Layers | organization panel | Editor overview | named sheets and flat groups | search, solo and reorder | partial | hidden and locked marks | nested masks |
+| Creation | choose style before drawing | creation guide | starter settings on existing scene | separate wizard, live editable examples | partial | create and reopen | illustration depth |
+| Dungeons | scatter, lighting, room drawing | [Dungeondraft](https://dungeondraft.net/) and [Dungeon Scrawl](https://www.dungeonscrawl.com/) | floors, doors, walls, furnishing | tactical templates | partial | visit stairs | precise occlusion |
+| Finishing | stack filters and lighting | [site](https://inkarnate.com/) | weather, glow, single effect | independent controls | partial | compare export | arbitrary stacks |
+| Recovery | offline editable archive | brief | IndexedDB drafts, checkpoints, ZIP | protect saved hierarchy | partial | migration, restore | crash window before debounce |
+| Export | selectable image output | brief | raster and SVG, private filtering | preserve public filtering | partial | export fixtures | 32 MP limit |
+| Release | updater discovery | brief | v0.4.0 preview | verify installer via Actions | pending | digest and Vault | native validation |

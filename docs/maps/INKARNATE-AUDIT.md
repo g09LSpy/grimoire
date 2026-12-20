@@ -1,0 +1,24 @@
+# Desktop map editor research
+
+Reviewed December 2026 against Grimoire f9efd86. External references belong in research notes only. None of their art, controls or code ships with Grimoire.
+
+## Evidence and limits
+
+Read the public [site](https://inkarnate.com/), [editor guide](https://help.inkarnate.com/articles/6452044-editor-overview), [release notes](https://inkarnate.com/updates/) and linked tool pages. The [built-in tutorial](https://feedback.inkarnate.com/en/changelog/new-built-in-tutorial) starts with a world. Visiting [Maps](https://inkarnate.com/maps/) directly showed LOG IN. The [2.0 editor stream](https://www.youtube.com/watch?v=QifZDEvGvBo) and [stamp demonstration](https://www.youtube.com/watch?v=tfzd8Tisq3E) were indexed but playback was unavailable to this research pass. Image search described the interface update and finished maps. Treat the following as documented behavior and design analysis. No authenticated editing or frame-by-frame video observations are claimed here.
+
+## Documented workflow
+
+- [First map](https://help.inkarnate.com/articles/5374358-create-your-first-map) goes from style and blank map through irregular islands, coastal sand, biome blends, layers, objects, lettering and export. The editor places tool selection on the left, frequent settings, file actions and undo above, organization on the right, and zoom, snapping, resolution and save state below. Shortcuts change with tools. Docks collapse.
+- [Land](https://help.inkarnate.com/articles/3883631-land-tool) uses M, then X to swap addition and subtraction. An enclosed landmass can move separately. [Brush](https://help.inkarnate.com/articles/4018103-brush-tool) uses B. W/S size and E/D opacity support larger Shift steps. Ctrl draws preset shapes from their center and Alt constrains proportions. The 2.0 updates distinguish mask editing, grid and filter layers, and pressure-sensitive painting.
+- [Stamps](https://help.inkarnate.com/articles/2431733-stamp-tool) use O, F to browse, click to place on the active object layer. A set can randomize children or be cycled with Alt-wheel. Shift-wheel scales, Ctrl-wheel rotates, Alt refines rotation, H/J flip. Many mode supports dragging, density, area and selective erasure. Favorites and recents store adjustments. Selection can feed tool settings. Some features require paid access.
+- [Lines and shapes](https://help.inkarnate.com/articles/3822773-line-and-shape-tools) use L and R. Free draw samples nodes. Manual placement uses click or drag for straight or curved nodes. Double click or Enter completes, right click omits the pending point, Escape cancels. Ctrl snaps angles at 15 degrees. Nodes can be multi-selected, nudged, converted and given independent tangents. Portals can interrupt a wall.
+- [Layer panel](https://help.inkarnate.com/articles/4641701-layer-panel) remembers active layers by editing type. [Object panel](https://help.inkarnate.com/articles/3510856-object-panel) scopes search, selection, grouping and context actions to the active object layer. Ctrl toggles entries and Shift selects a range. Rendering order can depend on style.
+
+## Art direction and gaps
+
+[Official styles](https://help.inkarnate.com/articles/1317639-official-styles) distinguish Fantasy, Watercolor, Classic and Sci-Fi battlemaps, Fantasy World, both Parchment World generations, Fantasy Regional and Watercolor Cities. Perspective, silhouettes, texture density and contrast change with map scale. The [port example](https://inkarnate.com/maps/43jWpGzPEw0NqQ1Jlyk8YLQdzdY9xMDR26vVbBgr5oedn7aX/MTU4Njg0NjkyNjcwNQ%3D%3D) suggests a hierarchy of waterfront landmark, enclosing walls, street blocks, fields and outlying woodland. [Community critique](https://www.reddit.com/r/inkarnate/comments/1vzgl37/) recommends overlapping decreasing-opacity strokes at biome edges. Use these as composition and brush tests.
+
+At baseline, enumerating catalogue.ts gave 162 generated families, 2,976 distinct SVG strings and 3,033 search results including 57 direct tools. String uniqueness greatly overstates variety. Several beasts reuse the same silhouette, relics share a box and glyph frame, and many skies reuse cloud geometry. A catalogue page of 24 can show only one family. Favorites remember IDs. Style metadata repeats the same three styles. Audit by silhouette, useful scale and purpose before increasing counts.
+
+The original Atlas reuses a single interactive canvas with a separate overlay and minimap. Its nested details require scrolling from tool to option, the zoom controls compete with unrelated settings and the active layer appears well below the canvas. Preserve the editable scene, use the existing inputs in a dedicated desktop view, and keep secondary options reachable through commands. See [parity matrix](PARITY-MATRIX.md) for implementation status.
+
