@@ -4,7 +4,7 @@ import {styleNames,styleArt,styleScene,weatherNames} from '../src/features/maps/
 import {render} from '../src/features/maps/render.ts'
 import {blank} from '../src/features/maps/model.ts'
 
-test('all twelve editions have distinct pigments and preserve explicit user ink',()=>{
+test('all editions have distinct pigments and preserve explicit user ink',()=>{
   const c=blank()
   assert.equal(styleScene(c),c)
   c.shapes.push({kind:'land',points:[[1,1],[1,3],[3,2]],id:'a'},{kind:'label',id:'b',label:'Name',points:[[2,2]],color:'#101010'})
@@ -17,7 +17,8 @@ test('all twelve editions have distinct pigments and preserve explicit user ink'
     assert.equal(markup,render(styled,false))
     return styleScene(styled).shapes[0].color
   })
-  assert.equal(new Set(variants).size,12)
+  assert.equal(variants.length,18)
+  assert.equal(new Set(variants).size,variants.length)
   assert.equal(JSON.stringify(c),before)
 })
 test('local swatches, static weather and invalid override handling',()=>{

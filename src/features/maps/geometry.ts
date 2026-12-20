@@ -65,7 +65,10 @@ export function bounds(s:Shape):Box{
   }
   for(let i=1;i<p.length;i++)take(project(p[i]))
   const size=Math.abs(s.size??1),unit=size*(s.detail??1)
-  if(s.kind==='sphere'){
+  if(s.kind==='custom'&&(s.imageWidth||s.imageHeight)){
+    const d=s.detail??1,w=(s.imageWidth??1)*d/2,h=(s.imageHeight??1)*d/2
+    for(const dx of [-w,w])for(const dy of [-h,h])take(project([x+dx,y+dy]))
+  }else if(s.kind==='sphere'){
     const r=(Math.hypot(u-x,v-y)||1)*size
     take([x-r,y-r]);take([x+r,y+r])
   }else if(s.kind==='cone'){
@@ -82,7 +85,8 @@ export function bounds(s:Shape):Box{
   }
   // Cubic control points can project up to 1/6 of the knot span outside
   // its box. Also reserve room for full rotated text and light halos.
-  const pad=unit*Math.max(['paint','erase','coast','cutout'].includes(s.kind)?(s.weight??1)*(s.scatter||(s.hardness??1)<1?1.65:.58):0,s.kind==='light'?(s.radius??4)+.1:1,s.label?1.6+s.label.length*.42:0)
+  const textWidth=(.42+Math.max(0,s.tracking??0))*(s.align==='start'||s.align==='end'?2:1)
+  const pad=unit*Math.max(['paint','erase','coast','cutout'].includes(s.kind)?(s.weight??1)*(s.scatter||(s.hardness??1)<1?1.65:.58):0,s.kind==='light'?(s.radius??4)+.1:1,s.label?1.6+s.label.length*textWidth:0)
   const dx=pad+(p.length>2?(right-left)/6:0),dy=pad+(p.length>2?(bottom-top)/6:0)
   return [left-dx,top-dy,right+dx,bottom+dy]
 }

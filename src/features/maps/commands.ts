@@ -41,6 +41,7 @@ export function bindings(raw:string,allowed:string[]){
   return result
 }
 
+const listeners=new WeakMap<HTMLElement,AbortController>()
 export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
   const select=(name:string)=>root.querySelector<HTMLSelectElement>('#'+name)!
   const changed=(node:Element)=>node.dispatchEvent(new Event('change',{bubbles:true}))
@@ -108,8 +109,8 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
       <small>Changes level, scale, grid, style and tool. Existing marks stay in place. Generate separately to add scenery.</small>
       <select aria-label="Starter map"></select></details>
       <details><summary>Keyboard shortcuts</summary>
-      <p>V select · B paint · M coast · T label · F stamps · W/S size · E/D opacity · comma/period rotate · H/J flip · hold Space to pan · Ctrl+Z undo · Ctrl+Y redo · Ctrl+S save</p>
-      <p>Ctrl+K commands · Ctrl+Z undo · Ctrl+Y redo · V select · B brush · M land · F stamps · T text · W/S size · E/D opacity · Esc cancel</p>
+      <p>V select · B paint · M coast · T label · O stamp · F library · L road · R region · W/S size · E/D opacity · comma/period rotate · H/J flip · hold Space to pan · Ctrl+Z undo · Ctrl+Y redo · Ctrl+S save</p>
+      <p>Ctrl+K commands · Ctrl+D duplicate · arrows nudge · Ctrl-drag bypasses snapping · Esc cancels</p>
       <label>Tool<select></select></label>
       <label>Custom key (A–Z or 0–9)<input maxlength="1" autocomplete="off"></label>
       <small>Custom keys override the defaults while the map is focused.</small>
@@ -189,6 +190,9 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
     redraw();root.append(dialog);dialog.showModal();search.focus()
   }
   root.querySelector('.atlas-bar')!.append(button('Commands · Ctrl+K',open))
+  listeners.get(root)?.abort()
+  const controller=new AbortController()
+  listeners.set(root,controller)
   root.addEventListener('keydown',ev=>{
     if(ev.isComposing||ev.altKey||root.inert||(ev.target as Element).closest('dialog'))return
     const key=ev.key.toLowerCase()
@@ -201,5 +205,5 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
     if((ev.target as Element).closest('input,textarea,select,[contenteditable]')||!keys.has(key))return
     ev.preventDefault();ev.stopImmediatePropagation()
     if(!ev.repeat)set('tool',keys.get(key)!)
-  },true)
+  },{capture:true,signal:controller.signal})
 }

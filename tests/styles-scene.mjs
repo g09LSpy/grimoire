@@ -27,7 +27,8 @@ const cards=Object.entries(styleNames).slice(1).map(([id,title],i)=>{
     <path d="M92 226h88" stroke="#97805b" stroke-width="1"/>
     <text x="136" y="207" text-anchor="middle" fill="#f3deb2" font-family="Georgia,serif" font-size="17">${title}</text></g>`
 })
-assert.equal(cards.length,12)
-const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="768"><rect width="1152" height="768" fill="#241f23"/>'+cards.join('')+'</svg>'
+assert.equal(cards.length,18)
+const height=256*Math.ceil(cards.length/4)
+const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="'+height+'"><rect width="1152" height="'+height+'" fill="#241f23"/>'+cards.join('')+'</svg>'
 assert.doesNotMatch(svg,/NaN|undefined/)
 if(process.argv[2])writeFileSync(process.argv[2],svg)

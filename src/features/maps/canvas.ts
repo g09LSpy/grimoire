@@ -20,8 +20,10 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
   const brush=brushes.includes(k)
   if(s.label&&(k!=='label'||s.points.length===1)){
     const tx=k==='room'?u/2:0,ty=k==='room'?v/2+.17*d:k==='label'?0:.96*d
-    if(Math.abs(x-tx)<=d*.16*s.label.length+t&&Math.abs(y-ty+.16*d)<=.3*d+t)return true
+    const half=d*(.16+(s.tracking??0)/2)*s.label.length,shift=s.align==='start'?half:s.align==='end'?-half:0
+    if(Math.abs(x-tx-shift)<=half+t&&Math.abs(y-ty+.16*d)<=.3*d+t)return true
   }
+  if(k==='custom')return Math.abs(x)<=d*(s.imageWidth??1)/2+t&&Math.abs(y)<=d*(s.imageHeight??1)/2+t
   if(k==='room'||(['fog','reveal'].includes(k)&&s.points.length<=2))return between(x,u,t)&&between(y,v,t)
   if(k==='cube'){
     const edge=Math.max(Math.abs(u),Math.abs(v))||d

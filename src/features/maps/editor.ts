@@ -1,3 +1,7 @@
+import {organize,connectPaths} from './organization.ts'
+import {catalogue} from './catalogue.ts'
+import {enhanceWorkspace} from './workspace.ts'
+import {installInteractions} from './interactions.ts'
 import {installLayout} from './layout.ts'
 import {installCommands} from './commands.ts'
 import {packs} from './packs.ts'
@@ -103,6 +107,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label><input id="bridges" type="checkbox" checked>Bridge crossings</label>
     <label>Inscription<input id="inscription" value="Place" maxlength="160"></label>
     <label>Hierarchy<select id="typeScale">${options(['Site','Town','Realm','Continent','Ocean'])}</select></label>
+    <div class="atlas-pair"><label><input id="typeBold" type="checkbox">Bold</label>
+    <label><input id="typeItalic" type="checkbox">Italic</label><label><input id="typeHalo" type="checkbox">Glow</label>
+    <label>Anchor<select id="typeAlign"><option value="middle">Centre</option><option value="start">Left</option><option value="end">Right</option></select></label></div>
     <label>Letter spacing<input type="number" id="tracking" value="0" min="-.1" max="1" step=".025"></label>
     <label>Outline<input type="color" id="outline" value="#f6e8be"></label>
     ${button('finishPath','Restyle selection')}</details>
@@ -168,6 +175,19 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Jitter %<input id="jitter" type="number" value="0" min="0" max="100"></label>
     <label>Angle °<input type="number" id="rotation" min="-360" max="360" value="0"></label>
     <label><input id="stampShade" type="checkbox">Shadow</label></div>
+    ${button('toggleTones','Colour & variation')}<div id="toneOptions" hidden>
+    <div class="atlas-pair">
+    <label>Hue °<input id="toneHue" min="-180" max="180" type="number" value="0"></label>
+    <label>Saturation %<input id="toneSat" min="0" max="200" type="number" value="100"></label>
+    <label>Brightness %<input id="toneBright" min="0" max="200" type="number" value="100"></label>
+    <label>Contrast %<input id="toneContrast" min="0" max="200" type="number" value="100"></label></div>
+    ${button('grade','Apply to selection')}${button('replaceArt','Replace selected artwork')}
+    <label><input id="mix" type="checkbox">Mix family variants</label>
+    <label><input id="noOverlap" type="checkbox">Avoid nearby stamps</label>
+    <label><input id="depth" type="checkbox">Sort batch by depth</label>
+    <small>Choose an engraving, then add it to a mixed brush. Clear to return to a single stamp.</small>
+    ${button('addMix','Add engraving')}${button('clearMix','Clear mix')}<output id="mixNames"></output>
+    </div>
     <label>Import stamp<input type="file" id="symbol" accept="image/png,image/jpeg,image/webp"></label>
     <small>Trail follows a drag. Area fills a rectangle. Adjust size above. The map seed controls variation.</small></details>
     <details><summary>Paper & grid</summary>
@@ -209,7 +229,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <div class="atlas-pair"><label>Gap<input type="number" min=".05" max="100" step=".1" value="2" id="arrayGap"></label><label>Copies<input type="number" min="1" max="100" value="6" id="copies"></label></div>
     ${button('arrange','Arrange selection')}
     <label>Typeface<select id="face">${options(['serif','sans-serif','monospace'])}</select></label>
-    ${button('styleSelection','Apply ink, font, shadow & opacity')}
+    ${button('joinPaths','Join lines')}${button('styleSelection','Apply ink, font, shadow & opacity')}
     ${button('copy','Copy')}${button('paste','Paste')}${button('delete','Delete')}
     ${button('rotate','Rotate 15°')}${button('grow','Larger')}${button('shrink','Smaller')}</details>
     <details><summary>Campaign links</summary><div id="entityPanel"></div></details>
@@ -266,7 +286,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   let active=''
   const sheet=(id=active)=>chart.sheets?.find(s=>s.id===id)
   const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return (s.floor??0)!==(chart.floor??0)||l?.hidden||l?.locked}
+  let refreshStack=()=>{}
   function sheetUI(){
+    refreshStack()
     const current=sheet()
     if(!current)active=''
     el('sheet').innerHTML=[...chart.sheets??[]].reverse().map(l=>'<option value="'+e(l.id)+'">'+e(l.name)+'</option>').join('')+'<option value="">Base map</option>'
@@ -286,6 +308,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   let asset='fir-01'
   const stamp=(k:string)=>k==='motif'||stampKinds.includes(k)||repeatable.includes(k)
   const brush=()=>brushes.includes(tool.value)
+  const mix=new Set<string>()
+  const grading=()=>({hue:num('toneHue',-180,180),saturation:num('toneSat',0,200)/100,brightness:num('toneBright',0,200)/100,contrast:num('toneContrast',0,200)/100})
   function usePen(name:string){
     tool.value=name
     if(brush())el<HTMLDetailsElement>('workshop').open=true
@@ -353,7 +377,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       <label>Zoom into<select id="target">${choices(children,s.link)}</select></label>
       <label>Visible from ×<input type="number" min="1" max="65536" step="any" id="threshold" value="${s.reveal||1}"></label>
       ${s.until?button('focus','Enter detail'):button('develop','Build settlement here')+button('floor','Build interior here')}
-      ${s.points.length>1?button('nodes','Edit nodes')+button('insert','Insert node')+button('removeNode','Delete node')+button('curve',s.smooth?'Straighten':'Smooth')+button('applyWidth','Apply stroke width'):''}
+      ${s.points.length>1?button('nodes','Edit nodes')+button('insert','Insert node')+button('splitPath','Split line')+button('removeNode','Delete node')+button('curve',s.smooth?'Straighten':'Smooth')+button('applyWidth','Apply stroke width'):''}
       ${button('journal','Pin journal')}${button('child','Link new child')}`:items.length+' selected'
     if(items.length){
       const panel=el<HTMLDetailsElement>('inspector')
@@ -369,8 +393,20 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const pen=()=>el('adaptive').checked?step():1
   const nodeMode=()=>tool.value==='nodes'
   let activeNode=-1
+  let gestures:ReturnType<typeof installInteractions>|undefined
+  const typeOptions=()=>({bold:el('typeBold').checked,italic:el('typeItalic').checked,halo:el('typeHalo').checked,align:el('typeAlign').value as Shape['align']})
+  function addPath(points:Point[],kind:string){
+    if(locked.has(kind)||hidden.has(kind))return message('Show and unlock the layer first.')
+    const path:Shape={id:uuid(),kind,points,weight:num('weight',.05,30),opacity:num('alpha',1,100)/100,
+      smooth:el('curves').checked,detail:pen(),reveal:Math.max(1,+el('minimum').value||.25/pen()),dm:layers.Private.split(' ').includes(kind)}
+    if(kind==='wall')path.wallStyle=el('masonry').value
+    if(['road','river','street','rampart','border'].includes(kind)&&el('routeStyle').value!=='Default')path.routeStyle=el('routeStyle').value
+    const bridges=el('bridges').checked&&['road','street'].includes(kind)?crossings(path,publicShapes(chart.shapes,chart.sheets).filter(m=>(m.floor??0)===(chart.floor??0)&&zoom>=(m.reveal||0)&&zoom<(m.until||Infinity))):[]
+    add([path,...bridges])
+  }
   function highlight(){
     canvas.highlight(selected)
+    gestures?.refresh()
     stage.querySelector('#handles')?.remove()
     if(!nodeMode()||selected.size!==1)return
     const s=chosen()[0]
@@ -484,11 +520,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   function edit(fn:(s:Shape)=>Shape){
     if(selected.size)change({shapes:chart.shapes.map(s=>selected.has(s.id)?fn(s):s)})
   }
-  function add(items:Shape[]){
+  function add(items:Shape[],selectAll=false){
     if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
     items=items.map(s=>({...s,layer:active||undefined,floor:chart.floor??0}))
     selected.clear()
-    if(items.length===1)selected.add(items[0].id)
+    if(items.length===1||selectAll)for(const item of items)selected.add(item.id)
     const rest=items.some(s=>s.kind==='party')?chart.shapes.filter(s=>s.kind!=='party'):chart.shapes
     change({shapes:rest.concat(items)})
   }
@@ -697,7 +733,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         for(const s of extras)selected.add(s.id)
         return change({shapes:shapes.concat(extras)},el('arrangement').value)
       }
-      case 'finishPath':return edit(s=>s.kind==='label'?{...s,tracking:num('tracking',-.1,1),outline:el('outline').value}:
+      case 'finishPath':return edit(s=>s.kind==='label'?{...s,...typeOptions(),tracking:num('tracking',-.1,1),outline:el('outline').value}:
         {...s,routeStyle:el('routeStyle').value==='Default'?undefined:el('routeStyle').value})
       case 'styleSelection':return edit(s=>({...s,color:el('ink').value,font:el('face').value,opacity:num('alpha',1,100)/100,shadow:el('stampShade').checked}))
       case 'duplicateBranch':{
@@ -742,6 +778,33 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         if(s&&s.points.length===1)return develop(s.points[0],key==='floor',s)
         return message('Choose a single symbol for this action.')
       }
+      case 'splitPath':{
+        const a=chosen()[0]
+        if(selected.size!==1||!['road','river','wall','border','rampart','corridor'].includes(a.kind)||activeNode<=0||activeNode>=a.points.length-1)
+          return message('Choose a middle node on a line.')
+        const pts=worldPoints(a),n=activeNode
+        activeNode=-1
+        const part={...a,size:1,angle:0}
+        const second={...part,id:uuid(),points:pts.slice(n),note:undefined,label:undefined,link:undefined,pinId:undefined,entityId:undefined}
+        return change({shapes:chart.shapes.flatMap(s=>s===a?[{...part,points:pts.slice(0,n+1)},second]:s)},'Split line')
+      }
+      case 'joinPaths':{
+        const lines=chosen(),shapes=connectPaths(chart,lines)
+        selected.delete(lines[1].id);activeNode=-1
+        return change({shapes},'Join lines')
+      }
+      case 'toggleTones':el('toneOptions').hidden=!el('toneOptions').hidden;return
+      case 'grade':return edit(s=>({...s,...grading()}))
+      case 'addMix':case 'clearMix':
+        if(key==='clearMix')mix.clear()
+        else if(tool.value==='motif')mix.add(asset)
+        else return message('Choose a numbered engraving in the stamp library.')
+        el('mixNames').textContent=[...mix].join(' · ')
+        return
+      case 'replaceArt':
+        if(tool.value!=='motif'&&!stampKinds.includes(tool.value))return message('Choose a stamp in the library first.')
+        return edit(s=>s.kind==='motif'||stampKinds.includes(s.kind)?
+          {...s,kind:tool.value,asset:tool.value==='motif'?asset:undefined,assetVersion:1}:s)
       case 'curve':return edit(s=>({...s,smooth:!s.smooth}))
       case 'applyWidth':return edit(s=>({...s,weight:Math.max(.05,Math.min(30,+el('weight').value||1))}))
       case 'nodes':tool.value='nodes';activeNode=-1;highlight();return
@@ -784,7 +847,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'paste':{
         const ids=new Map(clipboard.map(s=>[s.id,uuid()]))
         const groups=new Map(clipboard.filter(s=>s.group).map(s=>[s.group,uuid()]))
-        if(clipboard.length)add(clipboard.map(s=>({...s,id:ids.get(s.id)!,group:groups.get(s.group),site:ids.get(s.site||''),pinId:undefined,link:undefined,points:s.points.map(([x,y])=>[x+step(),y+step()] as Point)})))
+        if(clipboard.length)add(clipboard.map(s=>({...s,id:ids.get(s.id)!,group:groups.get(s.group),site:ids.get(s.site||''),pinId:undefined,link:undefined,points:s.points.map(([x,y])=>[x+step(),y+step()] as Point)})),true)
         return
       }
       case 'delete':{
@@ -917,6 +980,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   let trace:Point[]=[],hit='',pointer=-1
   const point=(ev:PointerEvent):Point=>{
     const [x,y]=rawPoint(ev.clientX,ev.clientY)
+    if(ev.ctrlKey)return [x,y]
     if(['window','door','wall'].includes(tool.value)&&el('snap').checked){
       const joined=smartJoin([x,y],floorView,.35*step())
       if(joined[0]!==x||joined[1]!==y)return joined
@@ -1128,6 +1192,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(kind==='motif'){s.asset=asset;s.assetVersion=1}
     if(['road','river','street','rampart','border'].includes(kind)&&el('routeStyle').value!=='Default')s.routeStyle=el('routeStyle').value
     if(kind==='label'){
+      Object.assign(s,typeOptions())
       s.label=el('inscription').value||'Place'
       const factor=[1,1.3,1.8,2.4,2.8][el<HTMLSelectElement>('typeScale').selectedIndex]
       s.size=num('diameter',.1,30)*(points.length===1?factor:1)
@@ -1137,8 +1202,26 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360);s.shadow=el('stampShade').checked
       if(kind==='custom')s.image=image
       const marks=distribute(trace,el('placement').value,num('spacing',.2,20)*detail*s.size,kind==='custom'?32:500)
-      add(scatter(s,marks,num('jitter',0,100)/100,el('seed').value+kind,uuid))
-      if(marks.length>1)message(marks.length+' stamps placed · Undo removes this batch')
+      const batch=scatter({...s,...grading()},marks,num('jitter',0,100)/100,el('seed').value+kind,uuid)
+      if(kind==='motif'&&(mix.size||el('mix').checked)){
+        const family=catalogue.find(c=>c.id===asset)?.family
+        const choices=mix.size?[...mix]:catalogue.filter(c=>c.family===family).map(c=>c.id)
+        let state=17
+        for(const c of el('seed').value+String(p))state=Math.imul(state,31)+c.charCodeAt(0)
+        if(choices.length)for(const item of batch)item.asset=choices[((state=Math.imul(state,1664525)+1013904223)>>>0)%choices.length]
+      }
+      if(el('depth').checked)batch.sort((a,b)=>a.points[0][1]-b.points[0][1])
+      const kept:Shape[]=[]
+      if(el('noOverlap').checked){
+        for(const item of batch){
+          const [x,y]=item.points[0],r=detail*(item.size??1)*.45
+          const close=(m:Shape)=>stamp(m.kind)&&Math.hypot(m.points[0][0]-x,m.points[0][1]-y)<r+(m.detail??1)*(m.size??1)*.45
+          if(!kept.some(close)&&!query([x-r,y-r,x+r,y+r],zoom).some(close))kept.push(item)
+        }
+      }else kept.push(...batch)
+      if(!kept.length)return message('No room here. Reduce the size or disable collision avoidance.')
+      add(kept)
+      if(kept.length>1)message(kept.length+' stamps placed · Undo removes this batch')
       return
     }
     const extras=kind==='street'?houses(points.map(([x,y])=>[x/detail,y/detail])).map(h=>({...h,kind:'roof',detail,reveal,points:h.points.map(([x,y])=>[x*detail,y*detail] as Point)})).filter(h=>h.points.every(([x,y])=>x>=0&&y>=0&&x<=chart.cols&&y<=chart.rows)):[]
@@ -1146,6 +1229,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     add([s,...extras,...bridges])
   }
   if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=false)
+  if(!/Android/i.test(navigator.userAgent))refreshStack=organize(root,()=>chart,()=>active,id=>{active=id;sheetUI()},
+    sheets=>change({sheets},'Reorder layers'),(s,extend)=>{
+      if(!extend)selected.clear()
+      pick(s.id,extend&&selected.has(s.id));focus(s);highlight();inspect()
+    },s=>!!unavailable(s)||hidden.has(s.kind)||locked.has(s.kind)||!!s.dm&&(hidden.has('pin')||locked.has('pin')))
   const last=cameras.get(row.id);if(last)[cx,cy,zoom]=last
   paint()
   installLayout(root)
@@ -1153,6 +1241,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     label:'Find · '+s.label,
     run:()=>{selected.clear();pick(s.id);focus(s);highlight();inspect()}
   })))
+  if(!/Android/i.test(navigator.userAgent)){
+    enhanceWorkspace(root,rawPoint,()=>selected.size,()=>dirty)
+    gestures=installInteractions({addPath,root,stage,tool,point,rawPoint,pickAt,chosen,selected,step,pen,stamp,brush,pick,usePen,move,run,fail,edit,inspect,highlight,adjust,message,
+      chart:()=>chart,asset:()=>asset,image:()=>image,busy:()=>saving||pointer!==-1||!!pan,canPaste:()=>!!clipboard.length,
+      setAsset:id=>{asset=id},panBy:(dx,dy)=>camera(cx+dx,cy+dy,zoom)})
+  }
   recovery.load().then(draft=>{
     if(!draft||dirty||!root.isConnected)return
     pending=draft;el('recovery').hidden=false

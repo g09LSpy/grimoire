@@ -2,6 +2,7 @@ import {legendArt} from './table.ts'
 import {dungeonArt} from './dungeon.ts'
 import {propArt,props} from './furnish.ts'
 import {engraving} from './catalogue.ts'
+import {printGlyph,editions} from './plates.ts'
 import {routeArt,frameArt} from './linework.ts'
 import {styleScene,styleArt} from './styles.ts'
 import {ocean,fillInk} from './terrain.ts'
@@ -36,18 +37,19 @@ const rect=([x,y]:Point,[u,v]:Point)=>`M${x},${y}H${u}V${v}H${x}Z`
 // Reuse one filter per recipe. Apply tonal changes before the cast shadow so
 // lifting the black point cannot bleach a shadow or change source alpha.
 function treatment(s:Shape,defs:Map<string,string>){
-  if(!(s.shadow||s.hue||s.saturation!=null||s.contrast!=null||s.brightness!=null))return ''
+  if(!(s.shadow||s.halo||s.hue||s.saturation!=null||s.contrast!=null||s.brightness!=null))return ''
   const tone=(v:number|undefined)=>Number.isFinite(v)?Math.min(2,Math.max(0,v!)):1
   const h=Number.isFinite(s.hue)?Math.min(180,Math.max(-180,s.hue!)):0
   const sat=tone(s.saturation),c=tone(s.contrast),b=tone(s.brightness)
   const adjusted=h!==0||sat!==1||b!==1||c!==1
-  if(!s.shadow&&!adjusted)return ''
-  const id=adjusted?['adjust',h,sat,c,b,Number(!!s.shadow)].join('-'):'shade'
+  if(!s.shadow&&!adjusted&&!s.halo)return ''
+  const id=adjusted||s.halo?['adjust',h,sat,c,b,Number(!!s.shadow),Number(!!s.halo)].join('-'):'shade'
   if(!defs.has(id)){
     const channels=['R','G','B'].map(k=>`<feFunc${k} type="linear" slope="${b*c}" intercept="${(1-c)*b/2}"/>`).join('')
     const tint=adjusted?`<feColorMatrix type="hueRotate" values="${h}"/><feColorMatrix type="saturate" values="${sat}"/><feComponentTransfer>${channels}</feComponentTransfer>`:''
     const shadow=s.shadow?'<feDropShadow dx=".09" dy=".12" stdDeviation=".065" flood-color="#211718" flood-opacity=".5"/>':''
-    defs.set(id,`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"${adjusted?' color-interpolation-filters="sRGB"':''}>${tint}${shadow}</filter>`)
+    const glow=s.halo?'<feDropShadow dx="0" dy="0" stdDeviation=".13" flood-color="#fff5c3"/><feDropShadow dx="0" dy="0" stdDeviation=".19" flood-color="#fff5c3"/>':''
+    defs.set(id,`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"${adjusted?' color-interpolation-filters="sRGB"':''}>${tint}${glow}${shadow}</filter>`)
   }
   return ' filter="url(#'+id+')"'
 }
@@ -57,7 +59,7 @@ export function transform(s:Shape){
     ?`translate(${x} ${y}) rotate(${s.angle||0}) scale(${s.size??1}) translate(${-x} ${-y})`:''
 }
 
-function drawing(s:Shape,defs:Map<string,string>,index:number){
+function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
   const p=s.points, [x,y]=p[0], [u,v]=p.at(-1)!
   const path=(d:string,fill:string,stroke=ink,width=.05,extra='')=>
     `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width*(s.weight||1)}" ${extra}/>`
@@ -65,8 +67,15 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
   const road=()=>s.smooth&&p.length>2?smoothPath(p,['land','biome','region'].includes(s.kind)):line(p)
   if(s.routeStyle&&['road','street','river','border','rampart'].includes(s.kind))return routeArt(s,road())
   switch(s.kind){
-    case 'land':return path(road()+'Z','none','#d8e0c2',.28)+path(road()+'Z',fillInk(s,defs)||color(s,'#e5ce96')!,ink,.085)
-    case 'biome':return path(road()+'Z',fillInk(s,defs)||color(s,'#8eaa6a')!,'none',0,'opacity=".72"')
+    case 'land':{
+      const d=road()+'Z'
+      const shore=edition==='ink'?path(d,'none','#52331b',.89,'opacity=".19" stroke-dasharray=".03 .09"')+path(d,'none','#f8eaca',.38):
+        edition?path(d,'none','#90d8cd',1,'opacity=".24"')+path(d,'none','#a0e9ce',.65,'opacity=".4"')+
+          path(d,'none','#fffcdf',.37,'opacity=".9" stroke-dasharray=".16 .07 .25 .09"')+path(d,'none','#eac185',.21):
+          path(d,'none','#d8e0c2',.28)
+      return shore+path(d,fillInk(s,defs,!!edition)||color(s,'#e5ce96')!,ink,edition?.05:.085)
+    }
+    case 'biome':return path(road()+'Z',fillInk(s,defs,!!edition)||color(s,'#8eaa6a')!,'none',0,'opacity=".72"')
     case 'region':return path(road()+'Z',color(s,'#aa582f')!,'#81311f',.075,'fill-opacity=".22" stroke-dasharray=".22 .12"')
     case 'rampart':return path(road(),'none','#452f29',.52)+path(road(),'none',color(s,'#b09a78'),.38)+path(road(),'none','#f8e6bf',.17,'stroke-dasharray=".19 .19"')
     case 'border':return path(road(),'none',color(s,'#8f3929'),.09,'stroke-dasharray=".28 .13"')
@@ -79,7 +88,7 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
       if(p.length===1)return ''
       const id='arc'+index
       defs.set(id,`<path id="${id}" d="M${x},${y}Q${p.length>2?p[Math.floor(p.length/2)]:[(x+u)/2,(y+v)/2-radius()*.14]} ${u},${v}"/>`)
-      return `<text font-size=".62"><textPath href="#${id}" startOffset="50%">${escape(s.label??'')}</textPath></text>`
+      return `<text font-size=".62"><textPath href="#${id}" startOffset="${s.align==='start'?0:s.align==='end'?100:50}%">${escape(s.label??'')}</textPath></text>`
     }
     case 'cone':return path(`M${x},${y}L${u+(y-v)/2},${v+(u-x)/2}L${u-(y-v)/2},${v-(u-x)/2}Z`,'#ba5929','#952519',.05,'fill-opacity=".32"')
     case 'sphere':return `<circle cx="${x}" cy="${y}" r="${radius()}" fill="#b65c39" fill-opacity=".26" stroke="#952519" stroke-width=".05"/>`
@@ -87,12 +96,18 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
       const edge=Math.max(Math.abs(u-x),Math.abs(v-y))||1
       return path(rect([x,y],[x+(u<x?-edge:edge),y+(v<y?-edge:edge)]),'#ba5929','#952519',.05,'fill-opacity=".32"')
     }
-    case 'custom':return typeof s.image==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(s.image)
-      ?`<image href="${s.image}" x="${x-.5}" y="${y-.5}" width="1" height="1"/>`:''
+    case 'custom':{
+      const w=s.imageWidth??1,h=s.imageHeight??1
+      return typeof s.image==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(s.image)
+        ?`<image href="${s.image}" x="${x-w/2}" y="${y-h/2}" width="${Number(w)}" height="${Number(h)}" preserveAspectRatio="none"/>`:''
+    }
     default:{
       if(!/^[a-z]+$/.test(s.kind))return ''
       const id='glyph-'+(s.kind==='motif'&&/^[a-z0-9-]+$/.test(s.asset??'')?s.asset:s.kind)
-      if(!defs.has(id))defs.set(id,`<g id="${id}">${s.kind==='motif'?engraving(s.asset!):props.includes(s.kind)?propArt(s.kind):stampKinds.includes(s.kind)?stampArt(s.kind):symbol(s.kind)}</g>`)
+      if(!defs.has(id)){
+        const plate=edition&&printGlyph(s.kind,edition)
+        defs.set(id,`<g id="${id}">${plate||(s.kind==='motif'?engraving(s.asset!):props.includes(s.kind)?propArt(s.kind):stampKinds.includes(s.kind)?stampArt(s.kind):symbol(s.kind))}</g>`)
+      }
       if(s.kind==='light'&&!defs.has('lamplight'))defs.set('lamplight','<radialGradient id="lamplight"><stop stop-color="#fffab4" stop-opacity=".85"/><stop offset="1" stop-color="#ffaa1a" stop-opacity="0"/></radialGradient>')
       const halo=s.kind==='light'?`<circle cx="${x}" cy="${y}" r="4" fill="url(#lamplight)" pointer-events="none"/>`:''
       return halo+`<use color="${color(s,'#b56341')}" href="#${id}" x="${x}" y="${y}"/>`
@@ -103,6 +118,7 @@ function drawing(s:Shape,defs:Map<string,string>,index:number){
 export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1):string {
   if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes,chart.sheets)}
   chart=styleScene(chart)
+  const edition=editions.includes(chart.styleId??'')?chart.styleId!:''
   const {cols,rows,grid}=chart
   const defs=new Map<string,string>()
   const land=inkLayer(chart,defs),paint=inkLayer(chart,defs)
@@ -137,7 +153,9 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     const opacity=Number.isFinite(alpha)&&alpha!==1?' opacity="'+alpha+'"':''
     const font=s.font&&['serif','sans-serif','monospace'].includes(s.font)?' font-family="'+s.font+'"':''
     const lettering=' letter-spacing="'+(s.tracking??0)+'" stroke="'+safeInk(s.outline,'#f6e8be')+'" stroke-width=".065" paint-order="stroke"'
-    const textStyle=s.kind==='label'?font+lettering+' fill="'+safeInk(s.color,ink)+'"':''
+    const textStyle=s.kind==='label'?font+lettering+' fill="'+safeInk(s.color,ink)+'"'+
+      (s.bold?' font-weight="bold"':'')+(s.italic?' font-style="italic"':'')+
+      (s.align==='start'||s.align==='end'?' text-anchor="'+s.align+'"':''):''
     const cut=s.kind==='cutout'||s.kind==='erase'
     const filter=cut?'':treatment(s,defs)
     const group=(content:string,hit=true)=>`<g${privateView&&hit?' data-id="'+escape(s.id)+'"':''}${t?' transform="'+t+'"':''}${opacity}${textStyle}${filter}>${content}</g>`
@@ -149,7 +167,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     }else if(cut||s.kind==='coast'||s.kind==='paint'){
       const layer=s.kind==='coast'||s.kind==='cutout'?land:paint
       if(s.kind==='coast')sea=true
-      layer.add(group(brush(s,defs,cut),!cut),cut)
+      layer.add(group(brush(s,defs,cut,!!edition),!cut),cut)
     }else if(room||s.kind==='corridor'){
       // Paint all outlines first, then all floors, so overlapping rooms open into each other.
       const d=room?rect([x,y],[u,v]):line(s.points)
@@ -166,7 +184,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     }else{
       if(s.kind==='land')sea=true
       const layer=['land','biome','river','road','border','street','region','rampart'].includes(s.kind)?terrain:objects
-      let art=drawing(s,defs,i)
+      let art=drawing(s,defs,i,edition)
       if(s.points.length===1&&(s.flipX||s.flipY)&&s.kind!=='label')
         art=`<g transform="translate(${x} ${y}) scale(${s.flipX?-1:1} ${s.flipY?-1:1}) translate(${-x} ${-y})">${art}</g>`
       if(brushed&&s.kind==='land')land.add(group(art))

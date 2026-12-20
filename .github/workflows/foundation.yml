@@ -28,6 +28,7 @@ jobs:
         env:
           GRIMOIRE_REVIEW: ${{ github.ref == 'refs/heads/main' && 'synthetic' || '' }}
       - run: node tests/maps.browser.mjs
+      - run: node tests/studio.browser.mjs
       - run: node tests/updates.browser.mjs
       - run: node tests/characters.browser.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

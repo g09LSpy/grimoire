@@ -17,7 +17,9 @@ export const styleNames:Record<string,string>={
   classic:'Original',parchment:'Classic Parchment Ink',watercolour:'Watercolour Atlas',vibrant:'Vibrant Fantasy',
   occult:'Dark Grimoire',copperplate:'Old Cartographer',illuminated:'Illuminated Manuscript',
   modern:'Modern Fantasy',battle:'Battle Map',blueprint:'Architect’s Blueprint',pixel:'Pixel Realm',
-  frozen:'Frozen North',desert:'Desert Sands'
+  frozen:'Frozen North',desert:'Desert Sands',
+  world:'Fantasy World',regional:'Fantasy Regional',illustrated:'Illustrated Fantasy',
+  ink:'Hand-drawn Ink',village:'City and Village',natural:'Natural Battle Map'
 }
 export const weatherNames=['None','Rain','Snow','Storm','Mist','Clouds','Ash','Aurora']
 type Edition=typeof editions.parchment
@@ -27,6 +29,12 @@ function pigments(colours:string,edge:string):Edition{
 }
 const recipes:Record<string,Edition>={
   ...editions,
+  world:pigments('3a838e ebd5a5 3f3021 8f4e32 839955 304127 92775b 367c96 dab879 95a064 95452c f5e5bb 381c0d','.34'),
+  regional:pigments('397793 fdf1cf 283d34 754326 88b75b 35523e 878975 2481af d3c588 8aae66 9c4027 fff7ce 153642','.31'),
+  illustrated:pigments('50a8aa fbe7c4 522532 94431e bbcc52 3b692e 967a55 1a7b94 f4ce82 78a448 c95324 ffeed0 7f2c07','.24'),
+  ink:pigments('d1b785 f7eaca 422c21 6c4220 c8b381 926636 6c4a31 8d6552 f3e5bf d1c396 693c29 fff9e7 4f2207','.24'),
+  village:pigments('488fa6 f9e4b7 332e22 b48256 a4b34f 284931 7b6f5f 398094 d4b788 749750 9c4326 ffe1a2 45180c','.27'),
+  natural:pigments('1c5965 e5c693 25281b 784f30 68844d 253e24 81705d 2e758a 977855 556e38 803c26 edd4a0 120e06','.4'),
   vibrant:pigments('21789e fff2cc 2e2644 97502a 91d849 226842 977d77 1ca7ce d6d66b 68ae46 c03b28 fffee0 0c175b','.26'),
   occult:pigments('13121d 1f1923 f1d181 906437 8c9953 324940 4c3440 a491ba 493448 304037 b63b39 ffd37a 050009','.55'),
   copperplate:pigments('ddd8bc fff2d1 493529 81533d b09067 746247 876d58 896f5a f4dfb8 baaa85 7b4126 fffaf0 835023','.17'),
@@ -62,6 +70,15 @@ export function styleScene(chart:Chart):Chart{
   return {...chart,shapes:chart.shapes.map(s=>{
     const color=colours.get(s.kind)
     const result={...s}
+    const skin=chart.styleId??''
+    if(['world','regional','illustrated','ink','village','natural'].includes(skin)){
+      if(s.kind==='label'&&s.tracking===undefined)result.tracking=skin==='world'?.09:skin==='ink'?.055:.025
+      if(['land','coast','biome','room'].includes(s.kind)&&!s.texture){
+        result.texture=skin==='ink'?'Hatching':s.kind==='room'?'Parquet-Course':
+          s.kind==='biome'?'Meadow':skin==='village'?'Gravel':skin==='natural'?'Loam':'Parchment'
+        result.textureScale=s.textureScale??(skin==='ink'?.43:skin==='world'?2.4:1.55)
+      }
+    }
     if(color&&!s.color)result.color=color
     if(s.kind==='label'&&!s.outline)result.outline=swatch.paper
     if(chart.styleId==='battle'&&['land','room','biome'].includes(s.kind)&&!s.texture)result.texture=s.kind==='room'?'Stone':s.kind==='land'?'Dirt':'Moss'
@@ -79,6 +96,10 @@ const fibres=Array.from({length:94},(_,i)=>{
 }).join('')
 
 const ornament:Record<string,string>={
+  ink:'M0 4h3m8-1 6-1M2 14l4-1m5-4 3-1M10 19l7-1',
+  world:'M2 4h.3M12 9h.4M8 16h.8M4 13l1-1M8 3h1',
+  village:'M1 4h2M4 5h1M14 9h2M9 15h1',
+  natural:'M0 3l2 1m3-2h1m8 6 1-1M3 17h1m8-4 1 1',
   vibrant:'M0 10Q5 8 10 10T20 10M5 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z',
   occult:'M10 1l8 14H2ZM10 19 2 5h16ZM10 7a3 3 0 1 1-.01 0',
   copperplate:'M-5 5 5-5M-5 10 10-5M-5 15 15-5M-5 20 20-5M0 20 20 0M5 20 20 5M10 20 20 10M15 20 20 15',
@@ -137,7 +158,7 @@ export function styleArt(chart:Chart,markup:string):string{
     if(tag==='</g>'&&depth)depth--
     return depth?recolour(tag):tag
   }))
-  const mono=k==='blueprint'||k==='pixel',sans=k==='modern'||k==='battle'
+  const mono=k==='blueprint'||k==='pixel',sans=k==='modern'||k==='battle'||k==='natural'
   if(mono||sans)svg=svg.replace('font-family="Georgia,serif"',mono?'font-family="monospace"':'font-family="Arial,sans-serif"')
   if(k==='pixel')svg=svg.replace('<svg ','<svg shape-rendering="crispEdges" ')
   if(chart.ocean&&!chart.background)svg=svg.replace(/(<linearGradient id="depth"[^>]*><stop stop-color=")#[0-9a-f]{6}/i,'$1'+s.sea)

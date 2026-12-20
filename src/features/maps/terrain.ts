@@ -3,6 +3,13 @@ import type {Shape,Chart} from './model.ts'
 // Original repeating marks drawn in a 20-unit tile. The base is the selected ink.
 const motifs:Record<string,string>={
   Plain:'',
+  Loam:'M2 5l2-1 1 1m5 7 3 2 2-1M7 9h2M16 5h1M4 16h1',
+  Mud:'M1 7q3-3 6 0m3 8q5 3 9-1M9 10h2M15 5h3M3 15h1',
+  Gravel:'M2 3l2-1 2 3-3 1zM14 4l3 2-2 2-3-1zM6 13l4-1 1 4-2 1zM16 16h1',
+  Parchment:'M3 3l5-1m6 11 4 1M9 8h1M2 16h4m5 2h2',
+  Ocean:'M0 5q6-2 10 0t10 0M3 13q4-3 8 0t6 0M6 15h4',
+  Mountain:'M1 8l5-6 4 5m-4-5 1 4M9 16l5-5 4 5m-4-5 1 4',
+  Flagstone:'M0 8h20M6 0v8m9 0v12M6 20v-3H0M20 17h-5',
   Meadow:'M2 5l2 3 1-5m-1 5 4-3m3 9 2 3 2-6m-2 6 4-2',
   Sand:'M2 4h1m8 2h2m2 9h1M5 13h.1M7 17h1M17 2h.1',
   Stone:'M0 5h20M0 15h20M5 0v5m10 0v10M5 15v5',
@@ -73,8 +80,29 @@ for(const [material,path] of Object.entries(materials)){
   }
 }
 export const textures=Object.keys(motifs)
+// Pigment islands and short, irregular flecks. Every island lies entirely
+// within its repeat. Nothing depends on screen position, zoom or tile origin.
+function wash(key:string){
+  let state=23
+  for(const char of key)state=Math.imul(state,33)+char.charCodeAt(0)
+  const rnd=(n:number)=>Math.floor(((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)*n)
+  let art=''
+  const wet=['Mud','Water','Ocean','Marsh','Swamp'].includes(key)
+  for(let i=0;i<36;i++){
+    const r=i<8?8+rnd(10):1+rnd(4),x=r+rnd(100-2*r),y=r+rnd(100-2*r)
+    const h=wet?r*.3:r
+    const d='M'+(x-r)+' '+y+'q'+r+' '+(-h)+' '+2*r+' 0q-'+(r*.6)+' '+(h*1.35)+' -'+(r*2)+' 0Z'
+    art+='<path d="'+d+'" fill="'+(i%2?'#fff5cd':'#221713')+'" opacity="'+(i<8?.09:.18)+'"/>'
+  }
+  return art
+}
+const washes=new Map<string,string>()
+function pigment(key:string){
+  if(!washes.has(key))washes.set(key,wash(key))
+  return washes.get(key)!
+}
 export const safeInk=(v:string|undefined,fallback:string)=>v&&/^#[a-f0-9]{6}$/i.test(v)?v:fallback
-export function fillInk(s:Shape,defs:Map<string,string>){
+export function fillInk(s:Shape,defs:Map<string,string>,illustrated=false){
   const key=s.texture??'Plain',pattern=textures.includes(key)&&motifs[key]
   const end=safeInk(s.gradient,'')
   if(!pattern&&!end)return ''
@@ -87,11 +115,12 @@ export function fillInk(s:Shape,defs:Map<string,string>){
     if(!pattern)return ink
   }
   const scale=Number.isFinite(s.textureScale)?s.textureScale:1,angle=Number.isFinite(s.textureAngle)?s.textureAngle:0
-  const id='tile-'+key.replaceAll(' ','')+'-'+ink.replace(/[^a-z0-9]/gi,'')+'-'+scale+'-'+angle
+  const id='tile-'+key.replaceAll(' ','')+'-'+ink.replace(/[^a-z0-9]/gi,'')+'-'+scale+'-'+angle+(illustrated?'-wash':'')
   const stroke=key==='Lava'?'#ff8b23':['Snow','Water','Astral','Ice','Glacier'].includes(key)?'#ffffff':'#352617'
   if(!defs.has(id))defs.set(id,`<pattern id="${id}" patternTransform="rotate(${angle}) scale(${scale})" patternUnits="userSpaceOnUse" width="1" height="1" viewBox="0 0 20 20">
     <rect width="20" height="20" fill="${end?'none':ink}"/>
-    <path d="${pattern}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-opacity="${key==='Lava' ? .85 : .34}"/>
+    <path d="${pattern}" fill="none" stroke="${stroke}" stroke-width="${illustrated?.64:1.2}" stroke-opacity="${key==='Lava' ? .85 : illustrated?.22:.34}"/>
+    ${illustrated||['Loam','Mud','Gravel','Parchment','Ocean','Mountain','Flagstone'].includes(key)?'<g transform="scale(.2)">'+pigment(key)+'</g>':''}
   </pattern>`)
   if(end){
     // Keep the gradient in map coordinates, independent of the repeating tile.
@@ -104,12 +133,13 @@ export function fillInk(s:Shape,defs:Map<string,string>){
   }
   return 'url(#'+id+')'
 }
-export function brush(s:Shape,defs:Map<string,string>,cut:boolean){
+export function brush(s:Shape,defs:Map<string,string>,cut:boolean,illustrated=false){
   const [x,y]=s.points[0],w=s.weight??1
-  const ink=cut?'black':fillInk(s,defs)||safeInk(s.color,s.kind==='coast'?'#e5ce96':'#8eaa6a')
+  const ink=cut?'black':fillInk(s,defs,illustrated)||safeInk(s.color,s.kind==='coast'?'#e5ce96':'#8eaa6a')
   const stroke=(color:string,width:number)=>s.points.length===1?`<circle cx="${x}" cy="${y}" r="${width/2}" fill="${color}"/>`:
     `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}"/>`
   let marks=s.kind==='coast'&&!cut?stroke('#9dd3d0',w*1.14)+stroke('#fff7df',w*1.055):''
+  if(illustrated&&marks)marks='<g opacity=".4">'+stroke('#77c3bc',w*1.16)+'</g>'+marks+stroke('#c19b5c',w*1.025)
   marks+=stroke(ink,w)
   if(s.scatter){
     let seed=127
@@ -130,9 +160,9 @@ export function brush(s:Shape,defs:Map<string,string>,cut:boolean){
 
 export function ocean(chart:Chart,defs:Map<string,string>,base:string){
   if(!chart.ocean)return base
-  const warm=chart.styleId==='parchment',deep=warm?'#7b816d':chart.styleId==='watercolour'?'#336c89':'#254e73'
+  const warm=chart.styleId==='parchment',ink=chart.styleId==='ink',deep=warm?'#7b816d':ink?'#a58056':chart.styleId==='watercolour'?'#336c89':'#254e73'
   defs.set('ocean',`<linearGradient id="depth" x2="0" y2="1"><stop stop-color="${safeInk(base,'#a8cdc4')}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
-  <pattern id="waves" width="4" height="2" patternUnits="userSpaceOnUse"><path d="M.2 .4q.28 .25 .56 0t.56 0M2 1.4q.25 .2 .5 0t.5 0t.5 0" fill="none" stroke="#fff9df" stroke-width=".045" opacity=".44"/></pattern>
+  <pattern id="waves" width="7" height="4" patternUnits="userSpaceOnUse"><g transform="scale(.07 .04)" opacity=".51">${pigment('Ocean')}</g><path d="M.2 .4q.28 .19 .56 0t.56 0M2 1.4q.25 .15 .5 0t.5 0t.5 0M5 2.9q.3 .16 .6 0t.6 0M5.2 3.13h.4M1 3.4h.3m.14 0h.12M4.6 .8h.51m.12 .08h.15M.3 2.4h.17" fill="none" stroke="${ink?'#52331b':'#fff9df'}" stroke-width=".032" opacity=".4"/></pattern>
   <pattern id="ocean" patternUnits="userSpaceOnUse" width="${chart.cols}" height="${chart.rows}"><rect width="${chart.cols}" height="${chart.rows}" fill="url(#depth)"/><rect width="${chart.cols}" height="${chart.rows}" fill="url(#waves)"/></pattern>`)
   return 'url(#ocean)'
 }
