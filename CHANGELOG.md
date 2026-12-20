@@ -1,5 +1,12 @@
 # Grimoire
 
+## 0.7.0 · Campaign journal preview
+
+- Switch campaigns on the dashboard. Link people, places, quests, preparation and session records. Search the offline SRD alongside your journal with Ctrl K.
+- Prepare encounters with XP budgets, track creatures and assemble recaps from recorded events. Add portraits, manage inventory and deliver crafted items.
+- Browse monsters, equipment, magic items and rules. Duplicate entries as campaign homebrew.
+- Windows Vault can migrate to a selected folder and reopen verified revisions. Export a full pack before upgrading. Keep external backups. See docs/application/COMPLETION.md for limits.
+
 ## 0.6.0 · Regional landscapes
 
 - Press F in Maps and choose Relief for 240 stamp variants across 30 new families. Browse a family from its thumbnail and mix its variations while drawing.

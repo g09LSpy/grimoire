@@ -1,0 +1,100 @@
+import * as db from './vault.ts'
+import type {Vault} from './vault.ts'
+import {exportPack,importPack} from '../packs/pack.ts'
+
+const windows=location.hostname==='tauri.localhost'&&navigator.userAgent.includes('Windows NT')
+let folder='',stamp=''
+type Info={path:string,version:number,stamp:string,data?:string,history:number[]}
+async function call(op:string,extra:Record<string,unknown>={}):Promise<Info>{
+  try{return await (window as any).__TAURI_INTERNALS__.invoke('vault_io',{op,stamp,...extra})}
+  catch(err){throw Error('Folder operation failed. Reconnect the drive or reload before retrying. '+String(err))}
+}
+async function decode(info:Info):Promise<Vault>{
+  if(!info.data)throw Error('Missing vault data')
+  const raw=atob(info.data),bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  return {...await importPack(new Blob([bytes])),version:info.version}
+}
+async function encode(v:Vault){
+  const blob=await exportPack(v,true)
+  await importPack(blob)
+  return new Promise<string>((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onerror=()=>reject(reader.error)
+    reader.onload=()=>resolve(String(reader.result).split(',')[1])
+    reader.readAsDataURL(blob)
+  })
+}
+export async function verify(v:Vault){
+  const blob=await exportPack(v,true)
+  const copy=await importPack(blob)
+  if(JSON.stringify(copy.records)!==JSON.stringify(v.records))throw Error('Record verification failed.')
+  if(copy.assets.length!==v.assets.length||copy.assets.some((a,i)=>a.id!==v.assets[i].id||a.blob.size!==v.assets[i].blob.size))throw Error('Asset verification failed.')
+  return 'Verified '+copy.records.length+' entries and '+copy.assets.length+' linked images.'
+}
+export async function read(){
+  if(!windows)return db.readVault()
+  const info=await call('read')
+  folder=info.path;stamp=info.stamp
+  if(!folder)return db.readVault()
+  try{return await decode(info)}catch(err){
+    for(const version of info.history){
+      let backup:Vault
+      try{backup=await decode(await call('snapshot',{version}))}catch{continue}
+      if(!confirm('The latest folder pack failed validation. Restore verified revision '+version+' as a new revision?'))break
+      backup.version=await write({...backup,version:info.version})
+      return backup
+    }
+    throw err
+  }
+}
+export async function write(v:Vault){
+  if(!folder){
+    if(windows)await call('check')
+    return db.writeVault(v)
+  }
+  const info=await call('write',{stamp,data:await encode(v),version:v.version})
+  stamp=info.stamp
+  return info.version
+}
+export async function history(){
+  if(!folder)return db.backups()
+  return (await call('check')).history.map(n=>({id:String(n),label:'Folder snapshot · '+n}))
+}
+export async function restore(id:string,version:number){
+  if(!folder){if(windows)await call('check');return db.restore(id,version)}
+  const restored=await decode(await call('snapshot',{version:Number(id)}))
+  await write({...restored,version})
+}
+export function panel(button:(a:string,label:string)=>string,e:(v:unknown)=>string,v:Vault){
+  const bytes=new Blob([JSON.stringify(v.records)]).size+v.assets.reduce((n,a)=>n+a.blob.size,0)
+  return '<section class="panel"><h3>Storage · Grimoire 0.7.0</h3><p>'+e(folder||'Default storage · IndexedDB')+' · '+(bytes/1048576).toFixed(2)+' MiB of data</p><div class="actions">'+
+    (windows?button('folder',folder?'Change or open folder':'Choose or open data folder'):'')+
+    (folder?button('explore','Open data folder')+button('default','Use default storage'):'')+
+    button('backup','Create backup')+button('integrity','Check integrity')+'</div></section>'
+}
+export async function action(op:string,v:Vault,notify:(s:string)=>void){
+  if(op==='explore'){await call('explore');return}
+  if(op==='backup'){
+    await write(v);location.reload();return
+  }
+  if(op==='default'){
+    if(!confirm('Reopen the original default vault? Your selected folder stays intact. Changes are not copied back.'))return
+    await db.readVault();await call('default');location.reload();return
+  }
+  const info=await call('pick')
+  if(!info.path)return
+  if(info.version){
+    const value=await decode(info)
+    if(!confirm('Open '+info.path+' with '+value.records.length+' entries? Cancel to choose a different folder for migration.'))return
+    await call('activate',{candidate:info.stamp})
+  }else{
+    if(!confirm('Copy all '+v.records.length+' entries to '+info.path+' and use it for future saves? Your current vault stays intact.'))return
+    await verify(v)
+    const data=await encode(v)
+    if(!folder&&(await db.readVault()).version!==v.version)throw Error('Default storage changed. Reload before copying.')
+    await call('migrate',{data,version:v.version})
+  }
+  notify('Opening verified vault…')
+  location.reload()
+}

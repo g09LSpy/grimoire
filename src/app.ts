@@ -1,11 +1,15 @@
-import {readVault,writeVault,restore,backupRaw,backups,getRaw,type Vault,type VaultRecord as Row,type Asset} from './sync/vault.ts'
+import {merge,project} from './core/scope.ts'
+import type {Context} from './core/context.ts'
+import * as tools from './features/campaign/editor.ts'
+import * as storage from './sync/storage.ts'
+import {backupRaw,getRaw,type Vault,type VaultRecord as Row,type Asset} from './sync/vault.ts'
 import {entry,revise,buildIndex,escape as e,display,markdown,splitNotes} from './core/journal.ts'
 
 const tabs:Record<string,string[]> = {
   Campaign:['campaign','Campaign','Arcs','Quests','Scenes','Guide'],
   Maps:['maps','Atlas','Places','Pins'],Characters:['characters','Characters'],Sessions:['sessions','Sessions'],
-  Story:['story','Story','Scenes','Quests','Arcs'],Notes:['notes','Notes','Guide'],World:['world','Places','Factions','Events'],
-  NPCs:['npcs','NPCs'],Gear:['gear','Gear'],Monsters:['monsters','Monsters'],Prep:['prep','Prep'],
+  Story:['story','Story','Chapters','Adventures','Clues','Threads','Scenes','Quests','Arcs'],Notes:['notes','Notes','Guide'],World:['world','Places','Factions','Events','Lore'],
+  NPCs:['npcs','NPCs'],Gear:['gear','Gear','Recipes'],Monsters:['monsters','Monsters'],Prep:['prep','Prep','Tables'],
   Rules:['rules','Homebrew'],Vault:['vault'],Legal:['legal']
 }
 const kinds=[...new Set(Object.values(tabs).flatMap(t=>t.slice(1)))]
@@ -19,6 +23,23 @@ const area=(id:string,label:string,value:unknown='',extra='')=>`<label>${label}<
 const options=(values:string[],selected='')=>values.map(v=>`<option ${v===selected?'selected':''}>${e(v)}</option>`).join('')
 const panel=(title:string,body:string,key='')=>`<section class="panel"><h3>${key?icon(key):''}${e(title)}</h3>${body}</section>`
 const prose=(text:string)=>`<div class="writing">${markdown(text)}</div>`
+let full:Vault, active='',focus='',featureDirty=false
+function selectVault(value:Vault,id:string){
+  full=value
+  vault=project(full,id)
+  active=campaign()?.id||''
+  search=buildIndex(vault.records)
+  localStorage.setItem('campaign-id',active)
+}
+async function switchCampaign(id:string){
+  atlasId='';side='';current='Campaign';selectVault(full,id)
+  await render()
+}
+async function persist(rows:Row[],assets:Asset[]){
+  const next=merge(full,active,rows,assets)
+  next.version=await storage.write(next)
+  selectVault(next,active)
+}
 let vault:Vault, search:ReturnType<typeof buildIndex>, current='Campaign', busy=false, timer=0, draw=0
 let draft:Row[]=[], pending:Asset[]=[], urls:string[]=[], rules:{title:string,body:string}[]=[]
 let side=localStorage.getItem('side')||'', page=0
@@ -67,9 +88,8 @@ function download(blob:Blob,name:string){
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 async function commit(records:Row[],assets:Asset[]=vault.assets){
-  const next={records,assets,version:vault.version}
-  next.version=await writeVault(next)
-  vault=next;search=buildIndex(records);dialog.close();await render()
+  await persist(records,assets)
+  featureDirty=false;dialog.close();await render()
 }
 async function put(r:Row,assets=vault.assets){
   await commit(byId(r.id)?vault.records.map(v=>v.id===r.id?r:v):[...vault.records,r],assets)
@@ -80,7 +100,7 @@ function home(){
   const open=all('Quests').filter(r=>!r.fields.done)
   const tasks=all('Prep').slice().sort((a,b)=>Number(!!a.fields.done)-Number(!!b.fields.done))
   const block=(name:string,kind:string,rows:Row[],empty:string,label:string,symbol:string)=>panel(name,list(rows.slice(0,5),empty)+`<div class="actions">${add(kind,label)}${rows.length>5?btn('go','View all',kind==='Quests'?'Story':kind):''}</div>`,symbol)
-  return `<section class="hero"><span class="eyebrow">${c?'Current campaign':'The campaign journal'}</span>
+  return `${c?`<div class="actions"><select id="campaign-switch" aria-label="Active campaign">${full.records.filter(r=>r.kind==='Campaign').map((r,i)=>`<option value="${e(r.id)}" ${active===r.id?'selected':''}>${i+1} · ${e(r.title)}</option>`).join('')}</select>${btn('start','New campaign')}</div>`:''}<section class="hero"><span class="eyebrow">${c?'Current campaign':'The campaign journal'}</span>
     <h2>${text(c?.title,'Open your grimoire')}</h2>
     <p>${c?text(f.Arc,'Set the current arc')+' · '+text(f.Location,'Choose a location'):'Bring your journal, session notes and maps to the table. Your work stays on this device.'}</p>
     <div class="actions">${btn(c?'edit':'start',c?'Campaign details':'Start a campaign',c?.id,'primary')}${btn('import','Import notes or journal')}</div></section>
@@ -107,19 +127,20 @@ async function library(){
   return panel('Reference library',`<p>2024 rules · SRD ${e(index.version)}</p><div class="actions">${index.categories.map((x:{id:string,title:string,count:number})=>btn('rules',e(x.title)+' · '+x.count,x.id)).join('')}</div><div id="rule-list" class="space"></div>`,'rules')+chapter()
 }
 async function safety(){
-  const history=await backups()
-  return panel('Local vault',`<p>${vault.records.length} entries · ${vault.assets.length} attachments · Revision ${vault.version}</p><p>This journal stays in this browser or app. Save a pack before clearing site data or changing devices. Sync is off.</p><div class="actions">${btn('import','Bring in a campaign','','primary')}${btn('export','Export full pack')}${btn('selection','Choose entries')}</div>`,'vault')+
+  const history=await storage.history()
+  return storage.panel(btn,e,full)+panel('Local vault',`<p>${vault.records.length} entries · ${vault.assets.length} attachments · Revision ${vault.version}</p><p>Save a pack before clearing app data or changing devices. Recovery snapshots cover all campaigns.</p><div class="actions">${btn('import','Bring in a campaign','','primary')}${btn('full','Export full pack')+btn('export','Export campaign')}${btn('selection','Choose entries')}</div>`,'vault')+
     (nativeUpdates?panel('Grimoire updates','<div id="updates">'+updateControls()+'</div>','vault'):'')+
     panel('Original workbench',`<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')+
     panel('Recovery',history.map(h=>`<div class="row"><div>${e(h.label)}</div>${h.id.startsWith('raw:')?btn('raw','Download',h.id):btn('restore','Restore',h.id)}</div>`).join('')||'<p>Snapshots are made before each change.</p>')
 }
 let atlasId='', atlasDirty=false, heroDirty=false
 window.addEventListener('beforeunload',event=>{
-  if(atlasDirty||heroDirty){event.preventDefault();event.returnValue=true}
+  if(atlasDirty||heroDirty||featureDirty){event.preventDefault();event.returnValue=true}
 })
 async function render(){
   const stamp=++draw
-  const body=current==='Campaign'?home():current==='Vault'?await safety():['Rules','Legal'].includes(current)?await library():current==='Characters'?'<div id="company"></div>':current==='Maps'?'<div id="atlas"></div>'+chapter():chapter()
+  const feature=!['Vault','Legal','Characters','Maps'].includes(current)
+  const body=feature?(current==='Campaign'?home():'')+'<div id="feature"></div>':current==='Vault'?await safety():current==='Legal'?await library():current==='Characters'?'<div id="company"></div>':'<div id="atlas"></div>'+chapter()
   if(stamp!==draw)return
   const pin=byId(side), f=campaign()?.fields||{}
   $('#shell').innerHTML=`<aside class="rail"><div class="brand"><img src="/seal192.png" alt="">Grimoire</div>
@@ -130,9 +151,27 @@ async function render(){
     <div id="page">${pin?`<div class="columns pinned"><div>${body}</div><div class="stack">${panel(pin.title,prose(pin.body)+pin.notes.map(n=>prose(n.text)).join('')+'<input id="width" aria-label="Panel width" type="range" min="25" max="60" value="'+Number(localStorage.getItem('width')||36)+'">'+btn('open','Open',pin.id)+btn('pin','Unpin'))}</div></div>`:body}</div>
     <div class="now"><strong>Now playing</strong><span>${e(f.Session||fresh(all('Sessions'))[0]?.title||'No active session')}</span><span class="muted">${e(f.Location||'')} · ${e(f.Date||'Date unset')}</span>${btn(campaign()?'edit':'start','Set scene',campaign()?.id,'quiet')}</div></main>`
   $('.rail .active').setAttribute('aria-current','page')
+  $('.rail .active').scrollIntoView({block:'nearest',inline:'nearest'})
   measureBar.disconnect()
   measureBar.observe($('.now'))
   $('[data-action="theme"]').setAttribute('aria-label','Switch theme')
+  if(feature){
+    const mod=['Gear','Monsters','Rules'].includes(current)?await import('./features/library/editor.ts'):tools
+    if(stamp!==draw)return
+    const ctx:Context={root:$('#feature'),tab:current,focus,records:vault.records,assets:vault.assets,
+      notify,dirty:v=>{featureDirty=v},open:id=>{const r=byId(id);if(r)show(r);else notify('Entry unavailable')},
+      go:tab=>{act('go',tab).catch(error)},
+      save:async (changed,added=[])=>{
+        if(busy||ctx.records!==vault.records)throw Error('Reload the entry before saving.')
+        busy=true
+        try{
+          const updates=new Map(changed.map(r=>[r.id,r]))
+          await commit([...vault.records.map(r=>updates.get(r.id)||r),...changed.filter(r=>!byId(r.id))],[...vault.assets,...added])
+        }finally{busy=false}
+      }}
+    focus=''
+    await mod.mount(ctx)
+  }
   if(current==='Characters'){
     const {mount}=await import('./features/characters/editor.ts')
     if(stamp!==draw)return
@@ -156,9 +195,7 @@ async function render(){
         if(busy)throw Error('Save already in progress.')
         busy=true
         try{
-          const next={...vault,records:rows}
-          next.version=await writeVault(next)
-          vault=next;search=buildIndex(rows);atlasId=id;atlasDirty=false
+          await persist(rows,vault.assets);atlasId=id;atlasDirty=false
           await render();notify('Atlas saved')
         }finally{busy=false}
       }
@@ -172,6 +209,11 @@ const schema:Record<string,string[]>={
   NPCs:['Species','Occupation','Motive'],Monster:['Initiative','AC','HP'],Monsters:['Initiative','AC','HP','CR'],Gear:['Owner','Quantity','Weight','Value'],Prep:['Quantity','Priority','Paint status'],Places:['Region'],Pins:['Map','Coordinates'],Atlas:['Scale','Parent'],Homebrew:['Type','Source']
 }
 function edit(kind:string,existing?:Row){
+  if(['Gear','Monsters','Homebrew','Recipes'].includes(kind)){
+    focus=existing?.id||'new:'+kind
+    current=kind==='Homebrew'?'Rules':kind==='Monsters'?'Monsters':'Gear'
+    dialog.close();render().catch(error);return
+  }
   const r=existing||entry(kind,'')
   const fields=[...new Set([...(schema[kind]||[]),...Object.keys(r.fields)])].filter(k=>!(r.fields.hero&&['Player','Class and levels','Species','Background','AC','Current HP','Max HP','Weapon mastery'].includes(k))&&k!=='partyMap'&&k!=='done'&&k!=='Race'&&(typeof r.fields[k]==='string'||r.fields[k]===undefined||typeof r.fields[k]==='number'))
   modal(existing?'Edit '+kind:kind==='Campaign'?'Start a campaign':'Add to '+kind,
@@ -179,7 +221,7 @@ function edit(kind:string,existing?:Row){
     (r.review.length?`<p>Check against the 2024 rules · ${e(r.review.join(', '))}</p><label><input id="reviewed" type="checkbox">I reviewed these choices</label>`:'')+
     fields.map((k,i)=>/[\n\r]|.{91}/.test(display(r.fields[k]??''))?area('field'+i,e(k)):input('field'+i,e(k),r.fields[k])).join('')+
     (['Prep','Quests'].includes(kind)?`<label><input type="checkbox" id="done" ${r.fields.done?'checked':''}>Resolved</label>`:'')+
-    area('body',kind==='Sessions'?'Recap':'Description · Markdown and [[links]]',r.body)+input('tags','Tags, separated by commas',r.tags.join(', ')),
+    area('body',kind==='Sessions'?'Recap':'Description · Markdown and [[links]]',r.body)+input('tags','Tags, separated by commas',r.tags.join(', '))+(['NPCs','Characters','Places','Notes'].includes(kind)?'<label>Portrait or image<input type="file" id="portrait" accept="image/png,image/jpeg,image/webp"></label>':'')+tools.editExtras(r,vault.records),
     async ()=>{
       const title=val('title').trim()
       if(!title)throw Error('Give the entry a name.')
@@ -189,18 +231,24 @@ function edit(kind:string,existing?:Row){
         if(value!==display(r.fields[k]??'').replace(/\r\n?/g,'\n'))Object.defineProperty(values,k,{value,enumerable:true,writable:true,configurable:true})
       })
       if($('#done'))values.done=$<HTMLInputElement>('#done').checked
-      const changes={title:val('title')===r.title.replace(/[\r\n]/g,'')?r.title:title,fields:values,body:val('body')===r.body.replace(/\r\n?/g,'\n')?r.body:val('body'),tags:val('tags')===r.tags.join(', ')?r.tags:val('tags').split(',').map(t=>t.trim()).filter(Boolean),review:$<HTMLInputElement>('#reviewed')?.checked?[]:r.review}
-      await put(existing?revise(r,changes):{...r,...changes})
+      tools.readExtras(r,values,vault.records)
+      const file=$<HTMLInputElement>('#portrait')?.files?.[0]
+      if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>12582912))throw Error('Choose a PNG, JPEG or WebP up to 12 MiB.')
+      const imageId=file?crypto.randomUUID():r.imageId
+      const changes={imageId,title:val('title')===r.title.replace(/[\r\n]/g,'')?r.title:title,fields:values,body:val('body')===r.body.replace(/\r\n?/g,'\n')?r.body:val('body'),tags:val('tags')===r.tags.join(', ')?r.tags:val('tags').split(',').map(t=>t.trim()).filter(Boolean),review:$<HTMLInputElement>('#reviewed')?.checked?[]:r.review}
+      await put(existing?revise(r,changes):{...r,...changes},file?[...vault.assets,{id:imageId!,blob:file}]:vault.assets)
+      if(!existing&&kind==='Campaign'&&active!==r.id)await switchCampaign(r.id)
     })
   fields.forEach((k,i)=>{ $<HTMLInputElement>('#field'+i).value=display(r.fields[k]??'') })
   $<HTMLTextAreaElement>('#body').value=r.body
+  tools.bindExtras(r,vault.records)
 }
 function show(r:Row){
   const notes=r.notes.map((note,i)=>({note,i})).sort((a,b)=>+b.note.pinned-+a.note.pinned)
-  const details=Object.entries(r.fields).filter(([k,v])=>k!=='partyMap'&&k!=='lines'&&typeof v!=='object'&&v!=='').map(([k,v])=>`<div class="row"><strong>${e(k)}</strong><div>${e(v)}</div></div>`).join('')
+  const details=Object.entries(r.fields).filter(([k,v])=>k!=='partyMap'&&k!=='lines'&&k!=='starred'&&k!=='spotlight'&&typeof v!=='object'&&v!=='').map(([k,v])=>`<div class="row"><strong>${e(k)}</strong><div>${e(v)}</div></div>`).join('')
   modal(r.title,`<div class="actions"><span class="badge">${e(r.kind)}</span>${btn('edit','Edit',r.id)}${btn('pin',side===r.id?'Unpin':'Pin beside page',side===r.id?'':r.id)}${btn('export','Pack',r.id)}${btn('print','Print')}</div>
     ${r.review.length?'<p>2024 review needed · '+e(r.review.join(', '))+'</p>':''}
-    ${photo(r.imageId)}${details}${prose(r.body)}
+    ${photo(r.imageId)}${details}${prose(r.body)}${tools.showExtras(r,vault.records)}
     ${r.kind==='Atlas'?btn('atlas','Open map',r.id)+btn('classic','Original tools'):''}
     <section class="private stack"><h3>Private DM notes</h3>
     ${notes.map(({note:n,i})=>`<div class="panel">${prose(n.text)}${photo(n.imageId)}<div class="split"><small>${e(new Date(n.at).toLocaleString())}</small>${btn('toggle',n.pinned?'Unpin':'Pin',r.id+'|'+i)}</div></div>`).join('')}
@@ -208,7 +256,7 @@ function show(r:Row){
     <label>Attach an image<input id="attachment" type="file" accept="image/png,image/jpeg,image/webp"></label>
     <label><input id="pinned" type="checkbox">Keep at the top</label></section>
     <details class="private"><summary>Version history · ${r.history?.length||0}</summary>${(r.history as Row[]||[]).map((prior,i)=>`<div class="row"><div>Revision ${prior.revision} · ${e(prior.title)}${prose(prior.body.slice(0,100))}</div>${btn('revert','Restore',r.id+'|'+i)}</div>`).join('')}</details>
-    <div class="actions">${btn('remove','Delete entry',r.id,'danger')}</div>`,async()=>{
+    <div class="actions">${r.kind==='Campaign'?'':btn('remove','Delete entry',r.id,'danger')}</div>`,async()=>{
       const text=val('append').trim(),file=$<HTMLInputElement>('#attachment').files?.[0]
       if(!text&&!file)throw Error('Write a note or choose an image.')
       const assets=vault.assets.slice()
@@ -226,7 +274,11 @@ function palette(initial=''){
   const update=()=>{
     const q=val('query')
     const chapters=Object.keys(tabs).filter(k=>k.toLowerCase().includes(q.toLowerCase())).map(k=>btn('go',k,k)).join('')
-    $('#results').innerHTML=`<div class="actions">${chapters}</div>`+list(search(q),'No matching entries.')
+    $('#results').innerHTML=`<div class="actions">${chapters}</div>`+list(search(q),'No matching entries.')+'<div id="references"></div>'
+    const target=$('#references')
+    if(q.trim().length>=2)import('./features/library/editor.ts').then(m=>m.lookup(q)).then(rows=>{
+      if(target.isConnected)target.innerHTML=rows.slice(0,30).map(r=>btn('reference',e(r.tab+' · '+r.title),r.tab+'|'+r.id,'row')).join('')
+    }).catch(()=>{target.textContent='Reference index unavailable.'})
   }
   $('#query').oninput=update;update()
 }
@@ -273,7 +325,8 @@ function wizard(){
     },'Review entries')
 }
 function review(){
-  const collisions=draft.filter(r=>byId(r.id)).length
+  const existing=new Set(full.records.map(r=>r.id))
+  const collisions=draft.filter(r=>existing.has(r.id)).length
   modal('Review '+draft.length+' entries',
     `<p>Uncheck entries to leave them out. Existing records stay intact.</p>
     ${collisions?`<label>${collisions} matching IDs<select id="conflicts"><option value="skip">Keep existing entries</option><option value="copy">Import separate copies</option></select></label>`:''}
@@ -285,11 +338,18 @@ function review(){
       const assets=[...vault.assets]
       const ids=new Map(pending.map(a=>[a.id,crypto.randomUUID()]))
       const used=new Set<string>()
-      const copies=new Map(draft.map((r,i)=>[r.id,$<HTMLInputElement>('#use'+i).checked&&byId(r.id)&&val('conflicts')!=='skip'?crypto.randomUUID():r.id]))
+      const copies=new Map(draft.map((r,i)=>[r.id,$<HTMLInputElement>('#use'+i).checked&&existing.has(r.id)&&val('conflicts')!=='skip'?crypto.randomUUID():r.id]))
       const remap=(r:Row,id:string):Row=>{
         const image=(key?:string)=>{if(key){used.add(key);return ids.get(key)}}
         const fields=structuredClone(r.fields)
         if(r.kind==='Campaign'&&typeof fields.partyMap==='string')fields.partyMap=copies.get(fields.partyMap)??fields.partyMap
+        const target=(id:unknown)=>typeof id==='string'?copies.get(id)??id:id
+        for(const key of ['relations','foes','references','pack']){
+          const refs=fields[key]
+          if(Array.isArray(refs))for(const ref of refs)if(ref&&typeof ref==='object'&&'id' in ref)ref.id=target(ref.id)
+        }
+        for(const key of ['item','finished','derivedFrom'])if(key in fields)fields[key]=target(fields[key])
+        if(Array.isArray(fields.favourites))fields.favourites=fields.favourites.map(target)
         const chart=fields.chart
         if(r.kind==='Atlas'&&chart&&typeof chart==='object'&&'shapes' in chart&&Array.isArray(chart.shapes)){
           if('parent' in chart&&typeof chart.parent==='string')chart.parent=copies.get(chart.parent)??chart.parent
@@ -297,12 +357,12 @@ function review(){
             for(const k of ['link','pinId'])if(copies.has(s[k]))s[k]=copies.get(s[k])
           }
         }
-        return {...r,fields,id,imageId:image(r.imageId),notes:r.notes.map(n=>({...n,imageId:image(n.imageId)})),history:(r.history as Row[]|undefined)?.map(h=>remap(h,id))}
+        return {...r,campaignId:r.campaignId?copies.get(r.campaignId)||r.campaignId:undefined,fields,id,imageId:image(r.imageId),notes:r.notes.map(n=>({...n,imageId:image(n.imageId)})),history:(r.history as Row[]|undefined)?.map(h=>remap(h,id))}
       }
       const rows:Row[]=[]
       draft.forEach((r,i)=>{
         if(!$<HTMLInputElement>('#use'+i).checked)return
-        const duplicate=byId(r.id)
+        const duplicate=existing.has(r.id)
         if(duplicate&&val('conflicts')==='skip')return
         const copy=remap(r,copies.get(r.id)!)
         const title=val('name'+i)
@@ -311,14 +371,17 @@ function review(){
       if(!rows.length)throw Error('No new entries selected.')
       for(const asset of pending)if(used.has(asset.id))assets.push({...asset,id:ids.get(asset.id)!})
       current='Campaign'
+      const imported=rows.filter(r=>r.kind==='Campaign')
+      for(const row of rows)if(!imported.some(c=>c.id===row.campaignId))row.campaignId=imported[0]?.id||active
       await commit([...vault.records,...rows],assets)
+      if(imported.length)await switchCampaign(imported[0].id)
       draft=[];pending=[];notify('Added '+rows.length+' entries.')
     },'Add selected entries')
 }
 async function pack(records:Row[]){
   if(!records.length)throw Error('Choose at least one entry.')
   const {exportPack}=await import('./packs/pack.ts')
-  download(await exportPack({records,assets:vault.assets}),'Grimoire-'+Date.now()+'.grimoirepack')
+  download(await exportPack({records,assets:full.assets},records===full.records),'Grimoire-'+Date.now()+'.grimoirepack')
 }
 const bridge=(window as any).__TAURI_INTERNALS__
 const nativeUpdates=!!bridge?.invoke && navigator.userAgent.includes('Windows NT')
@@ -369,9 +432,16 @@ function confirmUpdate(version:string){
 }
 async function act(action:string,id=''){
   const [key,num]=id.split('|'), r=byId(key)!
+  if(featureDirty&&action!=='close'){notify('Save or discard changes first.');return}
   if(heroDirty){notify('Save or discard character changes first.');return}
   if(atlasDirty){notify('Save or discard map edits first.');return}
   switch(action){
+    case 'reference':focus=id.slice(key.length+1);current=key;dialog.close();break
+    case 'full':return pack(full.records)
+    case 'integrity':return notify(await storage.verify(full))
+    case 'folder':case 'default':case 'explore':case 'backup':
+      busy=true
+      try{return await storage.action(action,full,notify)}finally{busy=false}
     case 'check':return checkUpdates()
     case 'install':return confirmUpdate(available)
     case 'atlas':atlasId=id;current='Maps';dialog.close();break
@@ -384,7 +454,7 @@ async function act(action:string,id=''){
     case 'search':return palette()
     case 'start':return edit('Campaign')
     case 'new':return edit(id)
-    case 'open':return show(r)
+    case 'open':return r?show(r):notify('Entry no longer available.')
     case 'edit':return edit(r.kind,r)
     case 'print':return window.print()
     case 'remove':return modal('Delete this entry?',`<p>${e(r.title)} will be removed. You can restore the previous snapshot from the vault.</p>`,()=>commit(vault.records.filter(x=>x.id!==id)),'Delete')
@@ -403,7 +473,7 @@ async function act(action:string,id=''){
       await pack(vault.records.filter((_,i)=>$<HTMLInputElement>('#pick'+i).checked));dialog.close()
     },'Export selected')
     case 'restore':return modal('Restore snapshot?','<p>This returns the entire vault to the selected revision. Your current state is saved as another snapshot.</p>',async()=>{
-      await restore(id,vault.version);dialog.close();await boot()
+      await storage.restore(id,vault.version);dialog.close();await boot()
     },'Restore vault')
     case 'raw':{
       const raw=await getRaw(id)
@@ -414,7 +484,7 @@ async function act(action:string,id=''){
   await render()
 }
 async function boot(){
-  vault=await readVault();search=buildIndex(vault.records)
+  selectVault(await storage.read(),localStorage.getItem('campaign-id')||'')
   document.body.dataset.theme=localStorage.getItem('look-v2')||'light'
   await render()
 }
@@ -431,16 +501,22 @@ class Journal extends HTMLElement {
     })
     document.addEventListener('keydown',ev=>{
       if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){
-        ev.preventDefault();if(!dialog.open&&!atlasDirty&&!heroDirty)palette()
+        ev.preventDefault();if(!dialog.open&&!atlasDirty&&!heroDirty&&!featureDirty)palette()
       }
     })
     this.onchange=ev=>{
       const box=ev.target as HTMLInputElement
+      if(box.id==='campaign-switch'){
+        if(!busy&&!featureDirty)switchCampaign(box.value).catch(error)
+        else box.value=active
+        return
+      }
       if(box.id==='auto-check'){localStorage.setItem(autoKey,box.checked?'yes':'no');return}
-      if(!box.dataset.task)return
+      if(!box.dataset.task||busy)return
       const r=byId(box.dataset.task)!
       box.disabled=true
-      put(revise(r,{fields:{...r.fields,done:box.checked}})).catch(err=>{box.checked=!box.checked;box.disabled=false;error(err)})
+      busy=true
+      put(revise(r,{fields:{...r.fields,done:box.checked}})).catch(err=>{box.checked=!box.checked;box.disabled=false;error(err)}).finally(()=>{busy=false})
     }
     boot().then(()=>{
       if(nativeUpdates&&localStorage.getItem(autoKey)==='yes')return checkUpdates(true)

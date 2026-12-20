@@ -39,8 +39,22 @@ export function buildIndex(rows:VaultRecord[]){
 export const display=(s:unknown):string=>typeof s==='object'&&s!==null?JSON.stringify(s):String(s??'')
 export const escape=(s:unknown)=>display(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 // Only generate a fixed set of tags. Never accept embedded HTML or external URLs.
-export function markdown(text:string){
+function inline(text:string){
   return escape(text).replace(/^#{1,6} (.*)$/gm,'<h4>$1</h4>').replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>')
-    .replace(/^[-*] /gm,'• ').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/^[-*] \[([ xX])\] /gm,(_,c)=>c===' '?'☐ ':'☑ ').replace(/^[-*] /gm,'• ').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
     .replace(/\[\[([^\[\]<>\n]+)\]\]/g,'<button type="button" data-link="$1">$1</button>')
+}
+
+export function markdown(text:string){
+  if(!text.includes('|'))return inline(text)
+  const lines=text.split(/\r?\n/),out:string[]=[]
+  for(let i=0;i<lines.length;i++){
+    if(/^\s*\|.*\|\s*$/.test(lines[i])&&/^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[i+1]||'')){
+      const row=(s:string,t:string)=>'<tr>'+s.trim().slice(1,-1).split('|').map(v=>'<'+t+'>'+inline(v.trim())+'</'+t+'>').join('')+'</tr>'
+      let table='<div class="scroll-table"><table><thead>'+row(lines[i++],'th')+'</thead><tbody>'
+      while(i+1<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i+1]))table+=row(lines[++i],'td')
+      out.push(table+'</tbody></table></div>')
+    }else out.push(inline(lines[i]))
+  }
+  return out.join('\n')
 }

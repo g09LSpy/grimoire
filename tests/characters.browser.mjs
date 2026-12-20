@@ -5,7 +5,7 @@ import {mkdirSync} from 'node:fs'
 
 mkdirSync('screenshots',{recursive:true})
 const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
-const browser=await chromium.launch()
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const p=await browser.newPage({viewport:{width:1366,height:920}})
 const errors=[]
 p.on('pageerror',err=>errors.push(err.message))

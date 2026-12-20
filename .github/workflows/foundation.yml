@@ -35,6 +35,8 @@ jobs:
       - run: node tests/atlas-edits.browser.mjs
       - run: node tests/updates.browser.mjs
       - run: node tests/characters.browser.mjs
+      - run: node tests/workflows.browser.mjs
+      - run: node tests/campaign.browser.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

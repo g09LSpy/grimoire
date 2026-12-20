@@ -4,10 +4,12 @@ import {abilities as A,classes,skills,cost,derive,roll} from './engine.ts'
 import {catalog,origin,spellbook} from './catalog.ts'
 
 type Host={save:(r:Row)=>Promise<void>,dirty:(flag:boolean)=>void,show:(r:Row)=>void,notify:(s:string)=>void,download:(b:Blob,n:string)=>void}
+const portrait=(c:Hero)=>/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(c.portrait)?'<img width="112" alt="Character portrait" src="'+e(c.portrait)+'">':''
 const standard=[15,14,13,12,10,8]
 const blank=()=>({
   type:'PC',player:'',levels:['Fighter'],species:'Human',background:'Soldier',subclass:'',scores:standard.slice(),
   bonus:[2,1,0,0,0,0],armor:'Unarmored',shield:false,weapon:'Longsword',weaponAbility:'STR',casting:'INT',
+  portrait:'',temporary:'',movement:'',hitDice:'',progress:'',attuned:'',defenses:'',goals:'',relationships:'',
   equipment:'',mastery:'',languages:'Common',conditions:'',resources:'',features:'',current:'',secrets:'',hooks:'',beats:'',
   proficient:[] as string[],expertise:[] as string[],feats:[] as string[],spells:[] as string[],history:[] as string[],
   overrides:{} as Record<string,number>,rolls:[0],brew:[] as any[],method:'Standard array'
@@ -76,7 +78,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
         let details='<p>Journal entry · build a sheet to add statistics.</p>'
         try{
           const h=read(r.fields.hero),d=derive(h)
-          details='<p>'+e(h.type+' · '+summary(h))+'</p>'+strip(h,d)+resources(h,d)
+          details=portrait(h)+'<p>'+e(h.type+' · '+summary(h))+'</p>'+strip(h,d)+resources(h,d)
         }catch{}
         return '<article class="hero-card"><h3>'+e(r.title)+'</h3>'+details+'<div class="actions">'+button('open:'+r.id,r.fields.hero?'View sheet':'Build sheet','primary')+button('edit:'+r.id,'Edit character')+button('notes:'+r.id,'Notes & history')+'</div></article>'
       }).join('')}</div>`
@@ -91,10 +93,18 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       }catch(err){host.notify(String(err))}
     }
   }
+  function inventory(){
+    const pack=existing?.fields.pack
+    if(!Array.isArray(pack)&&existing?.fields.purse===undefined)return ''
+    return '<h3>Gear ledger · '+e(existing?.fields.purse??0)+' cp</h3><p>'+
+      e(Array.isArray(pack)?pack.map(x=>(byId(x?.id)?.title||x?.title)+' × '+x?.qty).join(' · '):'')+'</p>'
+  }
   function resources(h:Hero,d:ReturnType<typeof derive>){
     const slots=d.slots.map((n,i)=>n?'L'+(i+1)+' × '+n:'').filter(Boolean)
     return '<p>Saves · '+e(A.map(a=>a+' '+plus(d.saves[a])).join('  '))+'</p>'+
-      [h.languages,slots.join(' · '),d.pact&&'Pact '+d.pact,h.resources,h.conditions].filter(Boolean).map(x=>'<p>'+e(x)+'</p>').join('')
+      [h.temporary&&'Temporary HP '+h.temporary,h.movement&&'Movement '+h.movement,h.hitDice&&'Hit Dice '+h.hitDice,
+       h.defenses,h.progress,h.attuned&&'Attuned · '+h.attuned,h.goals,h.relationships,
+       Object.keys(h.overrides).length?'Manual overrides · '+Object.keys(h.overrides).join(', '):'',h.languages,slots.join(' · '),d.pact&&'Pact '+d.pact,h.resources,h.conditions].filter(Boolean).map(x=>'<p>'+e(x)+'</p>').join('')
   }
   function applyOrigin(previous=""){
     const o=origin(c.background)
@@ -136,6 +146,15 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     root.inert=true
     try{
       data=await catalog()
+      // Campaign options are local additions. Never shadow an official option.
+      for(const row of rows){
+        const group=row.fields.group
+        if(row.kind!=='Homebrew'||typeof group!=='string'||!['species','feats','spells','classes','backgrounds'].includes(group))continue
+        const options=(data as any)[group]
+        if(!Object.hasOwn(Object.prototype,row.title)&&!options.some((x:any)=>x.title===row.title)){
+          options.push({id:row.id,title:row.title,body:'Homebrew · '+row.body})
+        }
+      }
       if(!root.isConnected)return
       existing=r;title=r?.title||imported?.title||'';body=r?.body||String(imported?.body||'')
       c=imported?.hero||(r?.fields.hero?read(r.fields.hero):blank())
@@ -186,6 +205,8 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     switch(tab){
       case 0:return (mode==='quick'?'<h3>Keep these choices</h3><div class="hero-checks">'+['Name','Class','Species','Background','Scores','Equipment'].map(k=>check('lock:'+k,k,locks.has(k))).join('')+'</div>'+button('reroll','Reroll unlocked')+'<p>'+e(summary(c)+' · '+c.background+' · '+c.weapon)+'</p>'+stats(Object.fromEntries(A.map((a,i)=>[a,c.scores[i]+c.bonus[i]]))):'')+
         '<div class="hero-form">'+input('name','Character name',title)+select('type','Role',['PC','NPC','Pre-gen'],c.type)+field('player','Player')+
+        portrait(c)+'<label>Portrait · JPEG or PNG<input type="file" id="hero-portrait" accept="image/png,image/jpeg"></label>'+(c.portrait?button('clearportrait','Remove portrait'):'')+
+        (!existing&&!c.levels.slice(1).some(l=>l!==c.levels[0])?select('startLevel','Starting level',Array.from({length:20},(_,i)=>String(i+1)),String(c.levels.length)):'')+
         select('class','Starting class',names(list('classes')),c.levels[0])+select('subclass','Subclass',['',...names(list('subclasses').filter(r=>c.levels.includes(r.parent)))],c.subclass)+'</div>'+lore('classes',c.levels[0])+lore('subclasses',c.subclass)
       case 1:return '<div class="hero-form">'+choice('species','Species','species')+choice('background','Background','backgrounds')+field('languages','Languages')+'</div><p>Changing background replaces its granted skills, feat and increases.</p>'+
         '<p>'+e([o.feat,...o.skills].join(' · '))+'</p>'+lore('species',c.species)+lore('backgrounds',c.background)
@@ -196,7 +217,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       case 3:{
         const weapons=data.equipment.filter(r=>r.group?.includes('Weapons'))
         const armor=data.equipment.filter(r=>/Armor/i.test(r.group||'')&&r.title!=='Shield')
-        return '<div class="hero-form">'+select('armor','Armor',['Unarmored',...names(armor)],c.armor)+check('shield','Shield',c.shield)+select('weapon','Weapon',names(weapons),c.weapon)+select('weaponAbility','Attack ability',A,c.weaponAbility)+field('mastery','Weapon mastery')+area('equipment','Inventory & currency',c.equipment)+'</div>'+lore('equipment',c.weapon)+lore('equipment',c.armor)+'<p>'+e(o.equipment)+'</p>'+button('kit','Append background options')+lore('classes',c.levels[0])
+        return '<div class="hero-form">'+select('armor','Armor',['Unarmored',...names(armor)],c.armor)+check('shield','Shield',c.shield)+select('weapon','Weapon',names(weapons),c.weapon)+select('weaponAbility','Attack ability',A,c.weaponAbility)+field('mastery','Weapon mastery')+field('attuned','Attuned items')+area('equipment','Inventory & currency notes',c.equipment)+'</div>'+inventory()+lore('equipment',c.weapon)+lore('equipment',c.armor)+'<p>'+e(o.equipment)+'</p>'+button('kit','Append background options')+lore('classes',c.levels[0])
       }
       case 4:return '<h3>Proficiencies</h3>'+checks('proficient',Object.keys(skills))+'<details><summary>Expertise</summary>'+checks('expertise',Object.keys(skills))+'</details><h3>Feats</h3>'+checks('feats',names(list('feats')))+c.feats.map(k=>lore('feats',k)).join('')+area('features','Features and class choices',c.features)
       case 5:return select('casting','Casting ability',A,c.casting)+'<div id="spellbook"></div>'
@@ -206,10 +227,10 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       case 7:return '<h3>Custom rules for this character</h3><div class="hero-form">'+select('group','Rule type',groups,brewGroup)+input('brewName','Title','')+(brewGroup==='subclasses'?select('parent','Class',names(list('classes')),c.levels[0]):'')+area('brewBody','Rules and effects','')+'</div>'+button('addbrew','Add rule')+
         c.brew.map((r,i)=>'<details><summary>'+e(r.title+' · '+r.group)+'</summary>'+area('rule:'+i,'Description',r.body)+button('remove:'+i,'Remove rule')+'</details>').join('')+
         '<h3>Manual adjustments</h3><p>Enter the final value. Leave blank for automatic calculation. Custom effects require manual adjustments.</p><div class="hero-form">'+['hp','ac','pb','initiative','passive','attack','dc',...A.map(a=>'save:'+a),...Object.keys(skills).map(k=>'skill:'+k),...d.slots.map((_,i)=>'slot:'+(i+1))].map(k=>input('override:'+k,k,c.overrides[k]??'','number')).join('')+'</div>'
-      case 8:return '<div class="hero-form">'+input('current','Current HP · blank for full',c.current,'number')+field('conditions','Conditions')+field('resources','Resources & expended slots')+area('body','Backstory and links',body)+area('secrets','DM secrets',c.secrets)+area('hooks','Hooks and threads',c.hooks)+area('beats','Arc beats',c.beats)+'</div>'
-      default:return '<div class="actions">'+button('print','Print / PDF')+button('export','Export private JSON')+'</div><section class="hero-sheet"><h2>'+e(title||'Unnamed adventurer')+'</h2><p>'+e([summary(c),c.background,c.player].filter(Boolean).join(' · '))+'</p>'+strip(c,d)+stats(Object.fromEntries(A.map((a,i)=>[a,(c.scores[i]+c.bonus[i])+' ('+plus(d.mods[a])+')'])))+resources(c,d)+
+      case 8:return '<div class="hero-form">'+input('current','Current HP · blank for full',c.current,'number')+input('temporary','Temporary HP',c.temporary,'number')+field('movement','Movement & speeds')+field('hitDice','Remaining Hit Dice')+field('progress','XP or milestones')+field('defenses','Resistances & immunities')+field('goals','Personality & goals')+field('relationships','Relationships')+field('conditions','Conditions')+field('resources','Resources & expended slots')+area('body','Backstory and links',body)+area('secrets','DM secrets',c.secrets)+area('hooks','Hooks and threads',c.hooks)+area('beats','Arc beats',c.beats)+'</div>'
+      default:return '<div class="actions">'+button('print','Print / PDF')+button('export','Export private JSON')+'</div><section class="hero-sheet">'+portrait(c)+'<h2>'+e(title||'Unnamed adventurer')+'</h2><p>'+e([summary(c),c.background,c.player].filter(Boolean).join(' · '))+'</p>'+strip(c,d)+stats(Object.fromEntries(A.map((a,i)=>[a,(c.scores[i]+c.bonus[i])+' ('+plus(d.mods[a])+')'])))+resources(c,d)+
         '<h3>Skills</h3>'+stats(Object.fromEntries(Object.entries(d.skills).map(([k,v])=>[k,plus(v as number)])))+
-        '<h3>Equipment</h3><p>'+e([c.armor,c.shield?'Shield':'',c.weapon,c.mastery,c.equipment].filter(Boolean).join(' · '))+'</p>'+lore('equipment',c.weapon)+
+        inventory()+'<h3>Equipment</h3><p>'+e([c.armor,c.shield?'Shield':'',c.weapon,c.mastery,c.equipment].filter(Boolean).join(' · '))+'</p>'+lore('equipment',c.weapon)+
         '<h3>Features</h3><p>'+e([...c.feats,c.features,...c.brew.filter(r=>r.group==='features').map(r=>r.title+' — '+r.body)].filter(Boolean).join(' · '))+'</p><h3>Spells</h3><p>'+e(c.spells.join(', ')||'None')+'</p></section>'
     }
   }
@@ -223,6 +244,23 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     root.innerHTML='<section class="hero-banner"><h2>'+e(title||'New character')+'</h2><div class="actions">'+button('back',dirty?'Discard changes':'Company ledger')+button('save','Save character','primary')+'</div><div id="numbers"></div></section>'+
       '<div class="hero-tabs">'+steps.map((s,i)=>button('tab:'+i,s,i===tab?'active':'')).join('')+'</div><section class="panel stack"><h3>'+e(steps[tab])+'</h3>'+section()+'<div role="status" id="warnings"></div><div class="actions">'+(tab?button('tab:'+(tab-1),'Previous'):'')+(tab<9?button('tab:'+(tab+1),'Next · '+steps[tab+1],'primary'):button('save','Save character','primary'))+'</div></section>'
     refresh()
+    const upload=root.querySelector<HTMLInputElement>('#hero-portrait')
+    if(upload)upload.onchange=async()=>{
+      const file=upload.files?.[0]
+      if(!file)return
+      if(file.size>5e6||!['image/png','image/jpeg'].includes(file.type))return host.notify('Use a PNG or JPEG up to 5 MB.')
+      root.inert=true
+      try{
+        const bitmap=await createImageBitmap(file)
+        const canvas=document.createElement('canvas'),scale=Math.min(1,192/Math.max(bitmap.width,bitmap.height))
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+        canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height)
+        bitmap.close()
+        if(!root.isConnected)return
+        c.portrait=canvas.toDataURL('image/jpeg',.84)
+        change();draw()
+      }catch{host.notify('Could not decode this portrait.')}finally{root.inert=false}
+    }
     if(tab===5)spellbook(root.querySelector('#spellbook')!,{...data,spells:list('spells')},c.spells,change)
   }
   root.oninput=ev=>{
@@ -245,6 +283,9 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       case 'bonus':c.bonus[+arg]=n;break
       case 'rule':c.brew[+arg].body=v;break
       case 'override':if(v==='')delete c.overrides[arg];else c.overrides[arg]=n;break
+      case 'startLevel':if(n>=1&&n<=20){
+        c.levels=Array(n).fill(c.levels[0]);c.rolls=c.levels.map((_,i)=>c.rolls[i]||0)
+      }break
       case 'class':chooseClass(v);break
       case 'background':{const prev=c.background;c.background=v;applyOrigin(prev);break}
       case 'method':
@@ -264,6 +305,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     const [op,arg]=key.split(':')
     if(saving)return
     switch(op){
+      case 'clearportrait':c.portrait='';break
       case 'guided':case 'quick':case 'advanced':return start(op)
       case 'open':case 'edit':return start(op,byId(arg))
       case 'notes':return host.show(byId(arg)!)
@@ -299,7 +341,9 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
         if(c.method==='Point buy'&&cost(c.scores)>27){tab=2;draw();throw Error('Use 27 points or less, or choose Manual.')}
         const d=derive(c),kind=c.type==='NPC'?'NPCs':'Characters'
         if(existing&&!existing.fields.hero&&!confirm('Convert this entry to a character sheet? Original fields will be kept in the vault. Check the level, ability scores and HP before continuing.'))return
-        const fields={...existing?.fields,...(existing&&!existing.fields.hero?{originalCharacter:existing.fields}:{}),hero:read(c),Player:c.player,Species:c.species,Background:c.background,
+        const refs=[...c.spells,...c.feats,...c.levels,c.background,c.species,c.weapon,c.armor]
+        const references=Object.values(data).flat().filter(x=>refs.includes(x.title)&&'id' in x&&x.id).map(x=>({kind:'Reference',id:(x as any).id}))
+        const fields={...existing?.fields,references,...(existing&&!existing.fields.hero?{originalCharacter:existing.fields}:{}),hero:read(c),Player:c.player,Species:c.species,Background:c.background,
           'Class and levels':c.levels.join(', '),AC:d.ac,'Current HP':c.current||d.hp,'Max HP':d.hp,'Weapon mastery':c.mastery}
         const row=existing?revise(existing,{title:title.trim(),body,fields,kind}):entry(kind,title.trim(),body,fields)
         saving=true;root.inert=true

@@ -2,7 +2,7 @@ import type { Asset, VaultRecord } from '../sync/vault.ts'
 
 type Selection = { records: VaultRecord[], assets: Asset[] }
 type Attachment = { id: string, type: string }
-type Manifest = { version: 1, records: VaultRecord[], assets: Attachment[] }
+type Manifest = { retained?:string[], version: 1, records: VaultRecord[], assets: Attachment[] }
 const MiB = 1024 * 1024
 const maxPack = 128 * MiB
 const maxManifest = 32 * MiB
@@ -75,6 +75,10 @@ function references(records: VaultRecord[]) {
 function validateManifest(m: Manifest) {
   check(m?.version === 1 && Array.isArray(m.assets) && m.assets.length <= 4095, 'Unsupported pack manifest')
   const needed = references(m.records)
+  if(m.retained!==undefined){
+    check(strings(m.retained)&&m.retained.length<=4095)
+    for(const id of m.retained){check(validId(id)&&!needed.has(id));needed.add(id)}
+  }
   for (const a of m.assets) {
     check(a && validId(a.id) && needed.delete(a.id), 'Unexpected or duplicate attachment')
     check(typeof a.type === 'string' && /^image\/(png|jpeg|webp)$/.test(a.type), 'Unsupported image type')
@@ -114,10 +118,12 @@ function footer(count: number, size: number, offset: number) {
   return new Uint8Array(v.buffer)
 }
 
-export async function exportPack({records,assets}: Selection): Promise<Blob> {
+export async function exportPack({records,assets}: Selection, retainAll=false): Promise<Blob> {
   const wanted = references(records)
-  const selected = assets.filter(a => wanted.has(a.id))
+  const selected = assets.filter(a => retainAll || wanted.has(a.id))
   const manifest: Manifest = {version: 1, records, assets: selected.map(({id,blob}) => ({id, type:blob.type}))}
+  const retained=selected.filter(a=>!wanted.has(a.id)).map(a=>a.id)
+  if(retained.length)manifest.retained=retained
   validateManifest(manifest)
   const json = encoder.encode(JSON.stringify(manifest))
   check(json.length <= maxManifest, 'Pack manifest exceeds 32 MiB')

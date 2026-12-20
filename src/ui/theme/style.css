@@ -139,3 +139,77 @@ body:has(dialog[open]){overflow:hidden}
  body:has(dialog[open]) #shell:not(:has(dialog[open])){display:none}
  dialog[open]{position:static;width:auto;max-height:none;overflow:visible}
 }
+
+/* Journal workspaces. Keep the independent atlas layout unchanged. */
+@media screen {
+ #shell:not(:has(#atlas)){--gap:clamp(.85rem,1.3vw,1.25rem);--pad:clamp(.9rem,2.1vw,2rem)}
+ #campaign-switch{flex:1 1 11rem;max-width:min(100%,26rem)}
+ #shell:not(:has(#atlas)) .hero{padding-block:clamp(1.25rem,2vw,2rem)}
+ #shell:not(:has(#atlas)) .hero h2{font-size:clamp(1.45rem,2.35vw,2.3rem)}
+ #page .row:has([data-task]){justify-content:flex-start;padding-block:.3rem}
+ #page .row [data-task]+button{text-align:start;justify-content:start;flex:1}
+ #page .row [data-task]:checked+button{text-decoration:line-through;color:var(--muted)}
+ #shell:not(:has(#atlas)) .panel>.actions:not(:empty,:first-child){margin-top:.7rem}
+ #shell:not(:has(#atlas)) button.row{padding:.52rem .45rem}
+ #shell:not(:has(#atlas)) button.row>div{display:flex;align-items:baseline;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+ #shell:not(:has(#atlas)) button.row small{font:500 .8rem/1.35 var(--small)}
+ #shell:not(:has(#atlas)) button.row:focus-visible{background:var(--glow)}
+ #shell:not(:has(#atlas)) :is(input,textarea,select):focus-visible,#modal :is(input,textarea,select):focus-visible{outline-offset:1px;outline-width:2px}
+ #shell:not(:has(#atlas)) :is(button,input,select,textarea,summary){scroll-margin-block:1rem calc(var(--bar-height,4rem) + var(--dock,0px) + 1rem)}
+ #modal{--inset:clamp(.9rem,2vw,1.45rem);padding:0 var(--inset) var(--inset);scroll-padding-block:5.5rem 1rem}
+ #modal>.split:first-child{position:sticky;top:0;z-index:2;flex-wrap:nowrap;background:var(--grain),var(--leaf);border-bottom:3px double var(--line);padding:.8rem var(--inset);margin-inline:calc(-1 * var(--inset))}
+ #modal-title{max-height:18dvh;overflow:auto}
+ #modal>.split:first-child button{flex:none}
+ #modal:has(.form-grid){width:min(54rem,95vw)}
+ #modal .error:not(:empty){border-inline-start:3px solid currentColor;padding:.5rem .85rem;background:var(--glow)}
+}
+@media screen and (min-width:51.01rem){
+ #shell:not(:has(#atlas)){grid-template-columns:minmax(0,1fr) clamp(12rem,15.5vw,15rem)}
+ #shell:not(:has(#atlas))>.rail{grid-area:1/2;border-right:0;border-left:4px double var(--seam);box-shadow:inset 6px 0 18px #13050655,-2px 0 8px #2b140e33}
+ #shell:not(:has(#atlas))>.rail .brand img{width:clamp(2rem,3vw,2.7rem)}
+ #shell:not(:has(#atlas))>.rail .brand{font-size:clamp(1.05rem,1.42vw,1.38rem)}
+ #shell:not(:has(#atlas))>.rail button{min-height:clamp(2.15rem,4.7dvh,2.8rem);padding-block:.3rem}
+ #shell:not(:has(#atlas))>.rail .active::after{content:'';margin-left:auto;background:var(--seam);width:.4rem;height:.4rem;transform:rotate(45deg)}
+}
+@media screen and (max-width:51rem){
+ #shell:not(:has(#atlas))>.rail nav{scroll-snap-type:x proximity;overscroll-behavior-inline:contain}
+ #shell:not(:has(#atlas))>.rail button{scroll-snap-align:center}
+ #shell:not(:has(#atlas)) .top .actions{gap:.4rem}
+ #shell:not(:has(#atlas)) .top button{padding-inline:.7rem}
+ #shell:not(:has(#atlas)) .now span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 4rem;min-width:0}
+}
+@media screen and (max-width:35rem){
+ #shell:not(:has(#atlas)) .hero{padding-bottom:5.8rem}
+ #shell:not(:has(#atlas)) .panel{padding:.85rem}
+ #modal>.split:first-child{padding-block:.45rem}
+ #modal #modal-title{font-size:1.13rem}
+}
+
+.form-grid,.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem;align-items:start}
+.form-grid>.wide,.shelf>.wide{grid-column:1/-1}
+.shelf{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--gap)}
+.toolbar{display:flex;flex-wrap:wrap;gap:.55rem;align-items:end}
+.toolbar>:is(label,select,input){flex:1 1 10rem}
+.compact{font-size:1rem;line-height:1.35;gap:.45rem}
+.scroll-table,.writing:has(table){overflow:auto;max-width:100%}
+.scroll-table th,.writing th{color:var(--accent);background:var(--glow)}
+.scroll-table tbody tr:hover{background:var(--glow)}
+@media print{.scroll-table,.writing:has(table){overflow:visible}}
+
+/* Compendium labels stay distinct from their values at text zoom. */
+#page .panel:has([data-lib])>.split:first-child{margin-bottom:0}
+#page .panel:has([data-lib])>.actions:has(.stat){
+ gap:.75rem 1.15rem;align-items:start;padding:.9rem 0;
+ border-block:3px double var(--line);margin:0
+}
+#page .panel:has([data-lib]) .stat{font:650 1.12rem/1.3 var(--body);min-width:3rem;max-width:100%}
+#page .panel:has([data-lib]) .stat small{
+ display:block;color:var(--muted);font:650 .73rem/1.4 var(--small);
+ letter-spacing:.045em;text-transform:uppercase;margin-bottom:.12rem
+}
+#page [data-lib=category].active,#page :is([data-lib=add],[data-lib=finish],[data-lib=new]){
+ background:#792820;color:#fff3d4;border-color:#51160e
+}
+#page [data-lib=view] small{font:500 .825rem/1.4 var(--small)}
+#page .panel:has([data-lib])>.actions:empty{display:none}
+#page .panel:has([data-lib])>.writing{max-width:80ch}
