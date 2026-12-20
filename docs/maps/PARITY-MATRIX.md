@@ -1,5 +1,13 @@
 # Windows map studio comparison
 
+## Regional landscape tools in 0.6.0
+
+The [Map Effects tree guide](https://www.mapeffects.co/tutorials/forest-trees-top-down) informed the use of overlapping crowns and size variation. The [Fantastic Maps mountain tutorial](https://www.fantasticmaps.com/2013/05/quick-mountain-tutorial/) informed branching ridges and directional shading. The [stamp controls](https://feedback.inkarnate.com/help/articles/2431733-stamp-tool) and [paint controls](https://feedback.inkarnate.com/help/articles/4018103-brush-tool) informed family mixing, stroke density, edge softness and layering. All new drawings and patterns are original.
+
+The regional shelf has 240 variants in 30 families. Nature offers 12 paint surfaces with five edge treatments. Tests in `relief.test.mjs` and `relief.browser.mjs` cover diagonal placement, spacing, curved bands, taper, depth order, preview counts, undo, SVG output and reloading the editable valley. Stamps remain individually editable. Very long strokes thin out to respect the placement cap.
+
+## Previous comparison
+
 Baseline f9efd86. Sources refer to [audit](INKARNATE-AUDIT.md) unless linked. Status describes tested scope only. Grimoire-specific targets are marked brief.
 
 | Feature | Reference behaviour | Evidence | 0.4.0 | Improvement | Status | Check | Remaining gap |

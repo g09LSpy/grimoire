@@ -78,15 +78,16 @@ const shelves={
 const symbols=Object.entries(shelves).flatMap(([category,items])=>items.split(' ').map(id=>({
   id,name:id,category,tags:[id],family:id
 })))
-const choices=[...symbols,...catalogue]
+const choices=[...catalogue.filter(c=>c.category==='Relief'),...symbols,...catalogue.filter(c=>c.category!=='Relief')]
 const lookup=new Map(choices.map(c=>[c.id,c]))
+const familyOf=(c:typeof choices[number])=>'variants' in c&&c.category!=='Illustrations'?c.category+'/'+c.family:c.id
 export function searchStamps(query:string,category:string,list?:string[]){
   const words=query.trim().toLowerCase().split(/\s+/)
   const items=list?list.map(id=>lookup.get(id)).filter((c):c is typeof choices[number]=>!!c):choices
   return items.filter(c=>{
     if(category&&category!==c.category)return false
     const haystack=[c.id,c.name,c.category,...c.tags].join(' ').toLowerCase()
-    return words.every(w=>haystack.includes(w))
+    return words.every(w=>haystack.includes(w)||w.length>3&&w.endsWith('s')&&haystack.includes(w.slice(0,-1)))
   })
 }
 function remembered(key:string):string[]{
@@ -99,7 +100,7 @@ function remembered(key:string):string[]{
 function remember(key:string,list:string[]){
   try{localStorage.setItem('atlas-'+key,JSON.stringify(list))}catch{/* Keep current session. */}
 }
-export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>void):void{
+export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>void){
   root.classList.add('stamp-shelf')
   root.innerHTML=`<style>
     .stamp-shelf :is(input,select){width:100%;min-width:0}
@@ -111,30 +112,78 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
     .stamp-shelf .stamp-actions button{font-size:.86rem;padding:.35rem .1rem}
   </style>
   <input type="search" aria-label="Search stamps" placeholder="Search stamps">
-  <select aria-label="Stamp collection"><option value="">All stamps</option><option>Favourites</option><option>Recent</option>${[...new Set(choices.map(c=>c.category))].map(k=>`<option>${k}</option>`).join('')}</select>
+  <div class="atlas-pair"><select aria-label="Stamp collection"><option value="">All stamps</option><option>Favourites</option><option>Recent</option>${[...new Set(choices.map(c=>c.category))].map(k=>`<option>${k}</option>`).join('')}</select>
   <select id="plateStyle" aria-label="Stamp style"><option value="">All styles</option>
   ${[...new Set(catalogue.flatMap(c=>c.styles))].map(id=>'<option value="'+id+'">'+id+'</option>').join('')}</select>
-  <small aria-live="polite"></small><div class="impressions"></div>
+  </div><div class="stamp-index"><button type="button" hidden>‹ Back</button><small aria-live="polite"></small></div><div class="impressions"></div>
   <div class="stamp-actions"><button type="button">Previous</button><button type="button">Next</button><button type="button">Favourite</button><button type="button">Randomise</button></div>`
   const search=root.querySelector('input')!,category=root.querySelector('select')!
   const style=root.querySelector<HTMLSelectElement>('#plateStyle')!
   const panel=root.querySelector<HTMLElement>('.impressions')!,status=root.querySelector('small')!
   const [prev,next,fav,random]=Array.from(root.querySelectorAll<HTMLButtonElement>('.stamp-actions button'))
+  const back=root.querySelector<HTMLButtonElement>('.stamp-index button')!
+  let family='',returnPage=0,returnTop=0
   let active='',page=0,recent=remembered('recent'),favourites=remembered('favourites')
   const limit=24
+  const section=root.closest('#stamps')!
+  const presets=section.querySelector<HTMLElement>('#stampPresets')!
+  const spacing=section.querySelector<HTMLInputElement>('#spacing')!
+  const mode=section.querySelector<HTMLSelectElement>('#placement')!
+  const densities=[['Dense',.3],['Natural',.45],['Open',.85]] as const
+  function syncDensity(){
+    presets.hidden=!active||mode.value==='Single'
+    presets.querySelectorAll('button').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(+spacing.value===densities[i][1])))
+  }
+  function previewDensity(id:string){
+    const symbolArt=engraving(id)||stampArt(id)||symbol(id)
+    presets.replaceChildren(...densities.map(([name,step])=>{
+      const b=document.createElement('button')
+      b.type='button';b.title=name+' · '+step+' stamp widths'
+      const n=Math.floor(1.9/step)+1
+      const marks=Array.from({length:n},(_,i)=>{
+        const x=(i-(n-1)/2)*step
+        return `<g transform="translate(${x} ${x*.25})">${symbolArt}</g>`
+      })
+      b.innerHTML=`<svg viewBox="-1.5 -.8 3 1.6" aria-hidden="true">${marks.join('')}</svg>${name}`
+      b.onclick=()=>{
+        spacing.value=String(step)
+        spacing.dispatchEvent(new Event('input',{bubbles:true}))
+        spacing.dispatchEvent(new Event('change',{bubbles:true}))
+      }
+      return b
+    }))
+    syncDensity()
+  }
+  spacing.addEventListener('input',syncDensity)
+  mode.addEventListener('change',syncDensity)
   function redraw(reset=true){
     const value=category.value
     const list=value==='Recent'?recent:value==='Favourites'?favourites:undefined
     const matches=searchStamps(search.value,list?'':value,list).filter(c=>!style.value||'styles' in c&&c.styles.includes(style.value))
-    const pages=Math.max(1,Math.ceil(matches.length/limit))
+    const groups=new Map<string,typeof matches>()
+    for(const c of matches){
+      const key=familyOf(c)
+      if(family&&family!==key)continue
+      const id=family||list?c.id:key
+      const group=groups.get(id)
+      if(group)group.push(c)
+      else groups.set(id,[c])
+    }
+    back.hidden=!family
+    const pages=Math.max(1,Math.ceil(groups.size/limit))
     page=Math.max(0,Math.min(pages-1,page))
-    status.textContent=matches.length+' · '+(page+1)+' / '+pages+(active?' · '+lookup.get(active)?.name:'')
+    status.textContent=(groups.size?(pages>1?(page+1)+' / '+pages:groups.size+(family?' variants':' results')):'No matches')+(active?' · '+lookup.get(active)?.name:'')
     prev.disabled=page===0;next.disabled=page===pages-1
     fav.disabled=!active;fav.textContent=favourites.includes(active)?'★ Saved':'☆ Favourite'
-    random.disabled=!active||!engraving(active)
+    random.disabled=!active||!catalogue.some(c=>c.family===lookup.get(active)?.family&&c.id!==active&&c.category===lookup.get(active)?.category)
     const top=panel.scrollTop
-    panel.innerHTML=matches.slice(page*limit,(page+1)*limit).map(({id,name})=>`<button type="button" title="${name}" data-stamp="${id}" aria-pressed="${id===active}">
-      <svg viewBox="-.58 -.58 1.16 1.16" aria-hidden="true">${engraving(id)||stampArt(id)||symbol(id)}</svg><span>${name}</span></button>`).join('')
+    panel.innerHTML=Array.from(groups).slice(page*limit,(page+1)*limit).map(([key,items])=>{
+      const {id,name}=items.find(c=>c.id===active)??items[0]
+      const title=items.length>1?name.replace(/ \d+$/,''):name
+      return `<div><button type="button" title="${name}" data-stamp="${id}" aria-pressed="${id===active}">
+        <svg viewBox="-.58 -.58 1.16 1.16" aria-hidden="true">${engraving(id)||stampArt(id)||symbol(id)}</svg><span>${title}</span></button>
+        ${items.length>1?`<button type="button" data-family="${key}" aria-label="Show ${items.length} ${title} variants">${items.length} variants</button>`:''}</div>`
+    }).join('')
     panel.scrollTop=reset?0:top
   }
   function select(id:string){
@@ -144,11 +193,18 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
     redraw(false)
     if(engraving(id))choose('motif',id)
     else choose(id)
+    previewDensity(id)
   }
   panel.onclick=event=>{
+    const group=(event.target as Element).closest<HTMLButtonElement>('[data-family]')
+    if(group){
+      returnPage=page;returnTop=panel.scrollTop
+      family=group.dataset.family!;page=0;redraw();return
+    }
     const button=(event.target as Element).closest<HTMLButtonElement>('[data-stamp]')
     if(button)select(button.dataset.stamp!)
   }
+  back.onclick=()=>{family='';page=returnPage;redraw();panel.scrollTop=returnTop}
   prev.onclick=()=>{page--;redraw()}
   next.onclick=()=>{page++;redraw()}
   fav.onclick=()=>{
@@ -157,9 +213,10 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
   }
   random.onclick=()=>{
     const family=lookup.get(active)?.family
-    const others=catalogue.filter(c=>c.family===family&&c.id!==active)
+    const others=catalogue.filter(c=>c.family===family&&c.category===lookup.get(active)?.category&&c.id!==active)
     if(others.length)select(others[Math.floor(Math.random()*others.length)].id)
   }
-  search.oninput=style.onchange=category.onchange=()=>{page=0;redraw()}
+  search.oninput=style.onchange=category.onchange=()=>{family='';page=0;redraw()}
   redraw()
+  return select
 }

@@ -187,7 +187,7 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
       id==='room'?'themeRoom masonry ink':id==='lake'?'alpha':['rectangle','circle','ellipse','fill'].includes(id)?'ink texture alpha':
       id==='raiseLand'||id==='lowerLand'?'diameter':id==='erase'||id==='cutout'?'diameter alpha':
       line?'weight ink alpha routeStyle plotPath':
-      brush?'diameter alpha ink texture':stamp?'diameter alpha rotation placement':'diameter ink alpha'
+      brush?'diameter alpha ink texture':stamp?'diameter placement spacing spread rotation alpha':'diameter ink alpha'
     for(const key of fields.split(' ').filter(Boolean)){
       const label=byId(key)?.closest('label')
       if(label)put(label,context,dynamic)
@@ -198,7 +198,7 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
     hint.textContent=id==='select'?'Drag to select · Shift adds · Right-click for actions':
       id==='pan'?'Drag to pan · Wheel to zoom':id==='ruler'?'Drag to measure a route':
       id==='nodes'?'Select a mark and drag a node':brush?'W/S size · E/D opacity · Shift for larger steps':
-      stamp?'F library · Shift-wheel size · Ctrl-wheel rotate':line?'Drag a path · Nodes to refine':'Esc to return to select'
+      stamp?'Click once or drag · F library · Shift-wheel size':line?'Drag a path · Nodes to refine':'Esc to return to select'
     for(const b of tools.querySelectorAll<HTMLElement>('button'))
       b.setAttribute('aria-pressed',String(b.dataset.studioTool===(stamp&&!['light','pin'].includes(id)?'stamps':id)))
     if(force||!layout.classList.contains('desk-off')){

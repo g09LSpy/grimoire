@@ -6,7 +6,7 @@ import {render} from '../src/features/maps/render.ts'
 import {connectPaths} from '../src/features/maps/organization.ts'
 
 test('every desktop setup creates blank and editable scenes that survive the vault codec',()=>{
-  assert.equal(blueprints.length,24)
+  assert.equal(blueprints.length,25)
   for(const [i,[name]] of blueprints.entries()){
     const source=preset(i)
     assert.equal(compose(source,i,false).shapes.length,0)

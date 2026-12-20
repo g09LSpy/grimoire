@@ -1,4 +1,5 @@
 import type {Shape,Chart} from './model.ts'
+import {natureBrushes,naturePlate,natureStroke} from './nature.ts'
 
 // Original repeating marks drawn in a 20-unit tile. The base is the selected ink.
 const motifs:Record<string,string>={
@@ -79,7 +80,7 @@ for(const [material,path] of Object.entries(materials)){
     motifs[material+'-'+layout]=background+tile
   }
 }
-export const textures=Object.keys(motifs)
+export const textures=['Plain',...Object.keys(natureBrushes),...Object.keys(motifs).slice(1)]
 // Pigment islands and short, irregular flecks. Every island lies entirely
 // within its repeat. Nothing depends on screen position, zoom or tile origin.
 function wash(key:string){
@@ -103,10 +104,11 @@ function pigment(key:string){
 }
 export const safeInk=(v:string|undefined,fallback:string)=>v&&/^#[a-f0-9]{6}$/i.test(v)?v:fallback
 export function fillInk(s:Shape,defs:Map<string,string>,illustrated=false){
-  const key=s.texture??'Plain',pattern=textures.includes(key)&&motifs[key]
+  const key=s.texture??'Plain',nature=Object.hasOwn(natureBrushes,key)?natureBrushes[key]:undefined
+  const pattern=nature||textures.includes(key)&&motifs[key]
   const end=safeInk(s.gradient,'')
   if(!pattern&&!end)return ''
-  let ink=safeInk(s.color,['coast','land'].includes(s.kind)?'#e5ce96':s.kind==='room'?'#eddbad':'#8eaa6a')
+  let ink=safeInk(s.color,nature?.ink??(['coast','land'].includes(s.kind)?'#e5ce96':s.kind==='room'?'#eddbad':'#8eaa6a'))
   if(end){
     const id='wash-'+defs.size,[x,y]=s.points[0],[u,v]=s.points.at(-1)!,r=(s.weight??1)/2
     const single=x===u&&y===v
@@ -117,6 +119,11 @@ export function fillInk(s:Shape,defs:Map<string,string>,illustrated=false){
   const scale=Number.isFinite(s.textureScale)?s.textureScale:1,angle=Number.isFinite(s.textureAngle)?s.textureAngle:0
   const id='tile-'+key.replaceAll(' ','')+'-'+ink.replace(/[^a-z0-9]/gi,'')+'-'+scale+'-'+angle+(illustrated?'-wash':'')
   const stroke=key==='Lava'?'#ff8b23':['Snow','Water','Astral','Ice','Glacier'].includes(key)?'#ffffff':'#352617'
+  if(nature&&!defs.has(id)){
+    defs.set(id,`<pattern id="${id}" patternTransform="rotate(${angle}) scale(${scale})" patternUnits="userSpaceOnUse" width="4" height="4" viewBox="0 0 128 128">
+      <rect width="128" height="128" fill="${end?'none':ink}" opacity="${nature.wash}"/>${naturePlate(key,id)}
+    </pattern>`)
+  }
   if(!defs.has(id))defs.set(id,`<pattern id="${id}" patternTransform="rotate(${angle}) scale(${scale})" patternUnits="userSpaceOnUse" width="1" height="1" viewBox="0 0 20 20">
     <rect width="20" height="20" fill="${end?'none':ink}"/>
     <path d="${pattern}" fill="none" stroke="${stroke}" stroke-width="${illustrated?.64:1.2}" stroke-opacity="${key==='Lava' ? .85 : illustrated?.22:.34}"/>
@@ -143,7 +150,8 @@ export function brush(s:Shape,defs:Map<string,string>,cut:boolean,illustrated=fa
     `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}"/>`
   let marks=s.kind==='coast'&&!cut?stroke('#9dd3d0',w*1.14)+stroke('#fff7df',w*1.055):''
   if(illustrated&&marks)marks='<g opacity=".4">'+stroke('#77c3bc',w*1.16)+'</g>'+marks+stroke('#c19b5c',w*1.025)
-  marks+=stroke(ink,w)
+  const natural=!cut&&s.kind==='paint'&&Object.hasOwn(natureBrushes,s.texture??'')
+  marks+=natural?natureStroke(s,ink,stroke):stroke(ink,w)
   if(s.scatter){
     let seed=127
     for(const c of s.id)seed=Math.imul(seed,31)+c.charCodeAt(0)
@@ -153,7 +161,7 @@ export function brush(s:Shape,defs:Map<string,string>,cut:boolean,illustrated=fa
       marks+=`<circle cx="${a+r*Math.cos(theta)}" cy="${b+r*Math.sin(theta)}" r="${w*.13*rand()*s.scatter}" fill="${ink}"/>`
     }
   }
-  if(s.hardness===undefined||s.hardness>=1)return marks
+  if(natural||s.hardness===undefined||s.hardness>=1)return marks
   const id='soft-'+defs.size
   let l=x,r=x,t=y,b=y
   for(const [a,c] of s.points){l=Math.min(a,l);r=Math.max(a,r);t=Math.min(c,t);b=Math.max(c,b)}

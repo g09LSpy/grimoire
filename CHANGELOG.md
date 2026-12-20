@@ -1,5 +1,13 @@
 # Grimoire
 
+## 0.6.0 · Regional landscapes
+
+- Press F in Maps and choose Relief for 240 stamp variants across 30 new families. Browse a family from its thumbnail and mix its variations while drawing.
+- Paint a forest with Brush, follow a ridge with Trail, draw diagonally with Line or fill a staggered Area. Adjust spacing and scale variation, preview overlaps while dragging and undo a stroke in one step.
+- Press B in Studio and filter textures by Nature for 12 new brushes, including watercolour, wild grass, frost, scree and tidal foam.
+- Open New map and choose Mountain valley for the editable Thornmere example.
+- Hidden grids no longer snap stamps. Zero hue and rotation values now stay at zero.
+
 ## 0.5.1 · Desktop update fix
 
 - Grimoire now retires the old offline worker before loading the installed interface. This restores missing controls such as Open studio after an upgrade. The original workbench now registers its offline worker only in browsers. Journal data and settings stay in place.

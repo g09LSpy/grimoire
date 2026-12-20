@@ -4,18 +4,28 @@
 
 Focus the canvas and press **F**, or open **Stamp library**. Search by name, ID, category or tags. Try `pine snow`, `fort 01` or `ship`. Choose a collection to narrow the results. Each page displays up to 24 thumbnails.
 
-Select a stamp and click the map. **Favourite** remembers that choice on this device. **Recent** keeps up to 48 choices. **Randomise** chooses a different drawing from the selected generated family. Classic individual symbols do not have a family to randomise.
+Click a thumbnail to use it. Click its **variants** button to inspect the individual drawings. **Favourite** remembers a choice on this device. **Recent** keeps up to 48 choices. **Randomise** chooses a different drawing from the selected family.
+
+## Paint a landscape
+
+Open **New map → Mountain valley → Editable example** to explore Thornmere. To make your own, press **B**, choose **Nature** by the texture search box and lay a watercolour wash on the ground. Paint wild grass over it at reduced opacity. Press **F**, choose the **Relief** collection and select Taiga. Set **Place → Brush** and drag a curve. Reduce Radius to narrow the forest near a road. Switch to Alpine and **Trail** to trace a ridge, then use Foothills along the lower edge.
+
+Spacing is measured in stamp widths. **Dense** sets it to 0.30, **Natural** to 0.45 and **Open** to 0.85. Choose a smaller value for closer overlap. The grid only snaps stamps when both Grid and Snap are on. Hold Ctrl to bypass snapping for a stroke. Use **Keep upright** to preserve the angle while varying positions. Turn off **Mix family variants** to repeat one exact design.
 
 | Placement | Use it for | Gesture |
 |---|---|---|
 | Single | One watchtower or ruin | Tap the desired position. |
-| Trail | Trees beside a road | Drag a line. Reduce Spacing for a denser row. |
-| Area | An orchard or market | Drag between opposite corners. Increase Jitter for less regular spacing, size and angles. |
+| Trail | Trees beside a road | Draw a path. Increase Spread to scatter stamps to either side. |
+| Line | A diagonal avenue | Drag from one endpoint to the other. |
+| Brush | A forest or ridge belt | Click for a cluster or drag a band. The stamps taper in size near the edges. |
+| Area | An orchard or market | Drag between opposite corners. Jitter breaks up the staggered rows. |
 | Grove or Range | A forest or mountain belt | Use the corresponding Drawing desk brush and drag. |
 
-Set **Size** in Drawing desk. Adjust **Angle** and **Shadow** in Stamp library. A batch can be undone in one step. For geometric layouts, select independent marks and use **Selection → Arrange** for alignment, distribution, arrays or radial copies.
+Set **Size** and **Angle** in the Studio toolbar. Turn on **Shadow** in Stamp library. A stroke can be undone in one step. Each stroke places up to 500 marks, or 32 personal images. Long strokes use wider spacing to stay within the limit. Use shorter strokes for dense woodland. For geometric layouts, select independent marks and use **Selection → Arrange** for alignment, distribution, arrays or radial copies.
 
 ## What the library contains
+
+**Relief** adds 30 original families of regional artwork with eight variations each. Search for mountains, cliffs, marsh, autumn, taiga, grassland, waves or hamlets. Consecutive relief strokes on the same layer interleave by the height of each stamp's base when **Sort stamps by depth** is on. Switch this off to keep drawing order.
 
 The **Illustrations** collection includes 18 original compositions across six groups. Try Frost fir, High pass, Twin citadel, Gabled inn, Plank span and Merchant dhow. Try the overhead crowns, court and roof on tactical maps. These stamps retain their chosen view when the map style changes. The new World, Regional, Illustrated, Ink, Village and Natural editions also redraw compatible individual symbols with this artwork. Count these drawings once.
 

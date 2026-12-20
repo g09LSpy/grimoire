@@ -1,6 +1,7 @@
 import {blank,migrateChart,levels,type Chart,type Shape,type Point} from './model.ts'
 import {generatePatch} from './workshop.ts'
 import {refineTactical} from './tacticalScenes.ts'
+import {valley} from './valley.ts'
 
 type Blueprint=[string,string,number,string,string,string?,number?]
 export const blueprints:Blueprint[]=[
@@ -27,7 +28,8 @@ export const blueprints:Blueprint[]=[
   ['Interior','House of Glass',8,'natural','Interior','House'],
   ['Ship','The Kestrel',8,'battle','Interior','Ship'],
   ['Underground settlement','Hollowspire',5,'occult','Settlement','Hilltop'],
-  ['Multi-floor building','The Beacon',8,'blueprint','Stronghold','Temple',2]
+  ['Multi-floor building','The Beacon',8,'blueprint','Stronghold','Temple',2],
+  ['Mountain valley','Thornmere',3,'regional','Valley']
 ]
 export function preset(i:number){
   const [,title,level,styleId,kind]=blueprints[i]
@@ -95,6 +97,7 @@ export function compose(base:Chart,i:number,filled:boolean){
   if(!filled)return migrateChart(base)
   const [type,,level,,kind,theme,stories]=blueprints[i]
   if(Math.min(base.cols,base.rows)<16)throw Error('Use at least 16 cells on both sides for an example.')
+  if(kind==='Valley')return migrateChart(valley(base))
   const parameters:Record<string,string>={landPct:type==='Archipelago'?'24':'48',continents:type==='Archipelago'?'8':level?'1':'3',
     roughness:type==='Coastal kingdom'?'78':'64',sea:'50',heat:'53',rain:'70',culture:'Human',states:'7',
     stories:String(stories??1),buildingType:theme??'House',dungeonTheme:theme??'Crypt',townLayout:theme??'City'}

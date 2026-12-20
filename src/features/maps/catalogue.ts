@@ -1,6 +1,8 @@
 // Original engravings, version 1. The ID is the permanent drawing seed. Adding
 // families or increasing counts never changes existing maps or a saved favourite.
 import {printGlyph} from './plates.ts'
+import {reliefFamilies,reliefTags,reliefArt} from './relief.ts'
+export {reliefFamilies}
 export const catalogueVersion=1
 const families:Record<string,string[]>={
   Forests:['fir','cedar','oak','birch'],
@@ -93,6 +95,15 @@ catalogue.unshift(...plates.map(([name,kind,style,family,keywords])=>{
     tint:['house','ship','castle','tower','city','roof'].includes(kind),variants:group.length,styles:[style],
     biomes:keywords.split(' '),tags:[kind,family,style,...keywords.split(' ')]}
 }))
+// Interleave the first impressions so the shelf opens on a sampler.
+const relief=Array.from({length:8},(_,index)=>reliefFamilies.map(family=>{
+  const [title,...biomes]=reliefTags[family].split(' ')
+  const number=String(index+1).padStart(2,'0')
+  return {id:'relief-'+family+'-'+number,name:title+' '+number,category:'Relief',family,index,
+    version:catalogueVersion,anchor:[.5,.5],size:1,shadow:{dx:.07,dy:.06,blur:.04},
+    tint:false,variants:8,styles:['relief','regional','illustrated'],biomes,tags:[family,'terrain',...biomes]}
+})).flat()
+catalogue.splice(plates.length,0,...relief)
 const lookup=new Map(catalogue.map(item=>[item.id,item]))
 const path=(fill:string,d:string,stroke='')=>`<path fill="${fill}" d="${d}"${stroke?' stroke="'+stroke+'"':''}/>`
 const line=(d:string,c='')=>path('none',d,c)
@@ -106,6 +117,7 @@ export function engraving(id:string):string{
   const record=lookup.get(id)
   if(!record)return ''
   const {category,family:f,index:i}=record
+  if(category==='Relief')return reliefArt(f,i)
   let seed=2166136261
   for(const ch of id)seed=Math.imul(seed^ch.charCodeAt(0),16777619)
   const rnd=(n:number)=>Math.floor(((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)*n)

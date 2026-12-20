@@ -265,9 +265,23 @@ body .atlas.atlas-studio.atlas-contrast{--leaf:#101114;--paper:#171819;--muted:#
 .studio-state{color:#97d8b7}
 .studio-state.dirty{color:var(--gold)}
 .studio-sizes{display:flex;align-items:center;color:var(--muted);gap:10px;font-size:12px}
-.atlas-studio #stampShelf .impressions{grid-template-columns:repeat(auto-fill,minmax(var(--thumb),1fr));max-height:40dvh}
+.atlas-studio #stampShelf .impressions{grid-template-columns:repeat(auto-fill,minmax(var(--thumb),1fr));max-height:clamp(148px,calc(100dvh - 550px),40dvh)}
 .atlas-studio #stampShelf .impressions svg{width:calc(var(--thumb) - 8px);height:auto}
 .atlas-studio .impressions span{font-size:11px}
+.atlas .stamp-index{display:flex;align-items:center;gap:6px;min-height:26px}
+.atlas .stamp-index button{font-size:12px;padding:2px 6px}
+.atlas .stamp-index small{margin:0}
+.atlas #stampShelf .impressions>div{display:flex;flex-direction:column;min-width:0}
+.atlas #stampShelf .impressions button{width:100%;margin:0;gap:3px}
+.atlas #stampShelf button[data-stamp]{flex:1}
+.atlas #stampShelf button[data-family]{padding:4px 0;min-height:20px;align-content:center;font-size:11px;color:var(--accent);border-top:0}
+.atlas #stampPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}
+.atlas #stampPresets button{display:block;padding:3px;margin:0;text-align:center;font-size:12px}
+.atlas #stampPresets svg{display:block;width:100%;max-height:38px;border-radius:3px;background:#eddab1;color:#985439;margin-bottom:3px}
+.atlas-studio #stampShelf .atlas-pair select{padding-inline:3px;font-size:12px}
+.atlas-studio .studio-context #placement{width:80px}
+.atlas-studio .studio-context:has(#placement option:checked:first-child) label:has(:is(#spacing,#spread)),
+.atlas-studio .studio-context:has(#placement option:checked:last-child) label:has(#spread){display:none}
 .studio-preview{position:fixed;z-index:9;pointer-events:none;background:var(--leaf);border:1px solid var(--rule);box-shadow:0 8px 26px #0008;padding:8px;width:164px;text-align:center}
 .studio-preview svg{display:block;width:100%;background:#dfc694;color:#b56341;margin-bottom:6px}
 .studio-help[open]{display:grid;grid-template-columns:auto auto;gap:12px 22px;background:var(--leaf);border:1px solid var(--rule);color:var(--ink);max-height:85dvh;overflow:auto;padding:20px}
@@ -285,7 +299,7 @@ body .atlas.atlas-studio.atlas-contrast{--leaf:#101114;--paper:#171819;--muted:#
 .atlas-studio .atlas-tools button+button{margin-left:3px}
 .atlas-studio .atlas-tools :is(.atlas-pair,.atlas-kit,.impressions,.studio-nav,.studio-swatches) button{margin-left:0}
 .studio-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:4px;max-height:28dvh;overflow:auto;scrollbar-width:thin;padding-block:4px}
-.atlas-studio .studio-swatches button{display:block;font-size:11px;padding:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atlas-studio .studio-swatches button{display:block;font-size:11px;padding:3px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 .studio-swatches svg{display:block;width:100%;margin-bottom:3px}
 @media(max-width:1550px){
   .atlas-studio .atlas-bar button{padding-inline:5px;font-size:12px}

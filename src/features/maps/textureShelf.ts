@@ -1,4 +1,5 @@
 import {fillInk,textures} from './terrain.ts'
+import {natureBrushes} from './nature.ts'
 
 const key='grimoire.studio.brushes.1'
 type Preset=Record<string,string>
@@ -19,7 +20,7 @@ export function textureShelf(root:HTMLElement){
   book.className='studio-textures'
   book.innerHTML=`
     <div class="atlas-pair"><input type="search" placeholder="Textures" aria-label="Search textures">
-      <select aria-label="Texture list"><option>All</option><option>Recent</option><option>Favourites</option></select></div>
+      <select aria-label="Texture list"><option>All</option><option>Nature</option><option>Recent</option><option>Favourites</option></select></div>
     <div class="studio-swatches"></div>
     <div class="atlas-pair"><button type="button">Favourite</button><label><input type="checkbox">Keep ink</label></div>
     <details><summary>My brushes</summary>
@@ -51,17 +52,17 @@ export function textureShelf(root:HTMLElement){
     apply.disabled=remove.disabled=presets.disabled=!brushes.size
   }
   function draw(){
-    const choices=filter.value==='All'?textures:filter.value==='Recent'?recent:[...favourites]
+    const choices=filter.value==='All'?textures:filter.value==='Nature'?Object.keys(natureBrushes):filter.value==='Recent'?recent:[...favourites]
     const matches=choices.filter(t=>t.toLowerCase().includes(query.value.toLowerCase().trim()))
     list.replaceChildren()
     const defs=new Map<string,string>()
     for(const t of matches){
-      const color=colours[t]??(t==='Plain'?field('ink').value:'#bba484')
+      const color=natureBrushes[t]?.ink??colours[t]??(t==='Plain'?field('ink').value:'#bba484')
       const fill=fillInk({id:'',kind:'paint',points:[[0,0]],texture:t,color},defs)||color
       const btn=document.createElement('button')
       btn.type='button';btn.dataset.texture=t;btn.title=t
       btn.setAttribute('aria-pressed',String(t===texture.value))
-      btn.innerHTML='<svg viewBox="0 0 2 1" aria-hidden="true"><rect width="2" height="1" fill="'+fill+'"/></svg>'
+      btn.innerHTML='<svg viewBox="0 0 2 1" aria-hidden="true"><rect width="2" height="1" fill="#ead6ad"/><rect width="2" height="1" fill="'+fill+'"/></svg>'
       btn.append(document.createTextNode(t))
       btn.onclick=()=>{
         texture.value=t
@@ -80,7 +81,8 @@ export function textureShelf(root:HTMLElement){
     if(!favourites.delete(texture.value))favourites.add(texture.value)
     persist();draw()
   }
-  texture.addEventListener('change',()=>{
+  texture.addEventListener('change',event=>{
+    if(event.isTrusted&&!keep.checked&&natureBrushes[texture.value])field('ink').value=natureBrushes[texture.value].ink
     recent=[texture.value,...recent.filter(t=>t!==texture.value)].slice(0,20)
     persist();if(book.isConnected)draw()
   })

@@ -48,6 +48,40 @@ function illustration(kind:string,id:string,image:string){
   return stampArt(kind)||(props.includes(kind)?propArt(kind):symbol(kind))
 }
 
+// Reuse the same engraving for every instance of a variant in a stroke.
+// Only transforms and draw order change while the pointer moves.
+export function previewStamps(target:SVGGElement){
+  const ns='http://www.w3.org/2000/svg'
+  const defs=document.createElementNS(ns,'defs'),ids=new Map<string,string>()
+  const instances:SVGUseElement[]=[]
+  target.append(defs)
+  target.setAttribute('color','#b56341')
+  return (batch:Shape[])=>{
+    for(let i=0;i<batch.length;i++){
+      const {kind,asset,image,points,angle,size,detail,opacity}=batch[i]
+      const key=asset??kind
+      let id=ids.get(key)
+      if(!id){
+        id='atlas-ghost-'+ids.size
+        ids.set(key,id)
+        const art=document.createElementNS(ns,'g')
+        art.id=id;art.innerHTML=illustration(kind,asset??'',image??'')
+        defs.append(art)
+      }
+      if(!instances[i]){
+        instances.push(document.createElementNS(ns,'use'))
+        target.append(instances[i])
+      }
+      const use=instances[i],[x,y]=points[0]
+      const transform=`translate(${x} ${y}) rotate(${angle??0}) scale(${(size??1)*(detail??1)})`
+      if(use.getAttribute('transform')!==transform)use.setAttribute('transform',transform)
+      if(use.getAttribute('href')!=='#'+id)use.setAttribute('href','#'+id)
+      use.setAttribute('opacity',String(.25+.65*(opacity??1)))
+    }
+    while(instances.length>batch.length)instances.pop()!.remove()
+  }
+}
+
 function menu(c:Context,ev:MouseEvent){
   const id=c.pickAt(ev),d=document.createElement('dialog')
   if(!id||!c.selected.has(id)){c.selected.clear();if(id)c.pick(id)}
@@ -175,14 +209,15 @@ export function installInteractions(c:Context){
       cursor.style.display='none';return
     }
     const kind=tool.value,stamp=c.stamp(kind),brush=c.brush()||['Forests','Mountains','raiseLand','lowerLand'].includes(kind)
-    const snap=!brush&&!ev.ctrlKey&&(field('snap').checked||field('magnet').checked)
-    if(!stamp&&!brush&&(!snap||kind==='select')){
+    const snap=!brush&&!ev.ctrlKey&&(field('snap').checked&&(!stamp||c.chart().grid)||field('magnet').checked)
+    if(stamp&&svg.querySelector('#trace')||!stamp&&!brush&&(!snap||kind==='select')){
       cursor.style.display='none';return
     }
     const [x,y]=c.point(ev),size=c.pen()*Math.min(30,Math.max(.1,+field('diameter').value))
     const angle=+field('rotation').value,opacity=+field('alpha').value/100
     cursor.style.display='';cursor.setAttribute('transform','translate('+x+' '+y+')')
-    const key=[kind,c.asset(),size,angle,opacity,snap,px(),field('ink').value,field('squareBrush').checked].join('/')
+    const band=stamp&&field('placement').value==='Brush'?Math.max(.1,Math.min(5,+field('spread').value)):0
+    const key=[kind,c.asset(),size,angle,opacity,snap,px(),field('ink').value,field('squareBrush').checked,band].join('/')
     if(cursorKey===key&&cursorImage===c.image())return
     cursorKey=key;cursorImage=c.image()
     const r=px()*8
@@ -190,6 +225,7 @@ export function installInteractions(c:Context){
     let art=''
     if(stamp){
       art='<g color="#b56341" opacity="'+(.25+.6*opacity)+'" transform="rotate('+angle+') scale('+size+')">'+illustration(kind,c.asset(),c.image())+'</g>'
+      if(band)art+='<circle r="'+size*band+'" fill="none" stroke="#382d23" stroke-width="'+px()*2.5+'"/><circle r="'+size*band+'" fill="none" stroke="#fff1d2" stroke-width="'+px()*1.25+'"/>'
     }else if(brush){
       const circle=c.brush()&&field('squareBrush').checked?`<rect x="${-size/2}" y="${-size/2}" width="${size}" height="${size}" `:'<circle r="'+size/2+'" '
       art=circle+'fill="'+field('ink').value+'" fill-opacity="'+.2*opacity+'" stroke="#2b2220" stroke-width="'+px()*3+'"/>'+circle+'fill="none" stroke="#fff1d2" stroke-width="'+px()*1.5+'"/>'
@@ -333,7 +369,7 @@ export function installInteractions(c:Context){
       suppress(ev)
       const current=catalogue.find(s=>s.id===c.asset())
       if(current){
-        const list=catalogue.filter(s=>s.family===current.family)
+        const list=catalogue.filter(s=>s.family===current.family&&s.category===current.category)
         const i=(list.indexOf(current)+list.length+(ev.deltaY<0?1:-1))%list.length
         c.setAsset(list[i].id);c.message('Stamp · '+list[i].name)
       }

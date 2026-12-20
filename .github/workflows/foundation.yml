@@ -29,6 +29,7 @@ jobs:
           GRIMOIRE_REVIEW: ${{ github.ref == 'refs/heads/main' && 'synthetic' || '' }}
       - run: node tests/maps.browser.mjs
       - run: node tests/studio.browser.mjs
+      - run: node tests/relief.browser.mjs
       - run: node tests/design.browser.mjs
       - run: node tests/scenes.browser.mjs
       - run: node tests/atlas-edits.browser.mjs

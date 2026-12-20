@@ -2,7 +2,7 @@ import {wizard} from './wizard.ts'
 import {organize,connectPaths} from './organization.ts'
 import {catalogue} from './catalogue.ts'
 import {enhanceWorkspace} from './workspace.ts'
-import {installInteractions} from './interactions.ts'
+import {installInteractions,previewStamps} from './interactions.ts'
 import {installLayout} from './layout.ts'
 import {installCommands} from './commands.ts'
 import {packs} from './packs.ts'
@@ -27,7 +27,7 @@ import {pack,unpack} from './bundle.ts'
 import {migrateChart} from './model.ts'
 import {palette,stampKinds} from './palette.ts'
 import {textures} from './terrain.ts'
-import {brushes,distribute,scatter,repeatable,descendants} from './studio.ts'
+import {brushes,distribute,scatter,repeatable,descendants,depthOf,swath,stackRelief} from './studio.ts'
 import {entry,escape as e,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {houses} from '../../data/maps.ts'
@@ -176,11 +176,16 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <small>Top layer first. Brush erasers affect this layer at the same detail level. Turn off adaptive scaling to keep a single detail level.</small></details>
     <details id="stamps"><summary>Stamp library</summary>
     <div id="stampShelf"></div>
-    <label>Place<select id="placement">${options(['Single','Trail','Area'])}</select></label>
+    <div id="stampPresets" hidden></div>
+    <label>Place<select id="placement">${options(['Single','Trail','Line','Brush','Area'],/Android/i.test(navigator.userAgent)?'Single':'Trail')}</select></label>
     <div class="atlas-pair">
-    <label>Spacing<input id="spacing" type="number" value="1.2" min=".2" max="20" step=".1"></label>
+    <label title="Distance between centres in stamp widths">Spacing<input id="spacing" type="number" value=".8" min=".1" max="20" step=".05"></label>
+    <label title="Distance to either side of the stroke in stamp widths"><span id="spreadTitle">Spread</span><input id="spread" type="number" value="0" min="0" max="5" step=".05"></label>
     <label>Jitter %<input id="jitter" type="number" value="0" min="0" max="100"></label>
+    <label>Size ± %<input id="sizeJitter" type="number" value="0" min="0" max="75"></label>
     <label>Angle °<input type="number" id="rotation" min="-360" max="360" value="0"></label>
+    <label title="Keep the chosen angle even when jitter is enabled"><input id="upright" type="checkbox" checked>Keep upright</label>
+    <label><input id="mix" type="checkbox">Mix family variants</label>
     <label><input id="stampShade" type="checkbox">Shadow</label></div>
     ${button('toggleTones','Colour & variation')}<div id="toneOptions" hidden>
     <div class="atlas-pair">
@@ -189,14 +194,13 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Brightness %<input id="toneBright" min="0" max="200" type="number" value="100"></label>
     <label>Contrast %<input id="toneContrast" min="0" max="200" type="number" value="100"></label></div>
     ${button('grade','Apply to selection')}${button('replaceArt','Replace selected artwork')}
-    <label><input id="mix" type="checkbox">Mix family variants</label>
     <label><input id="noOverlap" type="checkbox">Avoid nearby stamps</label>
-    <label><input id="depth" type="checkbox">Sort batch by depth</label>
+    <label title="Interleave consecutive relief strokes on this layer"><input id="depth" type="checkbox" checked>Sort stamps by depth</label>
     <small>Choose an engraving, then add it to a mixed brush. Clear to return to a single stamp.</small>
     ${button('addMix','Add engraving')}${button('clearMix','Clear mix')}<output id="mixNames"></output>
     </div>
     <label>Import stamp<input type="file" id="symbol" accept="image/png,image/jpeg,image/webp"></label>
-    <small>Trail follows a drag. Area fills a rectangle. Adjust size above. The map seed controls variation.</small></details>
+    <small>Trail follows your hand. Brush paints a band with smaller stamps at the edges. Line joins two points. Area fills a rectangle. Spacing below 1 overlaps marks.</small></details>
     <details><summary>Paper & grid</summary>
     <label>Grid style<select id="gridType">${options(['square','hex','isometric'])}</select></label>
     <label>Grid ink<input id="gridColor" type="color"></label>
@@ -316,23 +320,47 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     selected.clear()
     change({sheets:chart.sheets?.map(l=>l.id===active?{...l,...patch}:l)})
   }
-  const num=(id:string,min:number,max:number)=>Math.max(min,Math.min(max,Number(el(id).value)||min))
+  const num=(id:string,min:number,max:number)=>{
+    const raw=el(id).value,n=Number(raw)
+    return raw!==''&&Number.isFinite(n)?Math.max(min,Math.min(max,n)):min
+  }
   let asset='fir-01'
   const stamp=(k:string)=>k==='motif'||stampKinds.includes(k)||repeatable.includes(k)
   const brush=()=>brushes.includes(tool.value)
   const mix=new Set<string>()
+  let paintingRelief=false
   const grading=()=>({hue:num('toneHue',-180,180),saturation:num('toneSat',0,200)/100,brightness:num('toneBright',0,200)/100,contrast:num('toneContrast',0,200)/100})
   function usePen(name:string){
     tool.value=name
+    if(stamp(name)){
+      const illustrated=name==='motif'&&asset.startsWith('relief-')
+      if(illustrated!==paintingRelief){
+        paintingRelief=illustrated
+        el('spacing').value=illustrated?'.45':'.8'
+        el('jitter').value=illustrated?'35':'0'
+        el('sizeJitter').value=illustrated?'18':'0'
+        el('mix').checked=illustrated
+      }
+    }
     if(brush())el<HTMLDetailsElement>('workshop').open=true
-    el('penTip').textContent=brush()?'Drag or tap. Shift-wheel changes diameter. Erase removes paint. Land − cuts land.':stamp(name)?'Tap to stamp. Choose Trail or Area for multiple copies.':'Drag to draw or select. Shift-click extends a selection.'
+    el('penTip').textContent=brush()?'Drag or tap. Shift-wheel changes diameter. Erase removes paint. Land − cuts land.':stamp(name)?'Tap for one stamp or drag to paint a trail. Reduce spacing to overlap marks.':'Drag to draw or select. Shift-click extends a selection.'
     root.querySelectorAll<HTMLButtonElement>('[data-pen]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pen===name)))
     stage.focus({preventScroll:true})
     highlight()
     message('Active tool · '+name)
   }
   const library=packs(el('packs'),png=>{image=png;usePen('custom')},message)
-  palette(el('stampShelf'),(k,id)=>{if(id)asset=id;usePen(k)})
+  const chooseStamp=palette(el('stampShelf'),(k,id)=>{if(id)asset=id;usePen(k)})
+  let brushRadius='1.3',trailSpread='0',wide=false
+  el('placement').addEventListener('change',()=>{
+    const field=el('spread')
+    if(wide)brushRadius=field.value
+    else trailSpread=field.value
+    wide=el('placement').value==='Brush'
+    field.value=wide?brushRadius:trailSpread
+    field.min=wide?'.1':'0'
+    el('spreadTitle').textContent=wide?'Radius':'Spread'
+  })
   stage.tabIndex=0
   stage.setAttribute('aria-label','Atlas canvas')
   function adjust(key:string,d:number){
@@ -545,13 +573,13 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   function edit(fn:(s:Shape)=>Shape){
     if(selected.size)change({shapes:chart.shapes.map(s=>selected.has(s.id)?fn(s):s)})
   }
-  function add(items:Shape[],selectAll=false){
+  function add(items:Shape[],selectAll=false,sortDepth=false){
     if(sheet()?.locked||sheet()?.hidden)return message('Choose a visible, unlocked layer.')
     items=items.map(s=>({...s,layer:active||undefined,floor:chart.floor??0}))
     selected.clear()
     if(items.length===1||selectAll)for(const item of items)selected.add(item.id)
     const rest=items.some(s=>s.kind==='party')?chart.shapes.filter(s=>s.kind!=='party'):chart.shapes
-    change({shapes:rest.concat(items)})
+    change({shapes:sortDepth?stackRelief(rest,items):rest.concat(items)})
   }
   async function save(action:string){
     const title=el('mapTitle').value.trim()
@@ -1039,7 +1067,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       }
       if(target)return target
     }
-    if(brush())return [x,y]
+    // Hidden grid lines must not force stamps onto one-cell stair steps.
+    if(brush()||stamp(tool.value)&&(!chart.grid||!el('snap').checked))return [x,y]
     if(chart.grid&&el('snap').checked&&chart.gridType&&chart.gridType!=='square'){
       const h=step(),w=h*(chart.gridType==='hex'?Math.sqrt(3):2)
       const near=(offset:number):Point=>[(Math.round(x/w-offset)+offset)*w,(Math.round(y/h-offset)+offset)*h]
@@ -1064,6 +1093,51 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   stage.onkeyup=ev=>{if(ev.code==='Space')space=false}
   stage.onblur=()=>{space=false}
   const span=()=>{const [a,b]=[...touches.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
+  function stampBatch(mark:Shape,makeId:()=>string){
+    const mode=el('placement').value,spacing=num('spacing',.1,20)
+    const {kind,detail=1,size=1}=mark
+    const width=detail*size,cap=kind==='custom'?32:500
+    const band=mode==='Brush'?swath(trace,spacing*width,num('spread',.1,5)*width,cap):undefined
+    const points=band?.points??distribute(trace,mode,spacing*width,cap)
+    let variants:string[]=[]
+    if(kind==='motif'&&(mix.size||el('mix').checked)){
+      const current=catalogue.find(c=>c.id===asset)
+      variants=mix.size?[...mix]:catalogue.filter(c=>c.family===current?.family&&c.category===current?.category).map(c=>c.id)
+    }
+    const batch=scatter(mark,points,num('jitter',0,100)/100,el('seed').value+kind+String(trace[0]),makeId,{
+      spacing,variants,upright:el('upright').checked,sizeJitter:num('sizeJitter',0,75)/100,
+      spread:mode==='Area'||band?0:num('spread',0,5),scales:band?.scales
+    })
+    if(el('depth').checked)batch.sort((a,b)=>depthOf(a)-depthOf(b))
+    if(!el('noOverlap').checked)return batch
+    const kept:Shape[]=[]
+    for(const item of batch){
+      const [x,y]=item.points[0],r=detail*(item.size??1)*.45
+      const close=(m:Shape)=>stamp(m.kind)&&Math.hypot(m.points[0][0]-x,m.points[0][1]-y)<r+(m.detail??1)*(m.size??1)*.45
+      if(!kept.some(close)&&!query([x-r,y-r,x+r,y+r],zoom).some(close))kept.push(item)
+    }
+    return kept
+  }
+  let updateStamps:()=>void
+  function startStampPreview(){
+    const target=document.createElementNS('http://www.w3.org/2000/svg','g')
+    target.id='trace';target.setAttribute('pointer-events','none')
+    stage.querySelector('svg')!.append(target)
+    const draw=previewStamps(target)
+    let pending=false
+    updateStamps=()=>{
+      if(pending)return
+      pending=true
+      requestAnimationFrame(()=>{
+        pending=false
+        if(!target.isConnected)return
+        const kind=tool.value
+        draw(stampBatch({id:'',kind,points:[],detail:pen(),size:num('diameter',.1,30),angle:num('rotation',-360,360),
+          opacity:num('alpha',1,100)/100,asset:kind==='motif'?asset:undefined,image:kind==='custom'?image:undefined},()=>''))
+      })
+    }
+    updateStamps()
+  }
   stage.onpointerdown=ev=>{
     if(ev.button>1)return
     stage.focus({preventScroll:true})
@@ -1080,6 +1154,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     hit=pickAt(ev)||''
     pressure=1;samples=0;sample(ev)
     pointer=ev.pointerId;trace=[point(ev)]
+    if(stamp(tool.value))return startStampPreview()
     const preview=document.createElementNS('http://www.w3.org/2000/svg','polyline')
     preview.setAttribute('id','trace');preview.setAttribute('fill','none')
     preview.setAttribute('stroke','#9c351a');preview.setAttribute('stroke-width',String(.1/zoom))
@@ -1117,6 +1192,20 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     }
     if(ev.pointerId!==pointer)return
     const p=point(ev),last=trace.at(-1)!
+    if(stamp(tool.value)&&el('trace')?.tagName==='g'){
+      const mode=el('placement').value
+      if(mode==='Single')return
+      if(mode==='Trail'||mode==='Brush'){
+        for(const sample of ev.getCoalescedEvents?.()??[]){
+          if(sample.clientX===ev.clientX&&sample.clientY===ev.clientY)continue
+          const a=point(sample),b=trace.at(-1)!
+          if(a[0]!==b[0]||a[1]!==b[1])trace.push(a)
+        }
+        trace.push(p)
+      }else trace[1]=p
+      updateStamps()
+      return
+    }
     if(Math.hypot(p[0]-last[0],p[1]-last[1])<.08/zoom)return
     if(dragNode>=0){
       const handle=stage.querySelector('[data-node="'+dragNode+'"]')
@@ -1126,7 +1215,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(samples)el('trace')?.setAttribute('stroke-width',String(num('diameter',.1,30)*pen()*pressure))
     trace.push(p)
     const [a,b]=trace[0],[x,y]=p
-    const box=tool.value==='select'&&!hit||stamp(tool.value)&&el('placement').value==='Area'
+    const box=tool.value==='select'&&!hit
     el('trace')?.setAttribute('points',primitive(tool.value)?outline(tool.value,trace[0],p).join(' '):box?[[a,b],[x,b],[x,y],[a,y],[a,b]].join(' '):trace.join(' '))
   }
   stage.onpointercancel=ev=>{touches.delete(ev.pointerId);pan=undefined;pointer=-1;el('trace')?.remove();highlight()}
@@ -1252,26 +1341,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(stamp(kind)){
       s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360);s.shadow=el('stampShade').checked
       if(kind==='custom')s.image=image
-      const marks=distribute(trace,el('placement').value,num('spacing',.2,20)*detail*s.size,kind==='custom'?32:500)
-      const batch=scatter({...s,...grading()},marks,num('jitter',0,100)/100,el('seed').value+kind,uuid)
-      if(kind==='motif'&&(mix.size||el('mix').checked)){
-        const family=catalogue.find(c=>c.id===asset)?.family
-        const choices=mix.size?[...mix]:catalogue.filter(c=>c.family===family).map(c=>c.id)
-        let state=17
-        for(const c of el('seed').value+String(p))state=Math.imul(state,31)+c.charCodeAt(0)
-        if(choices.length)for(const item of batch)item.asset=choices[((state=Math.imul(state,1664525)+1013904223)>>>0)%choices.length]
-      }
-      if(el('depth').checked)batch.sort((a,b)=>a.points[0][1]-b.points[0][1])
-      const kept:Shape[]=[]
-      if(el('noOverlap').checked){
-        for(const item of batch){
-          const [x,y]=item.points[0],r=detail*(item.size??1)*.45
-          const close=(m:Shape)=>stamp(m.kind)&&Math.hypot(m.points[0][0]-x,m.points[0][1]-y)<r+(m.detail??1)*(m.size??1)*.45
-          if(!kept.some(close)&&!query([x-r,y-r,x+r,y+r],zoom).some(close))kept.push(item)
-        }
-      }else kept.push(...batch)
+      const kept=stampBatch({...s,...grading()},uuid)
       if(!kept.length)return message('No room here. Reduce the size or disable collision avoidance.')
-      add(kept)
+      add(kept,false,el('depth').checked)
       if(kept.length>1)message(kept.length+' stamps placed · Undo removes this batch')
       return
     }
@@ -1298,7 +1370,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     enhanceWorkspace(root,rawPoint,()=>selected.size,()=>dirty)
     gestures=installInteractions({addPath,root,stage,tool,point,rawPoint,pickAt,chosen,selected,step,pen,stamp,brush,pick,usePen,move,run,fail,edit,inspect,highlight,adjust,message,
       chart:()=>chart,asset:()=>asset,image:()=>image,busy:()=>saving||pointer!==-1||!!pan,canPaste:()=>!!clipboard.length,
-      setAsset:id=>{asset=id},panBy:(dx,dy)=>camera(cx+dx,cy+dy,zoom)})
+      setAsset:chooseStamp,panBy:(dx,dy)=>camera(cx+dx,cy+dy,zoom)})
   }
   recovery.load().then(draft=>{
     if(!draft||dirty||!root.isConnected)return
