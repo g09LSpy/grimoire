@@ -772,6 +772,6 @@ document.getElementById('installApp').onclick=async()=>{
  const p=offer; offer=null;
  try{await p.prompt();await p.userChoice}catch{help.hidden=false}
 };
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{help.hidden=false});
+if(!window.__TAURI_INTERNALS__&&location.hostname!=='tauri.localhost'&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{help.hidden=false});
 })();
 </script></html>

@@ -445,7 +445,7 @@ class Journal extends HTMLElement {
     boot().then(()=>{
       if(nativeUpdates&&localStorage.getItem(autoKey)==='yes')return checkUpdates(true)
     }).catch(err=>{this.textContent='Cannot open your vault. '+err})
-    if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)&&location.hostname!=='tauri.localhost'){
+    if(!bridge&&'serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)&&location.hostname!=='tauri.localhost'){
       navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>notify('Offline cache unavailable.'))
     }
   }

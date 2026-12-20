@@ -1,5 +1,9 @@
 # Grimoire
 
+## 0.5.1 · Desktop update fix
+
+- Grimoire now retires the old offline worker before loading the installed interface. This restores missing controls such as Open studio after an upgrade. The original workbench now registers its offline worker only in browsers. Journal data and settings stay in place.
+
 ## 0.5.0 · Windows Map Studio preview
 
 - Open Studio from Maps for a dark desktop workspace, contextual controls, tool rail, asset previews and adjustable docks. Tab hides the interface.

@@ -1,10 +1,38 @@
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 
 const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
-const browser=await chromium.launch()
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 try {
+  const origin='http://127.0.0.1:4173'
+  const entry=JSON.parse(readFileSync('src-tauri/tauri.conf.json')).app.windows[0].url
+  const upgrade=await browser.newPage()
+  upgrade.setDefaultTimeout(7500)
+  await upgrade.goto(origin+'/')
+  await upgrade.waitForFunction(()=>navigator.serviceWorker.controller)
+  await upgrade.evaluate(async()=>{
+    localStorage.setItem('test-setting','preserved')
+    const cache=await caches.open((await caches.keys()).find(k=>k.startsWith('grimoire-')))
+    await cache.put('/',new Response('Old interface'))
+    await cache.delete('/native.html')
+    await cache.delete('/native.js')
+  })
+  await upgrade.reload()
+  await upgrade.getByText('Old interface').waitFor()
+  await upgrade.addInitScript(()=>{window.__TAURI_INTERNALS__={}})
+  for(let launch=0;launch<2;launch++){
+    await upgrade.goto(origin+'/'+entry,{waitUntil:'commit'})
+    await upgrade.locator('nav [data-id=Maps]').click()
+    await upgrade.locator('.studio-open').click()
+    await upgrade.locator('.atlas-studio').waitFor()
+    assert.equal(await upgrade.evaluate(()=>localStorage.getItem('test-setting')),'preserved')
+    await upgrade.goto(origin+'/classic.html')
+    assert.equal(await upgrade.evaluate(async()=>(await navigator.serviceWorker.getRegistrations()).length),0)
+  }
+  await upgrade.close()
+  console.log('Legacy offline interface bypassed on upgrade and relaunch')
   const page=await browser.newPage({
     viewport:{width:1366,height:920},
     userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
