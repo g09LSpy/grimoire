@@ -69,18 +69,33 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
   switch(s.kind){
     case 'land':{
       const d=road()+'Z'
+      const shoreline=edition||s.texture==='Parchment'
       const shore=edition==='ink'?path(d,'none','#52331b',.89,'opacity=".19" stroke-dasharray=".03 .09"')+path(d,'none','#f8eaca',.38):
-        edition?path(d,'none','#90d8cd',1,'opacity=".24"')+path(d,'none','#a0e9ce',.65,'opacity=".4"')+
+        shoreline?path(d,'none','#90d8cd',1,'opacity=".24"')+path(d,'none','#a0e9ce',.65,'opacity=".4"')+
           path(d,'none','#fffcdf',.37,'opacity=".9" stroke-dasharray=".16 .07 .25 .09"')+path(d,'none','#eac185',.21):
           path(d,'none','#d8e0c2',.28)
       return shore+path(d,fillInk(s,defs,!!edition)||color(s,'#e5ce96')!,ink,edition?.05:.085)
     }
-    case 'biome':return path(road()+'Z',fillInk(s,defs,!!edition)||color(s,'#8eaa6a')!,'none',0,'opacity=".72"')
+    case 'biome':{
+      const soft=!!edition||(s.hardness??1)<1
+      const shade=fillInk(s,defs,soft)||color(s,'#8eaa6a')!,d=road()+'Z'
+      if(!soft||!s.texture||s.texture==='Plain'||edition==='ink')return path(d,shade,'none',0,'opacity=".72"')
+      // Build a shallow feather with vector washes, avoiding a surface-sized
+      // blur on high-zoom maps. Untextured lakes and line markers stay sharp.
+      return path(d,'none',shade,.77,'opacity=".12"')+path(d,'none',shade,.52,'opacity=".18"')+
+        path(d,'none',shade,.29,'opacity=".25"')+path(d,shade,'none',0,'opacity=".58"')
+    }
     case 'region':return path(road()+'Z',color(s,'#aa582f')!,'#81311f',.075,'fill-opacity=".22" stroke-dasharray=".22 .12"')
     case 'rampart':return path(road(),'none','#452f29',.52)+path(road(),'none',color(s,'#b09a78'),.38)+path(road(),'none','#f8e6bf',.17,'stroke-dasharray=".19 .19"')
     case 'border':return path(road(),'none',color(s,'#8f3929'),.09,'stroke-dasharray=".28 .13"')
     case 'street':case 'road':{
       const width=s.kind==='street' ? .55 : .17
+      if(edition==='ink')return path(road(),'none','#553b29',width,'stroke-dasharray=".22 .12"')
+      if(edition){
+        const d=road()
+        return path(d,'none','#392414',width+.13,'opacity=".42"')+
+          path(d,'none',color(s,'#be8858'),width+.035)+path(d,'none','#ffda96',width*.54,'stroke-dasharray=".15 .02 .07 .01" opacity=".8"')
+      }
       return path(road(),'none','#794f37',width+.08)+path(road(),'none',color(s,'#f3d9a1'),width)
     }
     case 'river':return path(road(),'none',color(s,'#397b86'),.18)+path(road(),'none','#c0d8c8',.045)

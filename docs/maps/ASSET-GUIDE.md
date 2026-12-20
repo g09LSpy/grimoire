@@ -17,6 +17,8 @@ Set **Size** in Drawing desk. Adjust **Angle** and **Shadow** in Stamp library. 
 
 ## What the library contains
 
+The **Illustrations** collection includes 18 original compositions across six groups. Try Frost fir, High pass, Twin citadel, Gabled inn, Plank span and Merchant dhow. Try the overhead crowns, court and roof on tactical maps. These stamps retain their chosen view when the map style changes. The new World, Regional, Illustrated, Ink, Village and Natural editions also redraw compatible individual symbols with this artwork. Count these drawings once.
+
 The generated collection has 2,976 procedural drawings in 162 families. Variants share original vector designs and vary geometry, silhouette and detail. These counts exclude the original individual stamp buttons, personal uploads and terrain patterns.
 
 | Collection | Variants | Examples |

@@ -1,5 +1,6 @@
 // Original engravings, version 1. The ID is the permanent drawing seed. Adding
 // families or increasing counts never changes existing maps or a saved favourite.
+import {printGlyph} from './plates.ts'
 export const catalogueVersion=1
 const families:Record<string,string[]>={
   Forests:['fir','cedar','oak','birch'],
@@ -60,6 +61,38 @@ for(const [category,names] of Object.entries(groups))names.forEach((family,n)=>{
       styles:['classic','parchment','watercolour'],biomes,tags})
   }
 })
+// A small curated set, each an explicit composition. No palette swaps or
+// arbitrary rotations are included as separate entries.
+const plates=[
+  ['Frost fir','fir','world','canopy','pine evergreen snow'],
+  ['Old oak','tree','illustrated','canopy','broadleaf tree'],
+  ['Fan palm','palm','regional','canopy','palm tropical tree'],
+  ['Mixed grove','forest','regional','canopy','tree clusters woodland'],
+  ['Oak crown','tree','natural','canopy','tree overhead'],
+  ['Spruce crown','pine','natural','canopy','tree overhead'],
+  ['Ash cone','volcano','illustrated','summit','lava volcano mountain'],
+  ['High pass','ridge','regional','summit','mountain range snow'],
+  ['Snow peak','peak','world','summit','mountain snowy'],
+  ['Dry peak','crag','regional','summit','mountain rock'],
+  ['Watch spire','tower','illustrated','fortress','tower steeple'],
+  ['Twin citadel','castle','world','fortress','castle keep tower'],
+  ['Gate court','castle','village','fortress','keep walls overhead'],
+  ['Walled town','city','regional','fortress','city town settlement'],
+  ['Gabled inn','house','regional','dwelling','cottage house tavern'],
+  ['Ridge tiles','roof','village','dwelling','roof overhead'],
+  ['Plank span','bridge','village','harbour','bridge overhead'],
+  ['Merchant dhow','ship','world','harbour','ship sail boat sea']
+]
+const originals=new Map<string,[string,string]>()
+catalogue.unshift(...plates.map(([name,kind,style,family,keywords])=>{
+  const id='plate-'+name.toLowerCase().replaceAll(' ','-')
+  originals.set(id,[kind,style])
+  const group=plates.filter(a=>a[3]===family)
+  return {id,name,category:'Illustrations',family,index:group.findIndex(a=>a[0]===name),
+    version:catalogueVersion,anchor:[.5,.5],size:1,shadow:{dx:.09,dy:.12,blur:.065},
+    tint:['house','ship','castle','tower','city','roof'].includes(kind),variants:group.length,styles:[style],
+    biomes:keywords.split(' '),tags:[kind,family,style,...keywords.split(' ')]}
+}))
 const lookup=new Map(catalogue.map(item=>[item.id,item]))
 const path=(fill:string,d:string,stroke='')=>`<path fill="${fill}" d="${d}"${stroke?' stroke="'+stroke+'"':''}/>`
 const line=(d:string,c='')=>path('none',d,c)
@@ -68,6 +101,8 @@ const paper='#f3e7c9',wood='#75452c',gold='#ecb759',ink='#38291e'
 
 // Draw a single motif lazily. All coordinates use a 32 unit square.
 export function engraving(id:string):string{
+  const original=originals.get(id)
+  if(original)return printGlyph(...original)
   const record=lookup.get(id)
   if(!record)return ''
   const {category,family:f,index:i}=record
