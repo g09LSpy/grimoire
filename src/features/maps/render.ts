@@ -130,7 +130,7 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
   }
 }
 
-export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1):string {
+export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1,transparent=false):string {
   if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes,chart.sheets)}
   chart=styleScene(chart)
   const edition=editions.includes(chart.styleId??'')?chart.styleId!:''
@@ -218,7 +218,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
       ${fog.length?`<mask id="veil"><rect width="${cols}" height="${rows}" fill="white"/>${reveals.join('')}</mask>`:''}
     </defs>
     <g${effect}>
-    <rect width="${cols}" height="${rows}" fill="${paper}"/>
+    ${transparent?'':`<rect width="${cols}" height="${rows}" fill="${paper}"/>`}
     ${bands.join('')}
     </g>
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}
@@ -226,5 +226,5 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     ${fog.length?`<g mask="url(#veil)" opacity="${chart.tablePreview?1:.55}">${fog.join('')}</g>`:''}
     ${chart.legend?legendArt(chart):''}
     ${frameArt(chart)}
-  </svg>`)
+  </svg>`,transparent)
 }

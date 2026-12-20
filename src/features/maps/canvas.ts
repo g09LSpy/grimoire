@@ -32,7 +32,14 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
   if(k==='sphere')return Math.hypot(x,y)<=(Math.hypot(u,v)||d)+t
   if(s.points.length===1&&!brush)return Math.max(Math.abs(x),Math.abs(y))<=.54*d+t
   const radius=t+d*(brush?1:widths[k]??.1)*(s.weight??1)/2
-  if(s.points.length===1)return Math.hypot(x,y)<=radius
+  if(s.points.length===1)return (s.square?Math.max(Math.abs(x),Math.abs(y)):Math.hypot(x,y))<=radius
+  if(s.square&&brush&&ctx){
+    ctx.save()
+    ctx.lineWidth=2*radius;ctx.lineCap='square';ctx.lineJoin='bevel'
+    const hit=ctx.isPointInStroke(new Path2D('M'+s.points.join('L')),a+x,b+y)
+    ctx.restore()
+    return hit
+  }
   const polygon=k==='cave'&&s.points.length>2||areas.includes(k)||['fog','reveal','cone'].includes(k)
   const points=k==='cone'?[[a,b],[endX-v/2,endY+u/2],[endX+v/2,endY-u/2]]:s.points
   if(ctx&&(k==='label'||s.smooth&&!brush&&s.points.length>2)){
@@ -74,7 +81,7 @@ type ReadyTile={x:number,y:number,image:HTMLCanvasElement}
 // marks and ghosted floors, are checked by ordered identity per tile below.
 function backdrop(c:Chart,background:string,step:number){
   return JSON.stringify([background,c.cols,c.rows,c.background,c.grid,c.grid?step:0,c.gridColor,
-    c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.ocean,c.compass,c.rose,
+    c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.weatherOpacity,c.grain,c.vignette,c.ambient,c.ambientAmount,c.ocean,c.compass,c.rose,
     c.frame,c.mapHeading,c.scaleBar,c.scale,c.unit,c.tablePreview,c.ghost,c.floor,c.hideRoofs,
     c.sheets,c.legend,c.legendPoint,c.legendNames])
 }

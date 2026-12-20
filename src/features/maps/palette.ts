@@ -112,9 +112,12 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
   </style>
   <input type="search" aria-label="Search stamps" placeholder="Search stamps">
   <select aria-label="Stamp collection"><option value="">All stamps</option><option>Favourites</option><option>Recent</option>${[...new Set(choices.map(c=>c.category))].map(k=>`<option>${k}</option>`).join('')}</select>
+  <select id="plateStyle" aria-label="Stamp style"><option value="">All styles</option>
+  ${[...new Set(catalogue.flatMap(c=>c.styles))].map(id=>'<option value="'+id+'">'+id+'</option>').join('')}</select>
   <small aria-live="polite"></small><div class="impressions"></div>
   <div class="stamp-actions"><button type="button">Previous</button><button type="button">Next</button><button type="button">Favourite</button><button type="button">Randomise</button></div>`
   const search=root.querySelector('input')!,category=root.querySelector('select')!
+  const style=root.querySelector<HTMLSelectElement>('#plateStyle')!
   const panel=root.querySelector<HTMLElement>('.impressions')!,status=root.querySelector('small')!
   const [prev,next,fav,random]=Array.from(root.querySelectorAll<HTMLButtonElement>('.stamp-actions button'))
   let active='',page=0,recent=remembered('recent'),favourites=remembered('favourites')
@@ -122,7 +125,7 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
   function redraw(reset=true){
     const value=category.value
     const list=value==='Recent'?recent:value==='Favourites'?favourites:undefined
-    const matches=searchStamps(search.value,list?'':value,list)
+    const matches=searchStamps(search.value,list?'':value,list).filter(c=>!style.value||'styles' in c&&c.styles.includes(style.value))
     const pages=Math.max(1,Math.ceil(matches.length/limit))
     page=Math.max(0,Math.min(pages-1,page))
     status.textContent=matches.length+' · '+(page+1)+' / '+pages+(active?' · '+lookup.get(active)?.name:'')
@@ -157,6 +160,6 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
     const others=catalogue.filter(c=>c.family===family&&c.id!==active)
     if(others.length)select(others[Math.floor(Math.random()*others.length)].id)
   }
-  search.oninput=category.onchange=()=>{page=0;redraw()}
+  search.oninput=style.onchange=category.onchange=()=>{page=0;redraw()}
   redraw()
 }

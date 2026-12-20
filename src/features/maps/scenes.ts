@@ -61,14 +61,32 @@ function detailLandscape(c:Chart,type:string){
     c.background=snow?'#c5d5d9':port?'#b8ba7a':cavern?'#685967':'#99aa62'
     if(snow)c.weather='Snow'
     const unit=Math.min(w/45,h/29)
+    if(type==='Forest village'){
+      const at=(x:number,y:number):Point=>[w/2+x*unit,h/2+y*unit]
+      const path=(kind:string,p:Point[],extra:Partial<Shape>)=>c.shapes.push({id:crypto.randomUUID(),kind,points:p.map(([x,y])=>at(x,y)),detail:unit,...extra})
+      c.shapes=c.shapes.filter(s=>s.kind!=='street')
+      for(const field of c.shapes.filter(s=>s.kind==='biome'))Object.assign(field,{texture:'Farmland',textureAngle:random()*40-20,textureScale:.7})
+      path('river',[[-16,-16],[-13,-10],[-14,-5],[-11,0],[-10,4],[-14,8],[-12,16]],{weight:5,color:'#387b8c',smooth:true})
+      path('road',[[-24,-2],[-18,-.3],[-13,0],[-7,.2],[0,-.3],[6,0],[12,1],[18,-.8],[24,-1]],{routeStyle:'Dirt',weight:2.6,smooth:true})
+      path('road',[[0,0],[1,-3],[6,-4],[8,-7],[10,-9],[12,-15]],{routeStyle:'Trail',weight:2,smooth:true})
+      path('road',[[0,0],[-1,4],[1,8],[-2,15]],{routeStyle:'Dirt',weight:1.75,smooth:true})
+      for(const y of [-5,5])path('road',[[4,y],[18,y]],{routeStyle:'Fence',weight:1})
+      for(const [x,y] of [[-2,-6],[2,-7],[3,7],[-4,5],[-3,8],[9,3],[-15,-2],[14,-3]])add('house',at(x,y),{size:1.8,detail:unit,angle:random()*22-11})
+      add('motif',at(-11,0),{asset:'plate-plank-span',size:2.4,detail:unit,angle:-5})
+      add('temple',at(0,-10),{detail:unit,size:2.7})
+      add('label',at(0,-12),{label:'Hazelcross',detail:unit,size:2.3,bold:true,tracking:.13})
+      add('label',at(8,-9.2),{label:'East Mill',detail:unit,size:1.5,italic:true})
+    }
     for(let i=0;i<Math.min(w*h,1200);i++){
       const x=random()*w,y=random()*h,a=(x-w/2)/unit,b=(y-h/2)/unit
-      if(type==='Forest village'?Math.abs(b)<1.5||Math.abs(a)<9&&Math.abs(b)<4||Math.hypot(a-8,b+7)<2:
+      if(type==='Forest village'?Math.abs(b)<1.5||Math.abs(a)<10&&Math.abs(b)<10||Math.abs(a)<6&&b<0||Math.abs(a+12)<3||b<0&&a>6&&a<14:
         Math.hypot(a/20,(b+2)/12)<1||b>5)continue
       if(random()<.36||Math.sin(x*.71)+Math.sin(y*.95)<-.5)continue
       add(cavern?'crystal':snow||random()<.45?'pine':'tree',[x,y],{size:.7+random()*.8,detail:unit})
     }
-    c.shapes.sort((a,b)=>a.points[0][1]-b.points[0][1])
+    // Keep terrain and street strokes in drawing order beneath the canopy.
+    const rank=(s:Shape)=>s.points.length>1?-Infinity:s.points[0][1]
+    c.shapes.sort((a,b)=>rank(a)-rank(b))
     c.frame='Gilt'
   }
 }

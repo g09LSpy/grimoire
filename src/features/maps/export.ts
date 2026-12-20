@@ -117,9 +117,15 @@ export function pdf(canvas:HTMLCanvasElement,tiles:boolean){
   return new Blob(parts,{type:'application/pdf'})
 }
 
-export async function download(chart:Chart,format:string,density=1){
+export async function download(chart:Chart,format:string,density=1,transparent=false,width=0){
+  if(width&&['png','jpeg','webp'].includes(format)){
+    if(!Number.isInteger(width)||width<1||width>8192||width*chart.rows/chart.cols>8192||width**2*chart.rows/chart.cols>32000000)
+      throw Error('Choose a width within 8,192 px per side and 32 megapixels.')
+    density=width/(32*chart.cols)
+  }
+  if(transparent&&!['png','webp','svg'].includes(format))throw Error('Use PNG, WebP or SVG for transparent paper.')
   const scale=['png','jpeg','webp'].includes(format)?Math.min(density,8192/(32*Math.max(chart.cols,chart.rows)),Math.sqrt(32000000/(1024*chart.rows*chart.cols))):1
-  const markup=render(chart,false).replace(/width="\d+" height="\d+"/,'width="'+Math.round(chart.cols*32*scale)+'" height="'+Math.round(chart.rows*32*scale)+'"')
+  const markup=render(chart,false,undefined,1,transparent).replace(/width="\d+" height="\d+"/,'width="'+Math.round(chart.cols*32*scale)+'" height="'+Math.max(1,Math.round(chart.rows*32*scale))+'"')
   const svg=new Blob([markup],{type:'image/svg+xml'})
   if(format==='svg')return save(svg,'atlas.svg')
   const canvas=await raster(svg)

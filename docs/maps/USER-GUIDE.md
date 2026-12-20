@@ -1,5 +1,17 @@
 # Grimoire Maps • A first expedition
 
+## Windows Studio
+
+Choose **Maps → Open studio**. Use **New map** after saving any draft. Choose a map type, a blank canvas or an editable example, then set the art style, scale, grid and dimensions. Examples require at least 16 cells on each side. Blank maps support 4 to 128. Image import adds a locked reference layer and a drawing layer. The image is included in public exports unless its layer is hidden. Work with a copy of sensitive artwork.
+
+- Press **Tab** to hide the interface, **?** for shortcuts and **Ctrl+K** to find a tool or change a key. See the [control guide](CONTROLS.md).
+- Pick **Brush** and a swatch. Under **Brush finish**, select a square tip or change flow and hardness. Store settings in **My brushes**. Swatches preview the basic fill before map-wide grading.
+- Choose **Stamps → Illustrations** to browse the new artwork. Under **Colour & variation** add numbered engravings to a mix or turn on family variation. Clear the mix when done. Drag with Trail or Area for multiple marks.
+- Use **Map layers** for active-layer isolation. **Objects & stacking** searches the current floor and layer. Drag a named layer to reorder it. Solo affects editing only. Use layer visibility for exports.
+- Use **New map → Castle** for a three-floor example. Select stairs to change floors. Shift-click selects the link for editing.
+- In **Export**, choose transparent paper for a PNG, WebP or SVG with no paper, overall tint or weather overlay. Choose **Omit grid** independently. An optional width overrides the scale for PNG, WebP and JPEG. The safety limits still apply.
+
+
 Start with a stretch of coastline, link one port to a tavern, then prepare the cellar for play. A map is an editable Atlas journal record. **Save map** writes it into the current vault. An exported image captures only one view.
 
 Use **Tools** for drawing and **Properties** for the selected mark, campaign links, layers, overview, map settings and export. On a narrow screen, switch between the two panels or tap the open panel's button again to give the canvas more space. On desktop, **Swap sides** moves the panels. **Contrast** and **A+** adjust the controls. Layout preferences are stored locally where available.

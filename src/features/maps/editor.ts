@@ -71,7 +71,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   root.innerHTML=`<div class="atlas-bar">${path(row).map(go).join(' › ')}
     ${/Android/i.test(navigator.userAgent)?button('new','New world'):button('wizard','New map')}${button('child','New child')}${button('notes','Map notes')}
     ${button('present','Table preview')}<button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
-    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink','raiseLand','lowerLand','placeKey'])}
+    <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options(['select','pan','nodes','ruler','settlement','building','fill','lake','smooth','Forests','Mountains','cavern','stairLink','raiseLand','lowerLand','placeKey',...(/Android/i.test(navigator.userAgent)?[]:['rectangle','ellipse','circle'])])}
     ${Object.entries(layers).map(([k,v])=>`<optgroup label="${k}">${options(v.split(' '))}</optgroup>`).join('')}</select>
     ${button('undo','Undo')}${button('redo','Redo')}${button('out','−')}<output id="zoom">100%</output>${button('in','+')}${button('fit','Fit')}${button('focus','Zoom to selection')}${button('expand','Full canvas')}<small id="resolution"></small>
     <label><input id="grid" type="checkbox">Grid</label><label><input id="snap" type="checkbox" checked>Snap</label>
@@ -81,6 +81,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <details open><summary>Overview</summary><div id="lookout"></div>
     <label>Map style<select id="styleId">${Object.entries(styleNames).map(([id,name])=>'<option value="'+id+'">'+e(name)+'</option>').join('')}</select></label>
     <label>Weather<select id="weatherArt">${options(weatherNames)}</select></label>
+    <details><summary>Lighting & finish</summary>
+    <label>Ambient tint<input id="ambient" type="color"></label>
+    ${[['ambientAmount','Tint strength'],['weatherOpacity','Weather opacity'],['vignette','Style lighting'],['grain','Paper grain']].map(([key,title])=>'<label>'+title+'<input id="'+key+'" type="range" min="0" max="1" step=".05"></label>').join('')}
+    <small>Style lighting and paper grain apply to styled maps. Choose an edition above.</small></details>
     <details><summary>My palette</summary>
     ${['paper','ink','sea','land','grass'].map((key,i)=>'<label>'+key+'<input type="color" id="sw-'+key+'" value="'+['#ecd4a2','#493022','#97aba0','#e2c38b','#acaa62'][i]+'"></label>').join('')}
     ${button('swatches','Save on map')}${button('resetSwatches','Reset colours')}</details>
@@ -93,6 +97,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Ink<input id="ink" type="color" value="#809961"></label>
     <label>Texture<select id="texture">${options(textures)}</select></label></div>
     <details><summary>Brush finish</summary>
+    <label><input id="squareBrush" type="checkbox">Square tip</label>
     <label>Hardness<input type="range" min="0" max="1" step=".05" value="1" id="hardness"></label>
     <label><input id="pressure" type="checkbox" checked>Pen pressure · size and flow</label>
     <label>Flow<input type="range" min=".05" max="1" step=".05" value="1" id="flow"></label>
@@ -156,6 +161,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <label>Saved scenes<select id="versions"></select></label>${button('restorePoint','Restore scene')}
     <small>Save map to keep named scenes in the journal. Undo history lasts until this editor closes.</small></details>
     <details id="sheets"><summary>Map layers</summary>
+    <label><input id="soloLayer" type="checkbox">Solo active layer in editor</label>
     <select id="sheet" aria-label="Active map layer"></select>
     <label>New name<input id="sheetName" maxlength="60" placeholder="Optional"></label>
     ${button('newLayer','Add layer')}${button('renameLayer','Rename')}${button('assign','Move selection here')}
@@ -254,6 +260,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     <small>Private archives include all hidden marks, notes and images.</small>
     <label><input id="includeStamps" type="checkbox">Bundle personal stamps matching the current filter</label>
     ${button('bundle','Save .grimoiremap')}<label>Open as a new map<input id="bundleFile" type="file" accept=".grimoiremap,.zip"></label>
+    <label><input id="omitGrid" type="checkbox">Omit grid from export</label>
+    <label><input id="alphaPaper" type="checkbox">Transparent paper · PNG, WebP or SVG</label>
+    <label>Image width in pixels<input id="pixelWidth" type="number" min="1" max="8192" placeholder="Use scale"></label>
     <label>Image scale (up to 8K)<select id="density">${options(['1','2','4','8'])}</select></label><select id="format" aria-label="Export format">${options(['png','jpeg','webp','svg','pdf','print','dvtt','uvtt'])}</select>${button('export','Export')}</details>
     </div><div class="atlas-stage atlas-enter"></div></div><div class="atlas-status" role="status"></div>`
   const el=<T extends HTMLElement=HTMLInputElement>(key:string)=>root.querySelector<T>('#'+key)!
@@ -286,7 +295,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   }
   let active=chart.sheets?.find(l=>l.name==='Drawing'&&!l.locked&&!l.hidden)?.id??''
   const sheet=(id=active)=>chart.sheets?.find(s=>s.id===id)
-  const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return (s.floor??0)!==(chart.floor??0)||l?.hidden||l?.locked}
+  const solo=el('soloLayer')
+  const isolated=(s:Shape)=>solo.checked&&(s.layer??'')!==active
+  const unavailable=(s:Shape)=>{const l=sheet(s.layer||'');return isolated(s)||(s.floor??0)!==(chart.floor??0)||l?.hidden||l?.locked}
   let refreshStack=()=>{}
   function sheetUI(){
     const current=sheet()
@@ -436,7 +447,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     const key=[Math.floor(Math.log2(Math.max(.01,pixels))*4),chart.cols,chart.rows,chart.grid?step():0,thresholds.findIndex(z=>z>zoom),...hidden,'/',...locked].join('|')
     if(force||previous!==key||!cache||box[0]<cache[0]||box[1]<cache[1]||box[2]>cache[2]||box[3]>cache[3]){
       cache=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
-      const shapes=query(cache,zoom).filter(s=>!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
+      const shapes=query(cache,zoom).filter(s=>!isolated(s)&&!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
       scene={...chart,legend:false,shapes:simplifyView(shapes,pixels)}
       previous=key
     }
@@ -506,6 +517,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     el('rose').value=String((chart.rose??0)+1)
     el('scaleBar').checked=!!chart.scaleBar
     el('mapHeading').value=chart.mapHeading??''
+    el('ambient').value=chart.ambient??'#543a76'
+    el('ambientAmount').value=String(chart.ambientAmount??0)
+    for(const k of ['weatherOpacity','vignette','grain'] as const)el(k).value=String(chart[k]??1)
     el('weatherArt').value=chart.weather??'None'
     el('legend').checked=!!chart.legend
     el('recap').value=recap(chart,el('mapTitle').value)
@@ -697,6 +711,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'newLayer':{
         const sheets=chart.sheets??[],name=el('sheetName').value.trim()
         active=uuid()
+        if(el('soloLayer').checked)selected.clear()
         return change({sheets:[...sheets,{id:active,name:name||'Layer '+(sheets.length+1)}]})
       }
       case 'cloneLayer':{
@@ -858,7 +873,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         const parent=revise(row,{fields:{...row.fields,chart:{...chart,shapes}}})
         return host.save(records.map(r=>r.id===row.id?parent:r).concat(children),row.id)
       }
-      case 'export':return download(floorScene({...chart,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>zoom>=(s.reveal||0)&&zoom<(s.until||Infinity))},false),el('format').value,+el('density').value)
+      case 'export':return download(floorScene({...chart,grid:chart.grid&&!el('omitGrid').checked,shapes:publicShapes(chart.shapes,chart.sheets).filter(s=>zoom>=(s.reveal||0)&&zoom<(s.until||Infinity))},false),el('format').value,+el('density').value,el('alphaPaper').checked,+el('pixelWidth').value)
       case 'copy':{const ids=family(),visible=new Set(publicShapes(chart.shapes,chart.sheets))
         clipboard=chart.shapes.filter(s=>ids.has(s.id)&&s.kind!=='party').map(s=>visible.has(s)?s:{...s,dm:true})
         message(clipboard.length+' copied');return}
@@ -955,7 +970,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
         }).catch(fail).finally(()=>{saving=false;root.inert=false})
         return
       }
-      case 'sheet':active=v;sheetUI();return
+      case 'sheet':active=v;if(!el('soloLayer').checked){sheetUI();return}
+      case 'soloLayer':selected.clear();paint();return
       case 'layerBlend':return updateSheet({blend:v})
       case 'sheetOpacity':return updateSheet({opacity:+v})
       case 'sheetHidden':return updateSheet({hidden:field.checked})
@@ -968,6 +984,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'rose':return change({rose:+v-1,compass:true})
       case 'speed':el('pace').value=v==='Fast'?'4':v==='Slow'?'2':'3';estimate();return
       case 'legend':return change({legend:field.checked})
+      case 'ambient':return change({ambient:v})
+      case 'ambientAmount':return change({ambient:el('ambient').value,ambientAmount:+v})
+      case 'weatherOpacity':case 'grain':case 'vignette':return change({[k]:+v})
       case 'weatherArt':return change({weather:v})
       case 'styleId':return change({styleId:v})
       case 'ocean':return change({ocean:field.checked})
@@ -995,6 +1014,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       case 'Terrain':case 'Mount':case 'Weather':case 'pace':estimate()
     }
   }
+  function outline(kind:string,[a,b]:Point,[x,y]:Point):Point[]{
+    if(kind==='rectangle')return [[a,b],[x,b],[x,y],[a,y],[a,b]]
+    const rx=(x-a)/2,ry=kind==='circle'?Math.sign(y-b||1)*Math.abs(rx):(y-b)/2
+    return Array.from({length:49},(_,i)=>[a+rx+rx*Math.cos(i*Math.PI/24),b+ry+ry*Math.sin(i*Math.PI/24)] as Point)
+  }
+  const primitive=(kind:string)=>['rectangle','circle','ellipse'].includes(kind)
   let trace:Point[]=[],hit='',pointer=-1
   const point=(ev:PointerEvent):Point=>{
     const [x,y]=rawPoint(ev.clientX,ev.clientY)
@@ -1059,6 +1084,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     preview.setAttribute('id','trace');preview.setAttribute('fill','none')
     preview.setAttribute('stroke','#9c351a');preview.setAttribute('stroke-width',String(.1/zoom))
     if(brush()){
+      preview.setAttribute('stroke-linecap',el('squareBrush').checked?'square':'round')
+      preview.setAttribute('stroke-linejoin',el('squareBrush').checked?'bevel':'round')
       preview.setAttribute('stroke',el('ink').value)
       preview.setAttribute('stroke-width',String(num('diameter',.1,30)*pen()))
       preview.setAttribute('opacity','.65')
@@ -1100,7 +1127,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     trace.push(p)
     const [a,b]=trace[0],[x,y]=p
     const box=tool.value==='select'&&!hit||stamp(tool.value)&&el('placement').value==='Area'
-    el('trace')?.setAttribute('points',box?[[a,b],[x,b],[x,y],[a,y],[a,b]].join(' '):trace.join(' '))
+    el('trace')?.setAttribute('points',primitive(tool.value)?outline(tool.value,trace[0],p).join(' '):box?[[a,b],[x,b],[x,y],[a,y],[a,b]].join(' '):trace.join(' '))
   }
   stage.onpointercancel=ev=>{touches.delete(ev.pointerId);pan=undefined;pointer=-1;el('trace')?.remove();highlight()}
   stage.onpointerup=ev=>{
@@ -1115,6 +1142,11 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       color:el('ink').value,texture:el('texture').value,textureScale:num('textureScale',.1,10),textureAngle:num('textureAngle',-360,360),
       gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:num('hardness',0,1),scatter:num('scatter',0,1),
       opacity:num('alpha',1,100)/100*num('flow',.05,1)
+    }
+    if(primitive(kind)){
+      if(!dx||(!dy&&kind!=='circle'))return message('Drag to set the shape bounds.')
+      if(locked.has('biome')||hidden.has('biome'))return message('Unlock and show Landscape first.')
+      return add([{id:uuid(),kind:'biome',points:outline(kind,p,q).slice(0,-1),detail:pen(),...finish}])
     }
     if(kind==='placeKey')return change({legend:true,legendPoint:p})
     if(kind==='raiseLand'||kind==='lowerLand'){
@@ -1201,7 +1233,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     applyFinish(s)
     s.opacity=num('alpha',1,100)/100
     if(brushes.includes(kind)){
-      return add([{...s,points:simplify(trace,.025/zoom),weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:finish.opacity*pressure}])
+      return add([{...s,points:simplify(trace,.025/zoom),square:el('squareBrush').checked,weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:finish.opacity*pressure}])
     }
     if(kind==='wall')s.wallStyle=el('masonry').value
     if(kind==='room'){s.texture=finish.texture;s.textureScale=finish.textureScale;s.textureAngle=finish.textureAngle}
@@ -1256,6 +1288,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   const last=cameras.get(row.id);if(last)[cx,cy,zoom]=last
   paint()
   installLayout(root)
+  const stack=root.querySelector('[data-objects]')?.closest('details')
+  if(stack)el('sheets').after(stack)
   installCommands(root,()=>chart.shapes.filter(s=>s.label&&!unavailable(s)&&!hidden.has(s.kind)).map(s=>({
     label:'Find · '+s.label,
     run:()=>{selected.clear();pick(s.id);focus(s);highlight();inspect()}

@@ -182,7 +182,7 @@ export function installInteractions(c:Context){
     const [x,y]=c.point(ev),size=c.pen()*Math.min(30,Math.max(.1,+field('diameter').value))
     const angle=+field('rotation').value,opacity=+field('alpha').value/100
     cursor.style.display='';cursor.setAttribute('transform','translate('+x+' '+y+')')
-    const key=[kind,c.asset(),size,angle,opacity,snap,px(),field('ink').value].join('/')
+    const key=[kind,c.asset(),size,angle,opacity,snap,px(),field('ink').value,field('squareBrush').checked].join('/')
     if(cursorKey===key&&cursorImage===c.image())return
     cursorKey=key;cursorImage=c.image()
     const r=px()*8
@@ -191,7 +191,7 @@ export function installInteractions(c:Context){
     if(stamp){
       art='<g color="#b56341" opacity="'+(.25+.6*opacity)+'" transform="rotate('+angle+') scale('+size+')">'+illustration(kind,c.asset(),c.image())+'</g>'
     }else if(brush){
-      const circle='<circle r="'+size/2+'" '
+      const circle=c.brush()&&field('squareBrush').checked?`<rect x="${-size/2}" y="${-size/2}" width="${size}" height="${size}" `:'<circle r="'+size/2+'" '
       art=circle+'fill="'+field('ink').value+'" fill-opacity="'+.2*opacity+'" stroke="#2b2220" stroke-width="'+px()*3+'"/>'+circle+'fill="none" stroke="#fff1d2" stroke-width="'+px()*1.5+'"/>'
     }
     cursor.innerHTML=guides+art

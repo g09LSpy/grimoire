@@ -31,6 +31,7 @@ jobs:
       - run: node tests/studio.browser.mjs
       - run: node tests/design.browser.mjs
       - run: node tests/scenes.browser.mjs
+      - run: node tests/atlas-edits.browser.mjs
       - run: node tests/updates.browser.mjs
       - run: node tests/characters.browser.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

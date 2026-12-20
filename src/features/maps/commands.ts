@@ -158,7 +158,7 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
         found.push({label:'Stamp · '+item.name,run:()=>{
           const shelf=root.querySelector<HTMLElement>('#stampShelf')!
           const input=shelf.querySelector('input')!,category=shelf.querySelector('select')!
-          category.value='';input.value=item.id;input.dispatchEvent(new Event('input',{bubbles:true}))
+          select('plateStyle').value='';category.value='';input.value=item.id;input.dispatchEvent(new Event('input',{bubbles:true}))
           const mark=Array.from(shelf.querySelectorAll<HTMLButtonElement>('[data-stamp]')).find(b=>b.dataset.stamp===item.id)
           if(mark){reveal(mark);mark.click()}else reveal(input)
         }})

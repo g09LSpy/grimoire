@@ -136,7 +136,10 @@ export function fillInk(s:Shape,defs:Map<string,string>,illustrated=false){
 export function brush(s:Shape,defs:Map<string,string>,cut:boolean,illustrated=false){
   const [x,y]=s.points[0],w=s.weight??1
   const ink=cut?'black':fillInk(s,defs,illustrated)||safeInk(s.color,s.kind==='coast'?'#e5ce96':'#8eaa6a')
-  const stroke=(color:string,width:number)=>s.points.length===1?`<circle cx="${x}" cy="${y}" r="${width/2}" fill="${color}"/>`:
+  const stroke=(color:string,width:number)=>s.square?
+    (s.points.length===1?`<rect x="${x-width/2}" y="${y-width/2}" width="${width}" height="${width}" fill="${color}"/>`:
+      `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="square" stroke-linejoin="bevel"/>`):
+    s.points.length===1?`<circle cx="${x}" cy="${y}" r="${width/2}" fill="${color}"/>`:
     `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}"/>`
   let marks=s.kind==='coast'&&!cut?stroke('#9dd3d0',w*1.14)+stroke('#fff7df',w*1.055):''
   if(illustrated&&marks)marks='<g opacity=".4">'+stroke('#77c3bc',w*1.16)+'</g>'+marks+stroke('#c19b5c',w*1.025)

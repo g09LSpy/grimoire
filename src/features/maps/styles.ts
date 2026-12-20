@@ -113,6 +113,9 @@ const ornament:Record<string,string>={
 }
 
 function weatherArt(chart:Chart,markup:string){
+  if(chart.ambientAmount&&/^#[a-f0-9]{6}$/i.test(chart.ambient??'')){
+    markup=markup.replace('</svg>',`<rect width="${chart.cols}" height="${chart.rows}" fill="${chart.ambient}" opacity="${chart.ambientAmount}" pointer-events="none"/></svg>`)
+  }
   const key=chart.weather??'None'
   if(key==='None'||!weatherNames.includes(key))return markup
   const storm=key==='Storm',mist=key==='Mist',sky=key==='Aurora'
@@ -134,13 +137,13 @@ function weatherArt(chart:Chart,markup:string){
     for(let i=0;i<9;i++)art+=`<ellipse cx="${2+6*random()}" cy="${2+6*random()}" rx="${mist?3:2}" ry="${mist?.4:1.55}" fill="url(#haze)"/>`
   }
   const defs=`<radialGradient id="haze"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><pattern id="weather" patternUnits="userSpaceOnUse" width="10" height="10">${art}</pattern>`
-  const cover=(fill:string,alpha:number)=>`<rect width="${Number(chart.cols)}" height="${Number(chart.rows)}" fill="${fill}" opacity="${alpha}" pointer-events="none"/>`
+  const cover=(fill:string,alpha:number)=>`<rect width="${Number(chart.cols)}" height="${Number(chart.rows)}" fill="${fill}" opacity="${alpha*(chart.weatherOpacity??1)}" pointer-events="none"/>`
   return markup.replace('</defs>',defs+'</defs>').replace('</svg>',cover(storm||sky?'#161c3c':'#dbe6f5',storm||sky?.32:.08)+cover('url(#weather)',1)+'</svg>')
 }
 
-export function styleArt(chart:Chart,markup:string):string{
+export function styleArt(chart:Chart,markup:string,transparent=false):string{
   const s=edition(chart)
-  if(!s)return weatherArt(chart,markup)
+  if(!s)return transparent?markup:weatherArt(chart,markup)
   const k=chart.styleId??'parchment'
   const palette=new Map([
     ['#442f24',s.ink],['#38291e',s.ink],['#392b25',s.ink],['#937254',s.stone],
@@ -177,6 +180,7 @@ export function styleArt(chart:Chart,markup:string):string{
     <stop offset="1" stop-color="${s.shade}" stop-opacity="${s.edge}"/>
   </radialGradient>`
   const overlay=['paper-light','paper-grain'].map(id=>
-    `<rect width="${Number(chart.cols)}" height="${Number(chart.rows)}" pointer-events="none" fill="url(#${id})"/>`).join('')
+    `<rect width="${Number(chart.cols)}" height="${Number(chart.rows)}" pointer-events="none" opacity="${id==='paper-light'?chart.vignette??1:chart.grain??1}" fill="url(#${id})" />`).join('')
+  if(transparent)return svg
   return weatherArt(chart,svg.replace('</defs>',defs+'</defs>').replace('</svg>',overlay+'</svg>'))
 }

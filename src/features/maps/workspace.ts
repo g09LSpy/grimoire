@@ -179,12 +179,12 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
     last=id
     reset(dynamic)
     const brush=['coast','cutout','paint','erase','fill','smooth','lake','raiseLand','lowerLand'].includes(id)
-    const textured=['paint','coast','fill','biome','land'].includes(id)
+    const textured=['rectangle','circle','ellipse','paint','coast','fill','biome','land'].includes(id)
     const line=['road','street','river','border','rampart','region','corridor','wall','land','biome'].includes(id)
     const stamp=repeatable.includes(id)||stampKinds.includes(id)||id==='motif'
     const fields=id==='select'?'multi magnet':id==='nodes'?'magnet weight':id==='pan'||id==='ruler'||id==='smooth'?'':
       id==='label'?'inscription diameter ink typeScale':id==='light'?'lightType lightColor radius intensity':
-      id==='room'?'themeRoom masonry ink':id==='lake'?'alpha':id==='fill'?'ink texture alpha':
+      id==='room'?'themeRoom masonry ink':id==='lake'?'alpha':['rectangle','circle','ellipse','fill'].includes(id)?'ink texture alpha':
       id==='raiseLand'||id==='lowerLand'?'diameter':id==='erase'||id==='cutout'?'diameter alpha':
       line?'weight ink alpha routeStyle plotPath':
       brush?'diameter alpha ink texture':stamp?'diameter alpha rotation placement':'diameter ink alpha'
@@ -267,7 +267,7 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   },true)
   new MutationObserver(()=>syncTool()).observe(status,{childList:true})
   new MutationObserver(()=>{
-    if(active&&selected()&&tool.value==='select'&&!layout.classList.contains('properties-off'))jump('inspector')
+    if(active&&selected()&&!document.activeElement?.closest('[data-objects]')&&tool.value==='select'&&!layout.classList.contains('properties-off'))jump('inspector')
     syncTool()
   }).observe(byId('selection'),{childList:true})
   tool.addEventListener('change',()=>queueMicrotask(()=>syncTool()))

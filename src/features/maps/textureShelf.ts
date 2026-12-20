@@ -10,7 +10,7 @@ const colours:Record<string,string>={
   Rocky:'#8d8174',Cobblestone:'#a29d90',Dirt:'#ae865f',Ice:'#7eb8c9',Astral:'#585087',Void:'#625584',
   'Cursed-ground':'#896482',Moss:'#8b9b46',Marble:'#dcd7ca',Glacier:'#91c4c9',Reeds:'#b8ae61'
 }
-const fields=['texture','diameter','alpha','ink','hardness','flow','scatter','textureScale','textureAngle','useGradient','gradient','pressure']
+const fields=['squareBrush','texture','diameter','alpha','ink','hardness','flow','scatter','textureScale','textureAngle','useGradient','gradient','pressure']
 
 export function textureShelf(root:HTMLElement){
   const field=(id:string)=>root.querySelector<HTMLInputElement>('#'+id)!
