@@ -53,7 +53,8 @@ test('all official traits and actions are found by name, with their attacks and 
   const printed=pattern=>rows.reduce((n,r)=>n+(r.body.match(pattern)??[]).length,0)
   assert.equal(attacks,printed(/Attack Roll:/g))
   assert.equal(attacks,423)
-  // Five saves are the second in their entry or sit in a list of effects, and stay in the text.
+  // Five stay in the text: three listed in the Roar of the Sphinx of Valor, and two printed in another form
+  // (Unnerving Gaze of the Chain Devil, Create Whirlwind of the Djinni).
   assert.equal(printed(/Saving Throw:_/g)-saves,5)
 })
 test('rendering returns the official text',()=>{
