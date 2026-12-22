@@ -32,6 +32,9 @@
 .heroes .hero-sheet{min-width:0;white-space:normal;max-width:none}
 .heroes details[open]>summary{margin-bottom:.55rem;border-bottom:1px solid var(--line)}
 @container party (max-width:40rem){
+ .heroes .hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .heroes .hero-stats>div{padding-inline:.45rem 0;overflow-wrap:normal}
+ .heroes .hero-stats>div:nth-child(4n+1){padding-left:0;border:0}
  .heroes .hero-abilities{grid-template-columns:repeat(3,minmax(0,1fr))}
  .heroes .hero-tabs button{flex:1 1 auto;padding-inline:.5rem}
  .heroes .hero-checks{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr))}

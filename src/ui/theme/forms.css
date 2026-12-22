@@ -27,6 +27,7 @@ input::placeholder,textarea::placeholder{opacity:1;color:var(--muted);font-style
 input:is([type=checkbox],[type=radio]){width:1.35rem;height:1.35rem;min-height:0;flex:none;margin:0;cursor:pointer}
 input[type=range]{padding-inline:0;border:0;background:none}
 input[type=file]{padding:.4rem}
+::file-selector-button{margin-right:.8rem;padding:.3rem .8rem;font:inherit;color:var(--ink);background:none;border:1px solid var(--rule);cursor:pointer}
 select{
  appearance:none;padding-right:2.2rem;text-overflow:ellipsis;cursor:pointer;
  background:linear-gradient(45deg,transparent 50%,var(--accent) 50%) right 1.15rem center/.4rem .4rem no-repeat,
