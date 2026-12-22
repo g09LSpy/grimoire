@@ -1,0 +1,2481 @@
+{
+ "about": "What to cut from which original. crop is [x, y, width, height] as fractions of the original. Then run scripts/art.py.",
+ "plates": [
+  {
+   "id": "header-campaign",
+   "source": "CHSDM-0EDA7DBF97DD2-000001",
+   "crop": [
+    0.1,
+    0.27,
+    0.8,
+    0.56
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Etching of a cavernous vaulted prison with bridges and a great portal",
+   "tabs": [
+    "campaign"
+   ],
+   "focus": "50% 60%"
+  },
+  {
+   "id": "header-maps",
+   "source": "CHSDM-96612_02-000001",
+   "crop": [
+    0.02,
+    0.07,
+    0.96,
+    0.6
+   ],
+   "width": 1700,
+   "roles": [
+    "header",
+    "scene"
+   ],
+   "alt": "Engraving of a scholar at his desk among globes, instruments and a hanging ship",
+   "tabs": [
+    "maps"
+   ],
+   "scenes": [
+    "study",
+    "arcane"
+   ],
+   "focus": "55% 55%"
+  },
+  {
+   "id": "header-characters",
+   "source": "aic-11100",
+   "crop": [
+    0.04,
+    0.13,
+    0.92,
+    0.44
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Engraving of an armoured knight on horseback passing Death and the Devil",
+   "tabs": [
+    "characters"
+   ],
+   "focus": "50% 13%"
+  },
+  {
+   "id": "header-sessions",
+   "source": "aic-117476",
+   "crop": [
+    0,
+    0.33,
+    1,
+    0.5
+   ],
+   "width": 1700,
+   "roles": [
+    "header",
+    "scene"
+   ],
+   "alt": "Painting of villagers dancing and playing music in an inn",
+   "tone": "paint",
+   "tabs": [
+    "sessions"
+   ],
+   "scenes": [
+    "tavern"
+   ],
+   "focus": "55% 45%"
+  },
+  {
+   "id": "header-story",
+   "source": "CHSDM-69474_02-000001",
+   "crop": [
+    0.125,
+    0.12,
+    0.75,
+    0.62
+   ],
+   "width": 1700,
+   "roles": [
+    "header",
+    "scene"
+   ],
+   "alt": "Engraving of three ships among sea monsters",
+   "tabs": [
+    "story"
+   ],
+   "scenes": [
+    "sea",
+    "ship"
+   ],
+   "focus": "50% 45%"
+  },
+  {
+   "id": "header-notes",
+   "source": "CHSDM-FD0C5B5C68D22-000001",
+   "crop": [
+    0.05,
+    0.27,
+    0.9,
+    0.44
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Engraving of a scholar writing by the window of his study",
+   "tabs": [
+    "notes"
+   ],
+   "focus": "50% 47%"
+  },
+  {
+   "id": "header-world",
+   "source": "aic-122114",
+   "crop": [
+    0.02,
+    0.09,
+    0.96,
+    0.6
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Drawing of a river valley with crags and a ruined castle",
+   "tone": "paint",
+   "tabs": [
+    "world"
+   ],
+   "focus": "50% 35%"
+  },
+  {
+   "id": "header-npcs",
+   "source": "CHSDM-DED12B9D7DE82-000001",
+   "crop": [
+    0.04,
+    0.22,
+    0.92,
+    0.6
+   ],
+   "width": 1700,
+   "roles": [
+    "header",
+    "scene"
+   ],
+   "alt": "Etching of villagers dancing outside a country inn",
+   "tabs": [
+    "npcs"
+   ],
+   "scenes": [
+    "village"
+   ],
+   "focus": "30% 70%"
+  },
+  {
+   "id": "header-gear",
+   "source": "aic-94078",
+   "crop": [
+    0.08,
+    0.33,
+    0.84,
+    0.52
+   ],
+   "width": 1700,
+   "roles": [
+    "header",
+    "scene"
+   ],
+   "alt": "Mezzotint of smiths working glowing iron in a dark forge",
+   "tone": "paint",
+   "tabs": [
+    "gear"
+   ],
+   "scenes": [
+    "forge"
+   ],
+   "focus": "50% 19%"
+  },
+  {
+   "id": "header-monsters",
+   "source": "aic-27703",
+   "crop": [
+    0.03,
+    0.03,
+    0.94,
+    0.42
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Etching of a vast winged dragon spitting demons across the sky",
+   "tabs": [
+    "monsters"
+   ],
+   "focus": "50% 25%"
+  },
+  {
+   "id": "header-prep",
+   "source": "aic-28260",
+   "crop": [
+    0,
+    0.02,
+    1,
+    0.46
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Engraving of a winged figure brooding among tools, an hourglass and a great stone solid",
+   "tabs": [
+    "prep"
+   ],
+   "focus": "50% 88%"
+  },
+  {
+   "id": "header-rules",
+   "source": "aic-4118",
+   "crop": [
+    0.04,
+    0.02,
+    0.92,
+    0.62
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Engraving of Erasmus writing at his desk",
+   "tabs": [
+    "rules"
+   ],
+   "focus": "60% 17%"
+  },
+  {
+   "id": "header-vault",
+   "source": "CHSDM-6466277315A72-000001",
+   "crop": [
+    0.1,
+    0.17,
+    0.8,
+    0.54
+   ],
+   "width": 1700,
+   "roles": [
+    "header",
+    "scene"
+   ],
+   "alt": "Etching of a prison hall with chains, a lamp and a heavy door",
+   "tabs": [
+    "vault"
+   ],
+   "scenes": [
+    "dungeon",
+    "prison"
+   ],
+   "focus": "55% 55%"
+  },
+  {
+   "id": "header-legal",
+   "source": "CHSDM-69498_02",
+   "crop": [
+    0.135,
+    0.165,
+    0.72,
+    0.6
+   ],
+   "width": 1700,
+   "roles": [
+    "header"
+   ],
+   "alt": "Engraving of a workshop where craftsmen cut and print copper plates",
+   "tabs": [
+    "legal"
+   ],
+   "focus": "50% 45%"
+  },
+  {
+   "id": "empty-campaign",
+   "source": "aic-25374",
+   "crop": [
+    0.02,
+    0.03,
+    0.96,
+    0.9
+   ],
+   "width": 720,
+   "roles": [
+    "empty",
+    "scene"
+   ],
+   "alt": "Etching of travellers below a castle on a crag",
+   "emptyTabs": [
+    "campaign"
+   ],
+   "scenes": [
+    "mountain",
+    "castle",
+    "road"
+   ],
+   "focus": "60% 40%"
+  },
+  {
+   "id": "empty-maps",
+   "source": "aic-106545",
+   "crop": [
+    0.12,
+    0.08,
+    0.76,
+    0.82
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Engraving of a four-masted ship under full sail",
+   "emptyTabs": [
+    "maps"
+   ]
+  },
+  {
+   "id": "empty-characters",
+   "source": "aic-23081",
+   "crop": [
+    0.02,
+    0.015,
+    0.96,
+    0.965
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Woodcut of a plumed knight riding down a dragon",
+   "emptyTabs": [
+    "characters"
+   ],
+   "focus": "50% 35%"
+  },
+  {
+   "id": "empty-sessions",
+   "source": "CHSDM-F32BB305BB032_02-000001",
+   "crop": [
+    0.1,
+    0.11,
+    0.8,
+    0.76
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Engraving of friends drinking and talking under a vine trellis",
+   "tone": "paint",
+   "emptyTabs": [
+    "sessions"
+   ],
+   "focus": "50% 45%"
+  },
+  {
+   "id": "empty-story",
+   "source": "CHSDM-88744531EB132-000001",
+   "crop": [
+    0.04,
+    0.04,
+    0.92,
+    0.9
+   ],
+   "width": 720,
+   "roles": [
+    "empty",
+    "scene"
+   ],
+   "alt": "Etching of a scholar watching a disc of magic light in his window",
+   "tone": "paint",
+   "emptyTabs": [
+    "story"
+   ],
+   "scenes": [
+    "magic"
+   ],
+   "focus": "55% 35%"
+  },
+  {
+   "id": "empty-notes",
+   "source": "aic-181616",
+   "crop": [
+    0.03,
+    0.03,
+    0.94,
+    0.94
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Etching of an artist drawing at a window",
+   "emptyTabs": [
+    "notes"
+   ],
+   "focus": "50% 45%"
+  },
+  {
+   "id": "empty-world",
+   "source": "aic-48215",
+   "crop": [
+    0.08,
+    0.09,
+    0.84,
+    0.8
+   ],
+   "width": 720,
+   "roles": [
+    "empty",
+    "scene"
+   ],
+   "alt": "Etching of a pyramid among ruins and wild plants",
+   "emptyTabs": [
+    "world"
+   ],
+   "scenes": [
+    "ruins",
+    "tomb"
+   ]
+  },
+  {
+   "id": "empty-npcs",
+   "source": "aic-23697",
+   "crop": [
+    0.03,
+    0.03,
+    0.94,
+    0.94
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Etching of two villagers gossiping",
+   "emptyTabs": [
+    "npcs"
+   ]
+  },
+  {
+   "id": "empty-gear",
+   "source": "CHSDM-8D9871D23DA22-000001",
+   "crop": [
+    0.05,
+    0.04,
+    0.9,
+    0.92
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Engraving of a trophy of shields, helmet, banners and arrows",
+   "emptyTabs": [
+    "gear"
+   ]
+  },
+  {
+   "id": "empty-monsters",
+   "source": "aic-3994",
+   "crop": [
+    0.01,
+    0.01,
+    0.98,
+    0.98
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Engraving of a griffin",
+   "emptyTabs": [
+    "monsters"
+   ]
+  },
+  {
+   "id": "empty-prep",
+   "source": "CHSDM-118578_02-000001",
+   "crop": [
+    0.03,
+    0.2,
+    0.94,
+    0.72
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Engraving of a map, a compass rose, a printing press and other inventions",
+   "emptyTabs": [
+    "prep"
+   ]
+  },
+  {
+   "id": "empty-rules",
+   "source": "aic-2273",
+   "crop": [
+    0.02,
+    0.02,
+    0.96,
+    0.96
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Woodcut of an endless interlaced knot",
+   "emptyTabs": [
+    "rules"
+   ]
+  },
+  {
+   "id": "empty-vault",
+   "source": "CHSDM-6DC3BF51F11F2-000001",
+   "crop": [
+    0.13,
+    0.08,
+    0.74,
+    0.79
+   ],
+   "width": 720,
+   "roles": [
+    "empty"
+   ],
+   "alt": "Etching of a round tower with a barred gate inside a vast prison",
+   "tone": "paint",
+   "emptyTabs": [
+    "vault"
+   ]
+  },
+  {
+   "id": "ornament-border",
+   "source": "aic-151849",
+   "crop": [
+    0.075,
+    0.79,
+    0.86,
+    0.105
+   ],
+   "width": 1100,
+   "roles": [
+    "ornament"
+   ],
+   "alt": "Painted border of flowers and acanthus leaves",
+   "tone": "colour"
+  },
+  {
+   "id": "ornament-initial",
+   "source": "aic-77005",
+   "crop": [
+    0.15,
+    0.18,
+    0.27,
+    0.165
+   ],
+   "width": 320,
+   "roles": [
+    "ornament"
+   ],
+   "alt": "Painted and gilded letter ground",
+   "tone": "colour"
+  },
+  {
+   "id": "scene-drawbridge",
+   "source": "CHSDM-1959-182-6MFlynn",
+   "crop": [
+    0.03,
+    0.33,
+    0.94,
+    0.42
+   ],
+   "width": 900,
+   "roles": [
+    "scene"
+   ],
+   "alt": "Etching of a drawbridge in a prison vault",
+   "scenes": [
+    "bridge",
+    "stairs"
+   ]
+  },
+  {
+   "id": "scene-fair",
+   "source": "CHSDM-1D28D829A8B12-000001",
+   "crop": [
+    0.04,
+    0.08,
+    0.92,
+    0.76
+   ],
+   "width": 900,
+   "roles": [
+    "scene"
+   ],
+   "alt": "Etching of a crowded fair below a church",
+   "scenes": [
+    "market",
+    "town",
+    "festival"
+   ]
+  },
+  {
+   "id": "scene-fire",
+   "source": "CHSDM-132187_02-000001",
+   "crop": [
+    0.03,
+    0.06,
+    0.94,
+    0.86
+   ],
+   "width": 900,
+   "roles": [
+    "scene"
+   ],
+   "alt": "Etching of a city square in flames",
+   "scenes": [
+    "fire",
+    "battle"
+   ]
+  },
+  {
+   "id": "scene-camp",
+   "source": "aic-111827",
+   "crop": [
+    0.02,
+    0.03,
+    0.96,
+    0.82
+   ],
+   "width": 900,
+   "roles": [
+    "scene"
+   ],
+   "alt": "Engraving of soldiers firing cannon by night",
+   "tone": "paint",
+   "scenes": [
+    "night",
+    "siege"
+   ]
+  },
+  {
+   "id": "scene-forest",
+   "source": "aic-71",
+   "crop": [
+    0.03,
+    0.3,
+    0.94,
+    0.5
+   ],
+   "width": 900,
+   "roles": [
+    "scene"
+   ],
+   "alt": "Etching of old oaks in a deep wood",
+   "tone": "paint",
+   "scenes": [
+    "forest",
+    "wood"
+   ]
+  },
+  {
+   "id": "scene-falls",
+   "source": "aic-48064",
+   "crop": [
+    0.03,
+    0.05,
+    0.94,
+    0.82
+   ],
+   "width": 900,
+   "roles": [
+    "scene"
+   ],
+   "alt": "Etching of a waterfall below a hill town",
+   "scenes": [
+    "river",
+    "waterfall"
+   ]
+  },
+  {
+   "id": "scene-storm",
+   "source": "CHSDM-B3420D237FCE2-000001",
+   "crop": [
+    0.05,
+    0.065,
+    0.9,
+    0.765
+   ],
+   "width": 900,
+   "roles": [
+    "scene"
+   ],
+   "alt": "Engraving of a ship wrecked below a lighthouse in a storm",
+   "tone": "paint",
+   "scenes": [
+    "storm",
+    "shipwreck",
+    "coast"
+   ]
+  },
+  {
+   "id": "plate-hydra",
+   "source": "CHSDM-32EAD6C6E43B2-000001",
+   "crop": [
+    0.045,
+    0.08,
+    0.92,
+    0.77
+   ],
+   "width": 1000,
+   "roles": [
+    "plate"
+   ],
+   "alt": "Engraving of two men with club and torch fighting the many-headed hydra",
+   "creatures": [
+    "hydra"
+   ],
+   "focus": "92% 50%"
+  },
+  {
+   "id": "creature-hydra",
+   "source": "CHSDM-32EAD6C6E43B2-000001",
+   "crop": [
+    0.62,
+    0.38,
+    0.3,
+    0.24
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Heads of a hydra",
+   "creatures": [
+    "hydra"
+   ]
+  },
+  {
+   "id": "creature-death-dog",
+   "source": "CHSDM-16BAF0AA78862-000001",
+   "crop": [
+    0.05,
+    0.24,
+    0.45,
+    0.55
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Hercules and the many-headed hound",
+   "creatures": [
+    "death-dog"
+   ]
+  },
+  {
+   "id": "creature-horned-devil",
+   "source": "CHSDM-1896-3-39MattFlynn",
+   "crop": [
+    0.72,
+    0.24,
+    0.24,
+    0.24
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A horned devil with a pike",
+   "creatures": [
+    "horned-devil"
+   ],
+   "types": [
+    "fiend"
+   ]
+  },
+  {
+   "id": "creature-knight",
+   "source": "CHSDM-1896-3-39MattFlynn",
+   "crop": [
+    0.4,
+    0.12,
+    0.32,
+    0.3
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "An armoured knight",
+   "creatures": [
+    "knight"
+   ]
+  },
+  {
+   "id": "creature-skeleton",
+   "source": "CHSDM-B4BC63083BDA2-000001",
+   "crop": [
+    0.28,
+    0.02,
+    0.55,
+    0.34
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A human skeleton",
+   "creatures": [
+    "skeleton"
+   ]
+  },
+  {
+   "id": "creature-centaur-trooper",
+   "source": "CHSDM-0DDE153F9AA52-000001",
+   "crop": [
+    0.06,
+    0.1,
+    0.5,
+    0.8
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A centaur in battle",
+   "creatures": [
+    "centaur-trooper"
+   ]
+  },
+  {
+   "id": "creature-merrow",
+   "source": "CHSDM-1957-30-7MattFlynn",
+   "crop": [
+    0.58,
+    0.465,
+    0.26,
+    0.18
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A man of the sea",
+   "creatures": [
+    "merrow"
+   ]
+  },
+  {
+   "id": "creature-elephant",
+   "source": "CHSDM-601F90B2F21E2-000001",
+   "crop": [
+    0.07,
+    0.05,
+    0.8,
+    0.38
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Heads of an elephant",
+   "creatures": [
+    "elephant"
+   ]
+  },
+  {
+   "id": "creature-lion",
+   "source": "CHSDM-601F90B2F21E2-000001",
+   "crop": [
+    0.04,
+    0.4,
+    0.45,
+    0.33
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A roaring lion",
+   "creatures": [
+    "lion"
+   ]
+  },
+  {
+   "id": "creature-wight",
+   "source": "CHSDM-1896-3-39MattFlynn",
+   "crop": [
+    0.32,
+    0.21,
+    0.2,
+    0.18
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Death crowned with snakes",
+   "creatures": [
+    "wight"
+   ],
+   "types": [
+    "undead"
+   ]
+  },
+  {
+   "id": "creature-adult-black-dragon",
+   "source": "aic-102164",
+   "crop": [
+    0.18,
+    0.21,
+    0.28,
+    0.31
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Head of a black dragon",
+   "creatures": [
+    "adult-black-dragon",
+    "young-black-dragon",
+    "ancient-black-dragon"
+   ]
+  },
+  {
+   "id": "creature-griffon",
+   "source": "aic-3994",
+   "crop": [
+    0.4,
+    0.02,
+    0.58,
+    0.5
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Head and wings of a griffin",
+   "creatures": [
+    "griffon"
+   ]
+  },
+  {
+   "id": "creature-rhinoceros",
+   "source": "aic-30283",
+   "crop": [
+    0.42,
+    0.17,
+    0.57,
+    0.66
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A rhinoceros in armour-like plates",
+   "creatures": [
+    "rhinoceros"
+   ]
+  },
+  {
+   "id": "creature-barbed-devil",
+   "source": "aic-84751",
+   "crop": [
+    0.04,
+    0.15,
+    0.32,
+    0.21
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A spined demon",
+   "creatures": [
+    "barbed-devil"
+   ]
+  },
+  {
+   "id": "creature-vrock",
+   "source": "aic-84751",
+   "crop": [
+    0.58,
+    0.27,
+    0.4,
+    0.27
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A beaked, winged demon",
+   "creatures": [
+    "vrock"
+   ]
+  },
+  {
+   "id": "creature-imp",
+   "source": "aic-84751",
+   "crop": [
+    0.48,
+    0.1,
+    0.4,
+    0.24
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A small winged demon",
+   "creatures": [
+    "imp"
+   ]
+  },
+  {
+   "id": "creature-brown-bear",
+   "source": "CHSDM-FF07D93C999F2-000001",
+   "crop": [
+    0.33,
+    0.36,
+    0.5,
+    0.52
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A bear",
+   "creatures": [
+    "brown-bear",
+    "black-bear"
+   ]
+  },
+  {
+   "id": "creature-cat",
+   "source": "CHSDM-F54524F62D442-000001",
+   "crop": [
+    0.36,
+    0.2,
+    0.53,
+    0.6
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A cat",
+   "creatures": [
+    "cat"
+   ]
+  },
+  {
+   "id": "creature-night-hag",
+   "source": "CHSDM-CEB8B1AB99182-000001",
+   "crop": [
+    0.24,
+    0.035,
+    0.44,
+    0.16
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A wild-haired witch",
+   "creatures": [
+    "night-hag",
+    "green-hag",
+    "sea-hag"
+   ]
+  },
+  {
+   "id": "creature-harpy",
+   "source": "CHSDM-22B85AE53A9A2-000001",
+   "crop": [
+    0.02,
+    0.44,
+    0.25,
+    0.3
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A harpy in flight",
+   "creatures": [
+    "harpy"
+   ]
+  },
+  {
+   "id": "creature-satyr",
+   "source": "CHSDM-1950-30-5MattFlynn",
+   "crop": [
+    0.08,
+    0.1,
+    0.52,
+    0.3
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A satyr playing a pipe",
+   "creatures": [
+    "satyr"
+   ]
+  },
+  {
+   "id": "creature-crocodile",
+   "source": "CHSDM-106151_02",
+   "crop": [
+    0.58,
+    0.555,
+    0.18,
+    0.2
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A crocodile",
+   "creatures": [
+    "crocodile",
+    "giant-crocodile"
+   ]
+  },
+  {
+   "id": "creature-goat",
+   "source": "CHSDM-4912CBD6E9702-000001",
+   "crop": [
+    0.2,
+    0.16,
+    0.48,
+    0.6
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A goat",
+   "creatures": [
+    "goat",
+    "giant-goat"
+   ]
+  },
+  {
+   "id": "creature-deer",
+   "source": "CHSDM-C868D2E0C3282-000001",
+   "crop": [
+    0.06,
+    0.12,
+    0.44,
+    0.54
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A stag",
+   "creatures": [
+    "deer",
+    "elk",
+    "giant-elk"
+   ]
+  },
+  {
+   "id": "creature-riding-horse",
+   "source": "CHSDM-6162_02",
+   "crop": [
+    0.18,
+    0.04,
+    0.66,
+    0.86
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A saddle horse",
+   "creatures": [
+    "riding-horse",
+    "draft-horse"
+   ]
+  },
+  {
+   "id": "creature-warhorse",
+   "source": "CHSDM-1896-3-39MattFlynn",
+   "crop": [
+    0.08,
+    0.28,
+    0.36,
+    0.26
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Head of a war horse",
+   "creatures": [
+    "warhorse"
+   ]
+  },
+  {
+   "id": "creature-merfolk-skirmisher",
+   "source": "CHSDM-24AC7F7928772-000001",
+   "crop": [
+    0.42,
+    0.1,
+    0.46,
+    0.6
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A triton",
+   "creatures": [
+    "merfolk-skirmisher"
+   ]
+  },
+  {
+   "id": "creature-giant-constrictor-snake",
+   "source": "CHSDM-106141_02",
+   "crop": [
+    0.48,
+    0.17,
+    0.28,
+    0.34
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A giant coiled serpent",
+   "creatures": [
+    "giant-constrictor-snake",
+    "constrictor-snake"
+   ]
+  },
+  {
+   "id": "creature-boar",
+   "source": "CHSDM-601F90B2F21E2-000001",
+   "crop": [
+    0.66,
+    0.04,
+    0.27,
+    0.13
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Head of a boar",
+   "creatures": [
+    "boar",
+    "giant-boar"
+   ]
+  },
+  {
+   "id": "creature-mastiff",
+   "source": "CHSDM-1896-3-39MattFlynn",
+   "crop": [
+    0.4,
+    0.69,
+    0.3,
+    0.19
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A hunting dog",
+   "creatures": [
+    "mastiff"
+   ]
+  },
+  {
+   "id": "creature-young-red-dragon",
+   "source": "CHSDM-1938-88-2601MattFlynn",
+   "crop": [
+    0.03,
+    0.7,
+    0.27,
+    0.17
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Study of a dragon",
+   "creatures": [
+    "young-red-dragon",
+    "adult-red-dragon",
+    "ancient-red-dragon",
+    "red-dragon-wyrmling"
+   ],
+   "types": [
+    "dragon"
+   ],
+   "tone": "paint"
+  },
+  {
+   "id": "creature-young-blue-dragon",
+   "source": "CHSDM-1938-88-2601MattFlynn",
+   "crop": [
+    0.03,
+    0.56,
+    0.3,
+    0.14
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "Study of a crested dragon",
+   "creatures": [
+    "young-blue-dragon",
+    "adult-blue-dragon",
+    "ancient-blue-dragon",
+    "blue-dragon-wyrmling"
+   ],
+   "tone": "paint"
+  },
+  {
+   "id": "creature-gorgon",
+   "source": "CHSDM-E8E987E607DB2-000001",
+   "crop": [
+    0.06,
+    0.41,
+    0.32,
+    0.18
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A bull",
+   "creatures": [
+    "gorgon"
+   ]
+  },
+  {
+   "id": "creature-hell-hound",
+   "source": "CHSDM-A54B830D20E42-000001",
+   "crop": [
+    0.05,
+    0.05,
+    0.85,
+    0.8
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A grotesque beast",
+   "creatures": [
+    "hell-hound"
+   ]
+  },
+  {
+   "id": "creature-eagle",
+   "source": "aic-3952",
+   "crop": [
+    0.2,
+    0.08,
+    0.68,
+    0.6
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "An eagle",
+   "creatures": [
+    "eagle",
+    "giant-eagle"
+   ]
+  },
+  {
+   "id": "creature-owl",
+   "source": "aic-4016",
+   "crop": [
+    0.4,
+    0.67,
+    0.32,
+    0.2
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "An owl",
+   "creatures": [
+    "owl",
+    "giant-owl"
+   ]
+  },
+  {
+   "id": "creature-pony",
+   "source": "aic-3991",
+   "crop": [
+    0.25,
+    0.46,
+    0.3,
+    0.28
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A pony",
+   "creatures": [
+    "pony",
+    "mule"
+   ]
+  },
+  {
+   "id": "creature-commoner",
+   "source": "aic-3991",
+   "crop": [
+    0.48,
+    0.35,
+    0.2,
+    0.2
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A peasant",
+   "creatures": [
+    "commoner"
+   ]
+  },
+  {
+   "id": "creature-priest",
+   "source": "aic-14691",
+   "crop": [
+    0.36,
+    0.16,
+    0.26,
+    0.18
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A bishop at mass",
+   "creatures": [
+    "priest",
+    "priest-acolyte"
+   ],
+   "tone": "paint"
+  },
+  {
+   "id": "creature-adult-green-dragon",
+   "source": "aic-15468",
+   "crop": [
+    0.42,
+    0.66,
+    0.5,
+    0.26
+   ],
+   "width": 420,
+   "roles": [
+    "creature"
+   ],
+   "alt": "A green dragon beneath a lance",
+   "creatures": [
+    "adult-green-dragon",
+    "young-green-dragon",
+    "ancient-green-dragon"
+   ],
+   "tone": "paint"
+  }
+ ],
+ "sources": {
+  "CHSDM-0DDE153F9AA52-000001": {
+   "title": "Hercules Fighting the Centaurs",
+   "artist": "Hans Sebald Beham",
+   "names": "Designer: Hans Sebald Beham, German, 1500–1550",
+   "date": "1542–48",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/102138",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-0DDE153F9AA52-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-0EDA7DBF97DD2-000001": {
+   "title": "Carceri Series, Plate XII",
+   "artist": "Giovanni Battista Piranesi",
+   "names": "Artist: Giovanni Battista Piranesi, Italian, 1720–1778",
+   "date": "1745",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Gertrude W. Lewis",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/122988",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-0EDA7DBF97DD2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-106141_02": {
+   "title": "The Roman Consul Attilius Regulus Fighting a Giant African Serpent, plate 25 in the Venationes Ferarum series",
+   "artist": "Jan van der Straet",
+   "names": "Designer: Jan van der Straet, called Stradanus, Flemish, 1523–1605; Engraver: Karel van Mallery, Flemish, 1571 – 1635; Publisher: Philip Galle, Flemish, 1537 - 1612; Subject: Pliny the Elder, Roman, 23 - 79 CE",
+   "date": "1596 or after",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Mrs. A. W. Erickson",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/106141",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-106141_02.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-106151_02": {
+   "title": "Crocodile Hunt in Tentyra, in Egypt, plate 30 from the Venationes Ferarum, Avium, Piscium series",
+   "artist": "Jan van der Straet",
+   "names": "Designer: Jan van der Straet, called Stradanus, Flemish, 1523–1605; Engraver: Karel van Mallery, Flemish, 1571 – 1635; Publisher: Philip Galle, Flemish, 1537 - 1612",
+   "date": "1596 or after",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Mrs. A. W. Erickson",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/106151",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-106151_02.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-118578_02-000001": {
+   "title": "Title page of “Nova Reperta”",
+   "artist": "Jan van der Straet",
+   "names": "Designer: Jan van der Straet, called Stradanus, Flemish, 1523–1605; Print Maker: Jan Collaert II, Flemish, 1560 – 1628; Publisher: Philip Galle, Flemish, 1537 - 1612; Dedicatee: Luigi Alamanni, Italian, 1558–1603",
+   "date": "ca. 1591",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of the Estate of David Wolfe Bishop",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/118578",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-118578_02-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-132187_02-000001": {
+   "title": "Fourth Act of Soliman",
+   "artist": "Jacques Callot",
+   "names": "Designer: Jacques Callot, French, 1592–1635; Print Maker: Jacques Callot, French, 1592–1635",
+   "date": "1620",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of Mrs. William G. Fitch",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/132187",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-132187_02-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-16BAF0AA78862-000001": {
+   "title": "Hercules Capturing Cerberus",
+   "artist": "Hans Sebald Beham",
+   "names": "Designer: Hans Sebald Beham, German, 1500–1550",
+   "date": "1542–48",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/102142",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-16BAF0AA78862-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-1896-3-39MattFlynn": {
+   "title": "Knight, Death, and the Devil",
+   "artist": "Albrecht Dürer",
+   "names": "Print Maker: Albrecht Dürer, German, 1471–1528",
+   "date": "1513",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Bequest of George Campbell Cooper",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/6070",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1896-3-39MattFlynn.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-1938-88-2601MattFlynn": {
+   "title": "Studies of a dragon",
+   "artist": "Unknown maker",
+   "names": "Unknown maker",
+   "date": "ca. 1560–1600",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of various donors and from Eleanor G. Hewitt Fund",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/63013",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1938-88-2601MattFlynn.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-1950-30-5MattFlynn": {
+   "title": "The Satyr Family",
+   "artist": "Albrecht Dürer",
+   "names": "Artist: Albrecht Dürer, German, 1471–1528",
+   "date": "1505",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Ex-Coll.: C. Schlosser (1827-1884) (Lugt 636) Given by Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/102428",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1950-30-5MattFlynn.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-1957-30-7MattFlynn": {
+   "title": "The Sea Monster",
+   "artist": "Albrecht Dürer",
+   "names": "Print Maker: Albrecht Dürer, German, 1471–1528",
+   "date": "ca. 1498",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Mrs. Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/119426",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1957-30-7MattFlynn.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-1959-182-6MFlynn": {
+   "title": "The Drawbridge, plate VII from the series Carceri d'Invenzione",
+   "artist": "Giovanni Battista Piranesi",
+   "names": "Artist: Giovanni Battista Piranesi, Italian, 1720–1778",
+   "date": "1745 (printed later)",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Gertrude W. Lewis",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/123004",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1959-182-6MFlynn.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-1D28D829A8B12-000001": {
+   "title": "The Fair at Impruneta",
+   "artist": "Jacques Callot",
+   "names": "Print Maker: Jacques Callot, French, 1592–1635; Association: Medici Family",
+   "date": "1620",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Bequest of Erskine Hewitt",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/58256",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1D28D829A8B12-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-22B85AE53A9A2-000001": {
+   "title": "Apollo and Diana Chasing the Harpies",
+   "artist": "François Perrier",
+   "names": "Print Maker: François Perrier, French, 1594 - 1649; After: Simon Vouet, French, 1590 - 1649",
+   "date": "1632",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Eleanor and Sarah Hewitt",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/51599",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-22B85AE53A9A2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-24AC7F7928772-000001": {
+   "title": "A Triton and a Nymph",
+   "artist": "Hans Sebald Beham",
+   "names": "Designer: Hans Sebald Beham, German, 1500–1550",
+   "date": "1523",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/102104",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-24AC7F7928772-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-32EAD6C6E43B2-000001": {
+   "title": "Hercules Slaying the Hydra of Lerna",
+   "artist": "Michel Dorigny",
+   "names": "Print Maker: Michel Dorigny, 1617 – 1665; After: Simon Vouet, French, 1590 - 1649",
+   "date": "1651",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Eleanor and Sarah Hewitt",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/51600",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-32EAD6C6E43B2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-4912CBD6E9702-000001": {
+   "title": "A Goat",
+   "artist": "Adrian van de Velde",
+   "names": "Print Maker: Adrian van de Velde, Dutch, 1636 - 1672",
+   "date": "ca. 1670",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/6246",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-4912CBD6E9702-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-601F90B2F21E2-000001": {
+   "title": "Heads of an elephant, boar, lion, donkey and a butterfly, plate from the \"Scuola Perfetta per Imparare a Disegnare tutto il corpo Humano Cavata dallo studio e disegni de Caracci\"",
+   "artist": "after Agostino Carracci",
+   "names": "After: Agostino Carracci, Italian, 1557 – 1602; Print Maker: Pietro Stefanoni, Italian, ca. 1589 - after 1627",
+   "date": "1597–1629",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of Mrs. John Innes Kane",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/79304",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-601F90B2F21E2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-6162_02": {
+   "title": "A Saxon Horse, from the first set of \"Equile Joannis Austriaci\"",
+   "artist": "Jan van der Straet",
+   "names": "Designer: Jan van der Straet, called Stradanus, Flemish, 1523–1605; Print Maker: Hieronymus Wierix, Flemish, 1553 - 1619",
+   "date": "ca. 1575",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Bequest of George Campbell Cooper",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/6162",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-6162_02.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-6466277315A72-000001": {
+   "title": "Carceri Series, Plate XVI",
+   "artist": "Giovanni Battista Piranesi",
+   "names": "Artist: Giovanni Battista Piranesi, Italian, 1720–1778",
+   "date": "1745",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Gertrude W. Lewis",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/122992",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-6466277315A72-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-69474_02-000001": {
+   "title": "Three ships surrounded by monsters",
+   "artist": "Jan van der Straet",
+   "names": "Designer: Jan van der Straet, called Stradanus, Flemish, 1523–1605; Publisher: Joannes Galle, Flemish, 1600 – 1676",
+   "date": "ca. 1590",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of various donors and from Eleanor G. Hewitt Fund",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/69474",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-69474_02-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-69498_02": {
+   "title": "Engraving on metal; Engravers on a ship",
+   "artist": "Jan van der Straet",
+   "names": "Designer: Jan van der Straet, called Stradanus, Flemish, 1523–1605; Engraver: Philip Galle, Flemish, 1537 - 1612; Engraver: Jan Collaert II, Flemish, 1560 – 1628",
+   "date": "ca. 1590",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of various donors and from Eleanor G. Hewitt Fund",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/69498",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-69498_02.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-6DC3BF51F11F2-000001": {
+   "title": "Carceri Series, Plate III",
+   "artist": "Giovanni Battista Piranesi",
+   "names": "Artist: Giovanni Battista Piranesi, Italian, 1720–1778",
+   "date": "1745",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Gertrude W. Lewis",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/123001",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-6DC3BF51F11F2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-88744531EB132-000001": {
+   "title": "Faust in His Study, Watching a Magic Disc",
+   "artist": "Rembrandt Harmensz van Rijn",
+   "names": "Print Maker: Rembrandt Harmensz van Rijn, Dutch, 1606–1669",
+   "date": "ca. 1652",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Given by Mrs. Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/120529",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-88744531EB132-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-8D9871D23DA22-000001": {
+   "title": "Plate 3 from a Set of Trophies of Weapons",
+   "artist": "Johann Ulrich Stapff",
+   "names": "Print Maker: Johann Ulrich Stapff, German, active 17th century",
+   "date": "ca. 1665",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Purchased for the Museum by the Advisory Council",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/34024",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-8D9871D23DA22-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-96612_02-000001": {
+   "title": "Lapis Polaris Magnes (Invention of the Compass), plate 2 of the Nova Reperta (New Inventions for Modern Times)",
+   "artist": "Jan van der Straet",
+   "names": "Designer: Jan van der Straet, called Stradanus, Flemish, 1523–1605; Publisher: Philip Galle, Flemish, 1537 - 1612; Dedicatee: Luigi Alamanni, Italian, 1558–1603",
+   "date": "ca. 1590",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of Samuel P. Avery",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/96612",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-96612_02-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-A54B830D20E42-000001": {
+   "title": "A Grotesque Beast",
+   "artist": "Unknown maker",
+   "names": "Unknown maker",
+   "date": "ca. 1600",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of various donors",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/9113",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-A54B830D20E42-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-B3420D237FCE2-000001": {
+   "title": "Shipwreck",
+   "artist": "Unknown maker",
+   "names": "Unknown maker",
+   "date": "before 1896",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Bequest of George Campbell Cooper",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/5909",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-B3420D237FCE2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-B4BC63083BDA2-000001": {
+   "title": "Skeleton",
+   "artist": "Unknown maker",
+   "names": "Unknown maker",
+   "date": "ca. 1550",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of various donors",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/10713",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-B4BC63083BDA2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-C868D2E0C3282-000001": {
+   "title": "Stag",
+   "artist": "Wenceslaus Hollar",
+   "names": "Print Maker: Wenceslaus Hollar, Bohemian (active England),1607–1677; After: Albrecht Dürer, German, 1471–1528",
+   "date": "1649",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Bequest of George Campbell Cooper",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/5798",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-C868D2E0C3282-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-CEB8B1AB99182-000001": {
+   "title": "The Witch",
+   "artist": "Albrecht Dürer",
+   "names": "Print Maker: Albrecht Dürer, German, 1471–1528",
+   "date": "ca. 1500",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/102072",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-CEB8B1AB99182-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-DED12B9D7DE82-000001": {
+   "title": "The Dance In Front of An Inn",
+   "artist": "Jan de Visscher",
+   "names": "Print Maker: Jan de Visscher, Dutch, 1633 - 1692; After: Adriaen van Ostade, Netherlandish, 1610 – 1685",
+   "date": "ca. 1670",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Bequest of George Campbell Cooper",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/5877",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-DED12B9D7DE82-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-E8E987E607DB2-000001": {
+   "title": "Grotesque Panel",
+   "artist": "Unknown maker",
+   "names": "Unknown maker",
+   "date": "1570–1600",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of various donors and from Eleanor G. Hewitt Fund",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/62823",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-E8E987E607DB2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-F32BB305BB032_02-000001": {
+   "title": "The Big Boom (Peasants Under a Vine-Trellis)",
+   "artist": "Jonas Suyderhoef",
+   "names": "Print Maker: Jonas Suyderhoef, Dutch, ca. 1613 - 1686; After: Adriaen van Ostade, Netherlandish, 1610 – 1685",
+   "date": "ca. 1650",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Bequest of George Campbell Cooper",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/5856",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-F32BB305BB032_02-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-F54524F62D442-000001": {
+   "title": "The Large Cat",
+   "artist": "Cornelis Visscher",
+   "names": "Print Maker: Cornelis Visscher, Netherlandish, 1629-1658",
+   "date": "ca. 1657",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Museum purchase through gift of Mrs. John Innes Kane",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/97906",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-F54524F62D442-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-FD0C5B5C68D22-000001": {
+   "title": "St. Jerome in his Study",
+   "artist": "Albrecht Dürer",
+   "names": "Print Maker: Albrecht Dürer, German, 1471–1528",
+   "date": "1514",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Mrs. Leo Wallerstein",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/119423",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-FD0C5B5C68D22-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "CHSDM-FF07D93C999F2-000001": {
+   "title": "Seated Bear, from a Set of Sixteen Views of Bears",
+   "artist": "Marcus de Bye",
+   "names": "Print Maker: Marcus de Bye, 1639 – 1690; After: Marcus Gheeraerts I, 1521 – 1590",
+   "date": "1664",
+   "museum": "Cooper Hewitt, Smithsonian Design Museum",
+   "credit": "Gift of Anonymous Donor",
+   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/120218",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-FF07D93C999F2-000001.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-102164": {
+   "title": "The Dragon Devouring the Companions of Cadmus",
+   "artist": "Hendrick Goltzius",
+   "names": "Hendrick Goltzius (Dutch, 1558-1617) after Cornelis Cornelisz. van Haarlem (Dutch, 1562-1638)",
+   "date": "1588",
+   "museum": "Art Institute of Chicago, 1984.108",
+   "credit": "Prints and Drawing Club",
+   "record": "https://www.artic.edu/artworks/102164",
+   "image": "https://www.artic.edu/iiif/2/890a60f8-b714-5c93-ff1a-37b9180fcd54/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-106545": {
+   "title": "Armed Four-Master Sailing Towards a Port, from The Sailing Vessels",
+   "artist": "Franz Huys",
+   "names": "Frans Huys (Flemish, c. 1522-1562) after Pieter Bruegel, the elder (Flemish, 1525/30-1569) published by Hieronymus Cock (Flemish, c. 1510–1570)",
+   "date": "c. 1560–62, published 1665",
+   "museum": "Art Institute of Chicago, 1963.391",
+   "credit": "Stanley Field Fund",
+   "record": "https://www.artic.edu/artworks/106545",
+   "image": "https://www.artic.edu/iiif/2/46e0a6db-f1fa-2bef-822d-7fb294ed5ebd/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-11100": {
+   "title": "Knight, Death, and the Devil",
+   "artist": "Albrecht Dürer",
+   "names": "Albrecht Dürer German, 1471-1528",
+   "date": "1513",
+   "museum": "Art Institute of Chicago, 1959.538",
+   "credit": "Robert Alexander Waller Memorial Fund",
+   "record": "https://www.artic.edu/artworks/11100",
+   "image": "https://www.artic.edu/iiif/2/ba78a8c5-6fa2-4263-a702-c1ce74467c8a/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-111827": {
+   "title": "Fire, plate four from The Four Elements",
+   "artist": "Jan van de Velde, II",
+   "names": "Jan van de Velde II (Dutch, c.1593-1641) after Willem Buytewech (Dutch, 1591/92-1624)",
+   "date": "1622",
+   "museum": "Art Institute of Chicago, 1947.554",
+   "credit": "William McCallin McKee Memorial Endowment",
+   "record": "https://www.artic.edu/artworks/111827",
+   "image": "https://www.artic.edu/iiif/2/81c634c9-ab11-1021-e0c1-c9ff196ff6b4/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-117476": {
+   "title": "Merrymakers in an Inn",
+   "artist": "Adriaen van Ostade",
+   "names": "Adriaen van Ostade (Dutch, 1610–1685)",
+   "date": "1674",
+   "museum": "Art Institute of Chicago, 1894.1028",
+   "credit": "George B. and Mary R. Harris Fund",
+   "record": "https://www.artic.edu/artworks/117476",
+   "image": "https://www.artic.edu/iiif/2/747149cf-b1eb-4877-52cb-49ba2341a72b/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-122114": {
+   "title": "A Romantic Landscape with a Ruined Castle",
+   "artist": "Robert Adam",
+   "names": "Robert Adam English, born Scotland 1728-1792",
+   "date": "1778–87",
+   "museum": "Art Institute of Chicago, 1993.205",
+   "credit": "Gift of Leger Galleries, London, in memory of Dr. William D. Shorey",
+   "record": "https://www.artic.edu/artworks/122114",
+   "image": "https://www.artic.edu/iiif/2/b9cb6d89-3721-2198-6df5-fd508d9fd97d/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-14691": {
+   "title": "Bishop at Mass in a Historiated Initial \"P\" from a Choirbook",
+   "artist": "Master Honoré",
+   "names": "French or possibly southern Netherlandish follower of Master Honoré (French, flourished 1288-1300)",
+   "date": "c. 1300",
+   "museum": "Art Institute of Chicago, 1925.55",
+   "credit": "Gift of Mrs. Charles L. Hutchinson",
+   "record": "https://www.artic.edu/artworks/14691",
+   "image": "https://www.artic.edu/iiif/2/2fc10d4a-d1e1-4f9a-ba60-aaf19aa27379/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-151849": {
+   "title": "The Visitation, from a Book of Hours",
+   "artist": "Unknown maker",
+   "names": "French (possibly Paris or Brittany)",
+   "date": "1440s",
+   "museum": "Art Institute of Chicago, RX20769/1963",
+   "credit": "The Art Institute of Chicago",
+   "record": "https://www.artic.edu/artworks/151849",
+   "image": "https://www.artic.edu/iiif/2/3ab22d9d-27af-7ccd-fcc0-14b32e989acd/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-15468": {
+   "title": "Saint George and the Dragon",
+   "artist": "Bernat Martorell",
+   "names": "Bernat Martorell (Spanish, active from 1427–died 1452)",
+   "date": "1434–35",
+   "museum": "Art Institute of Chicago, 1933.786",
+   "credit": "Gift of Mrs. Richard E. Danielson and Mrs. Chauncey McCormick",
+   "record": "https://www.artic.edu/artworks/15468",
+   "image": "https://www.artic.edu/iiif/2/8a0e4ac9-43ea-bc3e-884b-ee27f8a10501/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-181616": {
+   "title": "Self-Portrait Etching at a Window",
+   "artist": "Rembrandt van Rijn",
+   "names": "Rembrandt van Rijn Dutch, 1606-1669",
+   "date": "1648",
+   "museum": "Art Institute of Chicago, 2004.88",
+   "credit": "Amanda S. Johnson and Marion J. Livingston Endowment and Clarence Buckingham Collection",
+   "record": "https://www.artic.edu/artworks/181616",
+   "image": "https://www.artic.edu/iiif/2/a7c1f371-c9e9-7ff3-6e7e-949ae12dc939/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-2273": {
+   "title": "The First Knot",
+   "artist": "Albrecht Dürer",
+   "names": "Albrecht Dürer German, 1471-1528",
+   "date": "c. 1507",
+   "museum": "Art Institute of Chicago, 1929.313",
+   "credit": "Clarence Buckingham Collection",
+   "record": "https://www.artic.edu/artworks/2273",
+   "image": "https://www.artic.edu/iiif/2/eed05c65-f9ea-eccf-afb2-59d4b36ba2a4/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-23081": {
+   "title": "Saint George and the Dragon",
+   "artist": "Giuseppe Scolari",
+   "names": "Guiseppe Scolari Italian, flourished 1550-1625",
+   "date": "1570/1600",
+   "museum": "Art Institute of Chicago, 1965.237",
+   "credit": "William McCallin McKee Memorial Endowment",
+   "record": "https://www.artic.edu/artworks/23081",
+   "image": "https://www.artic.edu/iiif/2/758afe0c-9119-3387-6b59-0995aa9ad116/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-23697": {
+   "title": "The Two Gossips",
+   "artist": "Adriaen van Ostade",
+   "names": "Adriaen van Ostade Dutch, 1610-1685",
+   "date": "1648/54",
+   "museum": "Art Institute of Chicago, 1965.515",
+   "credit": "John H. Wrenn Memorial Collection",
+   "record": "https://www.artic.edu/artworks/23697",
+   "image": "https://www.artic.edu/iiif/2/61646db9-0587-ae3c-cf6a-4e51e1561a01/full/669,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-25374": {
+   "title": "The Hare Hunters",
+   "artist": "Pieter Bruegel, the elder",
+   "names": "Pieter Bruegel, the elder Flemish, 1525/30-1569",
+   "date": "1566",
+   "museum": "Art Institute of Chicago, 1966.183",
+   "credit": "Clarence Buckingham Collection",
+   "record": "https://www.artic.edu/artworks/25374",
+   "image": "https://www.artic.edu/iiif/2/329b85e4-2865-1281-feeb-5c0ab47e500e/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-27703": {
+   "title": "The Temptation of Saint Anthony",
+   "artist": "Jacques Callot",
+   "names": "Jacques Callot French, 1592-1635",
+   "date": "1635",
+   "museum": "Art Institute of Chicago, 1938.1250",
+   "credit": "Print and Drawing Special Account",
+   "record": "https://www.artic.edu/artworks/27703",
+   "image": "https://www.artic.edu/iiif/2/727ef62d-95a9-b56c-858c-8617828c814b/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-28260": {
+   "title": "Melencolia I",
+   "artist": "Albrecht Dürer",
+   "names": "Albrecht Dürer German, 1471-1528",
+   "date": "1514",
+   "museum": "Art Institute of Chicago, 1938.1452",
+   "credit": "Clarence Buckingham Collection",
+   "record": "https://www.artic.edu/artworks/28260",
+   "image": "https://www.artic.edu/iiif/2/509681b4-1348-6335-f7e5-9a30b62d3b27/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-30283": {
+   "title": "The Rhinoceros",
+   "artist": "Albrecht Dürer",
+   "names": "Albrecht Dürer German, 1471-1528",
+   "date": "1515",
+   "museum": "Art Institute of Chicago, 1939.247",
+   "credit": "Gift of Mr. and Mrs. Potter Palmer",
+   "record": "https://www.artic.edu/artworks/30283",
+   "image": "https://www.artic.edu/iiif/2/67271008-0a61-bd2e-d103-57a76beeb405/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-3952": {
+   "title": "The Eagle of St. John",
+   "artist": "Martin Schongauer",
+   "names": "Martin Schongauer German, c. 1430/50-1491",
+   "date": "n.d.",
+   "museum": "Art Institute of Chicago, 1956.898",
+   "credit": "Bequest of Mrs. Potter Palmer, Jr.",
+   "record": "https://www.artic.edu/artworks/3952",
+   "image": "https://www.artic.edu/iiif/2/d21afd65-f20e-62b5-7fcb-e6b2895d5453/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-3991": {
+   "title": "Peasant Family Going to Market",
+   "artist": "Martin Schongauer",
+   "names": "Martin Schongauer German, c. 1430/50-1491",
+   "date": "1469/74",
+   "museum": "Art Institute of Chicago, 1956.910",
+   "credit": "Bequest of Mrs. Potter Palmer, Jr.",
+   "record": "https://www.artic.edu/artworks/3991",
+   "image": "https://www.artic.edu/iiif/2/9a919dad-0138-ae36-98ec-70e7f2b5412a/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-3994": {
+   "title": "The Griffin",
+   "artist": "Martin Schongauer",
+   "names": "After Martin Schongauer German, c. 1430/50-1491",
+   "date": "c. 1485",
+   "museum": "Art Institute of Chicago, 1956.911",
+   "credit": "Bequest of Mrs. Potter Palmer, Jr.",
+   "record": "https://www.artic.edu/artworks/3994",
+   "image": "https://www.artic.edu/iiif/2/fea737c9-59a4-84e8-4c0d-4b7ad7ddbde5/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-4016": {
+   "title": "Ornament with Owl Mocked by Day Birds",
+   "artist": "Martin Schongauer",
+   "names": "Martin Schongauer German, c. 1430/50-1491",
+   "date": "c. 1474",
+   "museum": "Art Institute of Chicago, 1956.919",
+   "credit": "Bequest of Mrs. Potter Palmer, Jr.",
+   "record": "https://www.artic.edu/artworks/4016",
+   "image": "https://www.artic.edu/iiif/2/10a5f87f-dd01-73f3-4085-dd06f718c989/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-4118": {
+   "title": "Erasmus of Rotterdam",
+   "artist": "Albrecht Dürer",
+   "names": "Albrecht Dürer German, 1471-1528",
+   "date": "1526",
+   "museum": "Art Institute of Chicago, 1956.957",
+   "credit": "Bequest of Mrs. Potter Palmer, Jr.",
+   "record": "https://www.artic.edu/artworks/4118",
+   "image": "https://www.artic.edu/iiif/2/4d06856a-ba89-07fa-68eb-2305246394c2/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-48064": {
+   "title": "View of the Grand Cascade at Tivoli, from Views of Rome",
+   "artist": "Giovanni Battista Piranesi",
+   "names": "Giovanni Battista Piranesi Italian, 1720-1778",
+   "date": "1766",
+   "museum": "Art Institute of Chicago, 1927.4780",
+   "credit": "The Charles Deering Collection",
+   "record": "https://www.artic.edu/artworks/48064",
+   "image": "https://www.artic.edu/iiif/2/60cd34fd-e0ba-6108-0221-431544b82feb/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-48215": {
+   "title": "The Pyramid of Gaius Cestius, from Views of Rome",
+   "artist": "Giovanni Battista Piranesi",
+   "names": "Giovanni Battista Piranesi (Italian, 1720-1778) published by Francesco (Italian, 1758-1810) and Pietro Piranesi (Italian, born 1758/59)",
+   "date": "1750/59, published 1800–07",
+   "museum": "Art Institute of Chicago, 1927.4834",
+   "credit": "The Charles Deering Collection",
+   "record": "https://www.artic.edu/artworks/48215",
+   "image": "https://www.artic.edu/iiif/2/4e7f3dab-c8e7-e9e8-e893-2894112ee207/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-71": {
+   "title": "Old Oaks at Bas Bréau",
+   "artist": "Adolphe Martial Potémont",
+   "names": "Adolphe Martial Potémont French, 1828-1883",
+   "date": "c. 1865",
+   "museum": "Art Institute of Chicago, 1887.455",
+   "credit": "Elizabeth Hammond Stickney Collection",
+   "record": "https://www.artic.edu/artworks/71",
+   "image": "https://www.artic.edu/iiif/2/1ce19018-a280-96de-7f63-6547f8de2395/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-77005": {
+   "title": "Text Leaf from a Book of Hours",
+   "artist": "Unknown maker",
+   "names": "French (possibly Loire Valley)",
+   "date": "c. 1430",
+   "museum": "Art Institute of Chicago, 1919.978",
+   "credit": "Field Museum of Natural History Exchange",
+   "record": "https://www.artic.edu/artworks/77005",
+   "image": "https://www.artic.edu/iiif/2/91c1e492-51a5-812b-9ee6-e1bc5a248b22/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-84751": {
+   "title": "The Temptation of Saint Anthony",
+   "artist": "Martin Schongauer",
+   "names": "Martin Schongauer German, c. 1430/50-1491",
+   "date": "c. 1469/73",
+   "museum": "Art Institute of Chicago, 1955.1227",
+   "credit": "Gift of Mrs. Potter Palmer, Jr.",
+   "record": "https://www.artic.edu/artworks/84751",
+   "image": "https://www.artic.edu/iiif/2/914c1e0c-c2aa-887c-5de2-a45ba72dd7d1/full/1660,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  },
+  "aic-94078": {
+   "title": "An Iron Forge",
+   "artist": "Richard Earlom",
+   "names": "Richard Earlom (British, 1743-1822) after Joseph Wright of Derby (British, 1734-1797)",
+   "date": "1773",
+   "museum": "Art Institute of Chicago, 1977.308",
+   "credit": "William McCallin McKee Fund",
+   "record": "https://www.artic.edu/artworks/94078",
+   "image": "https://www.artic.edu/iiif/2/e82731c5-2cbc-4fd5-567d-346c055d14c8/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-22"
+  }
+ }
+}
