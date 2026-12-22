@@ -38,6 +38,6 @@ export function selectVault(value:Vault,id:string){
 
 export async function persist(rows:Row[],assets:Asset[]){
   const next=merge(state.full,state.active,rows,assets)
-  next.version=await storage.write(next)
+  next.version=await storage.write(next,state.full)
   selectVault(next,state.active)
 }

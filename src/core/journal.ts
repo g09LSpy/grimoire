@@ -53,7 +53,7 @@ export const escape=(s:unknown)=>display(s).replaceAll('&','&amp;').replaceAll('
 // Only generate a fixed set of tags. Never accept embedded HTML or external URLs.
 function inline(text:string){
   return escape(text).replace(/^#{1,6} (.*)$/gm,'<h4>$1</h4>').replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>')
-    .replace(/^[-*] \[([ xX])\] /gm,(_,c)=>c===' '?'☐ ':'☑ ').replace(/^[-*] /gm,'• ').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/^[-*] \[([ xX])\] /gm,(_,c)=>c===' '?'☐ ':'☑ ').replace(/^[-*] /gm,'• ').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/(^|[^\w])_([^_\n]+)_(?!\w)/gm,'$1<em>$2</em>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
     .replace(/\[\[([^\[\]<>\n]+)\]\]/g,'<button type="button" data-link="$1">$1</button>')
 }
 

@@ -102,3 +102,10 @@ test('history retains the last 12 snapshots newest first without recursive copie
   assert.deepEqual(row.history.map(r => r.revision), [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4])
   assert.ok(row.history.every(r => !('history' in r)))
 })
+
+test('underscore emphasis renders and leaves names with underscores alone',()=>{
+  assert.equal(markdown('_Huge Dragon, Chaotic Evil_'),'<em>Huge Dragon, Chaotic Evil</em>')
+  assert.equal(markdown('**_Multiattack._** Two hits. _Hit:_ 13'),'<strong><em>Multiattack.</em></strong> Two hits. <em>Hit:</em> 13')
+  assert.equal(markdown('map_of_the_vale and ____'),'map_of_the_vale and ____')
+  assert.equal(markdown('_<b>_'),'<em>&lt;b&gt;</em>')
+})

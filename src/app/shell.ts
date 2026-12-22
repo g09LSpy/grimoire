@@ -52,9 +52,9 @@ export function paintFrame(frame:Frame){
 
 export function toggleTheme(){
   document.body.dataset.theme=document.body.dataset.theme==='dark'?'light':'dark'
-  localStorage.setItem('look-v2',document.body.dataset.theme)
+  localStorage.setItem('look-v3',document.body.dataset.theme)
 }
 
 export function applyStoredTheme(){
-  document.body.dataset.theme=localStorage.getItem('look-v2')||'light'
+  document.body.dataset.theme=localStorage.getItem('look-v3')||'dark'
 }

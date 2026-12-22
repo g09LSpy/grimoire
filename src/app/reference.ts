@@ -13,7 +13,7 @@ function legal(attribution:string){
   const source='<a href="https://github.com/your5e/5e-srd-markdown">Markdown transcription</a>'
   return panel('System Reference Document 5.2.1',`<p>${e(attribution)}</p>`+
     `<p>Adapted from the CC BY 4.0 ${source}. Entries are grouped and reformatted for offline lookup.</p>`+
-    '<p>Original interface art. Cinzel and Alegreya are licensed under the SIL Open Font License.</p>'+
+    '<p>Pictures, icons and fonts are credited one by one in the asset list. Fonts are under the SIL Open Font License, icons from game-icons.net under CC BY 3.0.</p>'+
     '<a href="/LICENSES.md">Licenses</a> · <a href="/ASSETS.md">Asset credits</a>','legal')
 }
 
