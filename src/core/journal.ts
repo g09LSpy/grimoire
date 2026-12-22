@@ -27,8 +27,20 @@ export function splitNotes(raw:string){
   return sections.map(r=>({...r,body:r.body.trim()}))
 }
 
+type Indexed={text:string,parts:unknown[]}
+const indexed=new WeakMap<VaultRecord,Indexed>()
+const hidden=(key:string,v:unknown)=>key==='lines'||key==='image'?undefined:v
+// Records are replaced when they change, so their text is made once. The parts catch a row that was edited in place.
+function searchText(r:VaultRecord){
+  const parts=[r.title,r.kind,r.body,r.fields,r.tags,r.tags.length,r.notes,r.notes.length]
+  const known=indexed.get(r)
+  if(known&&known.parts.every((part,i)=>part===parts[i]))return known.text
+  const text=[r.title,r.kind,r.body,...r.tags,...r.notes.map(n=>n.text),JSON.stringify(r.fields,hidden)].join(' ').toLowerCase()
+  indexed.set(r,{text,parts})
+  return text
+}
 export function buildIndex(rows:VaultRecord[]){
-  const text=rows.map(r=>[r.title,r.kind,r.body,...r.tags,...r.notes.map(n=>n.text),JSON.stringify(r.fields,(key,v)=>key==='lines'||key==='image'?undefined:v)].join(' ').toLowerCase())
+  const text=rows.map(searchText)
   return (query:string,limit=60)=>{
     const words=query.toLowerCase().trim().split(/\s+/)
     const hits:VaultRecord[]=[]

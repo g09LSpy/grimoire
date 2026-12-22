@@ -12,10 +12,13 @@ export function project(v:Vault,selected:string){
   return {version:v.version,records,assets:v.assets.filter(a=>needed.has(a.id))}
 }
 
+// Keep the same object when nothing changes: writeVault and buildIndex skip rows they already know.
+const inCampaign=(r:Row,campaignId:string|undefined):Row=>r.campaignId===campaignId?r:{...r,campaignId}
+
 export function merge(full:Vault,selected:string,rows:Row[],assets:Asset[]):Vault{
   const visible=new Set(project(full,selected).records.map(r=>r.id))
   const first=full.records.find(r=>r.kind==='Campaign')?.id
-  const other=full.records.filter(r=>!visible.has(r.id)).map(r=>({...r,campaignId:r.campaignId||first}))
+  const other=full.records.filter(r=>!visible.has(r.id)).map(r=>inCampaign(r,r.campaignId||first))
   const blocked=new Set(other.map(r=>r.id))
   const campaigns=new Set(rows.filter(r=>r.kind==='Campaign').map(r=>r.id))
   const active=campaigns.has(selected)?selected:rows.find(r=>r.kind==='Campaign')?.id
@@ -23,7 +26,7 @@ export function merge(full:Vault,selected:string,rows:Row[],assets:Asset[]):Vaul
   const records=rows.map(r=>{
     if(blocked.has(r.id))throw Error('Duplicate record ID across campaigns.')
     blocked.add(r.id)
-    return {...r,campaignId:r.kind==='Campaign'?r.id:r.campaignId&&campaigns.has(r.campaignId)?r.campaignId:active}
+    return inCampaign(r,r.kind==='Campaign'?r.id:r.campaignId&&campaigns.has(r.campaignId)?r.campaignId:active)
   })
   const known=new Map(full.assets.map(a=>[a.id,a]))
   for(const a of assets){

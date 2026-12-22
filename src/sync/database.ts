@@ -33,6 +33,7 @@ export async function transaction<T>(names:string[], mode:IDBTransactionMode, wo
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error ?? Error('Vault transaction cancelled'))
     })
+    done.catch(()=>{}) // Handled below, but an abort can arrive while `work` is still waiting.
     try {
       const result = await work(tx)
       await done
