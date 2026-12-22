@@ -1,0 +1,32 @@
+// The Vault chapter: storage, packs, updates and recovery snapshots.
+import {escape as e} from '../core/journal.ts'
+import * as storage from '../sync/storage.ts'
+import {btn,panel} from './markup.ts'
+import {state} from './state.ts'
+import {nativeUpdates,updateControls} from './updates.ts'
+
+function localVault(){
+  const {vault}=state
+  const counts=`<p>${vault.records.length} entries · ${vault.assets.length} attachments · Revision ${vault.version}</p>`
+  const actions=btn('import','Bring in a campaign','','primary')+btn('full','Export full pack')+btn('export','Export campaign')
+  return panel('Local vault',counts+
+    '<p>Save a pack before clearing app data or changing devices. Recovery snapshots cover all campaigns.</p>'+
+    `<div class="actions">${actions}${btn('selection','Choose entries')}</div>`,'vault')
+}
+
+function recovery(history:{id:string,label:string}[]){
+  const rows=history.map(h=>{
+    const action=h.id.startsWith('raw:')?btn('raw','Download',h.id):btn('restore','Restore',h.id)
+    return `<div class="row"><div>${e(h.label)}</div>${action}</div>`
+  })
+  return panel('Recovery',rows.join('')||'<p>Snapshots are made before each change.</p>')
+}
+
+export async function vaultPage(){
+  const history=await storage.history()
+  const updates=nativeUpdates?panel('Grimoire updates','<div id="updates">'+updateControls()+'</div>','vault'):''
+  const workbench=panel('Original workbench',
+    '<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. '+
+    `Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')
+  return storage.panel(btn,e,state.full)+localVault()+updates+workbench+recovery(history)
+}
