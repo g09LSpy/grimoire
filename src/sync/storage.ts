@@ -1,5 +1,6 @@
 import * as db from './vault.ts'
 import type {Vault} from './vault.ts'
+import {NewerFormatError} from './format.ts'
 import {exportPack,importPack} from '../packs/pack.ts'
 
 const windows=location.hostname==='tauri.localhost'&&navigator.userAgent.includes('Windows NT')
@@ -38,6 +39,8 @@ export async function read(){
   folder=info.path;stamp=info.stamp
   if(!folder)return db.readVault()
   try{return await decode(info)}catch(err){
+    // Newer data is not damaged data. Never offer to replace it with an older revision.
+    if(err instanceof NewerFormatError)throw err
     for(const version of info.history){
       let backup:Vault
       try{backup=await decode(await call('snapshot',{version}))}catch{continue}

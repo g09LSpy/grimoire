@@ -1,51 +1,16 @@
 import type { Asset, MigratedRecord } from '../core/migrate.ts'
-import { changes, rewind, type Frame } from './history.ts'
+import { changes, rewind } from './history.ts'
+import { FORMAT, NewerFormatError } from './format.ts'
+import { head, label, readFormat, request, stampFormat, stores, transaction } from './database.ts'
+import type { Head, Label, Snapshot } from './database.ts'
+import { converter, listBackups, openBackup, upgradeVault } from './upgrade.ts'
 
 export type { Asset }
 export type Note = {text:string, at:string, pinned:boolean, imageId?:string}
 export type VaultRecord = Omit<MigratedRecord,'notes'> & {campaignId?:string, notes:Note[], history?:unknown[]}
 export type Vault = {records:VaultRecord[], assets:Asset[], version:number}
-type Snapshot = {records:Frame<VaultRecord>, assets:Frame<Asset>}
-type Label = {id:string, label:string, at:number}
-type Head = {version:number, records:string[], assets:string[], history:Label[]}
-const stores = ['meta','records','assets','snapshots','raw']
 const keep = 20
 const knownBlobs = new WeakMap<Blob,{id:string,version:number}>()
-
-function request<T>(req:IDBRequest<T>): Promise<T> {
-  return new Promise((resolve,reject)=>{
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-}
-
-// Keep every operation in a single transaction. Never report success at request time.
-async function transaction<T>(names:string[], mode:IDBTransactionMode, work:(tx:IDBTransaction)=>Promise<T>) {
-  const open = indexedDB.open('grimoire-dm',1)
-  open.onupgradeneeded = () => { for (const name of stores) open.result.createObjectStore(name) }
-  const db = await request(open)
-  try {
-    const tx = db.transaction(names,mode,{durability:'strict'})
-    const done = new Promise<void>((resolve,reject)=>{
-      tx.oncomplete = () => resolve()
-      tx.onabort = () => reject(tx.error ?? Error('Vault transaction cancelled'))
-    })
-    try {
-      const result = await work(tx)
-      await done
-      return result
-    } catch (err) {
-      try { tx.abort() } catch { /* Already aborted by IndexedDB. */ }
-      await done.catch(()=>{})
-      throw err
-    }
-  } finally { db.close() }
-}
-
-async function head(tx:IDBTransaction): Promise<Head> {
-  return await request(tx.objectStore('meta').get('head')) ??
-    {version:0,records:[],assets:[],history:[]}
-}
 
 async function active(tx:IDBTransaction, h:Head):Promise<Vault> {
   const [records,assets] = await Promise.all(['records','assets'].map(k=>request(tx.objectStore(k).getAll())))
@@ -61,14 +26,23 @@ function remember(v:Vault, version:number) {
 }
 
 export async function readVault():Promise<Vault> {
-  const value = await transaction(['meta','records','assets'],'readonly',async tx=>active(tx,await head(tx)))
-  remember(value,value.version)
-  return value
-}
-
-function label(id:string,description:string):Label {
-  const at = Date.now()
-  return {id,at,label:description + ' · ' + new Date(at).toLocaleString()}
+  const read = () => transaction(['meta','records','assets'],'readonly',async tx=>{
+    const format = await readFormat(tx)
+    return {format,vault:await active(tx,await head(tx))}
+  })
+  let {format,vault} = await read()
+  if (format<FORMAT && vault.version) {
+    try {
+      await upgradeVault()
+      vault = (await read()).vault
+    } catch (err) {
+      // Say, no room for the backup. An older format that needs no conversion stays fully usable.
+      if (err instanceof NewerFormatError || converter(format)) throw err
+      console.warn('Vault upgrade postponed. The vault is unchanged.',err)
+    }
+  }
+  remember(vault,vault.version)
+  return vault
 }
 
 function commit(tx:IDBTransaction,h:Head,old:Vault,next:Vault) {
@@ -96,6 +70,7 @@ function commit(tx:IDBTransaction,h:Head,old:Vault,next:Vault) {
     for (const row of edit.put) store.put(row,row.id)
   }
   const version = h.version+1
+  if (!h.version) stampFormat(tx,FORMAT)
   tx.objectStore('meta').put({
     version, history, records:next.records.map(r=>r.id), assets:next.assets.map(a=>a.id)
   }, 'head')
@@ -110,6 +85,7 @@ export async function writeVault(input:Vault):Promise<number> {
   // Capture before the first await. Blobs are immutable, their wrappers are not.
   const next = {version:input.version,records:structuredClone(input.records),assets:input.assets.map(a=>({...a}))}
   const version = await transaction(stores,'readwrite',async tx=>{
+    await readFormat(tx)
     const h = await head(tx)
     checkVersion(next.version,h.version)
     return commit(tx,h,await active(tx,h),next)
@@ -118,20 +94,30 @@ export async function writeVault(input:Vault):Promise<number> {
   return version
 }
 
+/** Takes a snapshot ID, an upgrade backup ID, or a snapshot kept inside that backup: 'backup:…/snapshot:…'. */
 export async function restore(id:string,expectedVersion?:number):Promise<void> {
   await transaction(stores,'readwrite',async tx=>{
+    await readFormat(tx)
     const h = await head(tx)
     if (expectedVersion!==undefined) checkVersion(expectedVersion,h.version)
-    const index = h.history.findIndex(item=>item.id===id)
-    if (index<0) throw Error('Snapshot not found')
     const old = await active(tx,h)
-    let {records,assets} = old
-    for (const item of h.history.slice(0,index+1)) {
-      const frame:Snapshot = await request(tx.objectStore('snapshots').get(item.id))
-      if (!frame) throw Error('Snapshot is incomplete')
-      records = rewind(records,frame.records)
-      assets = rewind(assets,frame.assets)
+    const [backupId,point] = id.startsWith('backup:') ? id.split('/') : [undefined,id]
+    const backup = backupId ? await openBackup(tx,backupId) : undefined
+    const history = (backup?.head ?? h).history
+    const frameOf = backup?.frame ?? ((key:string)=>request(tx.objectStore('snapshots').get(key)))
+    let {records,assets} = backup ?? old
+    if (point) {
+      const index = history.findIndex(item=>item.id===point)
+      if (index<0) throw Error('Snapshot not found')
+      for (const item of history.slice(0,index+1)) {
+        const frame:Snapshot = await frameOf(item.id)
+        if (!frame) throw Error('Snapshot is incomplete')
+        records = rewind(records,frame.records)
+        assets = rewind(assets,frame.assets)
+      }
     }
+    const convert = backup && converter(backup.format)
+    if (convert) records = records.map(convert)
     // Saving a restore creates a new undo frame even at the retention limit.
     commit(tx,h,old,{version:h.version,records,assets})
   })
@@ -141,6 +127,7 @@ export async function restore(id:string,expectedVersion?:number):Promise<void> {
 export async function backupRaw(raw:string):Promise<void> {
   const entry = label('raw:'+crypto.randomUUID(),'Original import')
   await transaction(['meta','raw'],'readwrite',async tx=>{
+    await readFormat(tx)
     const meta = tx.objectStore('meta')
     const list:Label[] = await request(meta.get('originals')) ?? []
     tx.objectStore('raw').add(raw,entry.id)
@@ -156,7 +143,6 @@ export function backups():Promise<{id:string,label:string}[]> {
   return transaction(['meta'],'readonly',async tx=>{
     const h = await head(tx)
     const raw:Label[] = await request(tx.objectStore('meta').get('originals')) ?? []
-    return [...h.history,...raw].sort((a,b)=>b.at-a.at).map(({id,label})=>({id,label}))
+    return [...h.history,...await listBackups(tx),...raw].sort((a,b)=>b.at-a.at).map(({id,label})=>({id,label}))
   })
 }
-

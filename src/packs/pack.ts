@@ -1,8 +1,10 @@
 import type { Asset, VaultRecord } from '../sync/vault.ts'
+import { FORMAT, checkFormat } from '../sync/format.ts'
 
 type Selection = { records: VaultRecord[], assets: Asset[] }
 type Attachment = { id: string, type: string }
-type Manifest = { retained?:string[], version: 1, records: VaultRecord[], assets: Attachment[] }
+// Releases up to 0.7.0 insist on version 1 and ignore format, so new packs still open there.
+type Manifest = { retained?:string[], version: 1, format?: number, records: VaultRecord[], assets: Attachment[] }
 const MiB = 1024 * 1024
 const maxPack = 128 * MiB
 const maxManifest = 32 * MiB
@@ -73,6 +75,7 @@ function references(records: VaultRecord[]) {
   return wanted
 }
 function validateManifest(m: Manifest) {
+  checkFormat(m?.format, 'pack')
   check(m?.version === 1 && Array.isArray(m.assets) && m.assets.length <= 4095, 'Unsupported pack manifest')
   const needed = references(m.records)
   if(m.retained!==undefined){
@@ -121,7 +124,7 @@ function footer(count: number, size: number, offset: number) {
 export async function exportPack({records,assets}: Selection, retainAll=false): Promise<Blob> {
   const wanted = references(records)
   const selected = assets.filter(a => retainAll || wanted.has(a.id))
-  const manifest: Manifest = {version: 1, records, assets: selected.map(({id,blob}) => ({id, type:blob.type}))}
+  const manifest: Manifest = {version: 1, format: FORMAT, records, assets: selected.map(({id,blob}) => ({id, type:blob.type}))}
   const retained=selected.filter(a=>!wanted.has(a.id)).map(a=>a.id)
   if(retained.length)manifest.retained=retained
   validateManifest(manifest)
