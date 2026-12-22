@@ -1,14 +1,18 @@
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {escape as e,markdown} from '../../core/journal.ts'
 import {budget,levels,foes,type Foe} from './engine.ts'
-import {monsters} from '../library/data.ts'
+import {monsters} from './lists.ts'
 
 type Unit={key:string,name:string,hp:number,temp:number,initiative:number,conditions:string}
 type Fight={party:string,round:number,units:Unit[]}
 function state(r:Row,rows:Row[]):Fight{
   const c=r.fields.fight as Fight
   const party=levels(rows)
-  return {party:typeof c?.party==='string'?c.party:party.includes('?')?'':party.join(', '),round:c?.round??1,units:Array.isArray(c?.units)?structuredClone(c.units).filter(x=>x?.key):[]}
+  return {
+    party:typeof c?.party==='string'?c.party:party.includes('?')?'':party.join(', '),
+    round:c?.round??1,
+    units:Array.isArray(c?.units)?structuredClone(c.units).filter(x=>x?.key):[]
+  }
 }
 function guidance(list:Foe[],party:string){
   const xp=list.reduce((s,f)=>s+f.xp*f.count,0)
@@ -16,15 +20,20 @@ function guidance(list:Foe[],party:string){
   if(!party)return base+'Enter party levels for difficulty guidance.'
   try{
     const b=budget(party),labels=['Low','Moderate','High']
-    return base+(labels[b.findIndex(cost=>xp<=cost)]||'Above high')+' · '+labels.map((v,i)=>v+' '+b[i]).join(' / ')+' (SRD 5.2.1 budgets)'
+    const budgets=labels.map((v,i)=>v+' '+b[i]).join(' / ')
+    return base+(labels[b.findIndex(cost=>xp<=cost)]||'Above high')+' · '+budgets+' (SRD 5.2.1 budgets)'
   }catch{return base+'Check party levels.'}
 }
+const foeDetails=(f:Foe)=>`<details><summary>${f.count} × ${e(f.name)} · ${e(f.hp)} HP</summary>`+
+  `<div class="writing">${markdown(String(f.actions))}</div></details>`
+const unitRow=(u:Unit)=>`<div class="row"><strong>${e(u.initiative)} · ${e(u.name)}</strong>`+
+  `${u.hp?e(u.hp)+' HP + '+e(u.temp):'Defeated'} ${e(u.conditions)}</div>`
 export function combatSummary(r:Row,rows:Row[]){
   const c=state(r,rows),list=foes(r)
   if(!list.length)return ''
   return `<section class="panel"><h3>Round ${e(c.round)}</h3><p>${e(guidance(list,c.party))}</p>
-  ${list.map(f=>`<details><summary>${f.count} × ${e(f.name)} · ${e(f.hp)} HP</summary><div class="writing">${markdown(String(f.actions))}</div></details>`).join('')}
-  ${c.units.sort((a,b)=>b.initiative-a.initiative).map(u=>`<div class="row"><strong>${e(u.initiative)} · ${e(u.name)}</strong>${u.hp?e(u.hp)+' HP + '+e(u.temp):'Defeated'} ${e(u.conditions)}</div>`).join('')}</section>`
+  ${list.map(foeDetails).join('')}
+  ${c.units.sort((a,b)=>b.initiative-a.initiative).map(unitRow).join('')}</section>`
 }
 export function combat(r:Row,rows:Row[]){
   const c=state(r,rows)
@@ -38,6 +47,9 @@ export function combat(r:Row,rows:Row[]){
   <button type="button" id="new-round">Next round</button>
   <div id="fighters"></div></div></details>`
 }
+const rosterRow=(f:Foe)=>`<div class="row"><label>${e(f.name)} ×`+
+  `<input type="number" min="1" max="100" required value="${f.count}"></label><button type="button">Remove</button></div>`+
+  `<details><summary>Stat block</summary><div class="writing">${markdown(String(f.actions))}</div></details>`
 export function bindCombat(r:Row,rows:Row[]){
   const c=state(r,rows),list=structuredClone(foes(r))
   const q=(id:string)=>document.getElementById(id) as HTMLInputElement
@@ -76,8 +88,11 @@ export function bindCombat(r:Row,rows:Row[]){
   }
   function refresh(){
     const box=q('roster')
-    box.innerHTML=list.map(f=>`<div class="row"><label>${e(f.name)} ×<input type="number" min="1" max="100" required value="${f.count}"></label><button type="button">Remove</button></div><details><summary>Stat block</summary><div class="writing">${markdown(String(f.actions))}</div></details>`).join('')
-    box.querySelectorAll('input').forEach((x,i)=>x.oninput=()=>{if(x.validity.valid){list[i].count=+x.value;update();track()}})
+    box.innerHTML=list.map(rosterRow).join('')
+    box.querySelectorAll('input').forEach((x,i)=>x.oninput=()=>{
+      if(!x.validity.valid)return
+      list[i].count=+x.value;update();track()
+    })
     box.querySelectorAll('.row button').forEach((x,i)=>x.addEventListener('click',()=>{list.splice(i,1);refresh()}))
     update();track()
   }
