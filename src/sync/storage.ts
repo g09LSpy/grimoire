@@ -51,10 +51,11 @@ export async function read(){
     throw err
   }
 }
-export async function write(v:Vault){
+// `previous`, the vault last read or saved, makes a save in IndexedDB quick. A folder revision is always a whole pack.
+export async function write(v:Vault,previous?:Vault){
   if(!folder){
     if(windows)await call('check')
-    return db.writeVault(v)
+    return db.writeVault(v,previous)
   }
   const info=await call('write',{stamp,data:await encode(v),version:v.version})
   stamp=info.stamp
