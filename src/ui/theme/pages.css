@@ -1,0 +1,43 @@
+/* Page layouts for the new shell: the campaign spread and the three-part library. */
+.spread{display:grid;grid-template-columns:minmax(0,1fr) minmax(17rem,24rem);gap:var(--gap)}
+.spread>aside{border-left:1px solid var(--line);padding-left:calc(var(--gap)*.8);display:grid;gap:1.4rem;align-content:start}
+.scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1.4rem;list-style:none;padding:0;counter-reset:scene}
+.scene{counter-increment:scene}
+.scene h3::before{content:counter(scene,upper-roman) ". ";color:var(--accent)}
+.scene :is(p,.actions){margin-top:.25rem}
+.party{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));gap:1rem 1.4rem;list-style:none;margin-top:1.4rem;padding:1rem 0;border-top:var(--double)}
+.party>li{display:grid;grid-template-columns:4.75rem minmax(0,1fr);gap:.9rem}
+.party h3{font-size:1.32rem;color:var(--ink)}
+.party .kind{font-style:italic;font-size:var(--step-1);color:var(--muted)}
+.capture{display:grid;gap:.4rem}
+.capture textarea{min-height:4rem}
+.capture .split{gap:0 .6rem}
+
+/* List, plate and text side by side. data-reading on a phone shows the text instead of the list. */
+.triptych{display:grid;grid-template-columns:minmax(19rem,24rem) minmax(0,26rem) minmax(0,1fr);height:calc(100dvh - var(--bar) - var(--ornament-height))}
+.triptych>*{min-width:0}
+.triptych .index{overflow-y:auto;padding:1.4rem 1.4rem 1.4rem var(--pad);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.triptych .index h1{margin-bottom:.8rem}
+.triptych .reading{overflow-y:auto;padding:1.3rem var(--pad) 2rem 1.6rem;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.triptych .beside{position:relative}
+.triptych .beside .plate-block{height:100%}
+.triptych .beside .credit{position:absolute;inset:auto 1.4rem .8rem;color:var(--ink)}
+.triptych.no-plate{grid-template-columns:minmax(19rem,24rem) minmax(0,1fr)}
+.triptych .return{display:none}
+@media(max-width:82rem){
+ .triptych{grid-template-columns:minmax(17rem,22rem) minmax(0,1fr)}
+ .triptych .beside{display:none}
+}
+@media(max-width:66rem){.spread{grid-template-columns:minmax(0,1fr)}.spread>aside{border:0;padding:0}}
+@media(max-width:51rem){
+ .triptych,.triptych.no-plate{display:block;height:auto}
+ .triptych .index{overflow:visible;padding:.8rem var(--pad)}
+ .triptych .reading{overflow:visible;padding:.3rem var(--pad) 1.5rem}
+ .triptych:not([data-reading]) :is(.reading,.beside),.triptych[data-reading] .index{display:none}
+ .triptych[data-reading] .beside{display:block}
+ .triptych .beside .plate-block{height:auto}
+ .triptych .beside .plate{height:17rem}
+ .triptych .beside .credit{position:static;color:var(--muted);margin:0 0 .4rem;padding-inline:var(--pad)}
+ .triptych .beside .plate.tall{min-height:0}
+ .triptych .return{display:inline-flex}
+}
