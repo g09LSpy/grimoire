@@ -1,0 +1,68 @@
+/* Folio: great engravings in a dark room, lit by embers. Its day theme is vellum with rubric and lapis.
+   One layout, two themes. Everything that differs between them is a variable in this file. */
+
+@font-face{font-family:Fell;src:url(/fonts/fell.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Fell;src:url(/fonts/fell-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+/* Fell has no accented Latin beyond Western Europe, so Garamond, its closest relative, lends those letters.
+   Fell also has old-style figures only, where 1 reads as I. Caslon lends its lining figures. */
+@font-face{font-family:Fell;src:url(/fonts/garamond-ext.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;size-adjust:104%;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Fell;src:url(/fonts/garamond-ext-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;size-adjust:104%;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Fell;src:url(/fonts/caslon.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+28-2B,U+30-39}
+@font-face{font-family:"Fell SC";src:url(/fonts/fell-sc.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Caslon;src:url(/fonts/caslon.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Caslon;src:url(/fonts/caslon-ext.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Caslon;src:url(/fonts/caslon-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Caslon;src:url(/fonts/caslon-ext-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Caslon;src:url(/fonts/caslon-bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Caslon;src:url(/fonts/caslon-ext-bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Garamond and Grenze Gotisch are drawn small. size-adjust brings them to the size of Caslon and Fell,
+   so both themes share one type scale and lines break in nearly the same places. */
+@font-face{font-family:Garamond;src:url(/fonts/garamond.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;size-adjust:114%;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Garamond;src:url(/fonts/garamond-ext.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;size-adjust:114%;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Garamond;src:url(/fonts/garamond-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;size-adjust:114%;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Garamond;src:url(/fonts/garamond-ext-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;size-adjust:114%;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Garamond;src:url(/fonts/garamond-bold.woff2) format("woff2");font-weight:600 700;font-style:normal;font-display:swap;size-adjust:114%;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Garamond;src:url(/fonts/garamond-ext-bold.woff2) format("woff2");font-weight:600 700;font-style:normal;font-display:swap;size-adjust:114%;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Garamond;src:url(/fonts/garamond-bold-italic.woff2) format("woff2");font-weight:600 700;font-style:italic;font-display:swap;size-adjust:114%;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Garamond;src:url(/fonts/garamond-ext-bold-italic.woff2) format("woff2");font-weight:600 700;font-style:italic;font-display:swap;size-adjust:114%;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Gotisch;src:url(/fonts/gotisch.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap;size-adjust:104%;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Gotisch;src:url(/fonts/gotisch-ext.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap;size-adjust:104%;unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Fractions, arrows and daggers from EB Garamond, boxes and stars from Noto Symbols. They close every font stack. */
+@font-face{font-family:Marks;src:url(/fonts/marks.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+2020-2021,U+2153-215E,U+2190-2199,U+25C6}
+@font-face{font-family:Marks;src:url(/fonts/symbols.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+2610-2612,U+2605-2606,U+2630,U+25C7-25CF,U+2680-2685,U+2713,U+2717,U+2726-2727,U+2619,U+2766-2767}
+
+:root{
+ --pad:clamp(1.1rem,2.4vw,2.4rem);--gap:clamp(1.25rem,2.2vw,2.4rem);--bar:3.625rem;--dock:0rem;--measure:68ch;
+ --target:2.75rem;--fade:.2s;
+ --step-1:.94rem;--step0:1.0625rem;--step1:1.22rem;--step2:1.6rem;--step3:clamp(1.9rem,3.2vw,2.7rem);--step4:clamp(2.7rem,6.2vw,5.4rem);
+}
+[data-theme=dark]{
+ color-scheme:dark;
+ --paper:#0c0908;--leaf:#15100d;--field:#15100d;--ink:#efe2c8;--muted:#c0ad91;
+ --accent:#ff9d57;--accent-hover:#ffb784;--heading:#ff9d57;--title:#efe2c8;--run:#ffc799;--gold:#dcb27a;
+ --line:#3d3028;--rule:#8a7560;--focus:#ffd08a;--glow:#d4541b2b;--shade:#0009;
+ --action:#ff9d57;--action-hover:#ffb784;--action-ink:#1a0d05;--action-line:#0000;
+ --leather:#3a1b0c;--seam:#ff9d57;--wax:#a8321c;--wax-ink:#ffd9b0;--number:#ff9d57;
+ --display:Fell,Marks,Georgia,serif;--headline:Fell,Marks,Georgia,serif;--body:Caslon,Marks,Georgia,serif;
+ --wordmark:"Fell SC",Fell,serif;--small:var(--body);--headline-weight:400;--strong:700;--grain:none;
+ /* The colour a print is laid on. Ink multiplies into it, so a brighter middle looks like firelight. */
+ --plate-paper:radial-gradient(75% 95% at 60% 62%,#d99a62 0,#a67449 46%,#5e4331 100%);--plate-flat:#b08660;
+ --plate-veil:.3;--plate-shadow:inset 0 0 2.2rem #0c0908b8;--plate-edge:#efe2c838;
+ --ornament:none;--ornament-height:0rem;--double:1px solid var(--line);
+}
+:root,[data-theme=light]{
+ color-scheme:light;
+ --paper:#f1e5cb;--leaf:#f7eedb;--field:#faf3e2;--ink:#2a1c12;--muted:#5b4630;
+ --accent:#9c2415;--accent-hover:#7f1a0e;--heading:#1d3a80;--title:#9c2415;--run:#9c2415;--gold:#765210;
+ --line:#c9b285;--rule:#8b6d36;--focus:#1d3a80;--glow:#a87a2226;--shade:#3a241466;
+ --action:#9c2415;--action-hover:#7f1a0e;--action-ink:#fff6e0;--action-line:#e4b95e;
+ --leather:#7f1a0e;--seam:#a87a22;--wax:#9c2415;--wax-ink:#ffe9c9;--number:#2a1c12;
+ --display:Garamond,Marks,Georgia,serif;--headline:Gotisch,Marks,Georgia,serif;--body:Garamond,Marks,Georgia,serif;
+ --wordmark:Gotisch,serif;--small:var(--body);--headline-weight:600;--strong:600;
+ --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='174' height='174'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23754720' opacity='.055' filter='url(%23t)' d='M0 0h174v174H0z'/%3E%3C/svg%3E");
+ /* The page itself is the paper, so a print looks like ink on this leaf. */
+ --plate-paper:var(--paper);--plate-flat:#f3e7cf;
+ --plate-veil:.13;--plate-shadow:none;--plate-edge:#5b463059;
+ --ornament:url(/art/ornament-border.webp);--ornament-height:1.6rem;--double:3px double var(--seam);
+}
+@media(max-width:51rem){:root{--dock:calc(4.1rem + env(safe-area-inset-bottom));--bar:3rem}}
