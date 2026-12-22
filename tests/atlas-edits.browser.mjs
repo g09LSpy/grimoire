@@ -2,9 +2,10 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4789
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
-const server=await preview({preview:{host:'127.0.0.1',port:4789,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const p=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'})
 p.setDefaultTimeout(7500)
 const errors=[]
@@ -23,7 +24,7 @@ async function draw(tool){
 }
 const count=async()=>{await ready();return +(await p.locator('.atlas-stage canvas').getAttribute('data-count'))}
 try{
-  await p.goto('http://127.0.0.1:4789/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await p.locator('nav [data-id=Maps]').click()
   await click('wizard')
   await p.selectOption('#sceneStart','blank')

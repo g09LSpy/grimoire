@@ -2,8 +2,9 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4174
 
-const server=await preview({preview:{host:'127.0.0.1',port:4174,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',hasTouch:true})
 const p=await context.newPage()
@@ -32,7 +33,7 @@ async function snap(name){
 }
 await mkdir('screenshots',{recursive:true})
 try {
-  await p.goto('http://127.0.0.1:4174/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await maps()
   const count=async()=>{await ready();return Number(await bitmap.getAttribute('data-count'))}
   const kinds=async()=>{await ready();return (await bitmap.getAttribute('data-kinds')).split(' ')}

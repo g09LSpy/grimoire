@@ -2,10 +2,11 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4191
 
 const output=process.env.GRIMOIRE_SCREENSHOTS||'screenshots'
 mkdirSync(output,{recursive:true})
-const server=await preview({preview:{host:'127.0.0.1',port:4191}})
+const server=await preview({preview:{host:'127.0.0.1',port:port}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const p=await browser.newPage({viewport:{width:1366,height:920}})
 const errors=[]

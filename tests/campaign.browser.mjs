@@ -2,7 +2,8 @@ import {chromium} from 'playwright'
 import {readFileSync} from 'node:fs'
 import {createServer} from 'vite'
 import assert from 'node:assert/strict'
-const server=await createServer({server:{host:'127.0.0.1',port:4519},logLevel:'error'})
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4519
+const server=await createServer({server:{host:'127.0.0.1',port:port},logLevel:'error'})
 await server.listen()
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 try{

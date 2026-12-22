@@ -2,8 +2,9 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4746
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
-const server=await preview({preview:{host:'127.0.0.1',port:4746,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const p=await browser.newPage({viewport:{width:1440,height:910},reducedMotion:'reduce'})
 p.setDefaultTimeout(7500)
 const errors=[]
@@ -20,7 +21,7 @@ const capture=async name=>{
 }
 try{
   await mkdir('screenshots',{recursive:true})
-  await p.goto('http://127.0.0.1:4746/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await click('nav [data-id=Maps]')
   await click('.studio-open')
   await ready()

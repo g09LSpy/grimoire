@@ -2,11 +2,12 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4173
 
-const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 try {
-  const origin='http://127.0.0.1:4173'
+  const origin='http://127.0.0.1:'+port
   const entry=JSON.parse(readFileSync('src-tauri/tauri.conf.json')).app.windows[0].url
   const upgrade=await browser.newPage()
   upgrade.setDefaultTimeout(7500)
@@ -57,7 +58,7 @@ try {
   })
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   const installs=()=>page.evaluate(()=>window.installs)
-  await page.goto('http://127.0.0.1:4173/')
+  await page.goto('http://127.0.0.1:'+port+'/')
   await page.locator('[data-action="go"][data-id="Vault"]').first().click()
   await click('Check for updates')
   await click('Update to 0.3.0')

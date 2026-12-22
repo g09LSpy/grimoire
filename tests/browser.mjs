@@ -2,8 +2,9 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4173
 
-const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const context=await browser.newContext({viewport:{width:1366,height:920}})
 const p=await context.newPage()
@@ -26,7 +27,7 @@ const snap=async name=>{
 }
 fs.mkdirSync('screenshots',{recursive:true})
 try {
-  await p.goto('http://127.0.0.1:4173/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await click('import')
   await fill('name','Orchard of the Silent Bell')
   await fill('paste','Session 1: The tolling tree\nAt dusk, a bell rang beneath the orchard. The party chose to follow the roots beyond the abbey.\nNPC: Warden Elian\nKeeps the keys.\nLocation: Gloam Abbey\nQuest: Find the missing bell')

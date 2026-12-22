@@ -9,6 +9,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node test.cjs && node --test tests/*.test.mjs tests/vault.integration.mjs",
+    "test:browser": "node scripts/browser-tests.mjs",
     "tauri": "tauri",
     "build:offline": "node scripts/build.mjs --offline"
   },

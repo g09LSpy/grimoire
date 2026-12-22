@@ -19,24 +19,14 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
       - run: test -s dist/index.html
       - run: npx playwright install --with-deps chromium
-      - run: node tests/browser.mjs
+      - run: npm run test:browser
         env:
           GRIMOIRE_REVIEW: ${{ github.ref == 'refs/heads/main' && 'synthetic' || '' }}
-      - run: node tests/maps.browser.mjs
-      - run: node tests/studio.browser.mjs
-      - run: node tests/relief.browser.mjs
-      - run: node tests/design.browser.mjs
-      - run: node tests/scenes.browser.mjs
-      - run: node tests/atlas-edits.browser.mjs
-      - run: node tests/updates.browser.mjs
-      - run: node tests/characters.browser.mjs
-      - run: node tests/workflows.browser.mjs
-      - run: node tests/campaign.browser.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -61,7 +51,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: rustup default stable
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         if: runner.os == 'Linux'

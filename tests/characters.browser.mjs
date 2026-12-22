@@ -2,9 +2,10 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4173
 
 mkdirSync('screenshots',{recursive:true})
-const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const p=await browser.newPage({viewport:{width:1366,height:920}})
 const errors=[]
@@ -19,7 +20,7 @@ async function snapshot(file){
   await p.screenshot({path:'screenshots/'+file+'.png'})
 }
 try {
-  await p.goto('http://127.0.0.1:4173/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await characters()
   await hero('quick')
   await p.locator('[data-h="name"]').fill(name)
