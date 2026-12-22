@@ -261,7 +261,7 @@ test('hostile legacy records are read quickly and never throw',()=>{
   }
   for(const fields of [null,undefined,[],'x',{hp:{},cr:[],type:NaN,scores:null,price:Infinity}])for(const kind of ['Monsters','Gear','Recipes'])
     assert.equal(lift({kind,title:undefined,body:undefined,fields}).status,'lifted')
-  assert.ok(performance.now()-start<20000,'took '+(performance.now()-start))
+  assert.ok(performance.now()-start<10000,'took '+(performance.now()-start))
   assert.equal({}.x,undefined)
 })
 test('relink follows imports',()=>{

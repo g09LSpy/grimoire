@@ -135,7 +135,7 @@ const linewise:BrewType[]=['item','table','background']
 /** Reads a description, or keeps it whole when structuring it would lose a single word. */
 function readBody(type:BrewType,source:string,title:string):Brew{
   // Imported text can be hostile. Far beyond any real entry, it is shown but not analysed.
-  if(source.length>400000||/[^\n]{20000}/.test(source))return plain(type,source.trim())
+  if(source.length>400000||source.split('\n').some(line=>line.length>20000))return plain(type,source.trim())
   const parsed=parseBody(type,source,title)
   return linewise.includes(type)||keeps(normalise(source),body(parsed,title))?parsed:plain(type,source.trim())
 }

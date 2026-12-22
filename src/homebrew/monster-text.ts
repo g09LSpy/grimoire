@@ -265,7 +265,7 @@ export function parseMonster(source:string):Monster{
     }
     if(isRow(line)&&/Str\b.*Dex\b.*Con\b/i.test(line)){
       let end=i
-      while(end<all.length&&isRow(all[end]))end++
+      while(end<all.length&&end<i+6&&isRow(all[end]))end++
       if(readMatrix(all.slice(i,end),m)){i=end-1;stat=true;continue}
     }
     const row=readBullet(line)
