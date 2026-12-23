@@ -1,7 +1,8 @@
 // The homebrew editor: form, live preview and messages beside the fields.
 import {escape as e,markdown} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {descriptors,type Field} from '../../homebrew/schema.ts'
+import {challenges,descriptors,type Field} from '../../homebrew/schema.ts'
+import {experience} from '../../homebrew/calc.ts'
 import {validate,type Issue} from '../../homebrew/validate.ts'
 import {draftRecord,type Draft} from './brew-draft.ts'
 import {rowsView,rowTitle,sectionsView,type Titles} from './brew-form.ts'
@@ -13,6 +14,7 @@ export type EditorHost={
   titles:Titles,
   /** The entries a reference field may point to. */ targets:(field:Field)=>{id:string,title:string,custom?:boolean}[],
   /** A warning when an SRD or homebrew entry already has this name. */ clash:(title:string)=>string|undefined,
+  /** Something worked out from the form, shown under the preview and drawn again with it. */ checkHtml?:(draft:Draft,open:boolean)=>string,
   guidance:string,dirty:()=>void,notify:(message:string)=>void,save:(row:Row)=>Promise<void>
 }
 
@@ -36,7 +38,7 @@ function editorView(draft:Draft,{titles,guidance}:EditorHost){
     sectionsView(brew,titles)+
     '<div class="stack" id="brew-issues" role="alert"></div>'+
     '<div class="actions"><button class="primary">'+submit+'</button></div></form></div>'+
-    '<div><section class="stack" id="brew-preview" tabindex="-1" aria-label="Preview"></section></div></div></section>'
+    '<div class="brew-side"><div id="brew-check"></div><section class="stack" id="brew-preview" tabindex="-1" aria-label="Preview"></section></div></div></section>'
 }
 
 /** Returns the handler for the editor's own buttons. True means the button was handled. */
@@ -74,7 +76,12 @@ export function mountBrewEditor(root:HTMLElement,draft:Draft,host:EditorHost){
       errors.slice(0,12).map(x=>btn('fix',x.message,placeFor(x.path,known))).join('')+'</div>'+
       [...new Set(texts.get(''))].map(t=>'<p>'+e(t)+'</p>').join(''):''
   }
-  const draw=()=>{preview.innerHTML=previewView(draft);showIssues()}
+  const check=root.querySelector<HTMLElement>('#brew-check')!
+  const draw=()=>{
+    preview.innerHTML=previewView(draft)
+    if(host.checkHtml)check.innerHTML=host.checkHtml(draft,check.querySelector('details')?.open??false)
+    showIssues()
+  }
 
   function reveal(path:string){
     const place=form.querySelector<HTMLElement>('[data-issues="'+CSS.escape(path)+'"]')
@@ -172,6 +179,21 @@ export function mountBrewEditor(root:HTMLElement,draft:Draft,host:EditorHost){
   return (op:string,key:string)=>{
     if(op==='preview'){preview.scrollIntoView({block:'start'});preview.focus({preventScroll:true});return true}
     if(op==='fix'){reveal(key);return true}
+    if(op==='use-cr'&&brew.type==='monster'){
+      brew.cr=key
+      brew.xp=experience(key)
+      // In its lair a creature is worth as much as one of the next rating.
+      if(brew.xpLair!==undefined)brew.xpLair=experience(challenges[challenges.indexOf(key)+1]??key)
+      for(const name of ['cr','xp','xpLair'] as const){
+        const box=form.querySelector<HTMLInputElement>('[name="'+name+'"]')
+        if(box)box.value=String(brew[name]??'')
+      }
+      changed('cr')
+      host.notify('Challenge Rating set to '+key+'.')
+      // The button is gone now.
+      check.querySelector('summary')?.focus()
+      return true
+    }
     if(!op.startsWith('row-'))return false
     const change=op.slice(4) as RowChange
     const row=/^(.*)\[(\d+)\]$/.exec(key)

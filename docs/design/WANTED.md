@@ -1,11 +1,30 @@
 # Wanted pictures
-Slots left empty because nothing good with a licence we can check was found. `src/ui/art.ts` returns `undefined` for them, and pages show a type symbol or leave the space out. No creature borrows the picture of another kind.
+Slots left empty because nothing good with a licence we can check was found. `src/ui/art.ts` returns `undefined` for them, and pages show a painting of where the kind lives with its symbol, a symbol alone, or leave the space out. No creature borrows the picture of another kind, except the ones named at the end.
 
 | Slot | Work wanted |
 |---|---|
-| 149 of 330 rule-book creatures | Mostly oozes, constructs, giants, fiends, aberrations and swarms |
+| 96 of 330 rule-book creatures | Listed below. Each type has one painting of its mood, `forKind`, shown in its place |
 | Dwarf, halfling, gnome, orc, goliath, tiefling and dragonborn portraits | Wesnoth has dwarves and orcs, but only under the GPL |
 | Items | No item pictures yet. Flare's icons are 64 pixels wide |
 | Unicorn | A calm one. Dürer's shows an abduction, so it was dropped |
+
+## Creatures still without a picture
+- **Aberrations**: aboleth, chuul, cloaker, darkmantle, gibbering mouther, grick, grimlock, otyugh, roper
+- **Beasts**: allosaurus, ankylosaurus, axe beak, badger, giant ape, giant badger, giant centipede, hyena, giant hyena, plesiosaurus, pteranodon, triceratops, tyrannosaurus rex
+- **Celestials and fey**: blink dog, sphinx of wonder, unicorn
+- **Constructs**: animated rug of smothering, clay golem, homunculus, iron golem, shield guardian
+- **Dragons**: pseudodragon
+- **Elementals**: azer sentinel, efreeti, fire elemental, gargoyle, invisible stalker, magmin, the four mephits, salamander, water elemental, xorn
+- **Fiends**: balor, chain devil, dretch, glabrezu, gnoll warrior, hezrou, ice devil, incubus, lamia, lemure, marilith, minotaur of Baphomet, nalfeshnee, oni, rakshasa, sahuagin warrior, succubus
+- **Giants**: cloud, ettin, fire, frost, stone and storm giants, troll limb
+- **Humanoids**: kobold warrior, vampire familiar
+- **Monstrosities**: ankheg, basilisk, behir, bulette, cockatrice, doppelganger, ettercap, hippogriff, manticore, mimic, owlbear, purple worm, remorhaz, rust monster, tarrasque
+- **Oozes and plants**: awakened shrub, black pudding, gelatinous cube, gray ooze, ochre jelly, shambling mound, shrieker and violet fungus
+- **Undead**: minotaur skeleton, ogre zombie, swarm of crawling claws
+
+## Pictures that a better one should replace
+- `creature-bugbear` shows a hairy brute that its maker calls a knave, `creature-couatl` has bat wings instead of feathers, and `creature-stirge` is a giant biting insect.
+- `creature-wight` also stands for the ghoul and the ghast.
+- The ten dragons share two painted figures, recoloured per kind. All ages of a kind share one picture. Some fiends are still tinted old prints.
 
 To add a picture, add an entry to `docs/design/art.json`, then run `python3 scripts/art.py fetch <work folder>` and `build <work folder>`.

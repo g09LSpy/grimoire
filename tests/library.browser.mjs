@@ -55,6 +55,8 @@ async function restore(){
 
 async function monsters(){
   await go('Monsters')
+  // The chapter opens as a gallery, which monsters.browser.mjs covers. The list and the stat block are the folio.
+  await lib('show-as','folio')
   await p.locator('#filter').fill('hydra')
   await lib('view','monsters/hydra')
   await reading('Hydra')
@@ -67,8 +69,8 @@ async function monsters(){
   await told('Hydra is now a favourite')
   assert.equal(await p.locator('#filter').inputValue(),'hydra')
   await lib('clear')
-  const ratings=await p.locator('select[name=cr] option').allTextContents()
-  assert.deepEqual(ratings.slice(0,6),['CR','CR 0','CR 1/8','CR 1/4','CR 1/2','CR 1'])
+  const ratings=await p.locator('select[name=crFrom] option').allTextContents()
+  assert.deepEqual(ratings.slice(0,6),['CR from','CR from 0','CR from 1/8','CR from 1/4','CR from 1/2','CR from 1'])
   await p.locator('select[name=status]').selectOption('Canon')
   assert.deepEqual(await names(),[samples.monster.title])
   await lib('clear')

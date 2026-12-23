@@ -90,7 +90,10 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'ledger':return ledger()
     case 'status':showStatus(id);state.page=0;break
     case 'theme':toggleTheme();break
-    case 'go':state.current=id;state.page=0;showStatus('');closeDialog();window.scrollTo(0,0);break
+    case 'go':
+      // The chapter's own button leads to its list.
+      if(id===state.current)history.replaceState({place:history.state?.place},'')
+      state.current=id;state.page=0;showStatus('');closeDialog();window.scrollTo(0,0);break
     case 'next':state.page++;break
     case 'back':state.page--;break
     case 'search':return palette()

@@ -10,6 +10,7 @@ import {download} from './exports.ts'
 import {hooks} from './hooks.ts'
 import {$} from './markup.ts'
 import {imageOf,show} from './record-show.ts'
+import {followEntry,onReturn,openedEntry} from './route.ts'
 import {state,byId} from './state.ts'
 
 const busy='Another change is being saved. Try again in a moment.'
@@ -29,10 +30,18 @@ async function mountFeature(stale:()=>boolean){
     notify,
     dirty:v=>{state.featureDirty=v},
     open:id=>{const r=byId(id);if(r)show(r);else notify('Entry unavailable')},
+    fight:async id=>{
+      await act('go','Prep')
+      await act('edit',id)
+      // The entry form is long. The fight is what was asked for.
+      document.getElementById('round')?.closest('label')?.scrollIntoView({block:'start'})
+    },
+    entry:openedEntry,follow:followEntry,onReturn,back:()=>history.back(),
     go:tab=>{act('go',tab).catch(error)},
     save:(changed,added=[])=>saveFeature(ctx.records,changed,added)
   }
   state.focus=''
+  onReturn(()=>true)
   await mod.mount(ctx)
 }
 

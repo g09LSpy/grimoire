@@ -5,9 +5,9 @@ import {conditionItems,creatures,foe,type Item} from '../library/data.ts'
 import {signed} from '../../homebrew/calc.ts'
 
 /** `placed`: the initiative was typed or rolled, so a 0 stays a 0. */
-type Unit={key:string,name:string,hp:number,temp:number,initiative:number,conditions:string,placed?:boolean}
-type Fight={party:string,round:number,units:Unit[]}
-function state(r:Row,rows:Row[]):Fight{
+export type Unit={key:string,name:string,hp:number,temp:number,initiative:number,conditions:string,placed?:boolean}
+export type Fight={party:string,round:number,units:Unit[]}
+export function fightOf(r:Row,rows:Row[]):Fight{
   const c=r.fields.fight as Fight
   const party=levels(rows)
   return {
@@ -35,14 +35,14 @@ const foeDetails=(f:Foe)=>`<details><summary>${f.count} × ${e(f.name)} · ${e(f
 const unitRow=(u:Unit)=>`<div class="row"><strong>${e(u.initiative)} · ${e(u.name)}</strong>`+
   `${u.hp?e(u.hp)+' HP + '+e(u.temp):'Defeated'} ${e(u.conditions)}</div>`
 export function combatSummary(r:Row,rows:Row[]){
-  const c=state(r,rows),list=foes(r)
+  const c=fightOf(r,rows),list=foes(r)
   if(!list.length)return ''
   return `<section class="panel"><h3>Round ${e(c.round)}</h3><p>${e(guidance(list,c.party))}</p>
   ${list.map(foeDetails).join('')}
   ${c.units.sort((a,b)=>b.initiative-a.initiative).map(unitRow).join('')}</section>`
 }
 export function combat(r:Row,rows:Row[]){
-  const c=state(r,rows)
+  const c=fightOf(r,rows)
   return `<details ${foes(r).length?'open':''}><summary>Encounter builder & tracker</summary><div class="stack">
   <label>Party levels · one per character<input id="party-levels" value="${e(c.party)}" placeholder="3, 3, 4, 4"></label>
   <input id="find-creature" type="search" aria-label="Find a creature" placeholder="Find a creature by name">
@@ -70,6 +70,17 @@ export function namedConditions(text:string,all:Item[]){
   const words=text.toLowerCase().split(/[,;/]+/).map(s=>s.trim())
   return all.filter(x=>words.some(w=>w===x.title.toLowerCase()||w.startsWith(x.title.toLowerCase()+' ')))
 }
+/** One fighter for every creature of the list, with the kind it belongs to. Known fighters stay as they are. */
+export function lineUp(list:Foe[],known:Iterable<Unit>){
+  const tracked=new Map([...known].map(u=>[u.key,u])),units:Unit[]=[],kinds:Stats[]=[],counts=new Map<string,number>()
+  for(const f of list)for(let i=0;i<f.count;i++){
+    const n=(counts.get(f.id)??0)+1,key=f.id+'#'+n
+    counts.set(f.id,n)
+    units.push(tracked.get(key)??{key,name:f.name+' '+n,hp:f.hp,temp:0,initiative:0,conditions:''})
+    kinds.push(f)
+  }
+  return {units,kinds}
+}
 /** Rolls for everyone who has no initiative yet. */
 export function rollMissing(units:Unit[],kinds:Foe[],rng=Math.random){
   for(const u of units)if(!u.initiative&&!u.placed){
@@ -82,7 +93,7 @@ const conditionRules=(text:string,all:Item[])=>namedConditions(text,all)
   .map(x=>`<details><summary>${e(x.title)} · rules</summary><div class="writing">${markdown(x.body)}</div></details>`).join('')
 
 export function bindCombat(r:Row,rows:Row[]){
-  const c=state(r,rows),list=structuredClone(foes(r))
+  const c=fightOf(r,rows),list=structuredClone(foes(r))
   const q=(id:string)=>document.getElementById(id) as HTMLInputElement
   const picker=q('creature'),add=q('add-creature'),party=q('party-levels')
   let library:Map<string,Item>|undefined,conditions:Item[]=[]
@@ -110,18 +121,13 @@ export function bindCombat(r:Row,rows:Row[]){
   }
   const tracked=new Map(c.units.map(u=>[u.key,u]))
   function track(){
-    const units:Unit[]=[],kinds:Stats[]=[],counts=new Map<string,number>()
-    for(const f of list)for(let i=0;i<f.count;i++){
-      const n=(counts.get(f.id)??0)+1,key=f.id+'#'+n
-      counts.set(f.id,n)
-      if(!tracked.has(key))tracked.set(key,{key,name:f.name+' '+n,hp:f.hp,temp:0,initiative:0,conditions:''})
-      units.push(tracked.get(key)!)
-      kinds.push(f)
-    }
+    const {units,kinds}=lineUp(list,tracked.values())
+    // Somebody removed by a smaller count comes back as they were.
+    for(const u of units)tracked.set(u.key,u)
     c.units=units
     const box=q('fighters')
     const opened=new Set([...box.querySelectorAll('details[data-unit]')].flatMap(d=>(d as HTMLDetailsElement).open?[(d as HTMLElement).dataset.unit]:[]))
-    const headline=(u:Unit,f:Stats)=>u.name+' · '+(typeof f.ac==='number'?'AC '+f.ac+' · ':'')+(u.hp?u.hp+' HP':'Defeated')
+    const headline=(u:Unit,f:Stats)=>(u.placed||u.initiative?u.initiative+' · ':'')+u.name+' · '+(typeof f.ac==='number'?'AC '+f.ac+' · ':'')+(u.hp?u.hp+' HP':'Defeated')
     const bonus=(f:Stats)=>typeof f.initiative==='number'?' (bonus '+signed(f.initiative)+')':''
     const choices='<option value="">Choose…</option>'+conditions.map(x=>`<option>${e(x.title)}</option>`).join('')
     box.innerHTML=units.map((u,i)=>`<details data-unit="${e(u.key)}"${opened.has(u.key)?' open':''}><summary>${e(headline(u,kinds[i]))}</summary>
@@ -147,6 +153,9 @@ export function bindCombat(r:Row,rows:Row[]){
         el.querySelector('[data-rules]')!.innerHTML=conditionRules(state.value,conditions)
       }
     })
+    // Shown in turn order. The saved list keeps its own order, which numbers the fighters.
+    const rows=[...box.children]
+    units.map((u,i)=>({u,row:rows[i]})).sort((a,b)=>b.u.initiative-a.u.initiative).forEach(({row})=>box.append(row))
   }
   // An edited or deleted library entry is only pointed out. The copy changes when the DM asks for it.
   function showSources(){

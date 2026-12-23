@@ -120,7 +120,7 @@ export function readKind(text:string):Part|undefined{
 }
 const anySize='(?:'+sizes.join('|')+')'
 const creatureText=new RegExp('^('+anySize+'(?:(?:,| or) (?:or )?'+anySize+')*) (.+?)(?:, ([^,()]+))?$')
-function readCreature(text:string):Part|undefined{
+export function readCreature(text:string):Part|undefined{
   const m=creatureText.exec(text)
   if(!m)return
   const swarm=/^Swarm of (\w+) ([^()]+?)( \(.*\))?$/.exec(m[2])

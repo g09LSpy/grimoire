@@ -230,8 +230,9 @@ async function createMonster(){
   await save(names.monster)
   await set2('filter',names.monster)
   await p.locator('select[name=source]').selectOption('Homebrew')
-  await p.locator('select[name=cr]').selectOption('5')
-  await p.locator('select[name=type]').selectOption('Monstrosity')
+  await p.locator('select[name=crFrom]').selectOption('5')
+  await p.locator('select[name=crTo]').selectOption('5')
+  await p.locator('select[name=kind]').selectOption('monstrosity')
   await p.locator('[data-lib=view]').filter({hasText:names.monster}).waitFor()
   await lib('clear')
   await set2('filter','Aboleth')
@@ -246,6 +247,8 @@ async function createMonster(){
 const set2=(id,value)=>p.locator('#'+id).fill(value)
 
 async function fightWith(){
+  // Fighters stand in turn order. With even dice the higher bonus always goes first.
+  await p.evaluate(()=>{Math.random=()=>.5})
   await go('Prep')
   await click('new','Prep')
   await set2('title','Reeds at dusk')

@@ -40,9 +40,9 @@ test('no labelled fact stands on a page twice',()=>{
   assert.deepEqual(twice,[])
 })
 
-test('all 181 painted creatures show in the list, the others a symbol of their type',()=>{
+test('all 234 painted creatures show in the list, the others a symbol of their type',()=>{
   const all=load('monsters')
-  assert.equal(all.filter(pictureOf).length,181)
+  assert.equal(all.filter(pictureOf).length,234)
   const shelf={monster:true,gear:false,favourites:[],used:[],picture:()=>undefined}
   const plain=all.filter(x=>!pictureOf(x)).slice(0,5)
   const html=resultsView(shelf,'',plain,0)

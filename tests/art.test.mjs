@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {workPage,plates,works,licences,portraits,classPortrait,plate,slug,headerFor,emptyFor,forCreature,plateFor,sceneFor} from '../src/ui/art.ts'
+import {workPage,plates,works,licences,portraits,classPortrait,plate,slug,headerFor,emptyFor,forCreature,plateFor,sceneFor,forKind} from '../src/ui/art.ts'
 
 const tabs=['Campaign','Maps','Characters','Sessions','Story','Notes','World','NPCs','Gear','Monsters','Prep','Rules','Vault','Legal']
 const spec=JSON.parse(fs.readFileSync('docs/design/art.json','utf8'))
@@ -17,7 +17,7 @@ test('plates are bundled, small enough and match the manifest',()=>{
   const files=fs.readdirSync('public/art')
   assert.deepEqual(files.sort(),plates.map(p=>p.file.slice(5)).sort())
   for(const p of plates.filter(p=>p.roles.includes('header')))assert.ok(size(p)<=280_000,p.id)
-  assert.ok(plates.reduce((n,p)=>n+size(p),0)<14_000_000)
+  assert.ok(plates.reduce((n,p)=>n+size(p),0)<16_000_000)
   assert.equal(new Set(plates.map(p=>p.id)).size,plates.length)
   assert.deepEqual(plates.map(p=>p.id).sort(),spec.plates.map(p=>p.id).sort())
 })
@@ -50,7 +50,20 @@ test('creatures resolve by id or name, and only to a picture of their kind',()=>
   assert.equal(forCreature('Home-made Drake','Medium Dragon (Metallic)').types[0],'dragon')
   assert.equal(forCreature('Gelatinous Cube','Large Ooze'),undefined)
   assert.equal(plateFor('Gelatinous Cube'),undefined)
-  assert.ok(monsters.filter(m=>forCreature(m.id)).length>=180)
+  assert.ok(monsters.filter(m=>forCreature(m.id)).length>=234)
+})
+test('every creature type has one painting of its own mood',()=>{
+  for(const type of ['aberration','beast','celestial','construct','dragon','elemental','fey','fiend','giant','humanoid','monstrosity','ooze','plant','undead']){
+    const p=forKind(type)
+    assert.deepEqual(p?.kinds,[type]); assert.deepEqual(p.roles,['kind']); assert.equal(p.creatures,undefined)
+    assert.ok(size(p)<=80_000&&p.height>p.width&&p.width>=560,p.id)
+    assert.equal(forKind(type.toUpperCase()),p)
+  }
+  assert.equal(new Set(plates.filter(p=>p.kinds)).size,14)
+  assert.equal(forKind('Huge Dragon (Chromatic)').id,'kind-dragon')
+  assert.equal(forKind('Swarm of Tiny Beasts').id,'kind-beast')
+  assert.equal(forKind('Medium vehicle'),undefined)
+  assert.equal(forKind(''),undefined)
 })
 test('portraits put the best match first and a class has its own',()=>{
   assert.ok(portraits('elf ranger')[0].people.includes('ranger'))

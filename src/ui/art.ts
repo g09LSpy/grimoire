@@ -1,6 +1,6 @@
 import {plates,works} from './art-plates.ts'
 
-export type Role='header'|'scene'|'plate'|'creature'|'portrait'|'ornament'
+export type Role='header'|'scene'|'plate'|'creature'|'kind'|'portrait'|'ornament'
 /** One original work: who made it, where it came from and on what terms. */
 export type Credit={title:string,artist:string,date:string,from:string,source:string,licence:string,path?:string}
 /** One finished picture. title, artist and date name its main work. */
@@ -16,12 +16,15 @@ export type Plate={
   roles:Role[],
   tabs?:string[], emptyTabs?:string[], scenes?:string[],
   creatures?:string[], types?:string[],
+  /** Creature types whose mood this picture gives, for creatures without a picture of their own. */
+  kinds?:string[],
   /** Class, species and calling words for portraits. */
   people?:string[]
 }
 export {plates,works}
 export const licences:Record<string,string>={
   'CC0 1.0':'https://creativecommons.org/publicdomain/zero/1.0/',
+  'Public domain':'https://creativecommons.org/publicdomain/mark/1.0/',
   'CC BY-SA 3.0':'https://creativecommons.org/licenses/by-sa/3.0/',
   'CC BY-SA 4.0':'https://creativecommons.org/licenses/by-sa/4.0/'
 }
@@ -35,6 +38,7 @@ const headers=byKey(p=>p.tabs), empties=byKey(p=>p.emptyTabs), scenes=byKey(p=>p
 const large=byKey(p=>p.roles.includes('plate')?p.creatures:undefined)
 const small=byKey(p=>p.roles.includes('creature')?p.creatures:undefined)
 const families=byKey(p=>p.types)
+const kinds=byKey(p=>p.kinds)
 
 /** 'monsters/hydra', 'Hydra' and 'Giant Boar' become 'hydra' and 'giant-boar'. */
 /** Where a credit leads. The exact archive is in ASSETS.md; a link in the app should not start a download of 460 MB. */
@@ -51,6 +55,8 @@ export function forCreature(id:string,type=''):Plate|undefined{
 }
 /** The picture to stand beside a stat block, only when it shows this creature or a close relative. */
 export const plateFor=(id:string)=>large.get(slug(id))
+/** A place or mood for a creature type, such as 'Huge Dragon (Chromatic)' or 'undead'. It never shows the creature itself. */
+export const forKind=(type:string):Plate|undefined=>words(type).map(w=>kinds.get(w)??kinds.get(w.replace(/s$/,''))).find(Boolean)
 /** The first picture that suits the words of a scene, for example 'Storm off the coast'. */
 export const sceneFor=(text:string)=>words(text).map(w=>scenes.get(w)??scenes.get(w.replace(/s$/,''))).find(Boolean)
 

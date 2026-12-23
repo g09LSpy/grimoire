@@ -1,6 +1,6 @@
-# State of Grimoire, foundation phase
+# State of Grimoire, Monsters phase
 
-What works, how it was checked, and what is still open. This describes version 0.8.1.
+What works, how it was checked, and what is still open. This describes version 0.9.0.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -11,7 +11,8 @@ What works, how it was checked, and what is still open. This describes version 0
 | Records | Dossiers, relationships, citations, status and other filters, handouts. Forms and running fights ask before unsaved input is dropped | Browser tests. Timeline dates are manual. Markdown supports a subset. A handout prints in the browser, no real printer was tried. |
 | Prep | Encounter roster, XP budgets, fight tracker, print totals | Browser tests. The tracker follows creatures only. |
 | Characters | Builder, sheet with trackers and rests, inventory, rebuilt workbench sheets | Unit and browser tests, including every way out of a sheet with unsaved taps. Species traits and feat effects are text, apart from a few. Multiclass choices need the DM. |
-| Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. No challenge rating estimate. Two slips in the imported rules text remain: "In sight" for Insight in the Wizard skills, and +2 beside Wisdom 13 of the Ancient White Dragon. |
+| Monsters | Card wall and folio, own pictures, dice in the stat block, Fight now, paste import, balance check | Unit and browser tests at desktop and phone sizes. The estimate was compared with all 330 SRD creatures: 71% exact, 98% within one step. It does not count control spells, lair actions or damage from reactions. 96 creatures have no picture, see docs/design/WANTED.md. The tracker lists fighters by initiative when it opens, but does not re-sort while you type a new one; that belongs to the Combat phase. |
+| Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. Two slips in the imported rules text remain: "In sight" for Insight in the Wizard skills, and +2 beside Wisdom 13 of the Ancient White Dragon. |
 | Maps | Unchanged in use, split into modules | Compared step by step with the previous build. Zooming a map with 5,000 marks is well below the smooth target. |
 | Vault | Format number with upgrade backup, quick saves, shared snapshots for small changes, packs | Large packs come back exactly in tests and in the browser; a data folder near 320 MiB was not tried on Windows. Vaults and packs of all ten released versions open in tests. A vault damaged by the import fault of 0.7.0 exports again. The folder code on Windows was tested through a stand-in for the native part. |
 | Packaging | Windows installer, portable program and a signed Android app from CI, preview updater | Windows: not installed or started in this phase. Android: see ANDROID.md for the emulator test. Never on a real phone. |

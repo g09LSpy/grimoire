@@ -6,13 +6,24 @@ import {tabs} from './tabs.ts'
 
 const path=(tab:string)=>'#/'+tab.toLowerCase()
 let place=0, returning=false
+let returnTo=(_entry?:string)=>true
+
+/** The entry that lies open over its list. Back closes it before it leaves the chapter. */
+export const openedEntry=():string|undefined=>history.state?.entry
+export function followEntry(entry?:string){
+  if(entry===openedEntry())return
+  if(entry&&!openedEntry())history.pushState({place:++place,entry},'')
+  else history.replaceState(entry?{place,entry}:{place},'')
+}
+/** The chapter shows this entry, or its list, when Back or Forward asks. False keeps the page where it is. */
+export const onReturn=(show:typeof returnTo)=>{returnTo=show}
 
 export const chapterInAddress=()=>Object.keys(tabs).find(tab=>path(tab)===location.hash)
 
 export function openAddress(){
   state.current=chapterInAddress()??state.current
   place=Number(history.state?.place)||0
-  history.replaceState({place},'',path(state.current))
+  history.replaceState({place,entry:openedEntry()},'',path(state.current))
   window.addEventListener('popstate',onPop)
 }
 
@@ -34,7 +45,12 @@ function onPop(ev:PopStateEvent){
     return
   }
   const tab=chapterInAddress()
-  if(!tab||tab===state.current){if(ev.state!==null)place=next;return}
+  if(!tab||tab===state.current){
+    if(ev.state===null)returnTo()
+    else if(returnTo(ev.state.entry))place=next
+    else stay()
+    return
+  }
   act('go',tab).then(()=>{
     if(state.current===tab){if(ev.state!==null)place=next}
     else if(ev.state!==null)stay()

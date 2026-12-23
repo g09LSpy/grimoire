@@ -2,6 +2,7 @@
 import type {Context} from '../../core/context.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {pictureUrl} from '../../ui/picture.ts'
+import {pictureRows} from './pictures.ts'
 import type {Item} from './data.ts'
 import {craftReferences,groupsFor,recipeItems,shelfItems} from './lists.ts'
 
@@ -25,10 +26,12 @@ export async function openShelf({tab,records,assets}:Context){
   const row=(id:string)=>rowsById.get(id)!
   const find=(id:string):Item=>byId.get(id)!
   const blobs=new Map(assets.map(a=>[a.id,a.blob]))
-  /** The picture a homebrew entry was given by the DM. */
-  const picture=(x:Item)=>x.custom?pictureUrl(blobs.get(rowsById.get(x.id)?.imageId??'')):undefined
+  /** The picture the DM gave an entry. */
+  const pictures=pictureRows(tab==='Monsters'?records:[])
+  const imageOf=(x:Item)=>(x.custom?rowsById:pictures).get(x.id)?.imageId
+  const picture=(x:Item)=>pictureUrl(blobs.get(imageOf(x)??''))
   return {
-    picture,tab,monster:tab==='Monsters',gear:tab==='Gear',kind,groups,rows,row,find,
+    records,picture,tab,monster:tab==='Monsters',gear:tab==='Gear',kind,groups,rows,row,find,
     heroes,recipes,campaign,favourites,used,items,craftRules
   }
 }
