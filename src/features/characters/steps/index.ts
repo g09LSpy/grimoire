@@ -13,6 +13,6 @@ import {journal} from './journal.ts'
 
 export const steps:[string,(b:Builder)=>string][]=[
   ['Identity',identity],['Ancestry',ancestry],['Abilities',abilities],['Equipment',equipment],['Training',training],
-  ['Spells',spells],['Levels',levels],['Homebrew',homebrew],['Journal',journal],['Sheet',sheetView]
+  ['Spells',spells],['Levels & choices',levels],['Homebrew',homebrew],['Journal',journal],['Sheet',sheetView]
 ]
-export const tabs={identity:0,abilities:2,spells:5,sheet:9}
+export const tabs={identity:0,abilities:2,spells:5,levels:6,sheet:9}

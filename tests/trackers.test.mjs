@@ -19,6 +19,8 @@ const start=(patch={},fields={})=>{
   const h=hero(patch),max=limitsOf(h),row=entry('Characters','Ila','Text',{...fields,hero:h})
   return {h,max,row,t:T.readTrackers(row,h,max)}
 }
+/** Counters the DM made. Those of the class are tested in growth.test.mjs. */
+const own=t=>t.counters.filter(c=>!T.isResource(c))
 const at=minute=>new Date(Date.UTC(2026,0,1,20,minute))
 
 test('damage takes temporary hit points first, healing stops at the maximum and clears death saves',()=>{
@@ -134,7 +136,7 @@ test('restoring an old version is a real edit, not a tap',()=>{
 test('values survive storage, workbench fields stay in step and remarks are kept',()=>{
   const {h,max,row,t}=start({hitDice:'two from the ring'},{AP:'3',Ascension:'II, of the flame','Spent 1':'2','Death failures':'1',
     Inspiration:'yes','Temp HP':'4',STR:'10'})
-  assert.deepEqual(t.counters.map(c=>[c.name,c.current,c.text]),[['AP',3,undefined],['Ascension',0,'II, of the flame']])
+  assert.deepEqual(own(t).map(c=>[c.name,c.current,c.text]),[['AP',3,undefined],['Ascension',0,'II, of the flame']])
   assert.deepEqual([t.slots[0],t.failures,t.inspired,t.temp],[2,1,true,4])
   const next={...T.stepCounter(t,'field:AP',2),slots:[3,0,0,0,0,0,0,0,0],inspired:false,temp:0,dice:{d6:1},exhaustion:1}
   const saved=T.recordTrackers(row,next,max,at(0))
@@ -154,7 +156,7 @@ test('damaged tracker data never breaks a sheet',()=>{
     const t=T.readTrackers(entry('Characters','x','',{trackers}),h,max)
     assert.equal(t.slots.length,9)
     assert.ok(t.successes<=3)
-    for(const c of t.counters)assert.deepEqual([c.current,c.max,c.reset],[99999,0,'none'])
+    for(const c of own(t))assert.deepEqual([c.current,c.max,c.reset],[99999,0,'none'])
   }
 })
 
@@ -193,7 +195,7 @@ test('a workbench sheet is rebuilt with everything it said',async t=>{
   const tr=T.readTrackers(saved,saved.fields.hero,max)
   assert.deepEqual([T.hitPoints(tr,max),tr.temp,tr.pact,tr.slots[2],tr.successes,tr.failures,tr.inspired,tr.conditions,tr.dice],
     [19,3,1,0,1,2,true,'Poisoned',{d8:2}])
-  assert.deepEqual(tr.counters.map(x=>[x.name,x.current,x.max]),[['AP',2,null],['Ascension',1,3]])
+  assert.deepEqual(own(tr).map(x=>[x.name,x.current,x.max]),[['AP',2,null],['Ascension',1,3]])
 })
 
 test('a sparse workbench sheet invents nothing',async t=>{
@@ -215,14 +217,15 @@ test('the panel escapes what the DM typed and acts on every button',()=>{
   const form={'#counter-name':'<b>Luck</b>','#counter-now':'2','#counter-max':'3','#counter-reset':'long','#hp-amount':'5'}
   const page={b,panel:b.panel,field:s=>form[s]??'',form:()=>{}}
   const made=trackerAction('keep:',page).next
-  assert.deepEqual([made.counters[0].current,made.counters[0].max,made.counters[0].reset],[2,3,'long'])
+  const luck=t=>own(t)[0]
+  assert.deepEqual([luck(made).current,luck(made).max,luck(made).reset],[2,3,'long'])
   b.existing=T.recordTrackers(row,made,sheetOf(b).limits)
   const html=trackerPanel(b,b.panel)
   assert.doesNotMatch(html,/<img>|<b>Luck/)
   assert.match(html,/Bell-touched/)
-  const id=made.counters[0].id
-  assert.equal(trackerAction('count:'+id+':1',page).next.counters[0].current,3)
-  assert.equal(trackerAction('drop:'+id,page).next.counters.length,0)
+  const id=luck(made).id
+  assert.equal(trackerAction('count:'+id+':1',page).next.counters.find(c=>c.id===id).current,3)
+  assert.equal(own(trackerAction('drop:'+id,page).next).length,0)
   assert.equal(trackerAction('damage',page).next.hp,27)
   assert.equal(trackerAction('temp',page).next.temp,5)
   assert.equal(trackerAction('slot:2:1',page).next.slots[2],1)

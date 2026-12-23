@@ -15,6 +15,11 @@ export type Outcome={next?:T.Trackers,redraw?:boolean,message?:string}
 const amount=(text:string)=>/^\d{1,5}$/.test(text.trim())?Number(text):undefined
 
 function keepCounter(t:T.Trackers,id:string,{field}:Page):Outcome{
+  const known=t.counters.find(c=>c.id===id)
+  if(known&&T.isResource(known)){
+    const left=amount(field('#counter-now'))
+    return left===undefined?{message:'Enter a number.'}:{next:T.setCounter(t,id,{current:Math.min(left,known.max??left)})}
+  }
   const name=field('#counter-name').trim(),now=field('#counter-now').trim(),max=amount(field('#counter-max'))??null
   if(!name)return {message:'Name the counter first.'}
   const number=amount(now)
@@ -54,7 +59,7 @@ export function trackerAction(key:string,page:Page):Outcome{
   const [op,...rest_]=key.split(':'),last=rest_.at(-1)??''
   const {trackers:t,limits:max}=sheetOf(page.b),by=Number(last)
   // Counter ids may hold a colon themselves, so only the step is cut off.
-  const id=op==='count'?rest_.slice(0,-1).join(':'):rest_.join(':')
+  const id=op==='count'||op==='use'?rest_.slice(0,-1).join(':'):rest_.join(':')
   switch(op){
     case 'hp':return {next:by<0?T.damage(t,max,-by):T.heal(t,max,by)}
     case 'damage':case 'heal':case 'temp':return changeHp(t,max,op,page)
@@ -69,6 +74,10 @@ export function trackerAction(key:string,page:Page):Outcome{
     case 'exhaustion':return {next:{...t,exhaustion:Math.max(0,Math.min(6,t.exhaustion+by))}}
     case 'condition':return {next:T.toggleCondition(t,id)}
     case 'count':return {next:T.stepCounter(t,id,by)}
+    case 'use':{
+      const c=t.counters.find(c=>c.id===id)
+      return c?{next:T.setCounter(t,id,{current:c.current>by?c.current-1:c.current+1})}:{}
+    }
     case 'edit':page.form(counterForm(t.counters.find(c=>c.id===id)));return {}
     case 'keep':return keepCounter(t,id,page)
     case 'drop':return {next:{...t,counters:t.counters.filter(c=>c.id!==id)}}

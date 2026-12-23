@@ -26,5 +26,7 @@ export function heroFromEntry(r?:Row):Hero{
   c.current=String(f['Current HP']??'')
   if(String(f.AC??'').trim()&&Number.isFinite(Number(f.AC)))c.overrides.ac=Number(f.AC)
   if(String(f['Max HP']??'').trim()&&Number.isFinite(Number(f['Max HP'])))c.overrides.hp=Number(f['Max HP'])
+  // Whoever wrote the levels down has made their choices.
+  c.settled=f['Class and levels']?c.levels.length:0
   return c
 }

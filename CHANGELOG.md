@@ -1,5 +1,22 @@
 # Grimoire
 
+## 0.13.0 · The company
+
+Before you update, export a full pack in Vault. Characters you have open as they are, with the same numbers apart from the one below. A sheet now also remembers which choice was made at which level. **If you use Grimoire on two devices, update both.** An older version that saves a character drops that memory. The numbers stay right, and the sheet then counts as filled in by hand.
+
+- **Characters opens on the party**: hit points, AC, passive Perception, Insight and Investigation, speed, conditions and what is used up, for everybody at once. Under it stands who is best at each skill and save, and which languages the party speaks. The list with search and filters is still there, as **Everybody**.
+- **A rest for the whole party**, with Hit Dice rolled here or typed from the table, a look at what will change, and a button to undo it. **Award XP** to all of them, each or divided.
+- **Each character has a page to play from**, with the trackers, attacks, spells and features. Print and export are there too.
+- **Level up on one screen**: the class, hit points by average, roll or typed, every choice that comes with the level, and what changes. Keep it, or walk away and nothing happened.
+- **Every class from level 1 to 20** gives what the 2024 rules give: subclasses, feats, Epic Boons, Fighting Styles, Expertise, masteries, Metamagic, invocations, spells and always prepared spells.
+- **Multiclassing**: scores that a class asks for, the shorter list of training, shared spell slots, Pact Magic beside them, and a subclass for each class.
+- **Class resources** such as Rage, Focus Points, Channel Divinity and Sorcery Points count along with the level and return with the right rest. Homebrew classes with a table do the same.
+- **Hooks and goals**: what pulls each character into the story. Whoever waited longest for the spotlight stands first.
+- **Fill the rest in for me** makes the choices that are still open, and everything stays open to change.
+- One number can differ: the Archery style now counts its +2 to hit, also on sheets you have. If you added it by hand, take your own +2 away.
+- A new character gets a weapon that suits the class, and damage as large as the hit point maximum kills at once, as the rules say.
+- Opening a character shows its page first. **Edit** leads to the form.
+
 ## 0.12.0 · Faces
 
 Before you update, export a full pack in Vault. The people you have open as they are. One thing is new in what is stored: the portrait you choose from the app is a small extra field. 0.11.0 keeps that field, but does not show the portrait.

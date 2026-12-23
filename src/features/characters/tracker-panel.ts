@@ -53,7 +53,7 @@ function deathSaves(t:T.Trackers){
     marks('successes','Successes','Death save success','✓')+marks('failures','Failures','Death save failure','✕'))
 }
 
-const exhaustionText=(n:number)=>!n?'None':n>=6?'Level 6 · the character dies':
+export const exhaustionText=(n:number)=>!n?'None':n>=6?'Level 6 · the character dies':
   'Level '+n+' · D20 Tests −'+n*2+', Speed −'+n*5+' ft.'
 
 function slots({trackers:t,limits:max}:Sheet){
@@ -70,7 +70,16 @@ function dice({trackers:t,limits:max}:Sheet){
 }
 
 const resets:Record<T.Reset,string>={none:'no reset',short:'resets on a Short or Long Rest',long:'resets on a Long Rest'}
+// Few uses are easier to tap than to count down.
+function resource(c:T.Counter){
+  const max=c.max??0,back=c.regain?'one back on a Short Rest, all on a Long Rest':resets[c.reset]
+  if(max>6)return row(c.name,c.current+' / '+max+' · '+back,[-5,-1,1,5].map(n=>
+    named('count:'+c.id+':'+n,(n<0?'−':'+')+Math.abs(n),c.name+(n<0?' down ':' up ')+Math.abs(n))).join('')+act('edit:'+c.id,'Set','quiet'))
+  return row(c.name,c.current+' of '+max+' left · '+back,Array.from({length:max},(_,i)=>
+    named('use:'+c.id+':'+i,i<c.current?'◆':'◇',c.name+' '+(i+1)+(i<c.current?', available':', spent'))).join(''))
+}
 function counter(c:T.Counter){
+  if(T.isResource(c))return resource(c)
   const state=c.text!==undefined?c.text:c.current+(c.max===null?'':' / '+c.max)+' · '+resets[c.reset]
   const steps=c.text!==undefined?'':
     named('count:'+c.id+':-1','−1',c.name+' down')+named('count:'+c.id+':1','+1',c.name+' up')
@@ -82,6 +91,10 @@ const resetChoices=(chosen:T.Reset='none')=>Object.entries({none:'Never',short:'
 
 export function counterForm(c?:T.Counter){
   const value=c?.text??c?.current??''
+  if(c&&T.isResource(c))return `<details class="counter-form" open><summary>Change ${e(c.name)}</summary>
+    <div class="form-grid"><label>Now<input id="counter-now" value="${e(value)}" inputmode="numeric"></label></div>
+    <p>The maximum of ${e(c.max)} follows the level. To use another one, add a counter with the same name.</p>
+    <div class="actions">${act('keep:'+c.id,'Save')}</div></details>`
   return `<details class="counter-form" ${c?'open':''}><summary>${c?'Change '+e(c.name):'Add a counter'}</summary>
     <div class="form-grid"><label>Name<input id="counter-name" maxlength="60" value="${e(c?.name??'')}"></label>
     <label>Now<input id="counter-now" value="${e(value)}" inputmode="numeric"></label>

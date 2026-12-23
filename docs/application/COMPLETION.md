@@ -1,6 +1,6 @@
-# State of Grimoire, NPCs phase
+# State of Grimoire, Characters phase
 
-What works, how it was checked, and what is still open. This describes version 0.12.0.
+What works, how it was checked, and what is still open. This describes version 0.13.0.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -13,7 +13,7 @@ What works, how it was checked, and what is still open. This describes version 0
 | NPCs | Wall of faces, a page for each person, and a generator in which every field can be locked and rolled again, with undo, portraits and links into the campaign | Unit tests, and a browser test of every button at desktop and phone size with typed text and clicks. With 10,000 records: start 0.9 s, search on the wall 25 ms, a person rolled in 48 ms and saved in 0.3 s. No tiefling portrait, one goliath and one gnome; few old women and few people with dark skin. The page says so when nobody suits. See docs/design/WANTED.md. The arrows of the browser follow a person and the wall, not the three parts of the chapter. Undo is gone after a reload, the person is not. |
 | Prep | Encounter roster, XP budgets with a second look, print totals, random tables that lead to each other. The fight itself is in Combat | Unit and browser tests. The second look is a rule of thumb, not a rule of the game. |
 | Combat | Turn order with party, foes and guests, turn reminders, conditions with rules, concentration, death saves, legendary and lair actions, dice, damage for many, undo, recovery after a crash | Unit tests, and a browser test that plays a whole fight at desktop and phone size, kills the window in the middle, and uses two windows at once. With 10,000 records: start 1.2 s, creature search 4 ms, a turn 20 ms. Resistances are shown beside the damage buttons, not applied. Undo is gone after the app is closed; the fight is not. |
-| Characters | Builder, sheet with trackers and rests, inventory, rebuilt workbench sheets | Unit and browser tests, including every way out of a sheet with unsaved taps. Species traits and feat effects are text, apart from a few. Multiclass choices need the DM. |
+| Characters | Party overview with rests and XP for all, a page for each character, a level on one screen, multiclassing, class resources, hooks and the spotlight, builder and import | Unit tests check levels 1 to 20 of all twelve classes against the tables in the SRD text, and multiclass spell slots. A browser test clicks and types through the chapter at desktop and phone size. With 10,000 records: start 0.4 s, the chapter 0.14 s, a character 0.05 s, a level 0.1 s. Many effects of features and feats are text to read, not numbers that change by themselves. Import does not bring used resources, and does not warn about a character of the same name. No tiefling portrait and few orcs, so two characters may share a face. |
 | Monsters | Card wall and folio, own pictures, dice in the stat block, Fight now, paste import, balance check | Unit and browser tests at desktop and phone sizes. The estimate was compared with all 330 SRD creatures: 71% exact, 98% within one step. It does not count control spells, lair actions or damage from reactions. 96 creatures have no picture, see docs/design/WANTED.md. |
 | Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. Two slips in the imported rules text remain: "In sight" for Insight in the Wizard skills, and +2 beside Wisdom 13 of the Ancient White Dragon. |
 | Maps | Unchanged in use, split into modules | Compared step by step with the previous build. Zooming a map with 5,000 marks is well below the smooth target. |
@@ -38,8 +38,9 @@ Ordered by how much it can hurt.
 
 12. **An older version drops the party from a fight.** 0.9.0 and earlier know foes only: saving an encounter there removes characters, guests, turn and log. Hit points on the sheets stay, and the entry's history has the fight. Update every device.
 13. **Very large letters on a phone.** With the text size of the browser at 200%, the bars at the bottom take most of a small screen, in every chapter.
-14. Links go by name. A link to a deleted entry still looks like a link and opens the search. Two people of one name are warned about when the second is made in NPCs.
-15. Small ones: if a window crashes and is opened again within a minute on a browser without Web Locks, its unsaved tracker values are offered only after that minute. After two failed saves in a row the message may blame another window. Text typed in a player handout preview is dropped without a question.
+14. **An older version forgets the choices of a character.** 0.12.0 and earlier drop what was chosen at which level when they save a sheet. The numbers stay, and choices already made are not asked again. The same goes for changing the class of a sheet made before 0.13.0: choices of the new class are made by hand.
+15. Links go by name. A link to a deleted entry still looks like a link and opens the search. Two people of one name are warned about when the second is made in NPCs.
+16. Small ones: if a window crashes and is opened again within a minute on a browser without Web Locks, its unsaved tracker values are offered only after that minute. After two failed saves in a row the message may blame another window. Text typed in a player handout preview is dropped without a question.
 
 ## Release steps
 

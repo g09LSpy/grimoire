@@ -1,6 +1,6 @@
 // Markup shared by the builder steps, the sheet and the roster. Everything is escaped here.
 import {escape as e,markdown} from '../../core/journal.ts'
-import {abilities as A,derive} from './engine.ts'
+import {abilities as A,derive,subclassIn} from './engine.ts'
 import type {Hero} from './draft.ts'
 import {list,type Catalog} from './lists.ts'
 
@@ -23,12 +23,13 @@ export const stats=(o:Record<string,unknown>)=>'<div class="hero-stats">'+
 export const portrait=(c:Hero)=>/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(c.portrait)?
   '<img width="112" alt="Character portrait" src="'+e(c.portrait)+'">':''
 
-export const summary=(c:Hero)=>[c.species,...[...new Set(c.levels)].map(k=>k+' '+c.levels.filter(x=>x===k).length),c.subclass]
-  .filter(Boolean).join(' · ')
+export const summary=(c:Hero)=>[c.species,...[...new Set(c.levels)].map(k=>k+' '+c.levels.filter(x=>x===k).length),
+  ...new Set([...[...new Set(c.levels)].map(k=>subclassIn(c,k)),c.subclass])].filter(Boolean).join(' · ')
 
 export const strip=(c:Hero,d=derive(c))=>stats({
   Level:d.level,HP:(c.current||d.hp)+' / '+d.hp,AC:d.ac,Initiative:plus(d.initiative),
-  Proficiency:plus(d.pb),Perception:d.passive,Attack:plus(d.attack),'Spell DC':d.dc
+  Proficiency:plus(d.pb),Speed:d.speed+' ft.',Perception:d.passive,Insight:d.insight,Investigation:d.investigation,Attack:plus(d.attack),
+  'Spell DC':d.casters.length?[...new Set(d.casters.map(x=>x.dc))].join(' / '):d.dc
 })
 
 export const totalScores=(c:Hero)=>Object.fromEntries(A.map((a,i)=>[a,c.scores[i]+c.bonus[i]]))

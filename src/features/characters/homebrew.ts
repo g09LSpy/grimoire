@@ -34,6 +34,9 @@ export function campaignOption(row:Row,equipment:Item[]){
   return more&&{id:row.id,title:row.title,body:'Homebrew · '+row.body,brew,...more}
 }
 
+// Columns that count what a character knows, not what can be spent.
+const known=/cantrip|prepared|spells|known|mastery|invocation|bonus|damage/i
+
 /** Numbers by title. Only the entries a character uses are ever read. */
 export function homebrewSource(rows:Row[],equipment:Item[]):Homebrew{
   const byTitle=new Map<string,Row>()
@@ -52,7 +55,7 @@ export function homebrewSource(rows:Row[],equipment:Item[]):Homebrew{
   return {
     classOf(name){
       const brew=find('classes',name,'class')
-      return brew&&{die:brew.die??8,saves:brew.saves??[],primary:brew.primary?.[0]??'STR',casting:brew.casting}
+      return brew&&{die:brew.die??8,saves:brew.saves??[],primary:brew.primary?.[0]??'STR',casting:brew.casting,subclassAt:brew.subclassLevels?.[0]}
     },
     subclassOf(name){
       const brew=find('subclasses',name,'subclass')
@@ -66,6 +69,19 @@ export function homebrewSource(rows:Row[],equipment:Item[]):Homebrew{
       const item=gear(name)
       return item?.armor?.category==='Shield'?armorClass(item):undefined
     },
+    speedOf:name=>find('species',name,'species')?.speed,
+    countersOf(name,level){
+      const brew=find('classes',name,'class')
+      return (brew?.resources??[]).flatMap(r=>{
+        const value=String(r.values?.[level-1]??'').trim()
+        if(!r.name||known.test(r.name)||!/^\d{1,3}$/.test(value))return []
+        // The text of the feature says whether a Short Rest is enough.
+        const stem=r.name.toLowerCase().replace(/s$/,'')
+        const text=(brew?.features??[]).filter(f=>f.name.toLowerCase().includes(stem)||f.text?.toLowerCase().includes(stem)).map(f=>f.text??'').join(' ')
+        return [[r.name,Number(value),/\bShort (?:or Long )?Rest\b/i.test(text)?'short':'long'] as [string,number,'short'|'long']]
+      })
+    },
+    weaponRanged:name=>gear(name)?.weapon?.kind==='Ranged',
     weaponBonus:name=>{
       const item=gear(name)
       return item?.category==='Weapon'?item.bonus??0:0

@@ -160,12 +160,12 @@ main:has(.war[data-view=fight]) .folio-head .plate img{object-position:50% 62%}
 .muster{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.9fr);gap:1.2rem 2.4rem;align-items:start}
 .muster>section{display:grid;gap:.7rem}
 .muster h3,.aftermath h3,.muster-add h3{font-size:var(--step1)}
-:is(.foes,.heroes,.targets,.found){list-style:none;padding:0}
+:is(.foes,ul.heroes,.targets,.found){list-style:none;padding:0}
 .foes li{display:flex;gap:.9rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
 .foes li>div{flex:1;min-width:0}
 .foes .face{width:5rem;height:5rem}
-.foes strong,.heroes strong,.targets strong,.found strong{display:block;font:var(--headline-weight) 1.2rem/1.2 var(--display)}
-.foes small,.heroes small,.targets small,.found small{display:block;color:var(--muted);line-height:1.3}
+.foes strong,ul.heroes strong,.targets strong,.found strong{display:block;font:var(--headline-weight) 1.2rem/1.2 var(--display)}
+.foes small,ul.heroes small,.targets small,.found small{display:block;color:var(--muted);line-height:1.3}
 .foes .line{margin-top:.35rem}
 .foes select{flex:0 1 9.5rem;width:auto}
 .stepper{display:inline-flex;align-items:center;gap:.5rem}
@@ -175,9 +175,9 @@ main:has(.war[data-view=fight]) .folio-head .plate img{object-position:50% 62%}
 .finder input[type=search]{align-self:end}
 .found{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:.3rem;margin-top:.5rem}
 .found button{width:100%;justify-content:flex-start;text-align:start;padding:.3rem .5rem}
-.heroes li{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--line)}
-.heroes li>label:not(.present){flex:0 0 6rem}
-.heroes .present{flex:1}
+ul.heroes li{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--line)}
+ul.heroes li>label:not(.present){flex:0 0 6rem}
+ul.heroes .present{flex:1}
 .difficulty .figure{font:400 2.2rem/1 var(--display);color:var(--number)}
 .aftermath{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem;align-items:start}
 

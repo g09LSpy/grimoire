@@ -11,7 +11,7 @@ import {trackerSession,type TrackerSession} from './tracker-session.ts'
 import {recordTrackers,type Trackers} from './trackers.ts'
 import {strip} from './ui.ts'
 
-type Host={update:(rows:Row[])=>void,notify:(text:string)=>void}
+type Host={update:(rows:Row[])=>void,/** Draws the figures above the panel again. */ numbers:()=>void,notify:(text:string)=>void}
 
 export function bindTable(root:HTMLElement,b:Builder,host:Host){
   let session:TrackerSession|undefined,stored:Row|undefined
@@ -49,7 +49,8 @@ export function bindTable(root:HTMLElement,b:Builder,host:Host){
     const conditions=root.querySelector<HTMLDetailsElement>('.trackers details:not(.counter-form)')
     if(conditions)conditions.open=conditionsOpen
     const d=derive(b.hero)
-    root.querySelector('#sheet-strip')!.innerHTML=root.querySelector('#numbers')!.innerHTML=strip(b.hero,d)
+    root.querySelector('#sheet-strip')!.innerHTML=strip(b.hero,d)
+    host.numbers()
     root.querySelector('#sheet-resources')!.innerHTML=resources(b.hero,d,b.existing)
     if(focused)[...root.querySelectorAll<HTMLElement>('.trackers [data-hero]')].find(x=>x.dataset.hero===focused)?.focus({preventScroll:true})
   }

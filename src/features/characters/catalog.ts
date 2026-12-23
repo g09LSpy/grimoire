@@ -38,7 +38,8 @@ export function origin(title:string){
   }
 }
 
-export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalog>>,selected:string[],changed:()=>void){
+export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalog>>,selected:string[],changed:()=>void,
+  /** Narrows the list to what this character can learn, until the DM wants to see everything. */ fits?:(s:Rule)=>boolean){
   const spells=data.spells.map(s=>({
     ...s,classes:Array.isArray(s.classes)?s.classes:[],
     index:[s.title,s.body].join(' ').toLowerCase()
@@ -52,13 +53,13 @@ export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalo
       <label>School<select><option value="">All schools</option>${options(spells.map(s=>s.school||'').filter(Boolean))}</select></label>
     </div>
     <div class="actions"><label><input type="checkbox"> Ritual</label><label><input type="checkbox"> Concentration</label>
-      <label><input type="checkbox"> Selected only</label><button type="button" class="quiet">Clear filters</button></div>
+      <label><input type="checkbox"> Selected only</label>${fits?'<label><input type="checkbox" checked> Only what fits this character</label>':''}<button type="button" class="quiet">Clear filters</button></div>
     <small role="status"></small><div class="hero-spells"></div>
     <div class="split"><button type="button">Previous spells</button><button type="button">Next spells</button></div>
   </div>`
   const search=root.querySelector('input')!
   const [byClass,level,school]=Array.from(root.querySelectorAll('select'))
-  const [ritual,concentration,chosen]=Array.from(root.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))
+  const [ritual,concentration,chosen,fitting]=Array.from(root.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))
   const [clear,prev,next]=Array.from(root.querySelectorAll('button'))
   const list=root.querySelector<HTMLElement>('.hero-spells')!
   const status=root.querySelector('small')!
@@ -72,7 +73,7 @@ export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalo
     const matches=spells.filter(s=>
       (!query||s.index.includes(query))&&(!byClass.value||s.classes.includes(byClass.value))&&
       (!level.value||String(s.level)===level.value)&&(!school.value||school.value===s.school)&&
-      (!ritual.checked||s.ritual)&&(!concentration.checked||s.concentration)&&(!chosen.checked||selected.includes(s.title)))
+      (!ritual.checked||s.ritual)&&(!concentration.checked||s.concentration)&&(!chosen.checked||selected.includes(s.title))&&(!fitting?.checked||chosen.checked||selected.includes(s.title)||fits!(s)))
     page=Math.max(0,Math.min(page,Math.ceil(matches.length/size)-1))
     prev.disabled=!page
     next.disabled=(page+1)*size>=matches.length
@@ -81,7 +82,7 @@ export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalo
     list.innerHTML=current.map(s=>{
       const info=[s.level===0?'Cantrip':s.level!=null?'Level '+s.level:'',s.school,s.ritual?'Ritual':'',s.concentration?'Concentration':''].filter(Boolean).join(' · ')
       return `<div class="row"><div><details><summary>${e(s.title)}</summary><div class="writing">${markdown(s.body)}</div></details><small>${e(info)}</small></div>
-        <label><input type="checkbox" aria-label="Select ${e(s.title)}" ${selected.includes(s.title)?'checked':''}> In book</label></div>`
+        <label><input type="checkbox" aria-label="Select ${e(s.title)}" ${selected.includes(s.title)?'checked':''}> Chosen</label></div>`
     }).join('')
     list.querySelectorAll('input').forEach((box,i)=>{
       box.onchange=()=>{
@@ -97,10 +98,11 @@ export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalo
   }
   function filter(){page=0;draw()}
   search.oninput=filter
-  for(const field of [byClass,level,school,ritual,concentration,chosen])field.onchange=filter
+  for(const field of [byClass,level,school,ritual,concentration,chosen,fitting].filter(Boolean))field.onchange=filter
   clear.onclick=()=>{
     search.value=byClass.value=level.value=school.value=''
     ritual.checked=concentration.checked=chosen.checked=false
+    if(fitting)fitting.checked=false
     filter()
   }
   prev.onclick=()=>{page--;draw();search.focus()}

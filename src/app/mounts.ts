@@ -48,14 +48,15 @@ async function mountCharacters(stale:()=>boolean){
   const {registerHomebrew}=await import('../features/characters/homebrew.ts')
   await registerHomebrew(state.vault.records)
   if(stale())return
+  onReturn(()=>true)
   mount($('#company'),state.vault.records,{
-    show,notify,download,
+    show,notify,download,entry:openedEntry,follow:followEntry,onReturn,
     dirty:value=>{state.heroDirty=value},
-    save:async row=>{
+    save:async (row,added=[])=>{
       if(state.busy)throw Error(busy)
       state.busy=true
       try{
-        await commitChanges([row])
+        await commitChanges([row],{added})
         state.heroDirty=false
         notify('Character saved')
       }finally{state.busy=false}
