@@ -1,6 +1,6 @@
 [package]
 name = "grimoire"
-version = "0.8.0"
+version = "0.8.1"
 description = "Private campaign journal and tabletop atlas"
 edition = "2021"
 publish = false
@@ -8,6 +8,10 @@ publish = false
 [lib]
 name = "grimoire_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Only for tests/android.mjs, which steers the app through the inspector. Never in a published build.
+devtools = ["tauri/devtools"]
 
 [build-dependencies]
 tauri-build = { version = "=2.8.1", features = [] }
@@ -27,3 +31,8 @@ serde_json = "1"
 semver = "1"
 rfd = "0.15"
 base64 = "0.22"
+
+[target.'cfg(target_os = "android")'.dependencies]
+base64 = "0.22"
+tauri-plugin-dialog = "2.9"
+tauri-plugin-fs = "2.8"
