@@ -210,7 +210,9 @@ body:has(.war[data-view=fight]) #notice{right:auto;left:var(--pad)}
 /* A phone on its side: every line of height goes to the fight. */
 @media(min-width:51.01rem) and (max-height:32rem){
  main:has(.war:is([data-view=fight],[data-view=setup],[data-view=end])) .folio-head{display:none}
+ main:has(.war){min-height:0!important}
  .war-bar{padding-block:.2rem}
+ .war .war-page .tray{position:static}
  .war-now strong{font-size:1.3rem}
 }
 @media(max-width:70rem){.muster,.aftermath{grid-template-columns:minmax(0,1fr)}}
