@@ -1,8 +1,8 @@
 // A fight as plain data, and everything that can happen in it. Pure functions: each returns a new state and never
 // touches the page or the vault. Rules: SRD 5.2.1, Playing the Game (Combat, Damage and Healing) and Rules Glossary.
 import type {Foe} from '../campaign/engine.ts'
-import {lineUp,type Fight as SavedFight,type Unit} from '../campaign/encounter.ts'
-import {withFoes} from '../library/combat-link.ts'
+import {lineUp,withRoster,type Fight as SavedFight,type Unit} from '../campaign/encounter.ts'
+import {mostFoes,withFoes} from '../library/combat-link.ts'
 import type {Item} from '../library/data.ts'
 import {bounds,rollDice} from '../../homebrew/calc.ts'
 import type {Limits,Trackers} from '../characters/trackers.ts'
@@ -361,6 +361,13 @@ export function addFoes(s:State,cast:Cast,x:Item,count:number):State{
   const out={...s,foes,fight:{...s.fight,units:[...units as Fighter[],...others]}}
   return s.fight.turn?note(out,(count>1?count+' × ':'')+x.title+' joined'):out
 }
+/** Changes how many there are of one row of the list. Nought takes the row away. The others keep everything about them. */
+export function setCount(s:State,row:number,count:number):State{
+  const n=clamp(Math.trunc(count)||0,0,mostFoes)
+  if(!s.foes[row]||s.foes[row].count===n)return s
+  const foes=s.foes.flatMap((f,i)=>i!==row?[f]:n?[{...f,count:n}]:[])
+  return {...s,foes,fight:withRoster(s.fight,foes)}
+}
 export function addHero(s:State,hero:Hero,trackers?:Trackers):State{
   const key=hero.id+'#1',known=unitOf(s,key),absent=(s.fight.absent??[]).filter(id=>id!==hero.id)
   const heroes=trackers&&!s.heroes[hero.id]?{...s.heroes,[hero.id]:trackers}:s.heroes
@@ -423,6 +430,19 @@ export function toughen(s:State,cast:Cast,id:string,how:Toughness,rng:()=>number
     s=editFighter(s,cast,u.key,{max:Math.max(1,max)})
   }
   return s
+}
+
+/** Takes their place in the order away, so that they roll again. */
+export const unplace=(s:State,keys:string[]):State=>
+  ({...s,fight:{...s.fight,units:s.fight.units.map(u=>keys.includes(u.key)?{...u,initiative:0,placed:undefined,tie:undefined}:u)}})
+/** Surprise counts for the initiative roll, so an earlier roll no longer holds. */
+export const setSurprised=(s:State,keys:string[],surprised:boolean):State=>
+  ({...s,fight:{...s.fight,units:unplace(s,keys).fight.units.map(u=>keys.includes(u.key)?{...u,surprised:surprised||undefined}:u)}})
+/** Whether the fight is in the lair of one of the creatures, and what the DM's own lair does on initiative 20. */
+export function setLair(s:State,cast:Cast,lair:boolean,text=s.fight.lairText??''):State{
+  const change={lair:lair||undefined,lairText:text.trim()?text:undefined},next=(x:State)=>({...x,fight:{...x.fight,...change}})
+  // A lair that is gone in the middle of its own turn hands the turn on.
+  return next(s.fight.turn===lairKey&&!hasLair(next(s),cast)?advance(s,cast):s)
 }
 
 // ---- The end

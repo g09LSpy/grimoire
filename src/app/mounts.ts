@@ -80,17 +80,16 @@ async function mountCombat(stale:()=>boolean){
   const {registerHomebrew}=await import('../features/characters/homebrew.ts')
   await registerHomebrew(state.vault.records)
   if(stale())return
-  const opened=state.vault.records
   const host:CombatHost={
     root:$('#combat'),records:()=>state.vault.records,focus:state.focus,notify,picture,
     open:id=>{const r=byId(id);if(r)show(r);else notify('Entry unavailable')},
     go:tab=>{act('go',tab).catch(error)},
-    save:rows=>saveFeature(opened,rows,[]),
+    save:rows=>saveFeature(state.vault.records,rows,[]),
     entry:openedEntry,follow:followEntry,onReturn,back:()=>history.back()
   }
   state.focus=''
   onReturn(()=>true)
-  mount(host)
+  await mount(host)
 }
 
 async function saveAtlas(opened:Row[],rows:Row[],id:string){
