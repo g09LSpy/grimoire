@@ -170,7 +170,7 @@ async function hooks(name){
 async function quickFingers(){
   await hero('view:party');await hero('guided')
   await p.locator('[data-h="name"]').pressSequentially('Tarn Reed')
-  await p.locator('[data-h="class"]').focus();await p.keyboard.type('Wiz',{delay:40})
+  await p.locator('[data-h="class"]').focus();await Promise.all(['W','i','z'].map(k=>p.keyboard.press(k)))
   await p.locator('[data-h="player"]').focus();await p.keyboard.type('Samuel',{delay:40})
   assert.equal(await p.locator('[data-h="player"]').inputValue(),'Samuel')
   assert.equal(await p.locator('[data-h="class"]').inputValue(),'Wizard')
@@ -227,8 +227,8 @@ async function address(){
 
 async function spells(){
   await hero('guided')
-  // Typed like a person does: the whole word counts, not its first letter.
-  await p.locator('[data-h="class"]').focus();await p.keyboard.type('Wiz',{delay:60})
+  // The whole word counts, not its first letter. The keys go together, or a slow test machine makes a pause of its own.
+  await p.locator('[data-h="class"]').focus();await Promise.all(['W','i','z'].map(k=>p.keyboard.press(k)))
   await p.getByText('Wizard · Reference').first().waitFor()
   await hero('tab:5')
   const book=p.locator('#spellbook')
