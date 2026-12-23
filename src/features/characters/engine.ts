@@ -214,7 +214,8 @@ export function derive(c:any){
   const {level:caster,pact:w}=casterLevels(casting)
   const slots=Array.from({length:9},(_,i)=>value('slot:'+(i+1),Number(spellSlots[caster][i]||0)))
   const pact=w?(w>=17?4:w>=11?3:w>=2?2:1)+' × level '+Math.min(5,Math.ceil(w/2)):''
-  const casters:Caster[]=casting.map(x=>({...x,dc:value('dc',8+pb+mods[x.ability]),attack:pb+mods[x.ability],
+  // The DC written by hand is the one of the ability on the sheet. A second class with another ability keeps its own.
+  const casters:Caster[]=casting.map(x=>({...x,dc:casting.length===1||x.ability===c.casting?value('dc',8+pb+mods[x.ability]):8+pb+mods[x.ability],attack:pb+mods[x.ability],
     top:x.progression==='Pact'?Math.min(5,Math.ceil(x.level/2)):slotsAlone(x.progression,x.level).length}))
   const weapon=homebrew.weaponBonus(String(c.weapon||''))
   const archery=has('feats','Archery')&&rangedWeapon(String(c.weapon||''))?2:0

@@ -73,7 +73,7 @@ const categoryOf=(c:Hero,data:Catalog,title:string)=>optionBrew(data,c,'feats',t
 const canRepeat=(c:Hero,data:Catalog)=>(title:string)=>!!optionBrew(data,c,'feats',title,'feat')?.repeatable
 const featAsk=({c,data}:Pick<Where,'c'|'data'>,categories:string[],level:number,options:string[]=[]):Ask=>({
   kind:'feat',count:1,group:'feats',repeat:canRepeat(c,data),
-  // A feat without a category is a rule the DM wrote, and the DM decides who may take it.
+  // A feat without a category is a rule the DM wrote. It is offered wherever a General feat is, and the DM decides.
   from:()=>[...names(list(data,c,'feats')).filter(t=>categories.includes(categoryOf(c,data,t)??'General')&&!featProblem(c,data,t,level)),...options]
 })
 

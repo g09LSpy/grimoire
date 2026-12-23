@@ -40,7 +40,7 @@ export function plateFor(row:Row):Plate|undefined{
   for(const p of plates){
     if(!p.people||p.sitter?.child||p.id.startsWith('creature-'))continue
     // A goliath is shown as a goliath of another calling rather than as a human of the same.
-    const points=(p.sitter?.species.includes(kin)?4:0)+(p.people.includes(calling)?3:0)+(p.id==='portrait-'+calling?.5:0)
+    const points=(kin&&p.sitter?.species.includes(kin)?4:0)+(calling&&p.people.includes(calling)?3:0)+(p.id==='portrait-'+calling?.5:0)
     if(points>most){most=points;best=[p]}else if(points&&points===most)best.push(p)
   }
   return best[[...row.id].reduce((n,x)=>n+x.charCodeAt(0),0)%Math.max(1,best.length)]

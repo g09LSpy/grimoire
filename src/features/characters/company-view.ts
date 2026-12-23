@@ -58,7 +58,8 @@ function card(m:Member,data?:Catalog){
 /** A journal entry without a sheet belongs to the party as well. */
 const plain=(r:Row,button:string)=>`<li class="hero-banner-card bare"><span class="face">${face(r)}</span><div class="banner-words"><h3>${e(r.title)}</h3><p class="kind">${r.fields.hero?'This sheet cannot be read. Its history may hold a version that can.':'No sheet yet, so nothing to count.'}</p><div class="line">${button}</div></div></li>`
 
-const names=(party:Member[])=>party.map(m=>`<th scope="col" title="${e(m.row.title)}">${e(m.row.title.split(/\s+/)[0]||'?')}</th>`).join('')
+const firstName=(m:Member)=>m.row.title.trim().split(/\s+/)[0]||'?'
+const names=(party:Member[])=>party.map(m=>`<th scope="col" title="${e(m.row.title)}">${e(firstName(m))}</th>`).join('')
 function table(party:Member[],caption:string,list:string[],of:(m:Member,name:string)=>number,trained:(m:Member,name:string)=>string){
   const rows=ranking(party,list,of).map(r=>`<tr><th scope="row">${e(r.name)}</th>${r.values.map((v,i)=>{
     const mark=trained(party[i],r.name)
@@ -74,7 +75,7 @@ function compared(party:Member[]){
 }
 function tongues(party:Member[]){
   const who=new Map<string,string[]>()
-  for(const m of party)for(const l of words(m.hero.languages))who.set(l,[...who.get(l)??[],m.row.title.split(/\s+/)[0]])
+  for(const m of party)for(const l of words(m.hero.languages))who.set(l,[...who.get(l)??[],firstName(m)])
   const list=[...who].filter(([l])=>l!=='Common').sort((a,b)=>a[0].localeCompare(b[0]))
   return list.length?`<section class="tongues"><div class="section-head"><h2>Languages</h2></div><ul>${list.map(([l,p])=>`<li><b>${e(l)}</b> <span>${e(p.join(', '))}</span></li>`).join('')}</ul></section>`:''
 }
@@ -82,7 +83,7 @@ function tongues(party:Member[]){
 export function headline(party:Member[]){
   if(!party.length)return ''
   const low=party.reduce((a,b)=>b.d.ac<a.d.ac?b:a),eyes=party.reduce((a,b)=>b.d.passive>a.d.passive?b:a),slow=party.reduce((a,b)=>b.d.speed<a.d.speed?b:a)
-  const levels=[...new Set(party.map(m=>m.d.level))].sort((a,b)=>a-b),first=(m:Member)=>e(m.row.title.split(/\s+/)[0]||'?')
+  const levels=[...new Set(party.map(m=>m.d.level))].sort((a,b)=>a-b),first=(m:Member)=>e(firstName(m))
   return `<p class="headline">Level ${levels.length>1?levels[0]+' to '+levels.at(-1):levels[0]}. ${party.length>1?`${first(eyes)} notices most, at ${eyes.d.passive}. ${first(low)} is easiest to hit, at AC ${low.d.ac}. The slowest walks ${slow.d.speed} feet.`:`Notices ${eyes.d.passive} without looking.`}</p>`
 }
 
