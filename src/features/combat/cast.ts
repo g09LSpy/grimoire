@@ -93,8 +93,8 @@ function readFight(row:Row,rows:Row[]):Fight{
   delete fight.burst
   fight.round=Math.max(1,Math.trunc(numeric(fight.round,1)))
   fight.units=(fight.units as Fighter[]).filter(u=>typeof u.key==='string').map(readUnit)
-  if(fight.absent!==undefined&&!Array.isArray(fight.absent))delete fight.absent
-  if(fight.log!==undefined&&!Array.isArray(fight.log))delete fight.log
+  if(fight.absent)fight.absent=Array.isArray(fight.absent)?fight.absent.filter(x=>typeof x==='string'):undefined
+  if(fight.log)fight.log=Array.isArray(fight.log)?fight.log.filter(l=>typeof l?.text==='string'):undefined
   if(fight.turn!==undefined&&typeof fight.turn!=='string')delete fight.turn
   return fight
 }
@@ -107,13 +107,15 @@ function lastAbsent(row:Row,rows:Row[]):string[]{
 // The fighter repeats what the sheet says. It is all that is left when the character is deleted.
 function mirrored(u:Fighter,hero:Hero,t:Trackers):Fighter{
   const conditions=[t.conditions,t.exhaustion?'Exhaustion '+t.exhaustion:''].filter(Boolean).join(', ')
-  return {...u,hp:hitPoints(t,hero.limits!),temp:t.temp,conditions}
+  const marks=t.successes||t.failures||u.successes||u.failures?{successes:t.successes,failures:t.failures}:{}
+  return {...u,hp:hitPoints(t,hero.limits!),max:hero.max,temp:t.temp,conditions,...marks}
 }
 /** The fight of an entry, ready to play. The entry itself stays as it is. */
 export function openState(row:Row,rows:Row[],cast:Cast):State{
   const fight=readFight(row,rows),foes=structuredClone(foesOf(row))
-  if(!isPlain(row.fields.fight)){
-    const absent=lastAbsent(row,rows)
+  if(!fight.absent&&!fight.turn&&!fight.ended&&fight.round<=1){
+    // Someone who already has a place in this fight is here.
+    const absent=lastAbsent(row,rows).filter(id=>!fight.units.some(u=>u.key===id+'#1'))
     if(absent.length)fight.absent=absent
   }
   const {units}=lineUp(foes,fight.units.filter(u=>!u.is) as Unit[])
@@ -161,6 +163,8 @@ export function recordFight(row:Row,state:State,cast:Cast,now=new Date()):Row{
   next.history=running?history as Row[]:thin([last as Row,...history as Row[]])
   next.updatedAt=now.toISOString()
   const burst:Burst={at:running?previous!.at:next.updatedAt,revision:next.revision}
-  next.fields={...row.fields,foes:state.foes,fight:{...state.fight,party:partyOf(state,cast),burst}}
+  // An encounter that is fought again is not done any more.
+  const again=row.fields.done&&!state.fight.ended?{done:false}:{}
+  next.fields={...row.fields,...again,foes:state.foes,fight:{...state.fight,party:partyOf(state,cast),burst}}
   return next
 }

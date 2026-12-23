@@ -16,7 +16,8 @@ export type Stats={
   powers:Power[],
   legendary?:{uses:number,lair?:number},
   /** Legendary Resistance per day. */ resist?:{count:number,lair?:number},
-  regeneration?:{amount:number,text:string},
+  /** `lasts`: at 0 Hit Points it only dies if it starts its turn without regenerating, like a troll. */
+  regeneration?:{amount:number,text:string,lasts?:boolean},
   /** Traits and other entries that do something at the start or end of its turns, regeneration left out.
    * `text` is the sentence that says so. The whole entry is in `powers` under the same name. */
   turnly:{name:string,at:'start'|'end',text:string}[]
@@ -109,7 +110,7 @@ function readTurns(powers:Power[]):Pick<Stats,'regeneration'|'turnly'>{
     const own=all.map((text,i)=>({text,at:ownTurn(bare[i],bare[i-1]??'')})).filter(x=>x.at)
     const heals=own.find(x=>x.at==='start'&&regains.test(x.text))
     if(heals&&!regeneration){
-      regeneration={amount:Number(regains.exec(heals.text)![1]),text:p.text}
+      regeneration={amount:Number(regains.exec(heals.text)![1]),text:p.text,...(/dies only if it starts its turn with 0 Hit Points/i.test(p.text)?{lasts:true}:{})}
       continue
     }
     for(const x of own)turnly.push({name:p.name,at:x.at!,text:x.text.replace(/\*\*/g,'')})

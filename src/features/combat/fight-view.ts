@@ -13,7 +13,7 @@ import {bonusRoll,iconButton,number,options,pips,war} from './words.ts'
 export type Scene={title:string,state:State,cast:Cast,faces:Faces,chosen:string,conditions:string[],undo:boolean,redo:boolean}
 
 const words:Record<Combatant['state'],string>={up:'',bloodied:'Bloodied',dying:'Dying',stable:'Stable',dead:'Dead',gone:'Left the fight'}
-const stateOf=(c:Combatant)=>c.state==='dead'&&!c.party?'Defeated':words[c.state]
+const stateOf=(c:Combatant)=>c.party?words[c.state]:c.state==='dead'?'Defeated':c.state==='dying'?'At 0, not dead yet':words[c.state]
 const share=(c:Combatant)=>Math.max(0,Math.min(100,Math.round(c.hp/Math.max(1,c.max)*100)))
 const bar=(c:Combatant)=>`<span class="life" data-state="${c.state}"><i style="width:${share(c)}%"></i></span>`
 const turnName=(s:State,cast:Cast)=>s.fight.turn===lairKey?'The lair':combatant(s,cast,s.fight.turn??'')?.name??''
@@ -60,10 +60,11 @@ function promptRow(p:Prompt){
     case 'check':return `<li>${who}<span>Constitution save to keep ${e(c.unit.concentration)}, DC ${p.dc}${p.more?` (${p.more} more after this)`:''}</span>
       <span class="actions">${war('check-roll','Roll',k)}${war('check-kept','Kept',k)}${war('check-lost','Lost',k)}</span></li>`
     case 'death':return `<li>${who}<span>Death saving throw</span><span class="actions">${war('death-roll','Roll',k)}${war('pick','Enter it',k)}</span></li>`
+    case 'lasts':return `<li>${who}<span>Starts its turn at 0 Hit Points. It dies only if it does not regenerate. ${e(p.text.replace(/[_*]/g,''))}</span><span class="actions">${war('regain','Regain '+p.amount,k+'|'+p.amount)}${war('perish','It dies',k)}</span></li>`
     case 'recharge':return `<li>${who}<span>${e(p.name)} recharges on ${p.from}${p.from<6?' to 6':''}</span><span class="actions">${war('recharge','Roll',k+'|'+p.name)}${war('ready','Ready',k+'|'+p.name)}</span></li>`
-    case 'regeneration':return `<li>${who}<span>${e(p.text.replace(/[_*]/g,''))}</span><span class="actions">${war('regain','Regain '+p.amount,k+'|'+p.amount)}</span></li>`
+    case 'regeneration':return `<li>${who}<span>${e(p.text.replace(/[_*]/g,''))}</span><span class="actions">${war('regain','Regain '+p.amount,k+'|'+p.amount)}${war('no-regain','Not this turn',k)}</span></li>`
     case 'turnly':return `<li>${who}<span><b>${e(p.name)}</b> (${p.at} of turn). ${e(p.text.replace(/[_*]/g,''))}</span></li>`
-    case 'save':return `<li>${who}<span>End of turn: a save ends ${e(p.name)}</span><span class="actions">${war('cure','It ends',k+'|'+p.name)}</span></li>`
+    case 'save':return `<li>${who}<span>End of turn: a save ends ${e(p.name)}</span><span class="actions">${war('cure','It ends',k+'|'+p.name)}${war('save-again','It goes on',k+'|'+p.name)}</span></li>`
     case 'legendary':return `<li>${who}<span>${p.left} legendary ${p.left===1?'action':'actions'} left, after this turn</span><span class="actions">${war('pick','Show',k)}</span></li>`
   }
 }
@@ -74,7 +75,8 @@ export function promptsView({state,cast}:Scene){
 
 // ---- The chosen fighter
 const timerText=(t:Timer,s:Scene)=>t.when==='save'?'save ends':
-  (t.round<=s.state.fight.round?'until ':'round '+t.round+', ')+t.when+' of '+(combatant(s.state,s.cast,t.who)?.name??'a')+' turn'
+  t.when==='end'&&t.who===s.state.fight.turn&&t.round<=s.state.fight.round?'until the end of this turn':
+  (t.round<=s.state.fight.round?'until ':'round '+t.round+', ')+t.when+' of '+(t.who===lairKey?'the lair':combatant(s.state,s.cast,t.who)?.name??'a')+' turn'
 function conditionsView(s:Scene,c:Combatant){
   const k=c.key,timers=c.unit.timers??[]
   const turns:[string,string][]=everyone(s.state,s.cast).filter(x=>x.state!=='dead'&&x.state!=='gone').map(x=>[x.key,x.name])
@@ -85,7 +87,7 @@ function conditionsView(s:Scene,c:Combatant){
   return `<section><h3>Conditions</h3>${has?`<ul class="chips">${has}</ul>`:''}
     <form class="line" data-form="condition"><label class="sr" for="war-condition">Condition</label><select id="war-condition" name="condition"><option value="">Add a condition</option>${options(s.conditions.filter(n=>!/^exhaustion$/i.test(n)&&!c.conditions.some(x=>x.toLowerCase()===n.toLowerCase())).map(n=>[n,n]))}<option value="*">Something else…</option></select>
     <input name="own" aria-label="Your own words" maxlength="60" placeholder="Marked, on fire…" hidden>
-    <select name="until" aria-label="How long">${options([['','Until I end it'],['save','Save ends'],['start','Until the start of the turn of'],['end','Until the end of the turn of'],['minute','1 minute, from the turn of']])}</select>
+    <select name="until" aria-label="How long">${options([['','Until I end it'],['save','Save ends'],['now','Until the end of this turn'],['start','Until the start of the next turn of'],['end','Until the end of the next turn of'],['minute','1 minute, from the turn of']])}</select>
     <select name="who" aria-label="Whose turn" hidden>${options(turns,s.state.fight.turn)}</select><button>Add</button></form>
     <p class="line steps"><span>Exhaustion <b>${c.exhaustion}</b></span>${war('exhaust','−',k+'|'+(c.exhaustion-1),'',`aria-label="Less Exhaustion"${c.exhaustion?'':' disabled'}`)}${war('exhaust','+',k+'|'+(c.exhaustion+1),'',`aria-label="More Exhaustion"${c.exhaustion<6?'':' disabled'}`)}</p></section>`
 }
@@ -130,7 +132,7 @@ export function panelView(s:Scene){
     ${deathView(c)}${conditionsView(s,c)}${concentrationView(c)}${powersView(s,c)}
     <details class="war-edit" data-fold="edit"><summary>Change this fighter</summary><form class="form-grid" data-form="edit">
       ${c.hero?'':`<label>Name<input name="name" value="${e(c.name)}" maxlength="120"></label>`}
-      ${number('initiative','Initiative',placed(c.unit)?c.unit.initiative:'')}${number('hp','Hit Points now',c.hp,'min="0"')}
+      ${number('initiative','Initiative',placed(c.unit)?c.unit.initiative:'','min="-99" max="99"')}${number('hp','Hit Points now',c.hp,'min="0"')}
       ${sheet?'':number('max','Hit Point maximum',c.max,'min="1"')}${number('ac','Armor Class',c.ac,'min="0"')}
       <label class="hero-wide">Note<input name="note" value="${e(c.unit.note??'')}" maxlength="300"></label><button>Save the changes</button></form>
       ${sheet?'<p><small>The maximum comes from the character sheet.</small></p>':c.foe?'<p><small>Only this fighter changes. The library stays as it is.</small></p>':''}
@@ -165,9 +167,9 @@ export const diceView=()=>`${trayView(tray)}<form class="free-dice" data-form="d
 
 export function fightView(s:Scene){
   return `${barView(s)}<div class="field"><section class="war-list" aria-label="Turn order">${orderView(s)}</section>
-    <section class="war-panel" tabindex="-1" aria-label="Fighter"><button type="button" class="quiet war-back" data-war="list" data-key="">‹ Turn order</button>
+    <div class="war-side"><section class="war-panel" tabindex="-1" aria-label="Fighter"><button type="button" class="quiet war-back" data-war="list" data-key="">‹ Turn order</button>
       ${promptsView(s)}<div class="chosen">${panelView(s)}</div></section>
-    <section class="war-page" aria-label="Stat block and dice"><div class="war-text">${pageView(s)}</div><div class="tray" id="war-tray">${diceView()}</div></section></div>`
+    <section class="war-page" aria-label="Stat block and dice"><div class="war-text">${pageView(s)}</div><div class="tray" id="war-tray">${diceView()}</div></section></div></div>`
 }
 export const chosenIn=(s:State,cast:Cast,wanted?:string)=>
   wanted&&(wanted===lairKey?hasLair(s,cast):unitOf(s,wanted))?wanted:s.fight.turn??s.fight.units[0]?.key??''

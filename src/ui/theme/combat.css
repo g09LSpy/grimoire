@@ -26,6 +26,7 @@ main:has(.war[data-view=fight]) .folio-head .plate img{object-position:50% 62%}
 .war-tools .next{font-size:1.15rem;padding-inline:1.4rem;margin-left:.3rem}
 .war-scroll{flex:1;min-height:0;overflow-y:auto;padding:1.2rem var(--pad) 2.4rem;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .line{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem}
+.going{margin-bottom:1rem;padding:.6rem 1rem;border-inline-start:3px solid var(--gold);background:var(--glow)}
 .recovered{margin:.8rem var(--pad) 0;padding:.8rem 1rem;border-inline-start:3px solid var(--accent);background:var(--glow)}
 .recovered .actions{margin-top:.5rem}
 
@@ -37,7 +38,9 @@ main:has(.war[data-view=fight]) .folio-head .plate img{object-position:50% 62%}
 
 /* The three columns */
 .field{flex:1;min-height:0;display:grid;grid-template-columns:minmax(19rem,27rem) minmax(21rem,29rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.field>*{min-width:0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* Two columns of their own, or one below the other when there is no room. */
+.war-side{display:contents}
+:is(.war-list,.war-side,.war-side>*){min-width:0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .war-list{overflow-y:auto;padding:.7rem .9rem 1.2rem var(--pad)}
 .war-panel{overflow-y:auto;padding:.8rem 1.3rem 1.6rem;border-inline:1px solid var(--line);background:color-mix(in srgb,var(--leaf) 55%,transparent)}
 .war-panel:focus{outline:none}
@@ -191,16 +194,24 @@ main:has(.war[data-view=fight]) .folio-head .plate img{object-position:50% 62%}
 .war-dialog .area>.actions:last-child{position:sticky;bottom:calc(clamp(1rem,3vw,2rem)*-1);padding-block:.6rem;background:var(--leaf);border-top:1px solid var(--line)}
 /* What the app says may not cover the dice, or on a phone the next turn. */
 body:has(.war[data-view=fight]) #notice{right:auto;left:var(--pad)}
-@media(min-width:51.01rem) and (max-width:76rem){
- .field{grid-template-columns:minmax(17rem,20rem) minmax(0,1fr)}
- .war-page{grid-column:2;grid-row:1;min-height:0}
- /* Side by side there is no room for three, so the page follows below the fighter. */
- .field{grid-template-rows:auto;overflow-y:auto}
- .war-list{position:sticky;top:0;height:100%;max-height:100%}
- .field>:is(.war-panel,.war-page){grid-column:2;grid-row:auto;overflow:visible}
- .war-text{overflow:visible}
- .war-page .tray{position:sticky;bottom:0}
- .war-list{grid-row:1/3;overflow-y:auto}
+/* Too narrow for three columns, because of the window or of a note beside it: the page follows below the fighter. */
+@media(min-width:51.01rem){
+ .war{container:war/inline-size}
+ @container war (max-width:76rem){
+  .field{grid-template-columns:minmax(17rem,21rem) minmax(0,1fr)}
+  .war-side{display:block;min-height:0;overflow-y:auto}
+  .war-panel{overflow:visible}
+  .war-page,.war-text{display:block;overflow:visible}
+  .war-page .tray{position:sticky;bottom:0}
+  .fighter .ac{display:none}
+  .muster,.aftermath{grid-template-columns:minmax(0,1fr)}
+ }
+}
+/* A phone on its side: every line of height goes to the fight. */
+@media(min-width:51.01rem) and (max-height:32rem){
+ main:has(.war:is([data-view=fight],[data-view=setup],[data-view=end])) .folio-head{display:none}
+ .war-bar{padding-block:.2rem}
+ .war-now strong{font-size:1.3rem}
 }
 @media(max-width:70rem){.muster,.aftermath{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:51rem){
@@ -221,12 +232,13 @@ body:has(.war[data-view=fight]) #notice{right:auto;left:var(--pad)}
  body:has(.war:is([data-view=fight],[data-view=setup])) #notice{left:auto;right:var(--pad);bottom:calc(var(--dock) + var(--bar-height,3rem) + 4.6rem)}
  .war:not([data-reading]) :is(.war-panel,.war-page){display:none}
  .war[data-reading] .war-list{display:none}
+ .now-acting{scroll-margin:calc(var(--bar) + 8rem) 0 calc(var(--dock) + 9rem)}
  .war-back{display:inline-flex;margin-bottom:.3rem}
  .war-text{overflow:visible;padding-inline:var(--pad)}
  .war-page{display:block}
  .war-page .tray{padding-inline:var(--pad)}
  /* The next turn stays under the thumb. */
- :is(.war[data-view=fight],.war[data-view=setup]) .next{position:fixed;z-index:6;right:var(--pad);bottom:calc(var(--dock) + var(--bar-height,3rem) + .6rem);min-height:3.3rem;box-shadow:0 .4rem 1.6rem #000a}
+ :is(.war[data-view=fight],.war[data-view=setup]) .next{position:fixed;z-index:6;inset-inline:var(--pad);margin:0;bottom:calc(var(--dock) + var(--bar-height,3rem) + .5rem);min-height:3.3rem;box-shadow:0 0 0 .5rem var(--leaf),0 0 1.6rem .5rem #000a}
  :is(.prompts,.death,.limited,.chips,.free-dice) button,.pips button{min-height:var(--target)}
  .pips button{width:2.4rem}
  .free-dice input{min-height:var(--target)}
@@ -236,4 +248,9 @@ body:has(.war[data-view=fight]) #notice{right:auto;left:var(--pad)}
  .targets output:empty{display:none}
  .targets select{grid-column:2;grid-row:1}
 }
-@media print{.war-bar,.war-page .tray,.hit{display:none}}
+@media print{
+ .war-bar,.war-page .tray,.war-panel,.muster form,.muster .stepper{display:none}
+ .war,.field,.war-page{display:block;height:auto;overflow:visible}
+ .war .fighter{display:grid!important;break-inside:avoid}
+ :is(.war-list,.war-text,.war-scroll){overflow:visible;max-height:none;height:auto;padding:0}
+}

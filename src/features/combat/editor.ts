@@ -8,7 +8,7 @@ import {pageOf,sheetOf} from '../library/pages.ts'
 import {brewOf} from '../library/catalog.ts'
 import {makeRollable,rollInto,tray,type Mode,type Roll} from '../library/stat-rolls.ts'
 import {countOf} from '../library/combat-link.ts'
-import {areaView,points,readBlast,rollSaves,saveOf,strike,tick} from './area.ts'
+import {areaView,onePool,points,readBlast,rollSaves,saveOf,strike,tick} from './area.ts'
 import {castOf,openState,trackersOf} from './cast.ts'
 import {facesOf,linkLore,type Faces,type Lore} from './faces.ts'
 import {chosenIn,diceView,fightView,type Scene} from './fight-view.ts'
@@ -25,6 +25,9 @@ export type CombatHost={root:HTMLElement,records:()=>VaultRecord[],focus:string,
 const place={vault:'',fight:'',chosen:'',list:false}
 const most=24
 
+/** Where the keyboard was, so that it can be put back after the page was drawn again. */
+type Spot={exact?:string,like?:string,at:number,typed:string}
+
 export async function mount(host:CombatHost){
   const {root}=host
   let rows=host.records(),outdated:Note[]=[]
@@ -34,11 +37,12 @@ export async function mount(host:CombatHost){
   const [monsters,conditions]=await Promise.all([creatures(rows),conditionItems(rows)])
   if(!root.isConnected)return
   const items=new Map(monsters.map(x=>[x.id,x]))
-  const lore=new Map<string,Item>(conditions.map(x=>['conditions:'+x.title.toLowerCase(),x])),byId=new Map(conditions.map(x=>[x.id,x]))
+  // A condition is stored under a name without commas, so it is looked up that way too.
+  const lore=new Map<string,Item>(conditions.map(x=>['conditions:'+M.plainName(x.title).toLowerCase(),x])),byId=new Map(conditions.map(x=>[x.id,x]))
   const loreOf:Lore={find:name=>lore.get(name.trim().toLowerCase().replace(/^(\w+):\s*/,'$1:')),conditions:conditions.map(x=>x.title)}
-  const names=conditions.map(x=>x.title)
+  const names=conditions.map(x=>M.plainName(x.title))
   let cast=castOf(rows),faces:Faces=facesOf(rows,items,host.picture),session:FightSession|undefined,chosen='',reading=false,found:Item[]=[]
-  let busy=false
+  let busy=false,sent='',opener:Spot|undefined
 
   root.innerHTML='<div class="library war" data-page="combat"></div><dialog class="war-dialog" aria-labelledby="war-title"></dialog><datalist id="war-spells"></datalist>'
   const page=root.querySelector<HTMLElement>('.war')!,box=root.querySelector('dialog')!
@@ -50,36 +54,82 @@ export async function mount(host:CombatHost){
   // ---- Drawing
   const keyOf=(el:HTMLElement)=>el.dataset.war?`[data-war="${el.dataset.war}"][data-key="${CSS.escape(el.dataset.key??'')}"]`:
     el.dataset.pick?`[data-pick="${el.dataset.pick}"][data-key="${CSS.escape(el.dataset.key??'')}"]`:el.dataset.lib?undefined:
+    el.classList.contains('war-panel')?'.war-panel':
+    el.tagName==='BUTTON'&&!(el as HTMLButtonElement).name&&el.closest('form')?`form[data-form="${el.closest('form')!.dataset.form??''}"] button:not([name],[data-war])`:
+    el.tagName==='SUMMARY'?`[data-fold="${el.parentElement!.dataset.fold??''}"]>summary`:
     (el as HTMLInputElement).name?`form[data-form="${el.closest('form')?.dataset.form??''}"] [name="${(el as HTMLInputElement).name}"]${el.tagName==='BUTTON'?`[value="${(el as HTMLButtonElement).value}"]`:''},${el.id?'#'+el.id:'none'}`:undefined
+  function spotOf(el:HTMLElement|null):Spot|undefined{
+    if(!el||!page.contains(el))return
+    const like=el.dataset.war?`[data-war="${el.dataset.war}"]`:undefined
+    return {exact:keyOf(el),like,at:like?[...page.querySelectorAll(like)].indexOf(el):0,typed:(el as HTMLInputElement).value??''}
+  }
+  /** Back to the same thing, or else to what took its place, or else to something close that is always there. */
+  function restore(spot:Spot){
+    const usable=(q:string)=>[...page.querySelectorAll<HTMLElement>(q)].filter(x=>!x.matches(':disabled')&&x.checkVisibility())
+    const alike=spot.like?usable(spot.like):[]
+    const el=(spot.exact?usable(spot.exact)[0]:undefined)??alike[Math.min(spot.at,alike.length-1)]??
+      (spot.like==='[data-war="cure"]'?usable('[name=condition]')[0]:undefined)??usable('.war-bar .primary,.war-bar [data-war=resume]')[0]??usable('.war-panel,button')[0]
+    el?.focus({preventScroll:true})
+    // Tabbing into a number selects it, and so does coming back to it.
+    if(el?.tagName==='INPUT'&&el.dataset.pick&&(el as HTMLInputElement).value===(el as HTMLInputElement).defaultValue)(el as HTMLInputElement).select()
+  }
+  // What was typed or chosen and not sent yet.
+  const fieldKey=(x:HTMLInputElement)=>(x.closest('form')?.dataset.form??'')+'|'+(x.dataset.pick?x.dataset.pick+'|'+x.dataset.key:x.name)
+  const chosenAt=(x:unknown)=>(x as HTMLSelectElement).selectedIndex
+  const dirty=(x:HTMLInputElement)=>x.tagName==='SELECT'?chosenAt(x)!==Math.max(0,[...(x as unknown as HTMLSelectElement).options].findIndex(o=>o.defaultSelected)):
+    x.type==='checkbox'?x.checked!==x.defaultChecked:x.value!==x.defaultValue
+  const fields=()=>[...page.querySelectorAll<HTMLInputElement>('input,select,textarea')].filter(x=>x.name||x.dataset.pick==='initiative')
+  /** Shows the fields that belong to a choice. */
+  function shape(form:HTMLFormElement){
+    const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement|null,until=field('until'),own=field('own')
+    if(until)field('who')!.hidden=['','save','now'].includes(until.value)
+    if(own)own.hidden=field('condition')!.value!=='*'
+  }
   /** Draws again without losing the place on the page, what is typed or what is unfolded. */
   function keep(draw:()=>void,fresh:boolean){
-    const active=document.activeElement as HTMLElement|null,held=active&&page.contains(active)?keyOf(active):undefined
-    const typed=new Map([...page.querySelectorAll<HTMLInputElement>('[data-keep]')].map(x=>[x.name,[x.value,x.checked] as const]))
+    const active=document.activeElement as HTMLElement|null,spot=spotOf(active)
+    const typed=new Map(fields().filter(x=>(x.dataset.keep!==undefined||!fresh)&&!(x.closest('form')?.dataset.form===sent&&x.dataset.keep===undefined)&&dirty(x)).map(x=>[fieldKey(x),[x.value,x.checked] as const]))
     const folds=new Map([...page.querySelectorAll<HTMLDetailsElement>('[data-fold]')].map(d=>[d.dataset.fold,d.open]))
-    const scrollers=['.war-list','.war-panel','.war-text','.war-scroll'],tops=scrollers.map(q=>page.querySelector(q)?.scrollTop??0)
+    const scrollers=['.war-list','.war-panel','.war-text','.war-scroll','.war-side'],tops=scrollers.map(q=>page.querySelector(q)?.scrollTop??0)
+    sent=''
     draw()
-    for(const x of page.querySelectorAll<HTMLInputElement>('[data-keep]')){
-      const was=typed.get(x.name)
+    for(const x of fields()){
+      const was=typed.get(fieldKey(x))
       if(was&&!(fresh&&x.name==='points')){x.value=was[0];x.checked=was[1]}
     }
+    for(const f of page.querySelectorAll<HTMLFormElement>('form[data-form=condition]'))shape(f)
     for(const d of page.querySelectorAll<HTMLDetailsElement>('[data-fold]'))d.open=folds.get(d.dataset.fold)??d.open
-    scrollers.forEach((q,i)=>{const el=page.querySelector(q);if(el&&!(fresh&&(q==='.war-panel'||q==='.war-text')))el.scrollTop=tops[i]})
-    if(held)(page.querySelector<HTMLElement>(held+':not(:disabled)')??undefined)?.focus({preventScroll:true})
+    scrollers.forEach((q,i)=>{const el=page.querySelector(q);if(el&&!(fresh&&['.war-panel','.war-text','.war-side'].includes(q)))el.scrollTop=tops[i]})
+    if(spot)restore(spot)
+  }
+  // A field reports its change while the click or the Tab that left it is still going on. Drawing right then would take
+  // the button away under the mouse, or the next field under the cursor, so the page waits until that is over.
+  let pressed=false,late=false
+  function drawSoon(){
+    late=true
+    if(!pressed)setTimeout(()=>{if(late&&!pressed&&root.isConnected)draw()})
+  }
+  root.onpointerdown=()=>{pressed=true}
+  const released=()=>{
+    if(!pressed)return
+    pressed=false
+    if(late)drawSoon()
   }
   function draw(fresh=false){
+    late=false
     keep(()=>{
       page.toggleAttribute('data-reading',reading&&!!session)
       if(!session){page.dataset.view='fights';page.innerHTML=notesView()+fightsView(rows,faces,rows.some(r=>r.kind==='Campaign'));return}
-      const s=state(),title=rowOf(session.id)?.title??'Fight'
+      const s=state(),title=rowOf(session.id)?.title??'Fight',asks=notesView(session.id)
       if(!s.fight.turn){
         page.dataset.view=s.fight.ended?'end':'setup'
-        page.innerHTML=s.fight.ended?endView(title,s,cast,!!rowOf(session.id)?.fields.done,session.canUndo()):setupView(title,s,cast,faces,session.canUndo())
+        page.innerHTML=asks+(s.fight.ended?endView(title,s,cast,!!rowOf(session.id)?.fields.done&&!session.pending(),session.canUndo()):setupView(title,s,cast,faces,session.canUndo()))
         return
       }
       page.dataset.view='fight'
       chosen=place.chosen=M.unitOf(s,chosen)||chosen===M.lairKey?chosenIn(s,cast,chosen):s.fight.turn
       const scene:Scene={title,state:s,cast,faces,chosen,conditions:names,undo:session.canUndo(),redo:session.canRedo()}
-      page.innerHTML=fightView(scene)
+      page.innerHTML=asks+fightView(scene)
       dress(page.querySelector('.war-text .creature'))
     },fresh)
     if(page.dataset.view==='setup'&&found)find()
@@ -97,7 +147,7 @@ export async function mount(host:CombatHost){
     at.querySelector('input')!.value=typed
     if(lib?.lib)at.querySelector<HTMLElement>(`[data-lib="${lib.lib}"][data-key="${CSS.escape(lib.key??'')}"]`)?.focus({preventScroll:true})
   }
-  const notesView=()=>outdated.map((n,i)=>`<div class="recovered" role="alert"><p>The last changes of “${e(rowOf(n.id)?.title??'a fight')}” were not saved, and the fight or a character was changed elsewhere since. Which should stay?</p>
+  const notesView=(id?:string)=>outdated.map((n,i)=>id&&n.id!==id?'':`<div class="recovered" role="alert"><p>The last changes of “${e(rowOf(n.id)?.title??'a fight')}” did not get into the vault. Since then something was changed elsewhere, or saving failed. Which should stay?</p>
     <div class="actions">${war('note-use','Use the unsaved changes',String(i))}${war('note-drop','Keep what is saved now',String(i))}</div></div>`).join('')
 
   // ---- Opening and closing
@@ -105,16 +155,33 @@ export async function mount(host:CombatHost){
     rows=next
     cast=castOf(rows)
   }
-  function open(id:string){
+  /** Looks first whether something of an earlier visit is still waiting to be saved. */
+  async function open(id:string){
+    session?.end()
+    session=undefined
+    const left=await recoverFights(rows)
+    if(left.rows)saved(left.rows)
+    outdated=left.outdated
+    if(root.isConnected)show(id)
+  }
+  function show(id:string){
     const row=rowOf(id)
-    if(!row){host.notify('This encounter is gone.');return}
-    session=fightSession({row:()=>rowOf(id)!,cast:()=>cast,saved},openState(row,rows,cast))
-    if(place.fight!==id)chosen=place.chosen=''
-    else chosen=place.chosen
-    Object.assign(place,{vault:bridge.vault(),fight:id,list:false})
-    reading=false
-    host.follow(id)
-    draw(true)
+    if(!row){host.notify('This encounter is gone.');draw();return}
+    try{
+      session=fightSession({row:()=>rowOf(id)!,cast:()=>cast,saved},openState(row,rows,cast))
+      chosen=place.fight===id?place.chosen:place.chosen=''
+      Object.assign(place,{vault:bridge.vault(),fight:id,list:false})
+      reading=false
+      draw(true)
+      host.follow(id)
+    }catch(err){
+      // One damaged fight may not stand in the way of all others.
+      session?.end()
+      session=undefined
+      place.list=true
+      draw(true)
+      host.notify('“'+row.title+'” cannot be opened: '+(err instanceof Error?err.message:String(err)))
+    }
   }
   async function close(){
     if(!await bridge.settle())return false
@@ -140,13 +207,24 @@ export async function mount(host:CombatHost){
     draw(other)
     if(show&&!wide()){window.scrollTo(0,0);$('.war-panel').focus({preventScroll:true})}
   }
+  /** On a phone the page itself scrolls, so a new turn has to bring its fighter into sight. */
+  function face(){
+    if(!wide())window.scrollTo(0,0)
+    if(!reading||wide())page.querySelector('.now-acting')?.scrollIntoView({block:'nearest'})
+  }
   const wide=()=>matchMedia('(min-width:51.01rem)').matches
 
   // ---- Windows of the tab itself
   function dialog(html:string){
+    if(!box.open)opener=spotOf(document.activeElement as HTMLElement|null)
     box.innerHTML=html
     if(!box.open)box.showModal()
     box.scrollTop=0
+  }
+  // The button that opened the window may have been drawn again since.
+  box.onclose=()=>{
+    if(opener&&(!document.activeElement||document.activeElement===document.body))restore(opener)
+    opener=undefined
   }
   const head=(title:string)=>`<div class="split"><h2 id="war-title">${e(title)}</h2>${war('shut','Close','','quiet')}</div>`
   function read(x:Item){
@@ -180,14 +258,17 @@ export async function mount(host:CombatHost){
   async function act(op:string,key:string){
     const s=session?.state(),c=s&&M.combatant(s,cast,cut(key)[0]),rest=cut(key)[1]
     switch(op){
-      case 'open-fight':if(await bridge.settle())open(key);break
+      case 'open-fight':if(await bridge.settle())await open(key);break
       case 'fights':return void await close()
       case 'note-use':case 'note-drop':{
         const n=outdated[+key]
+        if(session&&!await bridge.settle())return
         if(op==='note-use')saved(await useNote(n));else dropNote(n)
         outdated=outdated.filter(x=>x!==n)
         faces=facesOf(rows,items,host.picture)
-        draw();break
+        if(session&&op==='note-use'){session.end();show(session.id)}
+        else draw()
+        break
       }
       case 'shut':box.close();break
       case 'rule':{const x=byId.get(key);if(x)read(x);break}
@@ -207,10 +288,13 @@ export async function mount(host:CombatHost){
       case 'begin':{
         const box=(name:string)=>$<HTMLInputElement>(`[name=${name}]`).checked
         if(!s.fight.units.some(u=>!u.is||u.side==='foe')||s.fight.units.length<2)throw Error('Add at least one foe and someone to fight it.')
+        const unknown=M.everyone(s,cast).find(c=>c.foe&&c.max<1)
+        if(unknown)throw Error('The page of '+unknown.foe!.name+' names no Hit Points. Type them in first.')
         const foes=s.fight.units.filter(u=>!u.is).map(u=>u.key),start=box('scores')?M.unplace(s,foes):s
         const rolled=M.rollInitiative(start,cast,{who:'foes',score:box('scores')}),ready=box('party')?M.rollInitiative(rolled,cast,{who:'all'}):rolled
         place.chosen=chosen=''
         if(!change(M.begin(ready,cast),true))throw Error('Nobody here can act.')
+        face()
         const late=state().fight.units.filter(u=>!M.placed(u)).map(u=>u.name)
         if(late.length)host.notify('No initiative yet: '+late.join(', ')+'. They act last until you give them one.')
         break
@@ -222,11 +306,11 @@ export async function mount(host:CombatHost){
         // On a phone the list stays open unless a fighter was.
         chosen=next.fight.turn!
         change(next,true)
-        page.querySelector('.now-acting')?.scrollIntoView({block:'nearest'})
+        face()
         break
       }
       case 'end':change(M.finish(s),true);break
-      case 'resume':{const again=M.begin(s,cast);if(!change(again,true))throw Error('Nobody here can act.');break}
+      case 'resume':{const again=M.resume(s,cast);if(!change(again,true))throw Error('Nobody here can act.');break}
       case 'again':change(M.again(s),true);break
       case 'write':{
         await session.flush()
@@ -237,14 +321,14 @@ export async function mount(host:CombatHost){
       // Windows
       case 'area':dialog(areaView(s,cast,names));break
       case 'deal':dialog(areaView(s,cast,names,key));break
-      case 'area-kind':tick(box,k=>k===key);break
-      case 'area-foes':tick(box,k=>!!k);break
+      case 'area-kind':tick(box,x=>x.kind===key);break
+      case 'area-foes':tick(box,x=>x.side==='foe');break
       case 'area-save':rollSaves(box.querySelector('form')!,s,cast);break
       case 'add':addDialog();break
       case 'add-foe':{
         const x=items.get(key)!,n=many(),next=M.addFoes(s,cast,x,n)
         change(s.fight.turn?M.rollInitiative(next,cast):next)
-        host.notify((n>1?n+' × ':'')+x.title+(s.fight.turn?' joined the fight':' added'));break
+        host.notify((n>1?n+' × ':'')+x.title+(M.combatant(state(),cast,x.id+'#1')!.max<1?' names no Hit Points. '+(s.fight.turn?'Set them under “Change this fighter”.':'Type them in before you begin.'):s.fight.turn?' joined the fight':' added'));break
       }
       case 'add-hero':{
         const row=rowOf(key)!,hero=cast.heroes.get(key)!
@@ -265,15 +349,15 @@ export async function mount(host:CombatHost){
       case 'drop':change(M.concentrate(s,cast,key));break
       case 'check-kept':case 'check-lost':change(M.keepConcentration(s,cast,key,op==='check-kept'));break
       case 'check-roll':{
-        const dc=c!.unit.checks![0],bonus=saveOf(c!,'CON')??0,r=rollInto(tray,c!.name,{kind:'d20',label:'Concentration, DC '+dc,bonus})
+        const dc=c!.unit.checks![0],bonus=saveOf(c!,'CON'),r=rollInto(tray,c!.name,{kind:'d20',label:'Concentration, DC '+dc,bonus})
         change(M.keepConcentration(s,cast,key,r.total>=dc,'rolled '+r.total));host.notify(c!.name+' rolls '+r.total+' against DC '+dc);break
       }
       case 'death-roll':{
         const n=1+Math.floor(Math.random()*20)
-        change(M.deathSave(s,cast,key,n));host.notify(c!.name+' rolls '+n);break
+        change(M.answer(M.deathSave(s,cast,key,n),key,'death'));host.notify(c!.name+' rolls '+n);break
       }
-      case 'death-20':change(M.deathSave(s,cast,key,20));break
-      case 'death-1':change(M.deathSave(s,cast,key,1));break
+      case 'death-20':change(M.answer(M.deathSave(s,cast,key,20),key,'death'));break
+      case 'death-1':change(M.answer(M.deathSave(s,cast,key,1),key,'death'));break
       case 'stable':change(M.setSaves(s,cast,key,3,0));break
       case 'saves':{const [kind,n]=rest.split('|');change(M.setSaves(s,cast,c!.key,kind==='good'?+n:c!.successes,kind==='bad'?+n:c!.failures));break}
       case 'legendary':change(M.setLegendary(s,cast,c!.key,+rest));break
@@ -282,11 +366,15 @@ export async function mount(host:CombatHost){
       case 'used':{const at=rest.lastIndexOf('|');change(M.setUsed(s,cast,c!.key,rest.slice(0,at),+rest.slice(at+1)));break}
       case 'recharge':{
         const from=c!.stats!.powers.find(p=>p.name===rest)!.recharge!,r=rollInto(tray,c!.name,{kind:'recharge',label:rest,bonus:from})
-        if(r.total>=from)change(M.setUsed(s,cast,c!.key,rest,0));else drawDice()
+        if(r.total>=from)change(M.setUsed(s,cast,c!.key,rest,0))
+        else change(M.answer(M.note(s,rest+' of '+c!.name+' does not recharge, rolled '+r.total),c!.key,rest))
         host.notify(rest+': rolled '+r.total+(r.total>=from?', ready again':', not yet'));break
       }
       case 'ready':change(M.setUsed(s,cast,c!.key,rest,0));break
-      case 'regain':change(M.heal(s,cast,c!.key,+rest));break
+      case 'regain':change(M.answer(M.heal(s,cast,c!.key,+rest),c!.key,'regeneration'));break
+      case 'no-regain':change(M.answer(s,key,'regeneration'));break
+      case 'perish':change(M.perish(s,cast,key));break
+      case 'save-again':change(M.answer(s,c!.key,'save '+rest));break
       case 'react':change(M.setReacted(s,key,!c!.unit.reacted));break
       case 'up':case 'down':change(M.shift(s,cast,key,op==='up'?-1:1));break
       case 'leave':case 'return':change(M.setGone(s,cast,key,op==='leave'));break
@@ -304,6 +392,8 @@ export async function mount(host:CombatHost){
       return host.save([row])
     }
     const s=state()
+    // What was sent need not be kept when the page is drawn again.
+    if(!box.contains(form))sent=form.dataset.form??''
     switch(form.dataset.form){
       case 'hit':{
         const n=points(text('points')),how=button?.value||'hurt',critical=!!field('critical')?.checked
@@ -314,17 +404,19 @@ export async function mount(host:CombatHost){
         break
       }
       case 'condition':{
-        const name=text('condition')==='*'?text('own').replace(/[,;]/g,' '):text('condition'),until=text('until'),who=text('who'),now=s.fight.round
+        const name=M.plainName(text('condition')==='*'?text('own'):text('condition')),until=text('until'),who=text('who'),now=s.fight.round
         if(!name)throw Error('Choose a condition first.')
-        const timer=!until?undefined:until==='save'?{who:chosen,when:'save' as const,round:now}:until==='minute'?{who,when:'start' as const,round:M.nextRound(s,cast,who,'start')+9}:
+        const timer=!until?undefined:until==='save'?{who:chosen,when:'save' as const,round:now}:until==='now'?{who:s.fight.turn!,when:'end' as const,round:now}:until==='minute'?{who,when:'start' as const,round:M.nextRound(s,cast,who,'start')+9}:
           {who,when:until as 'start'|'end',round:M.nextRound(s,cast,who,until as 'start'|'end')}
         change(M.toggleCondition(s,cast,chosen,name,timer));break
       }
       case 'concentrate':if(text('spell'))change(M.concentrate(s,cast,chosen,text('spell')));break
       case 'edit':{
+        const was=M.combatant(s,cast,chosen)!,hp=num('hp'),max=num('max')??was.max
+        if(hp!==undefined&&hp!==was.hp&&hp>max)throw Error(hp+' is more than the maximum of '+max+'. Raise the maximum too, or give temporary Hit Points.')
         let next=M.editFighter(s,cast,chosen,{name:field('name')?.value,max:num('max'),ac:num('ac'),note:text('note')})
-        const was=M.combatant(s,cast,chosen)!,hp=num('hp')
-        if(hp!==undefined&&hp!==was.hp)next=M.editFighter(next,cast,chosen,{hp})
+        // With a new maximum the wounded keep the number that stands beside it. The unhurt stay unhurt.
+        if(hp!==undefined&&(hp!==was.hp||max!==was.max&&was.hp<was.max))next=M.editFighter(next,cast,chosen,{hp})
         const start=num('initiative'),before=M.placed(was.unit)?was.unit.initiative:undefined
         if(start!==before)next=M.setInitiative(next,chosen,start)
         change(next);host.notify('Changed');break
@@ -355,7 +447,7 @@ export async function mount(host:CombatHost){
       const error=box.open?box.querySelector('.error'):null
       if(error)error.textContent=err instanceof Error?err.message:String(err)
       else report(err)
-    }).finally(()=>{busy=false})
+    }).finally(()=>{busy=false;sent=''})
   }
   root.onclick=ev=>{
     const target=ev.target as Element
@@ -380,21 +472,27 @@ export async function mount(host:CombatHost){
   root.oninput=ev=>{if((ev.target as HTMLElement).id==='war-find')find()}
   root.onchange=ev=>{
     const el=ev.target as HTMLInputElement
-    if(el.name==='until')el.form!.querySelector<HTMLElement>('[name=who]')!.hidden=['','save'].includes(el.value)
-    if(el.name==='condition'){const own=el.form!.querySelector<HTMLElement>('[name=own]');if(own){own.hidden=el.value!=='*';if(!own.hidden)own.focus()}}
-    const {pick:what,key=''}=el.dataset
-    if(!what||!session)return
-    const s=state(),kind=s.fight.units.filter(u=>M.foeOf(s,u.key)?.id===key).map(u=>u.key)
+    if(el.form?.dataset.form==='condition'){shape(el.form);if(el.name==='condition'&&el.value==='*')(el.form.elements.namedItem('own') as HTMLElement).focus()}
+    if(el.name==='pool')onePool(el.form!,el.checked)
+    const {pick:what,key=''}=el.dataset,lairText=el.name==='lair'&&page.contains(el)
+    if(!what&&!lairText||!session)return
+    const s=state(),kind=s.fight.units.filter(u=>M.foeOf(s,u.key)?.id===key).map(u=>u.key),n=el.value.trim()===''?undefined:Number(el.value)
+    // From here on this is no longer something typed and not sent.
+    if('defaultValue' in el)el.defaultValue=el.value
     guard(()=>{
-      if(what==='hero')return change(el.checked?M.addHero(s,cast.heroes.get(key)!,trackersOf(rowOf(key)!,cast)):M.dropHero(s,key))
-      if(what==='initiative')return change(M.setInitiative(s,key,el.value.trim()===''?undefined:Number(el.value)))
-      if(what==='tough'&&el.value)return change(M.toughen(s,cast,key,el.value as M.Toughness))
-      if(what==='surprise')return change(M.setSurprised(s,kind,el.checked))
-      if(what==='lair')return change(M.setLair(s,cast,el.checked))
+      const next=lairText?M.setLair(s,cast,true,el.value):what==='hero'?el.checked?M.addHero(s,cast.heroes.get(key)!,trackersOf(rowOf(key)!,cast)):M.dropHero(s,key):
+        what==='initiative'?M.setInitiative(s,key,n):what==='tough'&&el.value?M.toughen(s,cast,key,el.value as M.Toughness):
+        what==='hp'&&n?M.giveHp(s,cast,key,n):what==='surprise'?M.setSurprised(s,kind,el.checked):what==='lair'?M.setLair(s,cast,el.checked):s
+      if(next!==s)session!.change(next)
+      drawSoon()
     })
   }
+  function leave(){
+    document.removeEventListener('keydown',onKey)
+    for(const type of ['pointerup','pointercancel'])document.removeEventListener(type,released)
+  }
   const onKey=(ev:KeyboardEvent)=>{
-    if(!root.isConnected)return document.removeEventListener('keydown',onKey)
+    if(!root.isConnected)return leave()
     const at=ev.target as HTMLElement
     if(page.dataset.view!=='fight'||document.querySelector('dialog[open]')||at.closest('input,textarea,select')||ev.altKey)return
     if(ev.ctrlKey||ev.metaKey){if(ev.key.toLowerCase()==='z'){ev.preventDefault();guard(()=>act(ev.shiftKey?'redo':'undo',''))}return}
@@ -404,15 +502,18 @@ export async function mount(host:CombatHost){
       ev.preventDefault()
       return all[all.indexOf(row as HTMLElement)+(ev.key==='ArrowDown'?1:-1)]?.focus()
     }
+    // A key that is held down would run through the rounds.
+    if(ev.repeat)return
     if(ev.key==='n')guard(()=>act('next',''))
     else if(ev.key==='u')guard(()=>act('undo',''))
     else if(ev.key==='d'){ev.preventDefault();page.querySelector<HTMLInputElement>('[name=points]')?.focus()}
   }
   document.addEventListener('keydown',onKey)
+  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,released)
   host.onReturn(id=>{
     if(!root.isConnected)return true
     if(box.open){box.close();return false}
-    if(id){if(session?.id!==id)guard(async()=>{if(await bridge.settle())open(id)});return true}
+    if(id){if(session?.id!==id)guard(async()=>{if(await bridge.settle())await open(id)});return true}
     // Back from a fighter on a phone leads to the turn order first.
     if(reading&&!wide()){reading=false;draw();return false}
     if(session)guard(close)
@@ -422,7 +523,7 @@ export async function mount(host:CombatHost){
   // ---- Which fight to show first
   const wanted=host.focus||(place.vault===bridge.vault()&&!place.list?place.fight:'')||(place.list?'':rows.filter(r=>r.kind==='Prep'&&running(r)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0]?.id??'')
   const first=wanted&&rowOf(wanted)?.kind==='Prep'?wanted:''
-  if(first)open(first)
+  if(first)show(first)
   else{if(host.entry())host.follow();draw()}
 
   // Spells are only needed for reading, so they come after the page.

@@ -4,6 +4,7 @@ import type {Power,Stats} from './stats.ts'
 
 export type Prompt=
   |{kind:'death',c:Combatant}
+  |{kind:'lasts',c:Combatant,amount:number,text:string}
   |{kind:'check',c:Combatant,dc:number,more:number}
   |{kind:'recharge',c:Combatant,name:string,from:number}
   |{kind:'regeneration',c:Combatant,amount:number,text:string}
@@ -16,14 +17,16 @@ export function promptsOf(s:State,cast:Cast):Prompt[]{
   // Damage can come on any turn, so these are not only for the one whose turn it is.
   for(const c of all)if(c.unit.checks?.length)out.push({kind:'check',c,dc:c.unit.checks[0],more:c.unit.checks.length-1})
   const c=turn&&turn!==lairKey?combatant(s,cast,turn):undefined
-  if(c?.state==='dying')out.push({kind:'death',c})
+  const open=(what:string)=>!c?.unit.answered?.includes(what)
+  if(c?.state==='dying'&&c.saves&&open('death'))out.push({kind:'death',c})
+  if(c?.state==='dying'&&c.lasts)out.push({kind:'lasts',c,...c.stats!.regeneration!})
   if(c&&standing(c)&&c.stats){
     const {regeneration,powers,turnly}=c.stats
-    if(regeneration&&c.hp<c.max)out.push({kind:'regeneration',c,...regeneration})
-    for(const p of powers)if(p.recharge&&c.unit.used?.[p.name])out.push({kind:'recharge',c,name:p.name,from:p.recharge})
+    if(regeneration&&c.hp<c.max&&open('regeneration'))out.push({kind:'regeneration',c,...regeneration})
+    for(const p of powers)if(p.recharge&&c.unit.used?.[p.name]&&open(p.name))out.push({kind:'recharge',c,name:p.name,from:p.recharge})
     for(const t of turnly)out.push({kind:'turnly',c,...t})
   }
-  if(c&&standing(c))for(const t of c.unit.timers??[])if(t.when==='save')out.push({kind:'save',c,name:t.name})
+  if(c&&standing(c))for(const t of c.unit.timers??[])if(t.when==='save'&&open('save '+t.name))out.push({kind:'save',c,name:t.name})
   // Legendary actions are taken after the turn of somebody else.
   if(turn)for(const x of all){
     const left=legendaryUses(x,s.fight.lair)-(x.unit.legendary??0)

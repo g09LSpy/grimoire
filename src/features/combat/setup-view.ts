@@ -6,7 +6,7 @@ import {emptyState,icon} from '../../ui/components.ts'
 import {foes as foesOf,budget} from '../campaign/engine.ts'
 import {fightState} from '../campaign/encounter.ts'
 import type {Item} from '../library/data.ts'
-import {combatant,everyone,hasLair,idOf,summary,type Cast,type Fight,type State} from './model.ts'
+import {combatant,everyone,hasLair,idOf,standing,summary,type Cast,type Fight,type State} from './model.ts'
 import type {Faces} from './faces.ts'
 import {iconButton,number,options,war} from './words.ts'
 
@@ -14,7 +14,7 @@ import {iconButton,number,options,war} from './words.ts'
 const fightIn=(r:Row)=>r.fields.fight&&typeof r.fields.fight==='object'?r.fields.fight as Fight:undefined
 export const running=(r:Row)=>!r.fields.done&&!!fightIn(r)?.turn
 function encounter(r:Row,faces:Faces){
-  const foes=foesOf(r),f=fightIn(r),units=Array.isArray(f?.units)?f!.units:[],count=foes.reduce((n,x)=>n+(Number(x.count)||0),0)
+  const foes=foesOf(r),f=fightIn(r),units=Array.isArray(f?.units)?f!.units.filter(u=>u&&typeof u==='object'):[],count=foes.reduce((n,x)=>n+(Number(x.count)||0),0)
   const state=f?fightState({...f,units,round:Number(f.round)||1}):'Not begun',item=foes[0]&&faces.item(foes[0].id)
   return `<li class="encounter" data-running="${running(r)}"><button type="button" data-war="open-fight" data-key="${e(r.id)}">${item?faces.creature(item):`<span class="face"><span class="sigil">${icon('combat')}</span></span>`}
     <span class="words"><strong>${e(r.title)}</strong><small>${e(foes.map(x=>(x.count>1?x.count+' × ':'')+x.name).join(', ')||'No foes yet')}</small>
@@ -53,7 +53,7 @@ export type Finder={query:string,hits:Item[],more:number}
 export const hitsView=({query,hits,more}:Finder,faces:Faces)=>!query.trim()?'':
   `<ul class="found">${hits.map(x=>`<li><button type="button" data-war="add-foe" data-key="${e(x.id)}">${faces.creature(x)}<span><strong>${e(x.title)}</strong>
     <small>${e([x.cr!==undefined&&x.cr!==''?'CR '+x.cr:'',x.custom?'Homebrew':''].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')||'<li class="empty">No such creature.</li>'}</ul>${more>0?`<p><small>${more} more. Type more of the name.</small></p>`:''}`
-export const finderView=()=>`<div class="line finder"><label class="sr" for="war-find">Add a creature</label><input id="war-find" name="find" type="search" placeholder="Add a creature by name" autocomplete="off" data-keep>
+export const finderView=()=>`<div class="line finder"><label class="sr" for="war-find">Add a creature</label><input id="war-find" name="find" autofocus type="search" placeholder="Add a creature by name" autocomplete="off" data-keep>
   <label>How many<input name="many" type="number" inputmode="numeric" min="1" max="100" value="1" data-keep></label></div><div id="war-found"></div>`
 export const guestForm=()=>`<details data-fold="guest"><summary>Someone who is in neither list</summary><form class="form-grid" data-form="guest"><label>Name<input name="name" required maxlength="120"></label>
   ${number('hp','Hit Points','','min="1" required')}${number('ac','Armor Class','','min="0"')}${number('bonus','Initiative bonus')}
@@ -62,11 +62,14 @@ export const guestForm=()=>`<details data-fold="guest"><summary>Someone who is i
 export function setupView(title:string,s:State,cast:Cast,faces:Faces,undo:boolean){
   const here=new Set(s.fight.units.map(u=>u.key)),all=everyone(s,cast)
   const heroes=[...cast.heroes.values()],guests=all.filter(c=>c.unit.is==='guest'||c.unit.is==='hero'&&!c.hero)
+  // Before 0.10 a fight had rounds, but nobody's turn.
+  const going=s.fight.round>1||all.some(c=>c.foe&&c.max>0&&c.hp<c.max)
   const foeRow=(f:State['foes'][number],i:number)=>{
     const units=all.filter(c=>c.foe===f||c.foe?.id===f.id),item=faces.item(f.id),surprised=units.length>0&&units.every(c=>c.unit.surprised)
-    return `<li>${item?faces.creature(item):'<span class="face"></span>'}<div><strong>${e(f.name)}</strong><small>${units[0]?.max===units.at(-1)?.max?units[0]?.max:'Mixed'} HP${units[0]?.ac===undefined?'':', AC '+units[0].ac}, ${e(f.xp.toLocaleString('en-GB'))} XP</small>
+    return `<li>${item?faces.creature(item):'<span class="face"></span>'}<div><strong>${e(f.name)}</strong><small>${units[0]?.max===units.at(-1)?.max?units[0]?.max:'Mixed'} HP${units[0]?.ac===undefined?'':', AC '+units[0].ac}, ${e(f.xp.toLocaleString('en-GB'))} XP${going?`, ${units.filter(standing).length} still standing`:''}</small>
       <div class="line"><span class="stepper">${war('count','−',i+'|'+(f.count-1),'',`aria-label="${f.count>1?'One fewer':'Remove'}: ${e(f.name)}"`)}<b>${f.count}</b>${war('count','+',i+'|'+(f.count+1),'',`aria-label="One more: ${e(f.name)}"${f.count<100?'':' disabled'}`)}</span>
       <select data-pick="tough" data-key="${e(f.id)}" aria-label="Hit points of ${e(f.name)}">${options(toughness)}</select>
+      ${units[0]&&units[0].max<1?`<label>Hit Points of each<input data-pick="hp" data-key="${e(f.id)}" type="number" inputmode="numeric" min="1" placeholder="not on its page"></label>`:''}
       <label><input type="checkbox" data-pick="surprise" data-key="${e(f.id)}"${surprised?' checked':''}> Surprised</label></div></div></li>`
   }
   const heroRow=(h:typeof heroes[number])=>{
@@ -75,8 +78,8 @@ export function setupView(title:string,s:State,cast:Cast,faces:Faces,undo:boolea
       ${on?`<label>Initiative<input data-pick="initiative" data-key="${e(h.id+'#1')}" type="number" inputmode="numeric" value="${c&&(c.unit.placed||c.unit.initiative)?e(c.unit.initiative):''}" placeholder="roll"></label>`:''}</li>`
   }
   return `<div class="war-bar"><button type="button" class="quiet" data-war="fights" data-key="">${icon('back')}<span>Fights</span></button><p class="war-now"><small>Making ready</small><strong>${e(title)}</strong></p>
-    <div class="war-tools">${war('undo','Undo','','',undo?'':'disabled')}${war('entry','Edit the entry')}<button type="button" class="primary next" data-war="begin" data-key="">Begin the fight</button></div></div>
-    <div class="war-scroll"><div class="muster"><section><h3>Foes</h3>${s.foes.length?`<ul class="foes">${s.foes.map(foeRow).join('')}</ul>`:'<p class="empty">Nobody to fight yet.</p>'}${finderView()}</section>
+    <div class="war-tools">${war('undo','Undo','','',undo?'':'disabled')}${war('entry','Edit the entry')}<button type="button" class="primary next" data-war="begin" data-key="">${going?'Go on with the fight':'Begin the fight'}</button></div></div>
+    <div class="war-scroll">${going?`<p class="going">This fight is in round ${s.fight.round}. Everyone keeps their Hit Points and conditions, and it goes on with the first in the order.</p>`:''}<div class="muster"><section><h3>Foes</h3>${s.foes.length?`<ul class="foes">${s.foes.map(foeRow).join('')}</ul>`:'<p class="empty">Nobody to fight yet.</p>'}${finderView()}</section>
     <section><h3>Who is here tonight</h3>${heroes.length?`<ul class="heroes">${heroes.map(heroRow).join('')}</ul>`:'<p class="empty">No characters yet. Add them in Characters, or type them in below.</p>'}
       ${guests.length?`<ul class="heroes">${guests.map(c=>`<li><span><strong>${e(c.name)}</strong><small>${c.hp} HP · ${c.party?'With the party':'Against the party'}</small></span>${iconButton('unguest','Remove '+c.name,icon('close'),c.key)}</li>`).join('')}</ul>`:''}${guestForm()}</section>
     <section>${difficultyView(s,cast)}<h3>Initiative</h3>

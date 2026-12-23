@@ -23,12 +23,12 @@ export type Fighter=Unit&{
   /** Uses spent, by the name of the power. Recharging powers count here too. */ used?:Record<string,number>,
   /** Legendary actions that wait for the start of its next turn. */ once?:string[],
   /** Death saves of those without a character sheet. Three successes mean stable, three failures dead. */ successes?:number,failures?:number,
-  timers?:Timer[],note?:string
+  timers?:Timer[],/** Reminders of this turn that were dealt with, by what they are about. */ answered?:string[],note?:string
 }
 export type Line={round:number,text:string}
 export type Fight=Omit<SavedFight,'units'>&{
   units:Fighter[],
-  /** Whose turn it is. Without it the fight has not begun. */ turn?:string,
+  /** Whose turn it is. Without it the fight has not begun. */ turn?:string,/** Whose turn it was when the fight ended. */ last?:string,
   /** Characters who are not at the table. */ absent?:string[],
   lair?:boolean,/** Lair actions written by the DM. */ lairText?:string,
   log?:Line[],ended?:boolean
@@ -45,6 +45,8 @@ export const lairKey='lair'
 export const lairCount=20
 export const idOf=(key:string)=>key.slice(0,Math.max(0,key.lastIndexOf('#')))
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
+/** Conditions are kept as one text with commas, so a name cannot hold one. */
+export const plainName=(name:string)=>name.replace(/[,;]/g,' ').replace(/\s+/g,' ').trim()
 const conditionList=(text:string)=>text.split(/[,;]/).map(x=>x.trim()).filter(Boolean)
 
 const kinds=new WeakMap<Foe[],Map<string,Foe>>()
@@ -63,7 +65,7 @@ export const unitOf=(s:State,key?:string)=>s.fight.units.find(u=>u.key===key)
 export type Combatant={
   key:string,name:string,unit:Fighter,foe?:Foe,hero?:Hero,stats?:Stats,party:boolean,
   hp:number,max:number,temp:number,ac?:number,bonus:number,conditions:string[],exhaustion:number,
-  /** Makes death saves instead of dying at 0. */ saves:boolean,successes:number,failures:number,
+  /** Makes death saves instead of dying at 0. */ saves:boolean,/** Stays in the fight at 0 until its turn begins, like a troll. */ lasts:boolean,successes:number,failures:number,
   state:'up'|'bloodied'|'dying'|'stable'|'dead'|'gone'
 }
 /** "Goblin Warrior 1" is just "Goblin Warrior" while there is one of them. */
@@ -76,8 +78,9 @@ export function combatant(s:State,cast:Cast,key:string):Combatant|undefined{
   const unit=unitOf(s,key)
   if(!unit)return
   const hero=unit.is==='hero'?cast.heroes.get(idOf(key)):undefined,foe=unit.is?undefined:foeOf(s,key)
-  const stats=foe&&cast.stats(foe),t=hero?.limits&&s.heroes[hero.id],party=unit.is==='hero'||unit.is==='guest'&&unit.side!=='foe'
-  const max=unit.max??hero?.max??foe?.hp??unit.hp
+  const stats=foe&&cast.stats(foe),t=s.fight.ended?undefined:hero?.limits&&s.heroes[hero.id],party=unit.is==='hero'||unit.is==='guest'&&unit.side!=='foe'
+  // A finished fight keeps the numbers of its end, whatever happened to the sheet since.
+  const max=(t?hero?.max:undefined)??unit.max??hero?.max??foe?.hp??unit.hp
   const listed=conditionList(t?t.conditions:unit.conditions)
   const levels=listed.map(x=>/^exhaustion(?: (\d))?$/i.exec(x)).find(Boolean)
   const c={
@@ -85,12 +88,12 @@ export function combatant(s:State,cast:Cast,key:string):Combatant|undefined{
     hp:t?t.hp??max:unit.hp,temp:t?t.temp:unit.temp,
     ac:unit.ac??hero?.ac??(foe as {ac?:number}|undefined)?.ac??stats?.ac,
     bonus:unit.bonus??hero?.bonus??(foe as {initiative?:number}|undefined)?.initiative??stats?.initiative??0,
-    conditions:listed.filter(x=>!/^exhaustion\b/i.test(x)),exhaustion:t?t.exhaustion:levels?Number(levels[1]||1):0,
-    saves:party,successes:(t?t.successes:unit.successes)??0,failures:(t?t.failures:unit.failures)??0
+    conditions:t?listed:listed.filter(x=>!/^exhaustion(?: \d)?$/i.test(x)),exhaustion:t?t.exhaustion:levels?Number(levels[1]||1):0,
+    saves:party,lasts:!party&&!!stats?.regeneration?.lasts,successes:(t?t.successes:unit.successes)??0,failures:(t?t.failures:unit.failures)??0
   }
   // The sixth level of Exhaustion kills, whatever the hit points say.
   const state:Combatant['state']=unit.gone?'gone':c.exhaustion>=6?'dead':c.hp>0?c.hp<=max/2?'bloodied':'up':
-    !party||c.failures>=3?'dead':c.successes>=3?'stable':'dying'
+    !party&&!c.lasts||c.failures>=3?'dead':c.successes>=3?'stable':'dying'
   return {...c,state}
 }
 export const everyone=(s:State,cast:Cast)=>s.fight.units.map(u=>combatant(s,cast,u.key)!)
@@ -105,14 +108,18 @@ const mostLines=400
 export const note=(s:State,text:string):State=>
   ({...s,fight:{...s.fight,log:[...(s.fight.log??[]),{round:s.fight.turn?s.fight.round:0,text}].slice(-mostLines)}})
 type Vital=Pick<Combatant,'hp'|'temp'|'successes'|'failures'|'exhaustion'>&{conditions:string[]}
+// Death saves are kept for the end of the fight too, but only once there are any.
+const marks=(c:Combatant,successes:number,failures:number)=>c.party&&!c.hero?.limits||successes||failures||c.unit.successes||c.unit.failures?{successes,failures}:{}
 /** Writes to the sheet of a character, and always to the fighter, so that older versions show the same numbers. */
 function setVital(s:State,c:Combatant,v:Partial<Vital>):State{
   const next={hp:c.hp,temp:c.temp,successes:c.successes,failures:c.failures,exhaustion:c.exhaustion,conditions:c.conditions,...v}
   const t=c.hero?.limits&&s.heroes[c.hero.id],text=next.conditions.join(', ')
   const out=t?{...s,heroes:{...s.heroes,[c.hero!.id]:{...t,hp:next.hp===c.hero!.max?null:next.hp,temp:next.temp,
-    successes:next.successes,failures:next.failures,exhaustion:next.exhaustion,conditions:text}}}:s
+    successes:next.successes,failures:next.failures,exhaustion:next.exhaustion,
+    // The words on a sheet are the player's own, so they only change when a condition does.
+    ...(v.conditions?{conditions:text}:{})}}}:s
   const listed=[...next.conditions,...(next.exhaustion?['Exhaustion '+next.exhaustion]:[])].join(', ')
-  return patch(out,c.key,{hp:next.hp,temp:next.temp,conditions:listed,...(t||!c.party?{}:{successes:next.successes,failures:next.failures})})
+  return patch(out,c.key,{hp:next.hp,temp:next.temp,conditions:listed,...marks(c,next.successes,next.failures)})
 }
 
 // ---- Damage and healing
@@ -127,7 +134,7 @@ export function hurt(s:State,cast:Cast,key:string,amount:number,{critical}:Blow=
   const soaked=Math.min(c.temp,n),left=n-soaked,temp=c.temp-soaked
   const told=c.name+' takes '+n+' damage'+(soaked?' ('+soaked+' from temporary Hit Points)':'')
   if(c.hp<=0){
-    if(!left)return note(setVital(s,c,{temp}),told)
+    if(!left||c.lasts)return note(setVital(s,c,{temp}),told)
     // Becoming stable cleared the marks, so someone stable starts again from nothing.
     const stable=c.state==='stable',failures=left>=c.max?3:Math.min(3,(stable?0:c.failures)+(critical?2:1))
     const out=setVital(s,c,{temp,failures,successes:stable?0:c.successes})
@@ -140,7 +147,7 @@ export function hurt(s:State,cast:Cast,key:string,amount:number,{critical}:Blow=
   }
   const dies=!c.saves||-hp>=c.max
   const out=setVital(s,c,{temp,hp:0,successes:0,failures:c.saves&&dies?3:0})
-  return release(note(out,told+(!dies?' and falls unconscious':c.saves?' and dies at once':' and is defeated')),c,'')
+  return release(note(out,told+(!dies?' and falls unconscious':c.saves?' and dies at once':c.lasts?' and drops to 0 Hit Points':' and is defeated')),c,'')
 }
 export function heal(s:State,cast:Cast,key:string,amount:number):State{
   const c=combatant(s,cast,key),n=Math.max(0,Math.trunc(amount))
@@ -179,6 +186,11 @@ export function deathSave(s:State,cast:Cast,key:string,roll:number):State{
   const end=failures>=3?'. '+c.name+' dies':successes>=3?'. '+c.name+' is stable':''
   return note(setVital(s,c,{successes,failures:successes>=3?0:failures}),c.name+' rolls '+roll+(less?' - '+less+' for Exhaustion':'')+' on a death save: '+successes+' saved, '+failures+' failed'+end)
 }
+/** A creature that starts its turn at 0 and does not regenerate. */
+export function perish(s:State,cast:Cast,key:string):State{
+  const c=combatant(s,cast,key)
+  return c?.lasts&&c.state==='dying'?note(setVital(s,c,{failures:3}),c.name+' does not regenerate and dies'):s
+}
 /** First aid, or a mistake put right: sets the marks directly. */
 export function setSaves(s:State,cast:Cast,key:string,successes:number,failures:number):State{
   const c=combatant(s,cast,key)
@@ -208,7 +220,8 @@ const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase()
 /** Adds a condition, or takes it away when they have it. A timer says when it ends by itself. */
 export function toggleCondition(s:State,cast:Cast,key:string,name:string,timer?:Omit<Timer,'name'>):State{
   const c=combatant(s,cast,key)
-  if(!c||!name.trim())return s
+  name=plainName(name)
+  if(!c||!name)return s
   const has=c.conditions.some(x=>same(x,name)),timers=(c.unit.timers??[]).filter(t=>!same(t.name,name))
   if(!has&&timer)timers.push({name,...timer})
   let out=setVital(s,c,{conditions:has?c.conditions.filter(x=>!same(x,name)):[...c.conditions,name]})
@@ -248,7 +261,7 @@ export function order(s:State,cast:Cast):string[]{
 }
 export function setInitiative(s:State,key:string,value?:number):State{
   if(value===undefined||!Number.isFinite(value))return patch(s,key,{initiative:0,placed:undefined,tie:undefined})
-  return patch(s,key,{initiative:clamp(Math.trunc(value),-99,999),placed:true,tie:undefined})
+  return patch(s,key,{initiative:clamp(Math.trunc(value),-99,99),placed:true,tie:undefined})
 }
 /** Moves someone past their neighbour by giving them the same initiative and winning or losing the tie. */
 export function shift(s:State,cast:Cast,key:string,by:1|-1):State{
@@ -293,8 +306,13 @@ function expire(s:State,cast:Cast,who:string,when:'start'|'end'):State{
 function beginTurn(s:State,key:string):State{
   const u=unitOf(s,key)
   if(!u)return s
-  const {reacted:_r,legendary:_l,once:_o,...rest}=u
+  const {reacted:_r,legendary:_l,once:_o,answered:_a,...rest}=u
   return {...s,fight:{...s.fight,units:s.fight.units.map(x=>x===u?rest:x)}}
+}
+/** Notes that a reminder of this turn was dealt with, so that it does not ask twice. */
+export function answer(s:State,key:string,what:string):State{
+  const u=unitOf(s,key)
+  return !u||s.fight.turn!==key||u.answered?.includes(what)?s:patch(s,key,{answered:[...(u.answered??[]),what]})
 }
 /** The next turn. Those who cannot act are passed over, but what ends on their turn still ends. */
 export function advance(s:State,cast:Cast):State{
@@ -316,10 +334,17 @@ export function advance(s:State,cast:Cast):State{
 /** The first turn. Foes without an initiative are rolled for. */
 export function begin(s:State,cast:Cast,rng:()=>number=Math.random):State{
   s=rollInitiative(s,cast,{},rng)
-  const {ended:_ended,...fight}=s.fight,round=Math.max(1,fight.round)
+  const {ended:_ended,last:_last,...fight}=s.fight,round=Math.max(1,fight.round)
   const first=order({...s,fight},cast).find(k=>k===lairKey||takesTurn(combatant(s,cast,k)!))
   if(!first||first===lairKey&&!everyone(s,cast).some(takesTurn))return s
   return beginTurn(note({...s,fight:{...fight,round,turn:first}},'The fight begins'),first)
+}
+
+/** Goes on after the fight was ended, in the turn it stopped in. */
+export function resume(s:State,cast:Cast):State{
+  const {ended:_ended,last,...fight}=s.fight,next={...s,fight}
+  const there=last&&(last===lairKey?hasLair(next,cast):takesTurn(combatant(next,cast,last)??{state:'gone'} as Combatant))
+  return there?note({...next,fight:{...fight,turn:last}},'The fight goes on'):begin(s,cast)
 }
 
 // ---- Powers with limits
@@ -365,14 +390,29 @@ export function addFoes(s:State,cast:Cast,x:Item,count:number):State{
 export function setCount(s:State,row:number,count:number):State{
   const n=clamp(Math.trunc(count)||0,0,mostFoes)
   if(!s.foes[row]||s.foes[row].count===n)return s
-  const foes=s.foes.flatMap((f,i)=>i!==row?[f]:n?[{...f,count:n}]:[])
-  return {...s,foes,fight:withRoster(s.fight,foes)}
+  const foes=s.foes.flatMap((f,i)=>i!==row?[f]:n?[{...f,count:n}]:[]),{id}=s.foes[row]
+  // The same creature can stand in two rows, when its page changed in between. They are numbered through, so the later
+  // row gets other numbers and has to take its fighters along.
+  if(s.foes.filter(f=>f.id===id).length<2)return {...s,foes,fight:withRoster(s.fight,foes)}
+  const old=s.foes.map(()=>[] as (Fighter|undefined)[]),{units,kinds}=lineUp(foes,[])
+  let at=0
+  for(const u of lineUp(s.foes,[]).units){
+    while(old[at].length>=s.foes[at].count)at++
+    old[at].push(unitOf(s,u.key))
+  }
+  const mine=n?old:old.filter((_,i)=>i!==row),taken=new Map<Foe,number>()
+  const moved=(units as Fighter[]).map((u,i)=>{
+    const k=taken.get(kinds[i])??0,was=mine[foes.indexOf(kinds[i])]?.[k]
+    taken.set(kinds[i],k+1)
+    return was?{...was,key:u.key,name:/ \d+$/.test(was.name)?u.name:was.name}:u
+  })
+  return {...s,foes,fight:{...s.fight,units:[...moved,...s.fight.units.filter(u=>u.is)]}}
 }
 export function addHero(s:State,hero:Hero,trackers?:Trackers):State{
   const key=hero.id+'#1',known=unitOf(s,key),absent=(s.fight.absent??[]).filter(id=>id!==hero.id)
   const heroes=trackers&&!s.heroes[hero.id]?{...s.heroes,[hero.id]:trackers}:s.heroes
   const conditions=[trackers?.conditions,trackers?.exhaustion?'Exhaustion '+trackers.exhaustion:''].filter(Boolean).join(', ')
-  const unit:Fighter={key,is:'hero',name:hero.name,hp:hero.hp,temp:trackers?.temp??0,initiative:0,conditions}
+  const unit:Fighter={key,is:'hero',name:hero.name,hp:hero.hp,temp:trackers?.temp??0,initiative:0,conditions,...(hero.limits?{max:hero.max}:{})}
   const units=known?s.fight.units.map(u=>{if(u!==known)return u;const {gone:_gone,...rest}=u;return rest}):[...s.fight.units,unit]
   return {...s,heroes,fight:{...s.fight,units,absent:absent.length?absent:undefined}}
 }
@@ -417,7 +457,7 @@ export function editFighter(s:State,cast:Cast,key:string,edit:Edit):State{
   }
   if(change.max===undefined)return out
   // Someone unhurt stays unhurt. Anyone else keeps the damage they have taken.
-  return setVital(out,now,{hp:c.hp<=0?0:c.hp>=c.max?max!:clamp(max!-(c.max-c.hp),1,max!)})
+  return setVital(out,now,{hp:c.hp>=c.max?max!:c.hp<=0?0:clamp(max!-(c.max-c.hp),1,max!)})
 }
 export type Toughness='weak'|'average'|'strong'|'roll'
 /** Gives every unhurt creature of a kind the least, usual or most hit points, or rolls for each. */
@@ -432,6 +472,11 @@ export function toughen(s:State,cast:Cast,id:string,how:Toughness,rng:()=>number
   return s
 }
 
+/** For a creature whose page names no Hit Points: gives every one of its kind this many. */
+export function giveHp(s:State,cast:Cast,id:string,hp:number):State{
+  for(const u of s.fight.units)if(foeOf(s,u.key)?.id===id)s=editFighter(s,cast,u.key,{max:hp,hp})
+  return s
+}
 /** Takes their place in the order away, so that they roll again. */
 export const unplace=(s:State,keys:string[]):State=>
   ({...s,fight:{...s.fight,units:s.fight.units.map(u=>keys.includes(u.key)?{...u,initiative:0,placed:undefined,tie:undefined}:u)}})
@@ -440,6 +485,7 @@ export const setSurprised=(s:State,keys:string[],surprised:boolean):State=>
   ({...s,fight:{...s.fight,units:unplace(s,keys).fight.units.map(u=>keys.includes(u.key)?{...u,surprised:surprised||undefined}:u)}})
 /** Whether the fight is in the lair of one of the creatures, and what the DM's own lair does on initiative 20. */
 export function setLair(s:State,cast:Cast,lair:boolean,text=s.fight.lairText??''):State{
+  if(lair===!!s.fight.lair&&text.trim()===(s.fight.lairText??'').trim())return s
   const change={lair:lair||undefined,lairText:text.trim()?text:undefined},next=(x:State)=>({...x,fight:{...x.fight,...change}})
   // A lair that is gone in the middle of its own turn hands the turn on.
   return next(s.fight.turn===lairKey&&!hasLair(next(s),cast)?advance(s,cast):s)
@@ -448,20 +494,20 @@ export function setLair(s:State,cast:Cast,lair:boolean,text=s.fight.lairText??''
 // ---- The end
 export type Summary={rounds:number,defeated:{name:string,count:number}[],xp:number,each:number,fallen:string[],dying:string[],text:string}
 export function summary(s:State,cast:Cast):Summary{
-  const all=everyone(s,cast),beaten=all.filter(c=>c.foe&&c.state==='dead'),counts=new Map<string,number>()
+  const all=everyone(s,cast),beaten=all.filter(c=>c.foe&&(c.state==='dead'||c.state==='dying')),counts=new Map<string,number>()
   for(const c of beaten)counts.set(c.foe!.name,(counts.get(c.foe!.name)??0)+1)
   const defeated=[...counts].map(([name,count])=>({name,count}))
   const xp=beaten.reduce((n,c)=>n+(s.fight.lair&&c.stats?.xpLair||c.foe!.xp),0)
   const party=all.filter(c=>c.hero&&c.state!=='gone'),each=party.length?Math.floor(xp/party.length):0
-  const fallen=all.filter(c=>c.party&&c.state==='dead').map(c=>c.name),dying=all.filter(c=>c.state==='dying').map(c=>c.name)
+  const fallen=all.filter(c=>c.party&&c.state==='dead').map(c=>c.name),dying=all.filter(c=>c.party&&c.state==='dying').map(c=>c.name)
   const rounds=s.fight.round
   const text=[rounds+(rounds===1?' round':' rounds'),defeated.length?'Defeated: '+defeated.map(d=>(d.count>1?d.count+' × ':'')+d.name).join(', '):'Nobody was defeated',
     xp?xp.toLocaleString('en-GB')+' XP'+(each?', '+each.toLocaleString('en-GB')+' each':''):'',fallen.length?'Fallen: '+fallen.join(', '):''].filter(Boolean).join('. ')+'.'
   return {rounds,defeated,xp,each,fallen,dying,text}
 }
 export function finish(s:State):State{
-  const {turn:_turn,...fight}=note(s,'The fight ends').fight
-  return {...s,fight:{...fight,ended:true}}
+  const {turn:last,...fight}=note(s,'The fight ends').fight
+  return {...s,fight:{...fight,ended:true,last}}
 }
 /** Everyone at full strength again, without a place in the order. Characters keep the hit points they have. */
 export function again(s:State):State{
@@ -471,6 +517,6 @@ export function again(s:State):State{
     ...(u.bonus===undefined?{}:{bonus:u.bonus}),...(u.note?{note:u.note}:{}),
     // Without a sheet these marks are all that tells a dead character from a dying one.
     ...(u.is==='hero'&&u.successes?{successes:u.successes}:{}),...(u.is==='hero'&&u.failures?{failures:u.failures}:{})}))
-  const {turn:_t,ended:_e,log:_l,...fight}=s.fight
+  const {turn:_t,ended:_e,log:_l,last:_last,...fight}=s.fight
   return {...s,fight:{...fight,round:1,units}}
 }

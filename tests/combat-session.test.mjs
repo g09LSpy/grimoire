@@ -89,7 +89,7 @@ test('changes of one evening share versions, and every real edit stays in the hi
   for(let i=0;i<30;i++)now=recordFight(now,s,c,at(20+i*15))
   assert.equal(now.history.length,12)
   assert.equal(now.history.filter(isFightVersion).length,0)
-  assert.deepEqual([now.history[11].body,now.fields.done,now.fields.fight.party],['Edit 1',true,'5'])
+  assert.deepEqual([now.history[11].body,now.fields.done,now.fields.fight.party],['Edit 1',false,'5'],'an encounter that is fought again is open again')
   let short=prep('Short')
   for(let i=0;i<30;i++)short=recordFight(short,s,c,at(i*15))
   assert.deepEqual(short.history.map(isFightVersion),[true,true,false])

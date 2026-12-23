@@ -263,7 +263,8 @@ function nothingNew(note:Note,row:Row,rows:Row[],cast:Cast){
 }
 
 export type Recovered={/** The entries after saving, when something was saved. */ rows?:Row[],
-  /** Changes that no longer fit, because the fight or a character was changed elsewhere since. The DM decides. */ outdated:Note[]}
+  /** Changes that no longer fit, because the fight or a character was changed elsewhere since, or that could not be saved
+   * now either. The DM decides. */ outdated:Note[]}
 
 /** Looks for changes that a crash, a closed window or a failed save left behind, and saves those that still fit.
  * Notes of other vaults, other campaigns, deleted fights and windows that are still open are left alone. */
@@ -280,7 +281,10 @@ export async function recoverFights(rows:Row[]):Promise<Recovered>{
     else if(printOf(row,note.ids,vitalsIn(all,cast))!==note.before)out.outdated.push(note)
     else try{out.rows=await useNote(note)}
     // The note stays, and the other fights still get their turn.
-    catch(err){bridge.notify('The last changes of “'+row.title+'” are kept on this device, but are not in the vault yet. '+reason(err))}
+    catch(err){
+      bridge.notify('The last changes of “'+row.title+'” are kept on this device, but are not in the vault yet. '+reason(err))
+      out.outdated.push(note)
+    }
   }
   return out
 }
