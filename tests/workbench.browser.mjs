@@ -49,7 +49,14 @@ const errors=[]
 let p
 
 const click=(action,id)=>p.locator('[data-action="'+action+'"]'+(id===undefined?'':'[data-id="'+id+'"]')).first().click()
-const go=tab=>click('go',tab)
+// On a phone the chapters are behind the All button of the dock.
+const go=async id=>{
+  await p.locator('body[data-tab] .bar').first().waitFor()
+  const all=p.locator('.dock [data-shell=drawer]')
+  if(await all.isVisible())await all.click()
+  await p.locator('nav [data-action=go][data-id="'+id+'"]:visible').first().click()
+  await p.locator('body[data-tab="'+id.toLowerCase()+'"]').waitFor()
+}
 const dialog=()=>p.locator('#modal')
 const save=async()=>{await dialog().locator('[type=submit]').click();await dialog().waitFor({state:'hidden'})}
 const openEntry=title=>p.locator('#page [data-action=open]').filter({hasText:title}).first().click()
@@ -269,7 +276,8 @@ async function texts(){
   // Monsters have their own editor; the workbench's fields stay reachable from the entry.
   await click('search')
   await p.locator('#query').fill('Brine hound')
-  await dialog().locator('[data-action=open]').filter({hasText:'Brine hound'}).first().click()
+  await p.locator('#references .row').filter({hasText:'Brine hound'}).first().click()
+  await p.locator('.reading [data-lib=notes]').click()
   await dialog().locator('[data-action=details]').click()
   for(const name of ['Boss phases','Loot'])assert.equal(await dialog().getByLabel(name).evaluate(el=>el.tagName),'TEXTAREA')
   await dialog().getByLabel('Loot').fill('Salt pearl\nCollar')

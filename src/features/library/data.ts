@@ -1,6 +1,7 @@
 // Library entries in one shape, whether they come from the SRD files or from campaign homebrew.
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {revise} from '../../core/journal.ts'
+import {statusOf} from '../campaign/status.ts'
 import {descriptors,typeOf} from '../../homebrew/schema.ts'
 import {experience} from '../../homebrew/calc.ts'
 
@@ -73,7 +74,8 @@ export function custom(r:Row):Item{
   const {brew:_structured,...flat}=r.fields as Record<string,any>
   const type=r.kind==='Homebrew'?typeOf(r):undefined
   const group=String((type&&descriptors[type].group)||flat.group||flat.type||'Custom')
-  const item:Item={...flat,...(r.kind==='Monsters'?olderNumbers(flat):{}),id:r.id,title:r.title,body:r.body,group,custom:true}
+  const item:Item={...flat,...(r.kind==='Monsters'?olderNumbers(flat):{}),id:r.id,title:r.title,body:r.body,group,custom:true,
+    status:statusOf(r.tags)}
   customs.set(r,item)
   return item
 }

@@ -2,8 +2,9 @@
 import {escape as e,display} from '../core/journal.ts'
 import type {VaultRecord as Row} from '../sync/vault.ts'
 import {classPortrait,emptyFor,sceneFor} from '../ui/art.ts'
+import {pictureUrl,savedPortrait} from '../ui/picture.ts'
 import {emptyState,plateFigure,sectionHead,type PageHeader} from '../ui/components.ts'
-import {add,btn,list,panel,prose} from './markup.ts'
+import {add,btn,icon,panel} from './markup.ts'
 import {state,all,campaign,fresh} from './state.ts'
 
 const text=(v:unknown,alt:string)=>e(v||alt)
@@ -11,8 +12,8 @@ const text=(v:unknown,alt:string)=>e(v||alt)
 function switcher(){
   const campaigns=state.full.records.filter(r=>r.kind==='Campaign')
   const choices=campaigns.map((r,i)=>`<option value="${e(r.id)}" ${state.active===r.id?'selected':''}>${i+1} · ${e(r.title)}</option>`)
-  return `<div class="actions switcher"><select id="campaign-switch" aria-label="Active campaign">${choices.join('')}</select>`+
-    `${btn('start','New campaign')}</div>`
+  const several=campaigns.length>1?`<select id="campaign-switch" aria-label="Active campaign">${choices.join('')}</select>`:''
+  return several+btn('start','New campaign')
 }
 
 /** The picture and title that open the dashboard. */
@@ -24,26 +25,32 @@ export function campaignHeader():Partial<PageHeader>{
     title:String(c?.title||'Open your grimoire'),
     eyebrow:c?now||'Current campaign':'The campaign journal',
     lede:c?String(f.Arc||'Set the current arc'):'Bring your journal, session notes and maps to the table. Your work stays on this device.',
-    actionsHtml:main+btn('import','Import notes or journal'),
+    actionsHtml:main+btn('import',c?'Import notes':'Import notes or journal')+(c?switcher():''),
+    asideHtml:c?lastSession():undefined,
     embers:true
   }
 }
 
+// The recap stands on the painting, where the evening starts.
 function lastSession(){
   const last=fresh(all('Sessions'))[0]
-  const body=last
-    ?`<h4>${e(last.title)}</h4>${prose(last.body.slice(0,550)||display(last.fields['Actual decisions']||'No recap yet.'))}`+
+  const recap=last&&(last.body||display(last.fields['Actual decisions']||'No recap yet.'))
+  return last?`<h2>Last time</h2><h3>${e(last.title)}</h3><p>${e(lines(recap,300))}</p>`+
       `<div class="actions">${btn('open','Read session',last.id)}${add('Sessions','New session')}</div>`
-    :'<p class="empty">Record the last decision your party made.</p>'+add('Sessions','Write a recap')
-  return panel('Last session',body,'sessions')
+    :'<h2>Last time</h2><p>Record the last decision your party made.</p>'+
+      `<div class="actions">${add('Sessions','Write a recap')}</div>`
 }
 
-type Block={name:string, kind:string, rows:Row[], empty:string, label:string, symbol:string}
-
-// A short list with an add button, and a way to the rest when there are more than five.
-function block({name,kind,rows,empty,label,symbol}:Block){
-  const more=rows.length>5?btn('go','View all',kind==='Quests'?'Story':kind):''
-  return panel(name,list(rows.slice(0,5),empty)+`<div class="actions">${add(kind,label)}${more}</div>`,symbol)
+// Titles with the state of things under them. More than five are in Story.
+function openQuests(){
+  const rows=all('Quests').filter(r=>!r.fields.done)
+  const line=(r:Row)=>{
+    const about=[r.fields.Status,r.fields.Progress,...r.tags].filter(v=>typeof v==='string'&&v).join(' · ')
+    return btn('open',`<strong>${e(r.title||'Untitled')}</strong>${about?`<small>${e(about)}</small>`:''}`,r.id,'row thread')
+  }
+  const more=rows.length>5?btn('go','View all','Story'):''
+  return panel('Open quests',(rows.slice(0,5).map(line).join('')||'<p class="empty">Keep track of unfinished business.</p>')+
+    `<div class="actions">${add('Quests','Add quest')}${more}</div>`,'story')
 }
 
 function task(r:Row){
@@ -77,11 +84,12 @@ function scenes(){
 }
 
 function hero(r:Row){
-  const build=r.fields.hero as {levels?:string[],species?:string}|undefined
+  const build=r.fields.hero as {levels?:string[],species?:string,portrait?:string}|undefined
   const calling=build?.levels?.[0]||String(r.fields.Class||'')
   const about=[build?.species||r.fields.Species,calling,build?.levels?.length?'level '+build.levels.length:''].filter(Boolean).join(' · ')
   const art=classPortrait(calling)
-  const face=art?`<img src="${e(art.file)}" alt="" loading="lazy" width="${art.width}" height="${art.height}">`:e((r.title||'?').slice(0,1))
+  const own=savedPortrait(build?.portrait)??pictureUrl(state.vault.assets.find(a=>a.id===r.imageId)?.blob)
+  const face=own||art?`<img src="${e(own??art!.file)}" alt="" loading="lazy">`:e((r.title||'?').slice(0,1))
   return `<li><div class="portrait" aria-hidden="true">${face}</div><div><h3>${btn('open',e(r.title||'Untitled'),r.id,'quiet')}</h3>`+
     `<p class="kind">${e(about||'Character')}</p></div></li>`
 }
@@ -90,7 +98,7 @@ function party(){
   const rows=all('Characters')
   const more=rows.length>6?btn('go','View all','Characters'):''
   const body=rows.length?`<ul class="party">${rows.slice(0,6).map(hero).join('')}</ul>`:'<p class="empty">Keep the party’s sheets close at hand.</p>'
-  return panel('Party',body+`<div class="actions">${add('Characters','Add character')}${more}</div>`,'characters')
+  return `<section>${sectionHead('Party','',more+btn('new',icon('plus')+'Add character','Characters','quiet'))}${body}</section>`
 }
 
 export function home(){
@@ -99,24 +107,19 @@ export function home(){
     title:'No campaign yet', text:'Start one above, or bring in the notes you already have. Everything can be undone from the vault.',
     plate:emptyFor('Campaign')
   })
-  const quests=block({
-    name:'Open quests', kind:'Quests', rows:all('Quests').filter(r=>!r.fields.done),
-    empty:'Keep track of unfinished business.', label:'Add quest', symbol:'story'
-  })
   const where=sceneFor(String(f.Location||''))
   const whereabouts=`${plateFigure(where,'framed',false)}<p>${text(f.Location,'The party has yet to set out.')}</p>`+
     `<div class="actions">${btn('go','Open maps','Maps')}</div>`
   const location=panel('Party location',whereabouts,'maps')
   const captures=add('NPCs','NPC')+add('Places','Place')+add('Notes','Note')
   const capture=panel('Quick capture',`<div class="actions">${captures}</div>`,'notes')
-  return `${c?switcher():''}${scenes()}
-    <div class="columns"><div>
-    ${lastSession()}
-    ${quests}
-    ${location}
-    </div><div>
-    ${nextSession()}
+  return `<div class="spread home"><div>
+    ${scenes()}
     ${party()}
+    ${location}
+    </div><aside>
+    ${openQuests()}
+    ${nextSession()}
     ${capture}
-    </div></div>`
+    </aside></div>`
 }

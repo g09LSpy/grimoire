@@ -55,7 +55,7 @@ try {
   await fill('append','**Key** [[Gloam Abbey]]');await save()
   await p.locator('[data-link]').waitFor()
   await click('close')
-  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).waitFor()
+  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).first().waitFor()
   await click('go','Vault');await click('restore');await save()
   await p.locator('dialog').waitFor({state:'hidden'})
   await click('go','NPCs');await click('open')
@@ -66,7 +66,7 @@ try {
   await p.getByRole('heading',{name:'NPCs',level:1}).waitFor()
   await click('go','Campaign')
   await p.getByRole('heading',{name:'Orchard of the Silent Bell'}).waitFor()
-  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).waitFor()
+  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).first().waitFor()
   assert.deepEqual(errors,[])
   console.log('Import, notes, restore, mobile sizing, offline restart and rules passed.')
 } catch(error){

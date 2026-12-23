@@ -139,7 +139,7 @@ try {
   for(const tab of ['Campaign','NPCs','World','Story','Sessions','Prep','Gear','Monsters','Rules','Notes','Vault']){
     await go(tab)
     await p.locator('body[data-tab='+tab.toLowerCase()+']').waitFor()
-    assert.equal(await p.locator('nav [aria-current]').getAttribute('data-id'),tab)
+    assert.equal(await p.locator('nav [data-action=go][aria-current]').getAttribute('data-id'),tab)
     if(['Gear','Monsters','Rules'].includes(tab))await p.locator('#filter').waitFor()
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tab)
     assert.ok(await p.locator('.dock').evaluate(el=>{

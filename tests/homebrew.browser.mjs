@@ -21,13 +21,18 @@ async function openBrowser(){
   await p.goto('http://127.0.0.1:'+port+'/')
 }
 const click=(action,id)=>p.locator('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).first().click()
+// On a phone the chapters are behind the All button of the dock.
 const go=async tab=>{
-  await click('go',tab)
-  await p.locator('.rail .active[data-id="'+tab+'"]').waitFor()
+  await p.locator('body[data-tab] .bar').first().waitFor()
+  const all=p.locator('.dock [data-shell=drawer]')
+  if(await all.isVisible())await all.click()
+  await p.locator('nav [data-action=go][data-id="'+tab+'"]:visible').first().click()
+  await p.locator('body[data-tab="'+tab.toLowerCase()+'"]').waitFor()
 }
 const lib=(op,key)=>p.locator('[data-lib="'+op+'"]'+(key?'[data-key="'+key+'"]':'')).first().click()
 const hero=key=>p.locator('[data-hero="'+key+'"]').first().click()
 const dialog=()=>p.locator('#modal')
+const told=text=>p.locator('#notice').filter({hasText:text}).waitFor()
 const submit=async()=>{
   await dialog().locator('[type=submit]').click()
   await dialog().waitFor({state:'hidden'})
@@ -96,7 +101,7 @@ async function find(title){
   const hit=p.locator('#references .row').filter({hasText:title+' · Homebrew'}).first()
   await hit.waitFor()
   await hit.click()
-  await p.locator('.panel h3').filter({hasText:title}).first().waitFor()
+  await p.locator('.reading h2').filter({hasText:title}).first().waitFor()
 }
 
 const names={monster:'Gloamfen Lurker',weapon:'Tidewise Gaff',armor:'Reed Mail',shield:'Ferry Board',spell:'Lantern of Moths',species:'Reedling',
@@ -344,7 +349,7 @@ async function checkSheet(){
     all.map(x=>[x.querySelector('small').textContent,x.querySelector('strong').textContent])))
   // HP 8+2 and 4 × (5+2). AC 14 + 1 magic + 2 Dexterity (capped) + 3 shield. Spell DC 8 + 3 + 3.
   assert.deepEqual([stats.HP,stats.AC,stats.Attack,stats['Spell DC']],['38 / 38','20','+7','14'])
-  for(const text of [names.species,names.background,names.feat,names.spell,names.armor,names.weapon,'L1 × 4','L2 × 2'])
+  for(const text of [names.species,names.background,names.feat,names.spell,names.armor,names.weapon,'L1 4/4','L2 2/2'])
     assert.ok(sheet.includes(text),'sheet lacks '+text)
 }
 
@@ -356,11 +361,11 @@ async function rollAndCraft(){
   await find(names.recipe)
   p.once('dialog',d=>d.accept())
   await lib('finish')
-  await p.locator('#filter').waitFor()
+  await told(names.armor+' delivered to Mira Reedwalker')
   await find(names.weapon)
   await p.locator('input[name=amount]').fill('0')
   await lib('buy')
-  await p.locator('#filter').waitFor()
+  await told('Mira Reedwalker bought 1 × '+names.weapon)
   const pack=(await record('Mira Reedwalker')).fields.pack
   assert.deepEqual(pack.map(x=>[x.title,x.qty]),[[names.armor,1],[names.weapon,1]])
   assert.equal((await record(names.recipe)).fields.brew.progress,3)

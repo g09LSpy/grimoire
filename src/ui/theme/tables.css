@@ -1,5 +1,6 @@
 table{width:100%;border-collapse:collapse}
 th,td{text-align:start;vertical-align:top;border-bottom:1px solid var(--line);padding:.42rem .7rem .42rem 0}
+th,td{overflow-wrap:break-word}
 th{color:var(--heading);font-weight:var(--strong)}
 .scroll-table,.writing:has(table){overflow:auto;max-width:100%}
 .scroll-table{white-space:normal;margin-block:.4rem}
@@ -13,3 +14,20 @@ th{color:var(--heading);font-weight:var(--strong)}
 .writing blockquote{margin:.5em 0;border-left:var(--double);border-left-width:3px;padding-left:1rem;font-style:italic}
 .writing button{display:inline;min-height:0;padding:0;font:inherit;text-align:inherit;color:var(--accent);background:none;border:0;box-shadow:none;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.25em}
 .writing img,.photo{max-width:100%;max-height:22rem;object-fit:contain}
+
+/* Gear and coin has five columns. On a phone each owner becomes a small block with its labels. */
+@media(max-width:35rem){
+ #gear-totals,#gear-totals :is(tbody,tfoot){display:block}
+ #gear-totals thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #gear-totals tr{display:grid;grid-template-columns:1fr 1fr;gap:.1rem 1rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+ #gear-totals :is(th,td){border:0;padding:0}
+ #gear-totals tr>th{grid-column:1/-1}
+ #gear-totals td::before{color:var(--muted);margin-right:.5rem}
+ #gear-totals td:nth-child(2)::before{content:'Items'}
+ #gear-totals td:nth-child(3)::before{content:'Weight'}
+ #gear-totals td:nth-child(4)::before{content:'Value'}
+ #gear-totals td:nth-child(5)::before{content:'Coins'}
+}
+#handout #paper{margin-top:1.2rem}
+#handout #paper h2{margin-bottom:.7rem}
+#handout #paper .photo{display:block;margin-block:.8rem}

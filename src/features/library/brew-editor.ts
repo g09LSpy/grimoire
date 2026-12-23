@@ -1,14 +1,13 @@
 // The homebrew editor: form, live preview and messages beside the fields.
 import {escape as e,markdown} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {mirror} from '../../homebrew/convert.ts'
 import {descriptors,type Field} from '../../homebrew/schema.ts'
 import {validate,type Issue} from '../../homebrew/validate.ts'
 import {draftRecord,type Draft} from './brew-draft.ts'
 import {rowsView,rowTitle,sectionsView,type Titles} from './brew-form.ts'
 import {changeRows,fieldAt,getAt,placeFor,readText,setAt,visibleIssues,within,type RowChange} from './brew-values.ts'
-import {statBlocks} from './detail.ts'
-import {btn,fieldsFor,input} from './ui.ts'
+import {draftSheet,pageOf} from './pages.ts'
+import {btn,input} from './ui.ts'
 
 export type EditorHost={
   titles:Titles,
@@ -18,10 +17,8 @@ export type EditorHost={
 }
 
 export function previewView({title,brew}:Draft){
-  const flat=mirror(brew,title)
-  const tab=brew.type==='monster'?'Monsters':brew.type==='item'?'Gear':'Rules'
-  return '<h3>'+e(title||'Unnamed')+'</h3><div class="actions">'+statBlocks(flat.fields as any,fieldsFor(tab,brew.type==='recipe'))+
-    '</div><div class="writing">'+markdown(flat.body)+'</div>'
+  const kind=brew.type==='monster'||brew.type==='item'||brew.type==='recipe'?brew.type:'rule'
+  return pageOf(kind,draftSheet(title||'Unnamed',brew))
 }
 
 function editorView(draft:Draft,{titles,guidance}:EditorHost){

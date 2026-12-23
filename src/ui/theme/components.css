@@ -41,6 +41,10 @@ button.row:is(:hover,:focus-visible){background:linear-gradient(90deg,var(--glow
 button.row:hover strong{color:var(--accent)}
 .row:has([data-task]){justify-content:flex-start;padding-block:.15rem;flex-wrap:nowrap}
 .row [data-task]+button{flex:1;justify-content:flex-start;text-align:start;color:var(--ink)}
+.row.faced>.quiet{gap:.9rem;flex:1 1 14rem}
+.row.faced .thumb{flex:none;width:3.6rem;height:3.6rem}
+.row.faced .thumb.glyph .icon{width:1.7rem;height:1.7rem}
+.row.faced>.quiet>span:last-child{min-width:0}
 .row [data-task]:checked+button{text-decoration:line-through;color:var(--muted)}
 
 .badge,kbd{display:inline-block;padding:.1em .5em;border:1px solid var(--rule);color:var(--gold);font:400 var(--step-1)/1.35 var(--body)}
@@ -106,7 +110,7 @@ button.row:hover strong{color:var(--accent)}
 .creature .kind{margin-top:.45rem;font-style:italic;color:var(--muted)}
 .creature>.statline{margin:.9rem 0 1rem}
 .facts{margin:.8rem 0 1rem}
-.facts>div{display:grid;grid-template-columns:7.4rem minmax(0,1fr);padding-block:.08rem}
+.facts>div{display:grid;grid-template-columns:8.4rem minmax(0,1fr);padding-block:.08rem}
 .facts dt{color:var(--muted)}
 .creature section{padding-top:.7rem;margin-bottom:.9rem;border-top:1px solid var(--line)}
 .creature section h3{margin-bottom:.35rem;break-after:avoid}

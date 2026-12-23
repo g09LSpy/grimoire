@@ -52,8 +52,27 @@ body:has(dialog[open]){overflow:hidden}
 dialog h2{font-size:var(--step2)}
 dialog form{margin-top:1rem}
 dialog textarea{min-height:7rem}
-dialog .error{color:var(--accent);font-weight:var(--strong)}
-dialog .error:empty{display:none}
+/* The homebrew editor */
+.error{color:var(--accent);font-weight:var(--strong)}
+.error:empty{display:none}
+:is(input,textarea,select)[aria-invalid=true]{border:2px solid var(--accent);background-color:var(--glow)}
+[data-list]{gap:0}
+[data-row]{padding:.7rem 0 .9rem;border-bottom:1px solid var(--line)}
+details[data-row]{padding-block:.1rem}
+details[data-row][open]{padding-bottom:1rem}
+[data-row]>.form-grid{margin-bottom:.7rem}
+[data-list]>.actions{margin-top:.8rem}
+#brew-form fieldset{padding:1rem 1.1rem 1.2rem}
+#brew-form details[data-group]{padding:0 .9rem .4rem;border:1px solid var(--line)}
+#brew-issues:not(:empty){padding:.9rem 1.1rem;border-inline-start:3px solid var(--accent);background:var(--glow)}
+#brew-preview{scroll-margin-top:calc(var(--bar) + 1rem)}
+#brew-preview .creature>header h2{font-size:2.2rem}
+@media(min-width:66.01rem){
+ #brew-preview{position:sticky;top:calc(var(--bar) + var(--ornament-height) + 1rem);max-height:calc(100dvh - var(--bar) - 6rem);overflow:auto;padding:0 .3rem 0 1.2rem;border-left:1px solid var(--line)}
+ .columns:has(#brew-form)>div:has(#brew-preview){align-content:stretch;height:100%}
+ .columns:has(#brew-form){align-items:stretch}
+}
+
 #modal{--inset:clamp(.5rem,1.8vw,1.2rem);padding:0 var(--inset) var(--inset);scroll-padding-block:5.5rem 1rem}
 #modal>.split:first-child{
  position:sticky;top:0;z-index:2;flex-wrap:nowrap;margin-inline:calc(-1*var(--inset));padding:.8rem var(--inset);

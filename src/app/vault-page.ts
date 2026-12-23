@@ -8,7 +8,9 @@ import {nativeUpdates,updateControls} from './updates.ts'
 function localVault(){
   const {vault}=state
   const counts=`<p>${vault.records.length} entries · ${vault.assets.length} attachments · Revision ${vault.version}</p>`
-  const actions=btn('import','Bring in a campaign','','primary')+btn('full','Export full pack')+btn('export','Export campaign')
+  const actions=btn('import','Bring in a campaign','','primary')+
+    // The journal of the original workbench, when this device still holds one.
+    (localStorage.getItem('grimoire01')?btn('import','Import the old journal','old'):'')+btn('full','Export full pack')+btn('export','Export campaign')
   return panel('Local vault',counts+
     '<p>Save a pack before clearing app data or changing devices. Recovery snapshots cover all campaigns.</p>'+
     `<div class="actions">${actions}${btn('selection','Choose entries')}</div>`,'vault')
