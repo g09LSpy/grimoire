@@ -6,7 +6,7 @@ Slots left empty because nothing good with a licence we can check was found. `sr
 | 96 of 330 rule-book creatures | Listed below. Each type has one painting of its mood, `forKind`, shown in its place |
 | Tiefling portraits | None. Nothing with horns and a human face was found under a licence we can check |
 | Dwarf, orc and gnome women | None. Every dwarf and orc we have is a man, except `portrait-orc-hunter`, which could be either, and the only gnome is an old man |
-| Goliath, dragonborn and gnome portraits | Few. Two grey-skinned people stand for goliaths, one painting in two colours is both dragonborn, and one little old man is the gnome |
+| Goliath, dragonborn and gnome portraits | Few. One grey-skinned woman stands for all goliaths, one painting in two colours is both dragonborn, and one little old man is the gnome |
 | Ordinary people with dark skin | Six new ones. More women, and any old people, are wanted |
 | Old women | Three in all: a wise woman, a grandmother and an elf priestess |
 | Items | No item pictures yet. Flare's icons are 64 pixels wide |

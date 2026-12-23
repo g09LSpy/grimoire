@@ -84,7 +84,9 @@ test('every portrait says who could have sat for it',()=>{
     if('child' in s)assert.ok(s.child===true&&s.age==='young',id)
   }
   const count=pick=>sitters.filter(p=>!p.sitter.child&&pick(p.sitter)).length
-  for(const kind of ['dwarf','orc','elf','halfling','goliath','dragonborn','goblin'])assert.ok(count(s=>s.species.includes(kind))>=2,kind)
+  for(const kind of ['dwarf','orc','elf','halfling','dragonborn','goblin'])assert.ok(count(s=>s.species.includes(kind))>=2,kind)
+  // One goliath, one gnome and no tiefling: the page says so when nobody suits.
+  assert.ok(count(s=>s.species.includes('goliath')))
   for(const trade of trades)for(const who of ['she','he'])assert.ok(count(s=>s.who===who&&s.trades.includes(trade))>=2,who+' '+trade)
   assert.ok(count(s=>s.who==='she')>=35&&count(s=>s.age==='old')>=8)
 })
