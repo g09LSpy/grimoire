@@ -1,7 +1,7 @@
 // Library buttons that change the vault. Each returns the records to save, or nothing when cancelled.
 import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {countOf,withFoes} from './combat-link.ts'
+import {countOf,encounterName,withFoes} from './combat-link.ts'
 import {stock,type Item,type Stack} from './data.ts'
 import {copper,price} from './ui.ts'
 import {deliver,unfinished} from './recipes.ts'
@@ -18,9 +18,9 @@ function star({campaign,favourites}:Shelf,id:string){
   return [revise(campaign,{fields:{...campaign.fields,favourites:next}})]
 }
 
-function addToEncounter(x:Item,prep:Row|undefined,count:number){
+function addToEncounter(shelf:Shelf,x:Item,prep:Row|undefined,count:number){
   const foes=withFoes(prep?.fields.foes,x,count)
-  return [prep?revise(prep,{fields:{...prep.fields,foes}}):entry('Prep',x.title+' encounter','',{foes})]
+  return [prep?revise(prep,{fields:{...prep.fields,foes}}):entry('Prep',encounterName(x,shelf.rows('Prep')),'',{foes})]
 }
 
 function finish(shelf:Shelf,recipe:Item,id:string,hero:Row,form:Form){
@@ -60,7 +60,7 @@ export function recordChanges(shelf:Shelf,op:string,id:string,form:Form):Row[]|u
   const carried=()=>x??(owner.fields.pack as Stack[]).find(s=>s.id===id)!
   switch(op){
     case 'star':return star(shelf,id)
-    case 'add':return addToEncounter(x,row(val('prep')),countOf(val('count')))
+    case 'add':return addToEncounter(shelf,x,row(val('prep')),countOf(val('count')))
     case 'finish':return finish(shelf,x,id,hero,form)
     case 'fund':return fund(owner,form)
     case 'give':case 'buy':return acquire(hero,x,op==='buy',form)

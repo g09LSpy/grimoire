@@ -228,7 +228,7 @@ test('inventory and encounter buttons return the records to save',()=>{
   const stored=entry('Recipes','Recipe','',{item:club.id,brew:{schema:1,type:'recipe',output:club.id,days:3,progress:1}})
   stored.id='r'
   const rows=[hero,other,prep,stored]
-  const shelf={row:id=>rows.find(r=>r.id===id),find:id=>[club,recipe].find(x=>x.id===id),
+  const shelf={row:id=>rows.find(r=>r.id===id),rows:kind=>rows.filter(r=>r.kind===kind),find:id=>[club,recipe].find(x=>x.id===id),
     favourites:['a'],campaign:entry('Campaign','C')}
   const form=(values,answer='5',ok=true)=>({val:n=>values[n]??'',confirm:()=>ok,prompt:()=>answer})
   const run=(op,id,values={},answer,ok)=>recordChanges(shelf,op,id,form(values,answer,ok))

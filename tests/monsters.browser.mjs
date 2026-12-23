@@ -86,7 +86,8 @@ async function gallery(where){
   assert.equal(await p.locator('#matches>.beasts .beast').count(),60)
   await fits('gallery');await touchable('gallery')
   await shot('gallery-'+where)
-  await lib('more-cards')
+  // Scrolling to the button already adds cards, so it is pressed from where it is.
+  await at('more-cards').evaluate(b=>b.click())
   await p.waitForFunction(()=>document.querySelectorAll('#matches>.beasts .beast').length>=120)
 
   // Kinds count what the other filters leave, and pressing one again lets go.
@@ -170,9 +171,24 @@ async function dice(where){
   await p.locator('#tray strong').filter({hasText:'Stealth'}).waitFor()
   assert.match(await p.evaluate(()=>document.activeElement.title),/Stealth/)
   await fits('stat block');await touchable('stat block')
+  // A narrow window keeps the words of the tray on lines of their own width.
+  if(where==='desk'){
+    for(const width of [830,1024]){
+      await p.setViewportSize({width,height:900})
+      assert.ok(await p.locator('#tray .tray-last').evaluate(el=>el.getBoundingClientRect().width>200&&el.getBoundingClientRect().height<90),'the tray is squeezed at '+width)
+      await fits('stat block at '+width)
+    }
+    await p.setViewportSize({width:1440,height:900})
+  }
   await shot('dice-'+where)
   await p.locator('.tray-log summary').click()
+  await roll('Stealth').click()
+  assert.notEqual(await p.locator('.tray-log').getAttribute('open'),null,'the earlier rolls closed')
   assert.equal(await p.locator('.tray-log li').count(),7)
+  // The breath is a saving throw, and a critical hit does not follow the DM to another creature.
+  await lib('dice-critical')
+  await roll('Acid Breath, acid').click()
+  await p.locator('#tray').filter({hasText:'Not doubled'}).waitFor()
   await lib('dice-clear')
   await p.locator('#tray .hint').waitFor()
   // A copy of the page still has the numbers.
@@ -194,7 +210,9 @@ async function fights(where){
   await lib('fight')
   await p.locator('body[data-tab=prep]').waitFor()
   await p.locator('#fighters [data-unit]').nth(2).waitFor()
-  assert.equal((await names()).length,3)
+  const turns=(await names()).map(t=>parseInt(t.replace('−','-')))
+  assert.equal(turns.length,3)
+  assert.deepEqual(turns,[...turns].sort((a,b)=>b-a),'not in turn order')
   const made=(await encounters()).find(r=>r.title==='Goblin Warrior encounter')
   assert.deepEqual([made.fields.foes.length,made.fields.foes[0].count],[1,3])
   assert.equal(made.fields.fight.units.every(u=>u.placed||u.initiative),true)
@@ -230,6 +248,30 @@ async function fights(where){
   await reading('Ogre')
   const pier=(await encounters()).find(r=>r.title==='Under the pier')
   assert.deepEqual([pier.fields.foes[0].count,pier.fields.fight],[2,undefined])
+  // The same encounter is ready for the next creature.
+  assert.equal(await p.locator('.reading [name=prep]').inputValue(),pier.id)
+  await p.locator('.reading [name=count]').fill('7')
+
+  // Another theme keeps the creature and what was filled in.
+  await p.evaluate(()=>document.querySelector('[data-action=theme]').click())
+  await reading('Ogre')
+  await p.waitForFunction(()=>document.querySelector('.reading [name=count]')?.value==='7')
+  assert.equal(await p.locator('.reading [name=prep]').inputValue(),pier.id)
+  await p.evaluate(()=>document.querySelector('[data-action=theme]').click())
+  await reading('Ogre')
+
+  // Back closes the creature, Forward opens it again, and only then does Back leave the chapter.
+  await p.goBack()
+  await p.locator('.gallery').waitFor()
+  await p.goForward()
+  await reading('Ogre')
+  await lib('fight')
+  await p.locator('body[data-tab=prep]').waitFor()
+  await p.locator('#modal [data-action=close]').first().click()
+  await p.goBack()
+  await reading('Ogre')
+  await p.goBack()
+  await p.locator('.gallery').waitFor()
 }
 
 const picture=async(color,width=2400,height=1600)=>Buffer.from(await p.evaluate(async([color,width,height])=>{
@@ -263,6 +305,19 @@ async function pictures(where){
   await p.reload()
   await openCard('Owlbear','monsters/owlbear')
   await shown()
+
+  // A picture that is still being read does not close a form that was opened in the meantime.
+  const before=(await rows()).length
+  await p.evaluate(()=>{const real=createImageBitmap;window.createImageBitmap=async(...a)=>{await new Promise(done=>setTimeout(done,700));window.createImageBitmap=real;return real(...a)}})
+  await upload('#101010')
+  await lib('copy')
+  await p.locator('#feature form [name=title]').fill('Unsaved owl')
+  await told('was not saved')
+  assert.equal(await p.locator('#feature form [name=title]').inputValue(),'Unsaved owl')
+  assert.equal((await rows()).length,before)
+  p.once('dialog',d=>d.accept())
+  await lib('back')
+  await reading('Owlbear')
 
   // The record behind the picture is not a rule and not a search result.
   await go('Rules')
@@ -358,10 +413,13 @@ async function keyboard(){
   assert.equal(await key(),list[1])
   await p.keyboard.press('Enter')
   await p.locator('.library[data-view=folio] .reading h2').waitFor()
-  await p.locator('.entry[aria-current]').focus()
+  await p.waitForFunction(()=>document.activeElement.matches('.entry[aria-current]'))
   const before=await p.locator('.reading h2').first().innerText()
   await p.keyboard.press('ArrowDown')
   await p.waitForFunction(old=>document.querySelector('.reading h2').innerText!==old,before)
+  await p.keyboard.press('Escape')
+  await p.locator('.gallery').waitFor()
+  assert.ok(await p.evaluate(()=>document.activeElement.matches('.beast-open')),'the focus is lost')
 }
 
 /** Fills the vault with invented creatures and measures the work of a key press, and the time until it is on the screen. */

@@ -6,7 +6,7 @@ import {importRows} from '../src/app/remap.ts'
 import {entry} from '../src/core/journal.ts'
 import {arrange,card,faceOf,inSequence,kindFigure,kindRow} from '../src/features/library/bestiary.ts'
 import {homebrewItems,lookup} from '../src/features/library/catalog.ts'
-import {countOf,fightNow,runningFight,withFoes} from '../src/features/library/combat-link.ts'
+import {countOf,encounterName,fightNow,runningFight,withFoes} from '../src/features/library/combat-link.ts'
 import {custom,hydrate} from '../src/features/library/data.ts'
 import {neighbour} from '../src/features/library/keys.ts'
 import {fitted,isPicture,pictureChange,pictureRows} from '../src/features/library/pictures.ts'
@@ -127,6 +127,36 @@ test('a natural 20 arms the damage of that attack, and the next attack clears it
   for(let i=0;i<12;i++)rollInto(tray,'<i>',hit,dice(20,9))
   assert.equal(tray.log.length,8)
   assert.ok(!trayView(tray).includes('<i>'))
+})
+
+test('damage is found however its type is written, and a saving throw has no critical hit',()=>{
+  const kinds=text=>rollsIn(text,'Hex').map(s=>[s.kind,s.label,Boolean(s.save)])
+  assert.deepEqual(kinds('Hit: 5 (1d6 + 2) slashing damage and an extra 7 (2d6) extra poison damage.'),[['damage','Hex, slashing damage',false],['damage','Hex, extra poison damage',false]])
+  assert.deepEqual(kinds('3 (1d6) Acid or Cold damage, or 4 (1d8) damage'),[['damage','Hex, acid or cold damage',false],['damage','Hex, damage',false]])
+  assert.deepEqual(kinds('It lasts 2d4 rounds and it takes damage.'),[['dice','Hex',false]])
+  const breath='Dexterity Saving Throw: DC 18. Failure: 54 (12d8) Acid damage.'
+  assert.deepEqual(kinds(breath),[['damage','Hex, acid damage',true]])
+  const [roll]=rollsIn(breath,'Hex'),result=rollIt(roll,{critical:true},()=>0)
+  assert.equal(result.total,12)
+  assert.match(result.note,/Not doubled/)
+  assert.equal(rollsIn('Melee Attack Roll: –2, reach 5 ft.')[0].bonus,-2)
+})
+test('new encounters get names of their own, and a resolved one opens again',()=>{
+  const wolf=srd('wolf'),first=fightNow(wolf,1,undefined,[]),second=fightNow(wolf,1,undefined,[first])
+  assert.equal(second.title,'Wolf encounter 2')
+  assert.equal(encounterName(wolf,[first,second]),'Wolf encounter 3')
+  const again=fightNow(wolf,1,{...first,fields:{...first.fields,done:true}},[])
+  assert.equal(again.fields.done,false)
+  assert.equal(runningFight([again]),again)
+})
+test('a creature between two versions of itself never trades hit points',()=>{
+  const rat=srd('rat'),list=withFoes(withFoes(undefined,rat,2),{...rat,hp:9},1)
+  assert.deepEqual(withFoes(list,rat,1).map(f=>[f.hp,f.count]),[[rat.hp,2],[9,1],[rat.hp,1]])
+})
+test('a size finds the creatures that may have it',()=>{
+  const medium=arrange(shelf(),search({size:'Medium'})).hits
+  assert.ok(medium.some(x=>x.size==='Medium or Small'))
+  assert.ok(!medium.some(x=>x.size==='Small'))
 })
 
 test('fight now starts, joins and never disturbs a running fight',()=>{

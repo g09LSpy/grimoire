@@ -190,6 +190,8 @@ export function mountBrewEditor(root:HTMLElement,draft:Draft,host:EditorHost){
       }
       changed('cr')
       host.notify('Challenge Rating set to '+key+'.')
+      // The button is gone now.
+      check.querySelector('summary')?.focus()
       return true
     }
     if(!op.startsWith('row-'))return false

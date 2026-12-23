@@ -153,6 +153,9 @@ export function bindCombat(r:Row,rows:Row[]){
         el.querySelector('[data-rules]')!.innerHTML=conditionRules(state.value,conditions)
       }
     })
+    // Shown in turn order. The saved list keeps its own order, which numbers the fighters.
+    const rows=[...box.children]
+    units.map((u,i)=>({u,row:rows[i]})).sort((a,b)=>b.u.initiative-a.u.initiative).forEach(({row})=>box.append(row))
   }
   // An edited or deleted library entry is only pointed out. The copy changes when the DM asks for it.
   function showSources(){

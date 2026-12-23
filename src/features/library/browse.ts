@@ -19,6 +19,9 @@ const abilities=['Spellcasting','Legendary Actions','Reactions','Multiattack','B
 
 export type Search={section:string,query:string,filters:Filters}
 
+/** "Medium or Small" is found under both. */
+const sizesOf=(x:Item)=>String(x.size??'').split(/ or |, /).filter(Boolean)
+
 export function filterItems(all:Item[],{section,query,filters}:Search,favourites:string[],used:string[]){
   const {source,damage,ability}=filters
   const inSection=(x:Item)=>!section||section==='recipes'||x.id.startsWith(section+'/')||x.group===section
@@ -35,7 +38,8 @@ export function filterItems(all:Item[],{section,query,filters}:Search,favourites
   }
   const hits=all.filter(x=>
     inSection(x)&&rated(x)&&(!filters.kind||kindOf(x)===filters.kind)&&textOf(x).includes(words)&&fromSource(x)&&
-    ['cr','type','size','group','status'].every(k=>!filters[k]||String(x[k])===filters[k])&&
+    (!filters.size||sizesOf(x).includes(filters.size))&&
+    ['cr','type','group','status'].every(k=>!filters[k]||String(x[k])===filters[k])&&
     (!damage||textOf(x).includes(hurts))&&(!ability||x.body.includes(ability)))
   if(source==='Recently used')hits.sort((a,b)=>used.indexOf(a.id)-used.indexOf(b.id))
   return hits
@@ -60,7 +64,7 @@ export function filterChoices({items,monster,gear}:Shelf,filters:Filters):Choice
       options:[['',word],...ratings.map((cr):[string,string]=>[cr,word+' '+cr])]})
     const kind:Choice={name:'kind',label:'Type',value:filters.kind,options:[['','Type'],...types.map((t):[string,string]=>[t,label(t)])]}
     return [source,range('crFrom','CR from'),range('crTo','CR to'),kind,
-      filter('size',inOrder(values('size'),sizes)),filter('damage',damageTypes.split(' ')),filter('ability',abilities),...status]
+      filter('size',inOrder([...new Set(items.flatMap(sizesOf))],sizes)),filter('damage',damageTypes.split(' ')),filter('ability',abilities),...status]
   }
   return [source,...(gear?[filter('group',inOrder(values('group')))]:[]),...status]
 }

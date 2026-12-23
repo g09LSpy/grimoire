@@ -2,14 +2,19 @@
 import {escape as e} from '../../core/journal.ts'
 import {signed} from '../../homebrew/calc.ts'
 import {parseDice,type Dice} from '../../homebrew/calc.ts'
+import {damageTypes} from '../../homebrew/schema.ts'
 
 export type RollKind='d20'|'damage'|'dice'|'recharge'
-export type Roll={kind:RollKind,label:string,/** What to add to a d20, or the least number that recharges. */ bonus?:number,formula?:string,attack?:boolean}
+export type Roll={kind:RollKind,label:string,/** What to add to a d20, or the least number that recharges. */ bonus?:number,formula?:string,attack?:boolean,
+  /** Damage of a saving throw. A critical hit does not double it. */ save?:boolean}
 export type Spot=Roll&{start:number,end:number}
 
-const number=(text:string)=>Number(text.replace('−','-').replace(/\s/g,''))
+const number=(text:string)=>Number(text.replace(/[−–]/g,'-').replace(/\s/g,''))
 const plus='[+\\-−–]'
 const dice='\\d*d\\d+(?:\\s*'+plus+'\\s*\\d*d\\d+)*(?:\\s*'+plus+'\\s*\\d+)?'
+
+const letters=(s:string)=>'['+s[0]+s[0].toLowerCase()+']'+s.slice(1)
+const harm='(?: (?:'+damageTypes.map(letters).join('|')+'|or|and|extra|additional|bonus|weapon),?)*'
 
 /** Everything that can be rolled in one passage. `name` is the action it belongs to. */
 export function rollsIn(text:string,name=''):Spot[]{
@@ -23,12 +28,13 @@ export function rollsIn(text:string,name=''):Spot[]{
   each('Attack Roll:\\s*('+plus+'\\d+)',m=>add(at(m,m[1]),m[1].length,{kind:'d20',label:(name||'Attack')+' to hit',bonus:number(m[1]),attack:true}))
   each('('+plus+'\\d+) to hit',m=>add(m.index,m[1].length,{kind:'d20',label:(name||'Spell')+' to hit',bonus:number(m[1]),attack:true}))
   // "13 (1d10 + 8) Slashing damage": the average belongs to the button.
-  each('(?:\\d+ \\()?('+dice+')\\)?(?: ([A-Z][a-z]+))?( damage)?',m=>{
+  each('(?:\\d+ \\()?('+dice+')\\)?(?:('+harm+') damage)?',m=>{
     const formula=m[1].replace(/[−–]/g,'-'),whole=/^\d+ \(/.test(m[0])
     if(!parseDice(formula))return
     const start=whole?m.index:m.index+m[0].indexOf(m[1]),shown=whole?m[0].slice(0,m[0].indexOf(')')+1):m[1]
-    const kind=m[3]?'damage':'dice'
-    add(start,shown.length,{kind,label:[name,m[3]&&m[2]?m[2].toLowerCase()+' damage':m[3]?'damage':''].filter(Boolean).join(', ')||'Dice',formula})
+    const hurts=m[2]!==undefined,what=((m[2]??'')+' damage').trim().toLowerCase()
+    const save=hurts&&/saving throw/i.test(text.slice(0,start))
+    add(start,shown.length,{kind:hurts?'damage':'dice',label:[name,hurts?what:''].filter(Boolean).join(', ')||'Dice',formula,...(save?{save}:{})})
   })
   each('Recharge (\\d)(?:[-–−]6)?(?=\\))',m=>add(m.index,m[0].length,{kind:'recharge',label:name||'Recharge',bonus:Number(m[1])}))
   return spots.sort((a,b)=>a.start-b.start)
@@ -66,9 +72,9 @@ export function rollIt(roll:Roll,{mode='normal',critical=false}:{mode?:Mode,crit
     return {label,total:kept+roll.bonus!,detail:'d20 ['+rolls.join(', ')+'] '+signed(roll.bonus!)+(mode==='normal'?'':', '+mode),
       ...(natural?{natural,note:natural===20?'Critical hit':'Natural 1, a miss'}:{})}
   }
-  const doubled=critical&&roll.kind==='damage'
+  const hit=critical&&roll.kind==='damage',doubled=hit&&!roll.save
   const {total,detail}=throwDice(parseDice(roll.formula)!,doubled?2:1,rng)
-  return {label,total:Math.max(0,total),detail,...(doubled?{note:'Critical: dice doubled'}:{})}
+  return {label,total:Math.max(0,total),detail,...(doubled?{note:'Critical: dice doubled'}:hit?{note:'Not doubled, a saving throw has no critical hit'}:{})}
 }
 
 // ---- On the page
@@ -81,7 +87,7 @@ function button(roll:Roll,text:string){
   b.type='button'
   b.className='roll'
   b.dataset.lib='dice'
-  b.dataset.key=JSON.stringify({kind:roll.kind,label:roll.label,bonus:roll.bonus,formula:roll.formula,attack:roll.attack})
+  b.dataset.key=JSON.stringify({kind:roll.kind,label:roll.label,bonus:roll.bonus,formula:roll.formula,attack:roll.attack,save:roll.save})
   b.title=title(roll)
   b.textContent=text
   return b
@@ -115,7 +121,7 @@ export function makeRollable(block:Element){
     if(!dd)return
     const text=dd.textContent??''
     if(name==='Initiative'){
-      const m=/^\s*([+\-−]\d+)/.exec(text)
+      const m=/^\s*([+\-−–]\d+)/.exec(text)
       if(m)lay(dd,[{kind:'d20',label:'Initiative',bonus:number(m[1]),start:m[0].length-m[1].length,end:m[0].length}])
     }else if(name==='Skills')lay(dd,skillRolls(text))
     else if(name==='HP')lay(dd,rollsIn(text,'Hit Points'))

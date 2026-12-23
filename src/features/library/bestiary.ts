@@ -115,7 +115,7 @@ export function bestiaryFrame(shelf:Shelf,{section,query,filters,view='gallery',
     <button type="button" class="quiet" data-lib="paste" data-key=""><span>Paste<span class="wide-only"> a stat block</span></span></button>${btn('new','New monster')}</span></nav>`
   const head=`<div class="split index-head"><p class="count" id="count" aria-live="polite"></p><div class="actions"><span id="narrowed" hidden>${btn('clear','Show all',section,'quiet')}</span></div></div>`
   const source='<p class="credit">SRD 5.2.1, Wizards of the Coast LLC, CC BY 4.0. See Legal.</p>'
-  const keys='<p class="credit keys">Keys: / to search, arrows to move, Enter to open, F to mark a favourite.</p>'
+  const keys='<p class="credit keys">Keys: / to search, arrows to move, Enter to open, Escape to go back, F to mark a favourite.</p>'
   const body=view==='gallery'?`<div class="gallery"><div class="gallery-top">${bar}<div class="kinds" role="group" aria-label="Kinds of creature" id="kinds"></div></div>${head}
       <div id="matches"></div>${keys}${source}</div>`:
     `<div class="triptych"><div class="return">${btn('back','‹ Back')}</div><section class="index" aria-label="Library list">${bar}${head}<div id="matches"></div>${keys}${source}</section>

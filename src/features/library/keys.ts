@@ -1,5 +1,5 @@
 // The bestiary by keyboard: / searches, arrows move through cards and lists, F marks a favourite.
-type Keys={open:(id:string)=>void,star:(id:string)=>void,shown:()=>string|undefined,/** A wide screen shows the entry beside the list. */ wide:()=>boolean}
+type Keys={open:(id:string)=>void,star:(id:string)=>void,shown:()=>string|undefined,/** A wide screen shows the entry beside the list. */ wide:()=>boolean,/** Escape goes back to the list. */ close:()=>void}
 
 const typing=(el:Element|null)=>Boolean(el?.closest('textarea,select,input:not([type=checkbox],[type=radio],[type=file])'))
 /** The card or row to go to. Up and down look for the nearest one in the next line of cards. */
@@ -46,7 +46,8 @@ export function bindKeys(root:HTMLElement,keys:Keys){
     }
     if(typing(active))return
     if(/^(Arrow|Home$|End$)/.test(ev.key))return move(ev,active)
-    if(ev.key==='/'&&search?.offsetParent){ev.preventDefault();search.focus();search.select()}
+    if(ev.key==='Escape'&&root.querySelector('.triptych'))keys.close()
+    else if(ev.key==='/'&&search?.offsetParent){ev.preventDefault();search.focus();search.select()}
     else if(ev.key.toLowerCase()==='f'&&!ev.repeat){
       const id=active?.closest('.beast')?.querySelector<HTMLElement>('.beast-open')?.dataset.key??active?.closest<HTMLElement>('.entry')?.dataset.key??
         (root.querySelector('.triptych')?keys.shown():undefined)

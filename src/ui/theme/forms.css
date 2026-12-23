@@ -86,6 +86,8 @@ details[data-row][open]{padding-bottom:1rem}
  position:fixed;z-index:20;inset:auto 1rem calc(var(--dock) + var(--bar-height,4rem) + .75rem) auto;max-width:min(90vw,32rem);
  padding:.85rem 1.1rem;pointer-events:none;color:var(--ink);background:var(--leaf);border:1px solid var(--rule);border-inline-start:4px solid var(--accent);box-shadow:0 .6rem 2rem #0007;
 }
+/* The dice lie at the foot of a stat block and stay in reach. */
+body:has(#tray) #notice:not(:empty){inset:calc(var(--bar) + var(--ornament-height) + .75rem) 1rem auto auto}
 #notice:not(:empty){animation:rise .2s ease-out}
 dialog[open]{animation:rise .18s ease-out}
 @keyframes rise{from{transform:translateY(.5rem);opacity:0}}

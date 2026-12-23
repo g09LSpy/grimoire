@@ -26,11 +26,14 @@ function gearActions({heroes}:Shelf,x:Item){
     btn('give','Give',x.id)+btn('buy','Buy',x.id,'primary')+'</div>'
 }
 
-function encounterActions(shelf:Shelf,x:Item){
+/** What the DM already chose for the next fight. */
+export type Plan={prep?:string,count?:string}
+function encounterActions(shelf:Shelf,x:Item,{prep:chosen,count='1'}:Plan){
   const prep=shelf.rows('Prep'),running=runningFight(prep)
   const name=(r:{id:string,title:string})=>r.id===running?.id?r.title+' (fighting now)':r.title
-  return '<div class="toolbar combat">'+input('count','How many',1,true,'max="100" inputmode="numeric"')+
-    select('prep','Encounter',[['','New encounter'],...prep.map(r=>[r.id,name(r)])],running?.id)+
+  const prepared=chosen===''||prep.some(r=>r.id===chosen)?chosen:running?.id
+  return '<div class="toolbar combat">'+input('count','How many',count,true,'max="100" inputmode="numeric"')+
+    select('prep','Encounter',[['','New encounter'],...prep.map(r=>[r.id,name(r)])],prepared)+
     btn('fight','Fight now',x.id,'primary')+btn('add','Add to encounter',x.id)+'</div>'
 }
 
@@ -66,9 +69,9 @@ export function rollable({row}:Shelf,x:Item){
 }
 
 const isRecipe=(shelf:Shelf,x:Item)=>shelf.recipes.includes(x)
-export function readingView(shelf:Shelf,x:Item){
+export function readingView(shelf:Shelf,x:Item,plan:Plan={}){
   const recipe=isRecipe(shelf,x),blocked=problem(shelf,x),table=rollable(shelf,x)
-  const deeds=recipe?recipeActions(shelf,x):shelf.monster?encounterActions(shelf,x):shelf.gear?gearActions(shelf,x):''
+  const deeds=recipe?recipeActions(shelf,x):shelf.monster?encounterActions(shelf,x,plan):shelf.gear?gearActions(shelf,x):''
   const made=recipe?shelf.find(x.item):undefined
   const badge=x.custom?statusBadge(shelf.row(x.id).tags):''
   const actionsHtml=(blocked?'<p role="note">'+e(blocked.reason)+'</p>':'')+(badge?'<p class="badge-line">'+badge+'</p>':'')+
