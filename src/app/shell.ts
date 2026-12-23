@@ -59,6 +59,15 @@ function rememberFocus(){
   return shell?`[data-shell="${shell}"]`:`[data-action="${CSS.escape(action!)}"][data-id="${CSS.escape(id??'')}"]`
 }
 
+// Not scrollIntoView: newer Chromium then lets Tab start at that button, past the skip link.
+function showCurrent(){
+  const nav=$('#chapters'),button=nav?.querySelector('[aria-current]')
+  if(!nav||!button)return
+  const box=nav.getBoundingClientRect(),at=button.getBoundingClientRect()
+  if(at.left<box.left)nav.scrollLeft-=box.left-at.left
+  else if(at.right>box.right)nav.scrollLeft+=at.right-box.right
+}
+
 export function paintFrame(frame:Frame){
   const {current}=frame, back=rememberFocus(), moved=shown!==''&&shown!==current
   shown=current
@@ -69,7 +78,7 @@ export function paintFrame(frame:Frame){
     <main>${pageHeader({title:tabs[current]?.title??current,lede:tabs[current]?.lede,plate:headerFor(current),...frame.header})}
     <div id="page" tabindex="-1">${frame.page}</div>
     ${nowBar(frame)}</main>${dock(chapters,current,firstChapters)}`
-  $('.bar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+  showCurrent()
   $('[data-action="theme"]').setAttribute('aria-label','Switch theme')
   $('[data-action="theme"]').title='Switch theme'
   watchBar()
