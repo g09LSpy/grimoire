@@ -1771,30 +1771,6 @@
    ]
   },
   {
-   "id": "creature-hydra",
-   "make": "cut",
-   "source": "aic-20579",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "The many heads of the hydra rising in a dark ravine",
-   "crop": [
-    0.42,
-    0.24,
-    0.46,
-    0.44
-   ],
-   "width": 600,
-   "creatures": [
-    "hydra"
-   ],
-   "lift": [
-    1.5,
-    1.2
-   ]
-  },
-  {
    "id": "creature-tiger",
    "make": "cut",
    "source": "aic-884",
@@ -1837,30 +1813,6 @@
    "lift": [
     1.25,
     1.1
-   ]
-  },
-  {
-   "id": "creature-lion",
-   "make": "cut",
-   "source": "SAAM-1983.95.184_2",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "A lion on a rocky slope at sunset",
-   "crop": [
-    0.36,
-    0.05,
-    0.5,
-    0.9
-   ],
-   "width": 600,
-   "creatures": [
-    "lion"
-   ],
-   "lift": [
-    1.05,
-    1.15
    ]
   },
   {
@@ -2020,26 +1972,38 @@
   },
   {
    "id": "creature-green-dragon",
-   "make": "cut",
-   "source": "aic-15468",
    "roles": [
     "creature",
     "plate"
    ],
-   "alt": "A dark green dragon with spotted wings pinned below a white horse",
-   "crop": [
-    0.42,
-    0.7,
-    0.56,
-    0.3
-   ],
-   "width": 600,
    "creatures": [
     "green-dragon-wyrmling",
     "young-green-dragon",
     "adult-green-dragon",
     "ancient-green-dragon"
-   ]
+   ],
+   "make": "stage",
+   "source": "wesnoth:data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm-elder.webp",
+   "alt": "A green dragon with spread wings and open jaws",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_04a-The_Swamp_of_Esten.jpg",
+   "ground_crop": [
+    0,
+    0.05,
+    0.35,
+    0.8
+   ],
+   "light": "#a8e08a",
+   "pose": "bust",
+   "fit": [
+    1.0,
+    0.95
+   ],
+   "scales": [
+    "#12351c",
+    "#2f7a35",
+    "#b9e070"
+   ],
+   "mirror": true
   },
   {
    "id": "creature-treant",
@@ -2126,37 +2090,6 @@
    ]
   },
   {
-   "id": "creature-centaur-trooper",
-   "make": "tint",
-   "source": "CHSDM-0DDE153F9AA52-000001",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "A centaur in battle",
-   "crop": [
-    0.06,
-    0.1,
-    0.5,
-    0.8
-   ],
-   "width": 520,
-   "paper": [
-    "#c8e08a",
-    "#2f5a3a"
-   ],
-   "ground": "aic-28146",
-   "ground_crop": [
-    0,
-    0.3,
-    1,
-    0.6
-   ],
-   "creatures": [
-    "centaur-trooper"
-   ]
-  },
-  {
    "id": "creature-merrow",
    "make": "tint",
    "source": "CHSDM-1957-30-7MattFlynn",
@@ -2185,131 +2118,6 @@
    ],
    "creatures": [
     "merrow"
-   ]
-  },
-  {
-   "id": "creature-elephant",
-   "make": "tint",
-   "source": "CHSDM-601F90B2F21E2-000001",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "Heads of an elephant",
-   "crop": [
-    0.07,
-    0.05,
-    0.8,
-    0.38
-   ],
-   "width": 520,
-   "paper": [
-    "#f0c88c",
-    "#7a4a34"
-   ],
-   "ground": "SAAM-1928.7.1_2",
-   "ground_crop": [
-    0.45,
-    0.1,
-    0.4,
-    0.85
-   ],
-   "creatures": [
-    "elephant",
-    "mammoth"
-   ]
-  },
-  {
-   "id": "creature-wight",
-   "make": "tint",
-   "source": "CHSDM-1896-3-39MattFlynn",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "Death crowned with snakes",
-   "crop": [
-    0.32,
-    0.21,
-    0.2,
-    0.18
-   ],
-   "width": 520,
-   "paper": [
-    "#d8b8f4",
-    "#4c2f78"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
-   "ground_crop": [
-    0.7,
-    0,
-    0.3,
-    1
-   ],
-   "creatures": [
-    "wight"
-   ]
-  },
-  {
-   "id": "creature-griffon",
-   "make": "tint",
-   "source": "aic-3994",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "Head and wings of a griffin",
-   "crop": [
-    0.4,
-    0.02,
-    0.58,
-    0.5
-   ],
-   "width": 520,
-   "paper": [
-    "#ffdf8a",
-    "#8a5a1e"
-   ],
-   "ground": "SAAM-1928.7.1_2",
-   "ground_crop": [
-    0.45,
-    0.1,
-    0.4,
-    0.85
-   ],
-   "creatures": [
-    "griffon"
-   ]
-  },
-  {
-   "id": "creature-rhinoceros",
-   "make": "tint",
-   "source": "aic-30283",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "A rhinoceros in armour-like plates",
-   "crop": [
-    0.42,
-    0.17,
-    0.57,
-    0.66
-   ],
-   "width": 520,
-   "paper": [
-    "#f0c88c",
-    "#7a4a34"
-   ],
-   "ground": "SAAM-1928.7.1_2",
-   "ground_crop": [
-    0.45,
-    0.1,
-    0.4,
-    0.85
-   ],
-   "creatures": [
-    "rhinoceros"
    ]
   },
   {
@@ -2504,37 +2312,6 @@
    ]
   },
   {
-   "id": "creature-satyr",
-   "make": "tint",
-   "source": "CHSDM-1950-30-5MattFlynn",
-   "roles": [
-    "creature",
-    "plate"
-   ],
-   "alt": "A satyr playing a pipe",
-   "crop": [
-    0.08,
-    0.1,
-    0.52,
-    0.3
-   ],
-   "width": 520,
-   "paper": [
-    "#c8e08a",
-    "#2f5a3a"
-   ],
-   "ground": "aic-28146",
-   "ground_crop": [
-    0,
-    0.3,
-    1,
-    0.6
-   ],
-   "creatures": [
-    "satyr"
-   ]
-  },
-  {
    "id": "creature-goat",
    "make": "tint",
    "source": "CHSDM-4912CBD6E9702-000001",
@@ -2725,30 +2502,9 @@
   },
   {
    "id": "creature-red-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
    "roles": [
     "creature",
     "plate"
-   ],
-   "alt": "Study of a dragon",
-   "crop": [
-    0.03,
-    0.7,
-    0.27,
-    0.17
-   ],
-   "width": 520,
-   "paper": [
-    "#f59a5c",
-    "#7a2420"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_02.webp",
-   "ground_crop": [
-    0,
-    0.2,
-    0.5,
-    0.75
    ],
    "creatures": [
     "red-dragon-wyrmling",
@@ -2758,96 +2514,103 @@
    ],
    "types": [
     "dragon"
-   ]
+   ],
+   "make": "stage",
+   "source": "wesnoth:data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm-elder.webp",
+   "alt": "A red dragon with spread wings and open jaws",
+   "ground": "aic-57996",
+   "ground_crop": [
+    0.05,
+    0,
+    0.37,
+    1
+   ],
+   "light": "#ff7a3d",
+   "pose": "bust",
+   "fit": [
+    1.0,
+    0.95
+   ],
+   "scales": [
+    "#5a0f14",
+    "#b8241c",
+    "#ff8a4a"
+   ],
+   "dim": 0.95
   },
   {
    "id": "creature-blue-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
    "roles": [
     "creature",
     "plate"
-   ],
-   "alt": "Study of a crested dragon",
-   "crop": [
-    0.03,
-    0.56,
-    0.3,
-    0.14
-   ],
-   "width": 520,
-   "paper": [
-    "#8fd0f0",
-    "#1d4a74"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_05.webp",
-   "ground_crop": [
-    0,
-    0.25,
-    0.45,
-    0.75
    ],
    "creatures": [
     "blue-dragon-wyrmling",
     "young-blue-dragon",
     "adult-blue-dragon",
     "ancient-blue-dragon"
-   ]
+   ],
+   "make": "cut",
+   "source": "arcmage:WT/Dragon Bath/Dragon Bath.png",
+   "alt": "A blue dragon with a frilled, horned head",
+   "crop": [
+    0.52,
+    0.295,
+    0.275,
+    0.46
+   ],
+   "width": 600,
+   "focus": "50% 30%"
   },
   {
    "id": "creature-black-dragon",
-   "make": "tint",
-   "source": "aic-102164",
    "roles": [
     "creature",
     "plate"
-   ],
-   "alt": "Head of a black dragon",
-   "crop": [
-    0.18,
-    0.21,
-    0.28,
-    0.31
-   ],
-   "width": 520,
-   "paper": [
-    "#a9b98a",
-    "#223329"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
-   "ground_crop": [
-    0.0,
-    0.1,
-    0.42,
-    0.48
    ],
    "creatures": [
     "black-dragon-wyrmling",
     "young-black-dragon",
     "adult-black-dragon",
     "ancient-black-dragon"
+   ],
+   "make": "stage",
+   "source": "wesnoth:data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm-elder.webp",
+   "alt": "A black dragon with spread wings and open jaws",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_04a-The_Swamp_of_Esten.jpg",
+   "ground_crop": [
+    0,
+    0.05,
+    0.35,
+    0.8
+   ],
+   "light": "#9ad06a",
+   "pose": "bust",
+   "fit": [
+    1.0,
+    0.95
+   ],
+   "scales": [
+    "#0d1216",
+    "#2a343a",
+    "#93a79a"
    ]
   },
   {
    "id": "creature-gold-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
    "roles": [
     "creature",
     "plate"
    ],
-   "alt": "Study of a dragon",
-   "crop": [
-    0.03,
-    0.7,
-    0.27,
-    0.17
+   "creatures": [
+    "gold-dragon-wyrmling",
+    "young-gold-dragon",
+    "adult-gold-dragon",
+    "ancient-gold-dragon"
    ],
-   "width": 520,
-   "paper": [
-    "#ffdf8a",
-    "#8a5a1e"
-   ],
+   "make": "stage",
+   "source": "wesnoth:data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm-elder.webp",
+   "alt": "A gold dragon with spread wings and open jaws",
    "ground": "SAAM-1928.7.1_2",
    "ground_crop": [
     0.45,
@@ -2855,182 +2618,170 @@
     0.4,
     0.85
    ],
-   "creatures": [
-    "gold-dragon-wyrmling",
-    "young-gold-dragon",
-    "adult-gold-dragon",
-    "ancient-gold-dragon"
+   "light": "#ffe08a",
+   "pose": "bust",
+   "fit": [
+    1.0,
+    0.95
+   ],
+   "scales": [
+    "#5a3208",
+    "#d0921c",
+    "#fff0a0"
    ]
   },
   {
    "id": "creature-copper-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
    "roles": [
     "creature",
     "plate"
-   ],
-   "alt": "Study of a dragon",
-   "crop": [
-    0.03,
-    0.7,
-    0.27,
-    0.17
-   ],
-   "width": 520,
-   "paper": [
-    "#f0a070",
-    "#6b3524"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
-   "ground_crop": [
-    0.0,
-    0.1,
-    0.42,
-    0.48
    ],
    "creatures": [
     "copper-dragon-wyrmling",
     "young-copper-dragon",
     "adult-copper-dragon",
     "ancient-copper-dragon"
-   ]
+   ],
+   "make": "cut",
+   "source": "arcmage:WT/Dragon Bath/Dragon Bath.png",
+   "alt": "A copper dragon with a frilled, horned head",
+   "crop": [
+    0.52,
+    0.295,
+    0.275,
+    0.46
+   ],
+   "width": 600,
+   "focus": "50% 30%",
+   "scales": [
+    "#4a1c10",
+    "#b5562c",
+    "#ffc79a"
+   ],
+   "mirror": true
   },
   {
    "id": "creature-brass-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
    "roles": [
     "creature",
     "plate"
-   ],
-   "alt": "Study of a dragon",
-   "crop": [
-    0.03,
-    0.7,
-    0.27,
-    0.17
-   ],
-   "width": 520,
-   "paper": [
-    "#f2d18e",
-    "#7b5a34"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
-   "ground_crop": [
-    0.0,
-    0.1,
-    0.42,
-    0.48
    ],
    "creatures": [
     "brass-dragon-wyrmling",
     "young-brass-dragon",
     "adult-brass-dragon",
     "ancient-brass-dragon"
+   ],
+   "make": "cut",
+   "source": "arcmage:WT/Dragon Bath/Dragon Bath.png",
+   "alt": "A brass dragon with a frilled, horned head",
+   "crop": [
+    0.52,
+    0.295,
+    0.275,
+    0.46
+   ],
+   "width": 600,
+   "focus": "50% 30%",
+   "scales": [
+    "#4a3512",
+    "#b08a3a",
+    "#ffeeb0"
    ]
   },
   {
    "id": "creature-silver-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
    "roles": [
     "creature",
     "plate"
-   ],
-   "alt": "Study of a crested dragon",
-   "crop": [
-    0.03,
-    0.56,
-    0.3,
-    0.14
-   ],
-   "width": 520,
-   "paper": [
-    "#e4ecf2",
-    "#53697c"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
-   "ground_crop": [
-    0.0,
-    0.1,
-    0.42,
-    0.48
    ],
    "creatures": [
     "silver-dragon-wyrmling",
     "young-silver-dragon",
     "adult-silver-dragon",
     "ancient-silver-dragon"
+   ],
+   "make": "cut",
+   "source": "arcmage:WT/Dragon Bath/Dragon Bath.png",
+   "alt": "A silver dragon with a frilled, horned head",
+   "crop": [
+    0.52,
+    0.295,
+    0.275,
+    0.46
+   ],
+   "width": 600,
+   "focus": "50% 30%",
+   "scales": [
+    "#2c3742",
+    "#8fa0b0",
+    "#ffffff"
    ]
   },
   {
    "id": "creature-white-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
    "roles": [
     "creature",
     "plate"
-   ],
-   "alt": "Study of a crested dragon",
-   "crop": [
-    0.03,
-    0.56,
-    0.3,
-    0.14
-   ],
-   "width": 520,
-   "paper": [
-    "#f4fbff",
-    "#7ea4b8"
-   ],
-   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
-   "ground_crop": [
-    0.0,
-    0.1,
-    0.42,
-    0.48
    ],
    "creatures": [
     "white-dragon-wyrmling",
     "young-white-dragon",
     "adult-white-dragon",
     "ancient-white-dragon"
-   ]
-  },
-  {
-   "id": "creature-bronze-dragon",
-   "make": "tint",
-   "source": "CHSDM-1938-88-2601MattFlynn",
-   "roles": [
-    "creature",
-    "plate"
    ],
-   "alt": "Study of a crested dragon",
-   "crop": [
-    0.03,
-    0.56,
-    0.3,
-    0.14
-   ],
-   "width": 520,
-   "paper": [
-    "#9fd3b4",
-    "#4f5a2c"
-   ],
+   "make": "stage",
+   "source": "wesnoth:data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm-elder.webp",
+   "alt": "A white dragon with spread wings and open jaws",
    "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
    "ground_crop": [
-    0.0,
+    0,
     0.1,
     0.42,
     0.48
+   ],
+   "light": "#d8f0ff",
+   "pose": "bust",
+   "fit": [
+    1.0,
+    0.95
+   ],
+   "scales": [
+    "#3c5a70",
+    "#a9c6d6",
+    "#ffffff"
+   ],
+   "mirror": true
+  },
+  {
+   "id": "creature-bronze-dragon",
+   "roles": [
+    "creature",
+    "plate"
    ],
    "creatures": [
     "bronze-dragon-wyrmling",
     "young-bronze-dragon",
     "adult-bronze-dragon",
     "ancient-bronze-dragon"
-   ]
+   ],
+   "make": "cut",
+   "source": "arcmage:WT/Dragon Bath/Dragon Bath.png",
+   "alt": "A bronze dragon with a frilled, horned head",
+   "crop": [
+    0.52,
+    0.295,
+    0.275,
+    0.46
+   ],
+   "width": 600,
+   "focus": "50% 30%",
+   "scales": [
+    "#1f2a18",
+    "#6f7434",
+    "#d8dca0"
+   ],
+   "mirror": true
   },
   {
    "id": "portrait-barbarian",
@@ -4111,6 +3862,1628 @@
    ]
   },
   {
+   "id": "creature-polar-bear",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena12breh/0503/27793244",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A polar bear lying on the snow with her cubs behind her",
+   "crop": [
+    0.1788,
+    0.1555,
+    0.6466,
+    0.63
+   ],
+   "width": 600,
+   "turn": 90,
+   "lift": [
+    0.86,
+    1.05
+   ],
+   "focus": "20% 40%",
+   "creatures": [
+    "polar-bear"
+   ]
+  },
+  {
+   "id": "creature-panther",
+   "make": "cut",
+   "source": "bhl:zoologicalsketc1wolf/0016/56222413",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A black panther beside a spotted one",
+   "crop": [
+    0.2512,
+    0.225,
+    0.4945,
+    0.5353
+   ],
+   "width": 600,
+   "focus": "45% 40%",
+   "creatures": [
+    "panther"
+   ]
+  },
+  {
+   "id": "creature-ape",
+   "make": "cut",
+   "source": "bhl:zoologicalsketc1wolf/0010/56222419",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A dark ape in the forest",
+   "crop": [
+    0.235,
+    0.216,
+    0.5208,
+    0.562
+   ],
+   "width": 600,
+   "creatures": [
+    "ape"
+   ]
+  },
+  {
+   "id": "creature-hippopotamus",
+   "make": "cut",
+   "source": "bhl:zoologicalsketc1wolf/0062/56222430",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A hippopotamus at the water",
+   "crop": [
+    0.2437,
+    0.22,
+    0.414,
+    0.5306
+   ],
+   "width": 600,
+   "focus": "70% 40%",
+   "creatures": [
+    "hippopotamus"
+   ]
+  },
+  {
+   "id": "creature-baboon",
+   "make": "cut",
+   "source": "bhl:royalnaturalhist01unse/0124/57031350",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A troop of baboons on the rocks",
+   "crop": [
+    0.1139,
+    0.113,
+    0.8281,
+    0.7695
+   ],
+   "width": 600,
+   "creatures": [
+    "baboon"
+   ]
+  },
+  {
+   "id": "creature-giant-venomous-snake",
+   "make": "cut",
+   "source": "bhl:royalnaturalhist05unse/0022/57046477",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A great cobra with its hood spread",
+   "crop": [
+    0.0875,
+    0.4261,
+    0.8245,
+    0.4657
+   ],
+   "width": 600,
+   "lift": [
+    0.92,
+    1.1
+   ],
+   "creatures": [
+    "giant-venomous-snake"
+   ]
+  },
+  {
+   "id": "creature-swarm-of-venomous-snakes",
+   "make": "cut",
+   "source": "bhl:royalnaturalhist05unse/0022/57046477",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "Two cobras rising among the plants",
+   "crop": [
+    0.0875,
+    0.0912,
+    0.8245,
+    0.8007
+   ],
+   "width": 600,
+   "lift": [
+    0.92,
+    1.1
+   ],
+   "creatures": [
+    "swarm-of-venomous-snakes"
+   ]
+  },
+  {
+   "id": "creature-venomous-snake",
+   "make": "cut",
+   "source": "bhl:Animatecreation3Wood/0187/50991183",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A cobra raised to strike",
+   "crop": [
+    0.1866,
+    0.502,
+    0.3474,
+    0.3062
+   ],
+   "width": 600,
+   "creatures": [
+    "venomous-snake"
+   ]
+  },
+  {
+   "id": "creature-shark",
+   "make": "cut",
+   "source": "bhl:royalnaturalhist05unse/0563/57046991",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A blue shark hunting in deep water",
+   "crop": [
+    0.1197,
+    0.0857,
+    0.6329,
+    0.7961
+   ],
+   "width": 600,
+   "turn": 90,
+   "creatures": [
+    "giant-shark",
+    "hunter-shark",
+    "reef-shark"
+   ]
+  },
+  {
+   "id": "creature-archelon",
+   "make": "cut",
+   "source": "bhl:lurcheundkriechbd41breh/0555/52688268",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "Great sea turtles on the sea floor",
+   "crop": [
+    0.1108,
+    0.4915,
+    0.7515,
+    0.3821
+   ],
+   "width": 600,
+   "creatures": [
+    "archelon"
+   ]
+  },
+  {
+   "id": "creature-giant-frog",
+   "make": "cut",
+   "source": "bhl:lurcheundkriechbd41breh/0311/52688024",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A big red horned frog on a river bank",
+   "crop": [
+    0.5243,
+    0.1904,
+    0.3873,
+    0.7463
+   ],
+   "width": 600,
+   "turn": 270,
+   "creatures": [
+    "giant-frog"
+   ]
+  },
+  {
+   "id": "creature-frog",
+   "make": "cut",
+   "source": "bhl:Animatecreation3Wood/0006/50991002",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A bullfrog by a pond",
+   "crop": [
+    0.223,
+    0.2237,
+    0.577,
+    0.3949
+   ],
+   "width": 600,
+   "lift": [
+    1.12,
+    1.2
+   ],
+   "creatures": [
+    "frog"
+   ]
+  },
+  {
+   "id": "creature-giant-crab",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena11918breh/0845/32634426",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A massive crab with heavy claws",
+   "crop": [
+    0.0507,
+    0.26,
+    0.4019,
+    0.6144
+   ],
+   "width": 600,
+   "turn": 90,
+   "creatures": [
+    "giant-crab"
+   ]
+  },
+  {
+   "id": "creature-crab",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena11918breh/0845/32634426",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A crab on the sand",
+   "crop": [
+    0.5005,
+    0.308,
+    0.4019,
+    0.528
+   ],
+   "width": 600,
+   "turn": 90,
+   "creatures": [
+    "crab"
+   ]
+  },
+  {
+   "id": "creature-giant-wasp",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena00breh/0675/4235490",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A great black wasp spreading its wings over flowers",
+   "crop": [
+    0.3082,
+    0.1682,
+    0.4028,
+    0.6983
+   ],
+   "width": 600,
+   "turn": 90,
+   "lift": [
+    0.9,
+    1.1
+   ],
+   "creatures": [
+    "giant-wasp"
+   ]
+  },
+  {
+   "id": "creature-swarm-of-insects",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena00breh/0453/56395250",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "Many kinds of flies on a plant",
+   "crop": [
+    0.1137,
+    0.09,
+    0.7259,
+    0.7072
+   ],
+   "width": 600,
+   "lift": [
+    0.88,
+    1.1
+   ],
+   "creatures": [
+    "swarm-of-insects"
+   ]
+  },
+  {
+   "id": "creature-octopus",
+   "make": "stage",
+   "source": "bhl:icefalopodiviven00jatt/0025/35424328",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "An octopus with coiling arms",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_05.webp",
+   "ground_crop": [
+    0,
+    0.25,
+    0.45,
+    0.75
+   ],
+   "crop": [
+    0.6,
+    0.1,
+    0.38,
+    0.82
+   ],
+   "paper": 38,
+   "holes": 0.0006,
+   "light": "#4fc6b0",
+   "pose": "fly",
+   "fit": [
+    0.95,
+    0.9
+   ],
+   "creatures": [
+    "octopus",
+    "giant-octopus"
+   ]
+  },
+  {
+   "id": "creature-killer-whale",
+   "make": "stage",
+   "source": "bhl:detkongeligedans64kong/0459/13443174",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A killer whale",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_05.webp",
+   "ground_crop": [
+    0,
+    0.25,
+    0.45,
+    0.75
+   ],
+   "crop": [
+    0.02,
+    0.22,
+    0.97,
+    0.56
+   ],
+   "paper": 38,
+   "light": "#8fc8e0",
+   "pose": "fly",
+   "fit": [
+    1,
+    0.8
+   ],
+   "creatures": [
+    "killer-whale"
+   ]
+  },
+  {
+   "id": "creature-camel",
+   "make": "stage",
+   "source": "bhl:bilderatlaszurw00fitzd/0125/52920804",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A brown dromedary",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "turn": 270,
+   "crop": [
+    0.12,
+    0.07,
+    0.79,
+    0.75
+   ],
+   "paper": 52,
+   "holes": 0.002,
+   "light": "#ffe2a0",
+   "fit": [
+    1,
+    0.8
+   ],
+   "creatures": [
+    "camel"
+   ]
+  },
+  {
+   "id": "creature-elephant",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena12breh/0623/27793364",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "An elephant with long tusks",
+   "crop": [
+    0.193,
+    0.193,
+    0.6031,
+    0.732
+   ],
+   "width": 600,
+   "turn": 90,
+   "focus": "60% 40%",
+   "creatures": [
+    "elephant",
+    "mammoth"
+   ]
+  },
+  {
+   "id": "creature-rhinoceros",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena12breh/0706/27793447",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A rhinoceros in golden grass",
+   "crop": [
+    0.3715,
+    0.096,
+    0.5058,
+    0.7771
+   ],
+   "width": 600,
+   "turn": 270,
+   "focus": "70% 40%",
+   "creatures": [
+    "rhinoceros"
+   ]
+  },
+  {
+   "id": "creature-lion",
+   "make": "cut",
+   "source": "bhl:brehmstierlebena12breh/0089/27792830",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A lion prowling through dry grass",
+   "crop": [
+    0.3145,
+    0.1514,
+    0.5375,
+    0.6871
+   ],
+   "width": 600,
+   "turn": 90,
+   "focus": "20% 40%",
+   "creatures": [
+    "lion"
+   ]
+  },
+  {
+   "id": "creature-hill-giant",
+   "make": "stage",
+   "source": "arcmage:WT/Cyclops/Cyclops.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A bald, scarred giant with tusks and a spiked club",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
+   "ground_crop": [
+    0,
+    0.1,
+    0.42,
+    0.48
+   ],
+   "light": "#ffe2a0",
+   "pose": "bust",
+   "fit": [
+    1.12,
+    0.95
+   ],
+   "x": 0.4,
+   "creatures": [
+    "hill-giant",
+    "ogre"
+   ]
+  },
+  {
+   "id": "creature-drider",
+   "make": "stage",
+   "source": "arcmage:WT/Spider Woman/Spider Woman.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A dark elf with the body of a spider",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
+   "ground_crop": [
+    0.7,
+    0,
+    0.3,
+    1
+   ],
+   "light": "#b07cff",
+   "fit": [
+    1,
+    0.9
+   ],
+   "creatures": [
+    "drider"
+   ]
+  },
+  {
+   "id": "creature-wraith",
+   "make": "cut",
+   "source": "arcmage:WT/Spiritual Revolt/Spiritual Revolt.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A hooded, skull-faced spirit reaching out in the night",
+   "crop": [
+    0.02,
+    0.06,
+    0.485,
+    0.86
+   ],
+   "width": 600,
+   "lift": [
+    1.35,
+    1.05
+   ],
+   "focus": "55% 40%",
+   "creatures": [
+    "wraith"
+   ]
+  },
+  {
+   "id": "creature-wight",
+   "make": "stage",
+   "source": "arcmage:WT/Wight/Wight.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A hooded undead with a gaping mouth and long claws",
+   "ground": "SAAM-1983.40_1",
+   "ground_crop": [
+    0,
+    0.3,
+    0.42,
+    0.7
+   ],
+   "light": "#a4d86a",
+   "pose": "bust",
+   "fit": [
+    1.08,
+    0.95
+   ],
+   "creatures": [
+    "wight",
+    "ghoul",
+    "ghast"
+   ]
+  },
+  {
+   "id": "creature-vampire",
+   "make": "stage",
+   "source": "arcmage:WT/Forgiving Vampire/Forgiving Vampire.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A pale vampire",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
+   "ground_crop": [
+    0.7,
+    0,
+    0.3,
+    1
+   ],
+   "light": "#ff8a3c",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.95
+   ],
+   "creatures": [
+    "vampire",
+    "vampire-spawn"
+   ]
+  },
+  {
+   "id": "creature-air-elemental",
+   "make": "stage",
+   "source": "arcmage:WT/Whirlwind/Whirlwind.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A roaring whirlwind",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_01-A_Summer_of_Storms.webp",
+   "ground_crop": [
+    0.35,
+    0,
+    0.35,
+    0.42
+   ],
+   "light": "#8fc8e0",
+   "pose": "bust",
+   "fit": [
+    1.3,
+    0.95
+   ],
+   "x": 0.75,
+   "creatures": [
+    "air-elemental"
+   ]
+  },
+  {
+   "id": "creature-animated-flying-sword",
+   "make": "stage",
+   "source": "arcmage:WT/Erode/Erode.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A sword wrapped in magic",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
+   "ground_crop": [
+    0.7,
+    0,
+    0.3,
+    1
+   ],
+   "light": "#8fc8e0",
+   "pose": "fly",
+   "fit": [
+    1,
+    0.9
+   ],
+   "creatures": [
+    "animated-flying-sword"
+   ]
+  },
+  {
+   "id": "creature-hydra",
+   "make": "cut",
+   "source": "arcmage:WT/Hydra/Hydra.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A green hydra with five snapping heads",
+   "crop": [
+    0.05,
+    0,
+    0.9,
+    1
+   ],
+   "width": 600,
+   "lift": [
+    0.85,
+    1
+   ],
+   "focus": "55% 50%",
+   "creatures": [
+    "hydra"
+   ]
+  },
+  {
+   "id": "creature-griffon",
+   "make": "stage",
+   "source": "arcmage:WT/Majestic Griffin/Majestic Griffin.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A proud griffon with spread wings",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
+   "ground_crop": [
+    0,
+    0.1,
+    0.42,
+    0.48
+   ],
+   "light": "#ffe2a0",
+   "fit": [
+    1,
+    0.92
+   ],
+   "creatures": [
+    "griffon"
+   ]
+  },
+  {
+   "id": "creature-satyr",
+   "make": "stage",
+   "source": "arcmage:WT/Satyr/Satyr.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A horned satyr",
+   "ground": "aic-28146",
+   "ground_crop": [
+    0,
+    0.3,
+    1,
+    0.6
+   ],
+   "light": "#a4d86a",
+   "fit": [
+    1,
+    0.92
+   ],
+   "creatures": [
+    "satyr"
+   ]
+  },
+  {
+   "id": "creature-centaur-trooper",
+   "make": "stage",
+   "source": "arcmage:WT/Centaur Hunter/Centaur Hunter.png",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A centaur with a bow",
+   "ground": "aic-28146",
+   "ground_crop": [
+    0,
+    0.3,
+    1,
+    0.6
+   ],
+   "light": "#e8b45c",
+   "crop": [
+    0,
+    0,
+    0.72,
+    1
+   ],
+   "fit": [
+    1,
+    0.92
+   ],
+   "creatures": [
+    "centaur-trooper"
+   ]
+  },
+  {
+   "id": "creature-mummy",
+   "make": "stage",
+   "source": "archaic:images/portraits/mummy.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A walking corpse in grave wrappings",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#e8b45c",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "creatures": [
+    "mummy"
+   ]
+  },
+  {
+   "id": "creature-mummy-lord",
+   "make": "stage",
+   "source": "archaic:images/portraits/mummy-pharaoh.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A mummified king in royal gold",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_02.webp",
+   "ground_crop": [
+    0,
+    0.2,
+    0.5,
+    0.75
+   ],
+   "light": "#ff8a3c",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "creatures": [
+    "mummy-lord"
+   ]
+  },
+  {
+   "id": "creature-dragon-turtle",
+   "make": "stage",
+   "source": "archaic:images/portraits/tortoise.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A vast turtle with a spiked green shell and scaled legs",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_05.webp",
+   "ground_crop": [
+    0,
+    0.25,
+    0.45,
+    0.75
+   ],
+   "light": "#4fc6b0",
+   "fit": [
+    1,
+    0.8
+   ],
+   "creatures": [
+    "dragon-turtle"
+   ]
+  },
+  {
+   "id": "creature-earth-elemental",
+   "make": "stage",
+   "source": "archaic:images/portraits/earth_daemon.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A hulking body of rock and earth",
+   "ground": "SAAM-1983.40_1",
+   "ground_crop": [
+    0,
+    0.3,
+    0.42,
+    0.7
+   ],
+   "light": "#ff8a3c",
+   "fit": [
+    1,
+    0.92
+   ],
+   "creatures": [
+    "earth-elemental"
+   ]
+  },
+  {
+   "id": "creature-stone-golem",
+   "make": "stage",
+   "source": "archaic:images/portraits/statue-old.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "An old stone statue brought to life",
+   "ground": "aic-60755",
+   "ground_crop": [
+    0.25,
+    0.05,
+    0.6,
+    0.85
+   ],
+   "light": "#e8b45c",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "creatures": [
+    "stone-golem"
+   ]
+  },
+  {
+   "id": "creature-giant-toad",
+   "make": "stage",
+   "source": "archaic:images/portraits/toad.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A huge warty toad",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_04a-The_Swamp_of_Esten.jpg",
+   "ground_crop": [
+    0.66,
+    0.1,
+    0.34,
+    0.8
+   ],
+   "light": "#a4d86a",
+   "fit": [
+    1,
+    0.8
+   ],
+   "creatures": [
+    "giant-toad"
+   ]
+  },
+  {
+   "id": "creature-ghost",
+   "make": "stage",
+   "source": "archaic:images/portraits/despair-lady.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "The pale ghost of a lady",
+   "ground": "aic-60755",
+   "ground_crop": [
+    0.25,
+    0.05,
+    0.6,
+    0.85
+   ],
+   "light": "#8fc8e0",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "creatures": [
+    "ghost"
+   ]
+  },
+  {
+   "id": "creature-specter",
+   "make": "stage",
+   "source": "archaic:images/portraits/despair-banshee.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A wailing spirit",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
+   "ground_crop": [
+    0.7,
+    0,
+    0.3,
+    1
+   ],
+   "light": "#8fc8e0",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "creatures": [
+    "specter"
+   ]
+  },
+  {
+   "id": "creature-hobgoblin",
+   "make": "stage",
+   "source": "archaic:images/portraits/north-goblin2.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "An armoured goblin fighter",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_13-Peoples_in_Decline.webp",
+   "ground_crop": [
+    0.45,
+    0,
+    0.5,
+    0.5
+   ],
+   "light": "#ff8a3c",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "creatures": [
+    "hobgoblin-warrior",
+    "hobgoblin-captain"
+   ]
+  },
+  {
+   "id": "creature-bugbear",
+   "make": "stage",
+   "source": "archaic:images/portraits/knave2.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A hairy brute with a weapon",
+   "ground": "aic-28146",
+   "ground_crop": [
+    0,
+    0.3,
+    1,
+    0.6
+   ],
+   "light": "#e8b45c",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "creatures": [
+    "bugbear-warrior",
+    "bugbear-stalker"
+   ]
+  },
+  {
+   "id": "creature-erinyes",
+   "make": "stage",
+   "source": "badmoon:images/portraits/eris.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A winged devil in armour",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_02.webp",
+   "ground_crop": [
+    0,
+    0.2,
+    0.5,
+    0.75
+   ],
+   "light": "#ff8a3c",
+   "pose": "bust",
+   "fit": [
+    1,
+    0.95
+   ],
+   "creatures": [
+    "erinyes"
+   ]
+  },
+  {
+   "id": "creature-will-o-wisp",
+   "make": "stage",
+   "source": "badmoon:images/portraits/swamp-mage-glow.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A pale light drifting over a swamp",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_04a-The_Swamp_of_Esten.jpg",
+   "ground_crop": [
+    0.66,
+    0.1,
+    0.34,
+    0.8
+   ],
+   "light": "#a4d86a",
+   "pose": "fly",
+   "fit": [
+    0.7,
+    0.6
+   ],
+   "glow": 0.3,
+   "creatures": [
+    "will-o-wisp"
+   ]
+  },
+  {
+   "id": "creature-chimera",
+   "make": "cut",
+   "source": "beast:media/artwork/Chimera_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A winged beast with the heads of a dragon and a ram",
+   "crop": [
+    0.19,
+    0.13,
+    0.67,
+    0.72
+   ],
+   "width": 600,
+   "lift": [
+    0.82,
+    1.25
+   ],
+   "focus": "30% 50%",
+   "creatures": [
+    "chimera"
+   ]
+  },
+  {
+   "id": "creature-half-dragon",
+   "make": "stage",
+   "source": "beast:media/artwork/Golden_Wyrm_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A golden dragon warrior with a great axe",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_02.webp",
+   "ground_crop": [
+    0,
+    0.2,
+    0.5,
+    0.75
+   ],
+   "light": "#ffe2a0",
+   "paper": 112,
+   "holes": 0.002,
+   "fit": [
+    1.1,
+    0.92
+   ],
+   "x": 0.4,
+   "creatures": [
+    "half-dragon"
+   ]
+  },
+  {
+   "id": "creature-animated-armor",
+   "make": "cut",
+   "source": "beast:media/artwork/Living_Armor_by_Gabriel_Verdon.jpg",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "An empty suit of armour that moves by itself",
+   "crop": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "width": 600,
+   "creatures": [
+    "animated-armor"
+   ]
+  },
+  {
+   "id": "creature-shadow",
+   "make": "stage",
+   "source": "beast:media/artwork/Shadow_Leech_by_Katarzyna_Zalecka.jpg",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A living shadow with long claws",
+   "ground": "aic-60755",
+   "ground_crop": [
+    0.25,
+    0.05,
+    0.6,
+    0.85
+   ],
+   "light": "#8fc8e0",
+   "paper": 60,
+   "holes": 0.001,
+   "pose": "bust",
+   "fit": [
+    1,
+    0.94
+   ],
+   "rim": 0.9,
+   "glow": 0.7,
+   "creatures": [
+    "shadow"
+   ]
+  },
+  {
+   "id": "creature-stirge",
+   "make": "stage",
+   "source": "wesnoth:data/core/images/portraits/undead/zombie-bug.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A giant blood-drinking insect with a long beak",
+   "ground": "SAAM-1983.40_1",
+   "ground_crop": [
+    0,
+    0.3,
+    0.42,
+    0.7
+   ],
+   "light": "#a4d86a",
+   "pose": "fly",
+   "fit": [
+    1,
+    0.9
+   ],
+   "creatures": [
+    "stirge"
+   ]
+  },
+  {
+   "id": "creature-couatl",
+   "make": "stage",
+   "source": "wesnoth:data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm.webp",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "A green winged serpent in flight",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_15-A_New_Land.webp",
+   "ground_crop": [
+    0.55,
+    0,
+    0.45,
+    0.68
+   ],
+   "light": "#ffe2a0",
+   "pose": "fly",
+   "fit": [
+    1,
+    0.8
+   ],
+   "creatures": [
+    "couatl"
+   ]
+  },
+  {
+   "id": "creature-medusa",
+   "make": "cut",
+   "source": "SAAM-1951.14.64_1",
+   "roles": [
+    "creature",
+    "plate"
+   ],
+   "alt": "Medusa with snakes in her hair",
+   "crop": [
+    0,
+    0.02,
+    1,
+    0.9
+   ],
+   "width": 600,
+   "creatures": [
+    "medusa"
+   ]
+  },
+  {
+   "id": "kind-aberration",
+   "make": "stage",
+   "source": "arcmage:WT/Magic Portal/Magic Portal.png",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A dark gate between winged stone guardians",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
+   "ground_crop": [
+    0.7,
+    0,
+    0.3,
+    1
+   ],
+   "light": "#b07cff",
+   "crop": [
+    0,
+    0,
+    0.95,
+    1
+   ],
+   "pose": "bust",
+   "fit": [
+    1.6,
+    0.97
+   ],
+   "x": 0.42,
+   "focus": "50% 45%",
+   "kinds": [
+    "aberration"
+   ]
+  },
+  {
+   "id": "kind-beast",
+   "make": "cut",
+   "source": "SAAM-1977.107.1_2",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A deep forest valley at dusk",
+   "crop": [
+    0.02,
+    0,
+    0.5,
+    1
+   ],
+   "focus": "50% 60%",
+   "kinds": [
+    "beast"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-celestial",
+   "make": "cut",
+   "source": "SAAM-1988.49.1_1",
+   "roles": [
+    "kind"
+   ],
+   "alt": "Golden light and a rainbow over a great canyon",
+   "crop": [
+    0.15,
+    0.05,
+    0.5,
+    0.9
+   ],
+   "lift": [
+    0.82,
+    1.1
+   ],
+   "focus": "50% 40%",
+   "kinds": [
+    "celestial"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-construct",
+   "make": "stage",
+   "source": "arcmage:WT/Clockwork/Clockwork.png",
+   "roles": [
+    "kind"
+   ],
+   "alt": "Great bronze gears turning in the dark",
+   "ground": "aic-60755",
+   "ground_crop": [
+    0.25,
+    0.05,
+    0.6,
+    0.85
+   ],
+   "light": "#ff8a3c",
+   "pose": "fly",
+   "fit": [
+    1.3,
+    0.95
+   ],
+   "focus": "50% 50%",
+   "kinds": [
+    "construct"
+   ]
+  },
+  {
+   "id": "kind-dragon",
+   "make": "cut",
+   "source": "aic-57996",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A volcano pouring fire into the night",
+   "crop": [
+    0.05,
+    0,
+    0.37,
+    1
+   ],
+   "focus": "50% 45%",
+   "kinds": [
+    "dragon"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-elemental",
+   "make": "cut",
+   "source": "arcmage:WT/Castastrophic Wave/Castastrophic Wave.png",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A towering wave breaking over ships",
+   "crop": [
+    0.3,
+    0.08,
+    0.45,
+    0.8
+   ],
+   "behind": "#0c2a33",
+   "focus": "50% 45%",
+   "kinds": [
+    "elemental"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-fey",
+   "make": "cut",
+   "source": "aic-146701",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A clear brook between mossy rocks in an old wood",
+   "crop": [
+    0.1,
+    0.1,
+    0.8,
+    0.8
+   ],
+   "focus": "50% 55%",
+   "kinds": [
+    "fey"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-fiend",
+   "make": "cut",
+   "source": "SAAM-1977.50_1",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A pillar of fire in the night",
+   "crop": [
+    0.08,
+    0.14,
+    0.84,
+    0.78
+   ],
+   "focus": "50% 50%",
+   "kinds": [
+    "fiend"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-giant",
+   "make": "cut",
+   "source": "arcmage:WT/Guardians Fall/Guardians Fall.png",
+   "roles": [
+    "kind"
+   ],
+   "alt": "Colossal carved heads with waterfalls between them",
+   "crop": [
+    0.3,
+    0.08,
+    0.5,
+    0.88
+   ],
+   "behind": "#1b3444",
+   "focus": "50% 40%",
+   "kinds": [
+    "giant"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-humanoid",
+   "make": "cut",
+   "source": "arcmage:WT/Bad Neighborhood/Bad Neighborhood.png",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A crooked street of old houses under a dark sky",
+   "crop": [
+    0.14,
+    0.05,
+    0.55,
+    0.92
+   ],
+   "behind": "#1a1414",
+   "focus": "50% 50%",
+   "kinds": [
+    "humanoid"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-monstrosity",
+   "make": "cut",
+   "source": "SAAM-1983.40_1",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A rocky lair behind a waterfall, opening on a drowned land",
+   "crop": [
+    0,
+    0,
+    0.58,
+    1
+   ],
+   "lift": [
+    1.1,
+    1.1
+   ],
+   "focus": "40% 50%",
+   "kinds": [
+    "monstrosity"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-ooze",
+   "make": "cut",
+   "source": "arcmage:WT/Swampy Moat/Swampy Moat.png",
+   "roles": [
+    "kind"
+   ],
+   "alt": "Green mist over a drowned tower",
+   "crop": [
+    0.5,
+    0,
+    0.5,
+    0.9
+   ],
+   "behind": "#10160c",
+   "focus": "50% 50%",
+   "kinds": [
+    "ooze"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-plant",
+   "make": "cut",
+   "source": "SAAM-1985.66.328264_1",
+   "roles": [
+    "kind"
+   ],
+   "alt": "Thick jungle with huge old trees",
+   "crop": [
+    0.3,
+    0.02,
+    0.44,
+    0.96
+   ],
+   "lift": [
+    1.15,
+    1.1
+   ],
+   "focus": "50% 50%",
+   "kinds": [
+    "plant"
+   ],
+   "width": 600
+  },
+  {
+   "id": "kind-undead",
+   "make": "cut",
+   "source": "aic-273331",
+   "roles": [
+    "kind"
+   ],
+   "alt": "A lonely lane under a pale moon",
+   "crop": [
+    0.08,
+    0.18,
+    0.84,
+    0.74
+   ],
+   "lift": [
+    1.1,
+    1.1
+   ],
+   "focus": "50% 45%",
+   "kinds": [
+    "undead"
+   ],
+   "width": 600
+  },
+  {
    "id": "portrait-elf-lady",
    "make": "stage",
    "source": "flare:images/portraits/female04.png",
@@ -4534,23 +5907,89 @@
    "width": 320
   }
  ],
+ "book_plates": {
+  "bhl:brehmstierlebena12breh/0503/27793244": [
+   "Polar bear",
+   ""
+  ],
+  "bhl:zoologicalsketc1wolf/0016/56222413": [
+   "Leopard",
+   "Joseph Wolf"
+  ],
+  "bhl:zoologicalsketc1wolf/0010/56222419": [
+   "Chimpanzee",
+   "Joseph Wolf"
+  ],
+  "bhl:zoologicalsketc1wolf/0062/56222430": [
+   "Hippopotamus",
+   "Joseph Wolf"
+  ],
+  "bhl:royalnaturalhist01unse/0124/57031350": [
+   "Baboons",
+   "Wilhelm Kuhnert"
+  ],
+  "bhl:royalnaturalhist05unse/0022/57046477": [
+   "Cobras",
+   "P. J. Smit"
+  ],
+  "bhl:Animatecreation3Wood/0187/50991183": [
+   "African cobra",
+   ""
+  ],
+  "bhl:royalnaturalhist05unse/0563/57046991": [
+   "Blue shark",
+   "P. J. Smit"
+  ],
+  "bhl:lurcheundkriechbd41breh/0555/52688268": [
+   "Sea turtles",
+   ""
+  ],
+  "bhl:lurcheundkriechbd41breh/0311/52688024": [
+   "Horned frogs",
+   ""
+  ],
+  "bhl:Animatecreation3Wood/0006/50991002": [
+   "Bullfrog",
+   ""
+  ],
+  "bhl:brehmstierlebena11918breh/0845/32634426": [
+   "Coconut crabs",
+   ""
+  ],
+  "bhl:brehmstierlebena00breh/0675/4235490": [
+   "Wasps",
+   ""
+  ],
+  "bhl:brehmstierlebena00breh/0453/56395250": [
+   "Flies",
+   ""
+  ],
+  "bhl:icefalopodiviven00jatt/0025/35424328": [
+   "Octopus",
+   ""
+  ],
+  "bhl:detkongeligedans64kong/0459/13443174": [
+   "Killer whale",
+   ""
+  ],
+  "bhl:bilderatlaszurw00fitzd/0125/52920804": [
+   "Dromedary",
+   ""
+  ],
+  "bhl:brehmstierlebena12breh/0623/27793364": [
+   "Elephant",
+   "Wilhelm Kuhnert"
+  ],
+  "bhl:brehmstierlebena12breh/0706/27793447": [
+   "Rhinoceros",
+   "Wilhelm Kuhnert"
+  ],
+  "bhl:brehmstierlebena12breh/0089/27792830": [
+   "Lion",
+   "Wilhelm Kuhnert"
+  ]
+ },
  "sources": {
-  "CHSDM-0DDE153F9AA52-000001": {
-   "licence": "CC0 1.0",
-   "title": "Hercules Fighting the Centaurs",
-   "artist": "Hans Sebald Beham",
-   "names": "Designer: Hans Sebald Beham, German, 1500–1550",
-   "date": "1542–48",
-   "museum": "Cooper Hewitt, Smithsonian Design Museum",
-   "credit": "Gift of Leo Wallerstein",
-   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/102138",
-   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-0DDE153F9AA52-000001.jpg",
-   "check": {
-    "usage.access": "CC0",
-    "metadata_usage": "CC0"
-   },
-   "checked": "2026-12-22"
-  },
   "CHSDM-106141_02": {
    "licence": "CC0 1.0",
    "title": "The Roman Consul Attilius Regulus Fighting a Giant African Serpent, plate 25 in the Venationes Ferarum series",
@@ -4565,7 +6004,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-16BAF0AA78862-000001": {
    "licence": "CC0 1.0",
@@ -4581,7 +6020,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-1896-3-39MattFlynn": {
    "licence": "CC0 1.0",
@@ -4597,39 +6036,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
-  },
-  "CHSDM-1938-88-2601MattFlynn": {
-   "licence": "CC0 1.0",
-   "title": "Studies of a dragon",
-   "artist": "Unknown maker",
-   "names": "Unknown maker",
-   "date": "ca. 1560–1600",
-   "museum": "Cooper Hewitt, Smithsonian Design Museum",
-   "credit": "Museum purchase through gift of various donors and from Eleanor G. Hewitt Fund",
-   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/63013",
-   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1938-88-2601MattFlynn.jpg",
-   "check": {
-    "usage.access": "CC0",
-    "metadata_usage": "CC0"
-   },
-   "checked": "2026-12-22"
-  },
-  "CHSDM-1950-30-5MattFlynn": {
-   "licence": "CC0 1.0",
-   "title": "The Satyr Family",
-   "artist": "Albrecht Dürer",
-   "names": "Artist: Albrecht Dürer, German, 1471–1528",
-   "date": "1505",
-   "museum": "Cooper Hewitt, Smithsonian Design Museum",
-   "credit": "Ex-Coll.: C. Schlosser (1827-1884) (Lugt 636) Given by Leo Wallerstein",
-   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/102428",
-   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1950-30-5MattFlynn.jpg",
-   "check": {
-    "usage.access": "CC0",
-    "metadata_usage": "CC0"
-   },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-1957-30-7MattFlynn": {
    "licence": "CC0 1.0",
@@ -4645,7 +6052,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-22B85AE53A9A2-000001": {
    "licence": "CC0 1.0",
@@ -4661,7 +6068,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-4912CBD6E9702-000001": {
    "licence": "CC0 1.0",
@@ -4677,23 +6084,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
-  },
-  "CHSDM-601F90B2F21E2-000001": {
-   "licence": "CC0 1.0",
-   "title": "Heads of an elephant, boar, lion, donkey and a butterfly, plate from the \"Scuola Perfetta per Imparare a Disegnare tutto il corpo Humano Cavata dallo studio e disegni de Caracci\"",
-   "artist": "after Agostino Carracci",
-   "names": "After: Agostino Carracci, Italian, 1557 – 1602; Print Maker: Pietro Stefanoni, Italian, ca. 1589 - after 1627",
-   "date": "1597–1629",
-   "museum": "Cooper Hewitt, Smithsonian Design Museum",
-   "credit": "Museum purchase through gift of Mrs. John Innes Kane",
-   "record": "https://collection.cooperhewitt.org/view/objects/asitem/id/79304",
-   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-601F90B2F21E2-000001.jpg",
-   "check": {
-    "usage.access": "CC0",
-    "metadata_usage": "CC0"
-   },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-A54B830D20E42-000001": {
    "licence": "CC0 1.0",
@@ -4709,7 +6100,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-CEB8B1AB99182-000001": {
    "licence": "CC0 1.0",
@@ -4725,7 +6116,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-E8E987E607DB2-000001": {
    "licence": "CC0 1.0",
@@ -4741,7 +6132,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "CHSDM-F54524F62D442-000001": {
    "licence": "CC0 1.0",
@@ -4757,7 +6148,7 @@
     "usage.access": "CC0",
     "metadata_usage": "CC0"
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "SAAM-1911.4.1_2-000001": {
    "licence": "CC0 1.0",
@@ -4855,6 +6246,22 @@
    },
    "checked": "2026-12-23"
   },
+  "SAAM-1951.14.64_1": {
+   "licence": "CC0 1.0",
+   "title": "Medusa (Laura Dreyfus Barney)",
+   "artist": "Alice Pike Barney",
+   "names": "Artist: Alice Pike Barney, born Cincinnati, OH 1857-died Los Angeles, CA 1931; Sitter: Laura Dreyfus Barney; Sitter: Laura Dreyfus Barney",
+   "date": "1892",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of Laura Dreyfus Barney and Natalie Clifford Barney in memory of their mother, Alice Pike Barney",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=1266",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1951.14.64_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
   "SAAM-1977.107.1_2": {
    "licence": "CC0 1.0",
    "title": "Among the Sierra Nevada, California",
@@ -4865,6 +6272,22 @@
    "credit": "Smithsonian American Art Museum, Bequest of Helen Huntington Hull, granddaughter of William Brown Dinsmore, who acquired the painting in 1873 for \"The Locusts,\" the family estate in Dutchess County, New York",
    "record": "https://americanart.si.edu/collections/search/artwork/?id=2059",
    "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1977.107.1_2.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
+  "SAAM-1977.50_1": {
+   "licence": "CC0 1.0",
+   "title": "Burning Oil Well at Night, near Rouseville, Pennsylvania",
+   "artist": "James Hamilton",
+   "names": "Artist: James Hamilton, born near Belfast, Ireland 1819-died San Francisco, CA 1878",
+   "date": "ca. 1861",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Museum purchase",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=9887",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1977.50_1.jpg",
    "check": {
     "usage.access": "CC0",
     "metadata_usage": "CC0"
@@ -4887,16 +6310,16 @@
    },
    "checked": "2026-12-23"
   },
-  "SAAM-1983.95.184_2": {
+  "SAAM-1985.66.328264_1": {
    "licence": "CC0 1.0",
-   "title": "Lions in the Desert",
-   "artist": "Henry Ossawa Tanner",
-   "names": "Artist: Henry Ossawa Tanner, born Pittsburgh, PA 1859-died Paris, France 1937",
-   "date": "ca. 1897-1900",
+   "title": "Javanese Jungle",
+   "artist": "Raden Saleh",
+   "names": "Artist: Raden Saleh, Javanese, born Semarang, Java ca. 1814-died Buitenzorg, Java 1880",
+   "date": "ca. 1860",
    "museum": "Smithsonian American Art Museum",
-   "credit": "Smithsonian American Art Museum, Gift of Mr. and Mrs. Norman Robbins",
-   "record": "https://americanart.si.edu/collections/search/artwork/?id=23664",
-   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1983.95.184_2.jpg",
+   "credit": "Smithsonian American Art Museum, Gift of Mrs. Sally Burbank Swart",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=21552",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1985.66.328264_1.jpg",
    "check": {
     "usage.access": "CC0",
     "metadata_usage": "CC0"
@@ -4951,6 +6374,22 @@
    },
    "checked": "2026-12-23"
   },
+  "SAAM-1988.49.1_1": {
+   "licence": "CC0 1.0",
+   "title": "Rainbow over the Grand Canyon of the Yellowstone",
+   "artist": "Thomas Moran",
+   "names": "Artist: Thomas Moran, born Bolton, England 1837-died Santa Barbara, CA 1926",
+   "date": "1900",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Bequest of Marion H. Conley",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=17862",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1988.49.1_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
   "SAAM-1992.1.5_1": {
    "licence": "CC0 1.0",
    "title": "Stag in Winter Landscape",
@@ -4999,21 +6438,21 @@
    },
    "checked": "2026-12-23"
   },
-  "aic-102164": {
+  "aic-146701": {
    "licence": "CC0 1.0",
-   "title": "The Dragon Devouring the Companions of Cadmus",
-   "artist": "Hendrick Goltzius",
-   "names": "Hendrick Goltzius (Dutch, 1558-1617) after Cornelis Cornelisz. van Haarlem (Dutch, 1562-1638)",
-   "date": "1588",
-   "museum": "Art Institute of Chicago, 1984.108",
-   "credit": "Prints and Drawing Club",
-   "record": "https://www.artic.edu/artworks/102164",
-   "image": "https://www.artic.edu/iiif/2/890a60f8-b714-5c93-ff1a-37b9180fcd54/full/1686,/0/default.jpg",
+   "title": "Mountain Brook",
+   "artist": "Albert Bierstadt",
+   "names": "Albert Bierstadt (American, born Solingen, Prussia, now Germany, 1830–1902)",
+   "date": "1863",
+   "museum": "Art Institute of Chicago, 1997.365",
+   "credit": "Purchased with funds provided by Mrs. Herbert A. Vance; purchased with funds provided by an anonymous donor; Wesley M. Dixon Jr. Fund and Endowment Fund; Henry Horner Straus and Mr. and Mrs. Frederick G. Wacker Jr. endowment funds; through prior acquisitions of various donors, including Samuel P. Avery Endowment, Mrs. George A. Carpenter, Frederick S. Colburn, Mr. and Mrs. Stanley Feinberg, Field Museum of Natural History, Mr. and Mrs. Frank Harding, International Minerals and Chemicals Corp., Mr. and Mrs. Ralph Loeff, Mrs. Frank C. Miller, Mahlan D. Moulds, Mrs. Clive Runnells, Mr. and Mrs. Stanley Stone, and the Charles H. and Mary F.S. Worcester Collection",
+   "record": "https://www.artic.edu/artworks/146701",
+   "image": "https://www.artic.edu/iiif/2/d55b0cfc-0716-d6cd-3b38-5742903ce046/full/1686,/0/default.jpg",
    "check": {
     "is_public_domain": true,
     "copyright_notice": null
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "aic-151849": {
    "licence": "CC0 1.0",
@@ -5029,23 +6468,7 @@
     "is_public_domain": true,
     "copyright_notice": null
    },
-   "checked": "2026-12-22"
-  },
-  "aic-15468": {
-   "licence": "CC0 1.0",
-   "title": "Saint George and the Dragon",
-   "artist": "Bernat Martorell",
-   "names": "Bernat Martorell (Spanish, active from 1427–died 1452)",
-   "date": "1434–35",
-   "museum": "Art Institute of Chicago, 1933.786",
-   "credit": "Gift of Mrs. Richard E. Danielson and Mrs. Chauncey McCormick",
-   "record": "https://www.artic.edu/artworks/15468",
-   "image": "https://www.artic.edu/iiif/2/8a0e4ac9-43ea-bc3e-884b-ee27f8a10501/full/1686,/0/default.jpg",
-   "check": {
-    "is_public_domain": true,
-    "copyright_notice": null
-   },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "aic-16439": {
    "licence": "CC0 1.0",
@@ -5063,16 +6486,16 @@
    },
    "checked": "2026-12-23"
   },
-  "aic-20579": {
+  "aic-273331": {
    "licence": "CC0 1.0",
-   "title": "Hercules and the Lernaean Hydra",
-   "artist": "Gustave Moreau",
-   "names": "Gustave Moreau (French, 1826-1898)",
-   "date": "1875–76",
-   "museum": "Art Institute of Chicago, 1964.231",
-   "credit": "Gift of Mrs. Eugene A. Davidson",
-   "record": "https://www.artic.edu/artworks/20579",
-   "image": "https://www.artic.edu/iiif/2/2ae64c8a-266d-470a-a25a-c83127564636/full/1686,/0/default.jpg",
+   "title": "Lane Scene at Night",
+   "artist": "John Atkinson Grimshaw",
+   "names": "John Atkinson Grimshaw (English, 1836–1893)",
+   "date": "1872",
+   "museum": "Art Institute of Chicago, 2024.123",
+   "credit": "The Harry B. and Bessie K. Braude Memorial Endowment Fund; purchased with funds provided by Frances and Edward Blair; European Painting and Sculpture Purchase Fund",
+   "record": "https://www.artic.edu/artworks/273331",
+   "image": "https://www.artic.edu/iiif/2/cf36b3c1-c792-8529-822e-ddcacfcc26e2/full/1686,/0/default.jpg",
    "check": {
     "is_public_domain": true,
     "copyright_notice": null
@@ -5095,38 +6518,6 @@
    },
    "checked": "2026-12-23"
   },
-  "aic-30283": {
-   "licence": "CC0 1.0",
-   "title": "The Rhinoceros",
-   "artist": "Albrecht Dürer",
-   "names": "Albrecht Dürer German, 1471-1528",
-   "date": "1515",
-   "museum": "Art Institute of Chicago, 1939.247",
-   "credit": "Gift of Mr. and Mrs. Potter Palmer",
-   "record": "https://www.artic.edu/artworks/30283",
-   "image": "https://www.artic.edu/iiif/2/67271008-0a61-bd2e-d103-57a76beeb405/full/1200,/0/default.jpg",
-   "check": {
-    "is_public_domain": true,
-    "copyright_notice": null
-   },
-   "checked": "2026-12-22"
-  },
-  "aic-3994": {
-   "licence": "CC0 1.0",
-   "title": "The Griffin",
-   "artist": "Martin Schongauer",
-   "names": "After Martin Schongauer German, c. 1430/50-1491",
-   "date": "c. 1485",
-   "museum": "Art Institute of Chicago, 1956.911",
-   "credit": "Bequest of Mrs. Potter Palmer, Jr.",
-   "record": "https://www.artic.edu/artworks/3994",
-   "image": "https://www.artic.edu/iiif/2/fea737c9-59a4-84e8-4c0d-4b7ad7ddbde5/full/1686,/0/default.jpg",
-   "check": {
-    "is_public_domain": true,
-    "copyright_notice": null
-   },
-   "checked": "2026-12-22"
-  },
   "aic-4016": {
    "licence": "CC0 1.0",
    "title": "Ornament with Owl Mocked by Day Birds",
@@ -5141,7 +6532,23 @@
     "is_public_domain": true,
     "copyright_notice": null
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
+  },
+  "aic-57996": {
+   "licence": "CC0 1.0",
+   "title": "The Eruption of Vesuvius",
+   "artist": "Pierre-Jacques Volaire",
+   "names": "Pierre-Jacques Volaire (French, 1729–1799)",
+   "date": "1771",
+   "museum": "Art Institute of Chicago, 1978.426",
+   "credit": "Charles H. and Mary F. S. Worcester Collection",
+   "record": "https://www.artic.edu/artworks/57996",
+   "image": "https://www.artic.edu/iiif/2/6a676ee7-39c0-0b88-c37e-36ba0c5e3065/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
   },
   "aic-60755": {
    "licence": "CC0 1.0",
@@ -5173,7 +6580,7 @@
     "is_public_domain": true,
     "copyright_notice": null
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "aic-84751": {
    "licence": "CC0 1.0",
@@ -5189,7 +6596,7 @@
     "is_public_domain": true,
     "copyright_notice": null
    },
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   "aic-884": {
    "licence": "CC0 1.0",
@@ -5220,6 +6627,958 @@
    "check": {
     "is_public_domain": true,
     "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/despair-banshee.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Despair banshee",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/despair-banshee.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/despair-banshee.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "4da42277207c5c94b09dda04ff33754b"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/despair-lady.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Despair lady",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/despair-lady.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/despair-lady.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "fb608ccbb35e99691a5fb867a11b3f2b"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/earth_daemon.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Earth daemon",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/earth_daemon.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/earth_daemon.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "0e1c506b5a863efc0a8342667fc3ac52"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/knave2.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Knave2",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/knave2.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/knave2.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "d3d48ccb77809a60b86f02b67c27b4d7"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/mummy-pharaoh.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Mummy pharaoh",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/mummy-pharaoh.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/mummy-pharaoh.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "61ef897420760fb49561a7f261c6c1d9"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/mummy.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Mummy",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/mummy.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/mummy.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "943743bfda3fbb5f3e017c1c1f2bd5e1"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/north-goblin2.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "North goblin2",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/north-goblin2.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/north-goblin2.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "e01a1698b2f87af22f43ed00c73abe33"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/statue-old.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Statue old",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/statue-old.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/statue-old.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "91a910f96b3a9de42487b0f8dea986a9"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/toad.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Toad",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/toad.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/toad.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "c083f43168adac7bdbff20d1e214da2f"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/tortoise.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Tortoise",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/tortoise.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/tortoise.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "f8b7bfe5b7bf2b7f978b3a10ab280ad2"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Bad Neighborhood/Bad Neighborhood.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Bad Neighborhood",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Bad Neighborhood/Bad Neighborhood.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Bad%20Neighborhood/Bad%20Neighborhood.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "7566b90c21a3a3a1573631cd9db7f5dd"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Castastrophic Wave/Castastrophic Wave.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Castastrophic Wave",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Castastrophic Wave/Castastrophic Wave.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Castastrophic%20Wave/Castastrophic%20Wave.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "92d7691c4332cec220e9cb2e31b8e5a2"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Centaur Hunter/Centaur Hunter.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Centaur Hunter",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Centaur Hunter/Centaur Hunter.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Centaur%20Hunter/Centaur%20Hunter.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "1e6b78a35cd3c89f57ac2012b23dc073"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Clockwork/Clockwork.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Clockwork",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Clockwork/Clockwork.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Clockwork/Clockwork.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "34986f4c4ee941ad4deef2bb6790c42f"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Cyclops/Cyclops.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Cyclops",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Cyclops/Cyclops.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Cyclops/Cyclops.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "4b7cf81531f6e331f846f7469554c085"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Dragon Bath/Dragon Bath.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Dragon Bath",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Dragon Bath/Dragon Bath.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Dragon%20Bath/Dragon%20Bath.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "c568e74d369117db4e0b6aedbe55d4d1"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Erode/Erode.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Erode",
+   "artist": "Unrealsmoker",
+   "names": "Unrealsmoker (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Erode/Erode.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Erode/Erode.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "cff2ef8f4dd40730b4a02ac416270225"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Forgiving Vampire/Forgiving Vampire.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Forgiving Vampire",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Forgiving Vampire/Forgiving Vampire.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Forgiving%20Vampire/Forgiving%20Vampire.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "8196b0cac43a1af5dbd21dd56e22d60e"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Guardians Fall/Guardians Fall.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Guardians Fall",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Guardians Fall/Guardians Fall.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Guardians%20Fall/Guardians%20Fall.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "d369ddc9d2e851b985851ed3e980f876"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Hydra/Hydra.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Hydra",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Hydra/Hydra.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Hydra/Hydra.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "ebe20f41f9d6f8e9b11cfdce880be0a8"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Magic Portal/Magic Portal.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Magic Portal",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Magic Portal/Magic Portal.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Magic%20Portal/Magic%20Portal.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "52a61c7ec71edcbb81aeba8f785e2ae7"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Majestic Griffin/Majestic Griffin.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Majestic Griffin",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Majestic Griffin/Majestic Griffin.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Majestic%20Griffin/Majestic%20Griffin.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "f02add2f72b721ae8f347075450bdd90"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Satyr/Satyr.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Satyr",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Satyr/Satyr.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Satyr/Satyr.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "4a3c8ff21478db7ddef4bf1177399dd5"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Spider Woman/Spider Woman.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Spider Woman",
+   "artist": "Chris Wilson",
+   "names": "Chris Wilson (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Spider Woman/Spider Woman.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Spider%20Woman/Spider%20Woman.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "98f05b7f388fb0dc922b486d6bcb227d"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Spiritual Revolt/Spiritual Revolt.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Spiritual Revolt",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Spiritual Revolt/Spiritual Revolt.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Spiritual%20Revolt/Spiritual%20Revolt.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "a5c5ebabb0819249d119491069de66c3"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Swampy Moat/Swampy Moat.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Swampy Moat",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Swampy Moat/Swampy Moat.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Swampy%20Moat/Swampy%20Moat.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "899a2925e1f97d9181050772aefb21a3"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Whirlwind/Whirlwind.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Whirlwind",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Whirlwind/Whirlwind.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Whirlwind/Whirlwind.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "5dce18007438fc85ba6a63d694e224a0"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Wight/Wight.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Wight",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Wight/Wight.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Wight/Wight.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "8044b4ed26581d3a54e9d441e1458e21"
+   },
+   "checked": "2026-12-23"
+  },
+  "badmoon:images/portraits/eris.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Eris",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 92dbd34",
+   "museum": "Bad Moon Rising, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/eris.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Bad_Moon_Rising/tree/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Bad_Moon_Rising/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7/images/portraits/eris.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\", \"units\", and \"terrain\" are original work under the CC BY-SA v4 license",
+    "commit": "92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+    "MD5": "f27c9b54ddb470c9e9b56233fc37fba8"
+   },
+   "checked": "2026-12-23"
+  },
+  "badmoon:images/portraits/swamp-mage-glow.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Swamp mage glow",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 92dbd34",
+   "museum": "Bad Moon Rising, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/swamp-mage-glow.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Bad_Moon_Rising/tree/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Bad_Moon_Rising/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7/images/portraits/swamp-mage-glow.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\", \"units\", and \"terrain\" are original work under the CC BY-SA v4 license",
+    "commit": "92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+    "MD5": "bc6020d4514cd223a6b96849b6864ed7"
+   },
+   "checked": "2026-12-23"
+  },
+  "beast:media/artwork/Chimera_by_Katarzyna_Zalecka_and_Ashirox.jpg": {
+   "licence": "CC BY-SA 3.0",
+   "title": "Chimera",
+   "artist": "Katarzyna Zalecka, Ashirox",
+   "names": "Katarzyna Zalecka, Ashirox (as named in the repository)",
+   "date": "in version 0.3, 2017",
+   "museum": "Ancient Beast 0.3",
+   "credit": "",
+   "path": "media/artwork/Chimera_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "record": "https://github.com/FreezingMoon/AncientBeast/tree/b6050958504bb692e38e682dbe9c1f522bb31b1d",
+   "image": "https://raw.githubusercontent.com/FreezingMoon/AncientBeast/b6050958504bb692e38e682dbe9c1f522bb31b1d/media/artwork/Chimera_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "check": {
+    "README.md": "Artwork and audio can be remixed and shared under the same license",
+    "commit": "b6050958504bb692e38e682dbe9c1f522bb31b1d",
+    "MD5": "e7027c8929753b94aab65f1ca08f1a75"
+   },
+   "checked": "2026-12-23"
+  },
+  "beast:media/artwork/Golden_Wyrm_by_Katarzyna_Zalecka_and_Ashirox.jpg": {
+   "licence": "CC BY-SA 3.0",
+   "title": "Golden Wyrm",
+   "artist": "Katarzyna Zalecka, Ashirox",
+   "names": "Katarzyna Zalecka, Ashirox (as named in the repository)",
+   "date": "in version 0.3, 2017",
+   "museum": "Ancient Beast 0.3",
+   "credit": "",
+   "path": "media/artwork/Golden_Wyrm_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "record": "https://github.com/FreezingMoon/AncientBeast/tree/b6050958504bb692e38e682dbe9c1f522bb31b1d",
+   "image": "https://raw.githubusercontent.com/FreezingMoon/AncientBeast/b6050958504bb692e38e682dbe9c1f522bb31b1d/media/artwork/Golden_Wyrm_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "check": {
+    "README.md": "Artwork and audio can be remixed and shared under the same license",
+    "commit": "b6050958504bb692e38e682dbe9c1f522bb31b1d",
+    "MD5": "c00c68b4c68e4563e1b21eb899a45358"
+   },
+   "checked": "2026-12-23"
+  },
+  "beast:media/artwork/Living_Armor_by_Gabriel_Verdon.jpg": {
+   "licence": "CC BY-SA 3.0",
+   "title": "Living Armor",
+   "artist": "Gabriel Verdon",
+   "names": "Gabriel Verdon (as named in the repository)",
+   "date": "in version 0.3, 2017",
+   "museum": "Ancient Beast 0.3",
+   "credit": "",
+   "path": "media/artwork/Living_Armor_by_Gabriel_Verdon.jpg",
+   "record": "https://github.com/FreezingMoon/AncientBeast/tree/b6050958504bb692e38e682dbe9c1f522bb31b1d",
+   "image": "https://raw.githubusercontent.com/FreezingMoon/AncientBeast/b6050958504bb692e38e682dbe9c1f522bb31b1d/media/artwork/Living_Armor_by_Gabriel_Verdon.jpg",
+   "check": {
+    "README.md": "Artwork and audio can be remixed and shared under the same license",
+    "commit": "b6050958504bb692e38e682dbe9c1f522bb31b1d",
+    "MD5": "395739a78470254be7540512c776e322"
+   },
+   "checked": "2026-12-23"
+  },
+  "beast:media/artwork/Shadow_Leech_by_Katarzyna_Zalecka.jpg": {
+   "licence": "CC BY-SA 3.0",
+   "title": "Shadow Leech",
+   "artist": "Katarzyna Zalecka",
+   "names": "Katarzyna Zalecka (as named in the repository)",
+   "date": "in version 0.3, 2017",
+   "museum": "Ancient Beast 0.3",
+   "credit": "",
+   "path": "media/artwork/Shadow_Leech_by_Katarzyna_Zalecka.jpg",
+   "record": "https://github.com/FreezingMoon/AncientBeast/tree/b6050958504bb692e38e682dbe9c1f522bb31b1d",
+   "image": "https://raw.githubusercontent.com/FreezingMoon/AncientBeast/b6050958504bb692e38e682dbe9c1f522bb31b1d/media/artwork/Shadow_Leech_by_Katarzyna_Zalecka.jpg",
+   "check": {
+    "README.md": "Artwork and audio can be remixed and shared under the same license",
+    "commit": "b6050958504bb692e38e682dbe9c1f522bb31b1d",
+    "MD5": "2d8e786eada598eb9353d81c41200465"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:Animatecreation3Wood/0006/50991002": {
+   "licence": "Public domain",
+   "title": "Bullfrog",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Animate creation, v.3 (1885)",
+   "date": "1885",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/50991002",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/Animatecreation3Wood/Animatecreation3Wood_0006.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "Animatecreation3Wood",
+    "MD5": "b6812dfaeb88a6315d0904fabb8c1a33"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:Animatecreation3Wood/0187/50991183": {
+   "licence": "Public domain",
+   "title": "African cobra",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Animate creation, v.3 (1885)",
+   "date": "1885",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/50991183",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/Animatecreation3Wood/Animatecreation3Wood_0187.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "Animatecreation3Wood",
+    "MD5": "bec3443ab2cfb7d38a2057c7eb48ba26"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:bilderatlaszurw00fitzd/0125/52920804": {
+   "licence": "Public domain",
+   "title": "Dromedary",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Bilder-Atlas zur wissenschaftlich-populären Naturgeschichte der Säugethiere in ihren sämmtlichen Hauptformen",
+   "date": "1860",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Musée cantonal de zoologie, Lausanne",
+   "record": "https://www.biodiversitylibrary.org/page/52920804",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/bilderatlaszurw00fitzd/bilderatlaszurw00fitzd_0125.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "bilderatlaszurw00fitzd",
+    "MD5": "13f4451ddb26ad97d0e75796a970a0a8"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:brehmstierlebena00breh/0453/56395250": {
+   "licence": "Public domain",
+   "title": "Flies",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.2 (1915) [Incomplete]",
+   "date": "1915",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/56395250",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/brehmstierlebena00breh/brehmstierlebena00breh_0453.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "brehmstierlebena00breh",
+    "MD5": "465939cb1eeef4665ff637ac80e59e1c"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:brehmstierlebena00breh/0675/4235490": {
+   "licence": "Public domain",
+   "title": "Wasps",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.2 (1915) [Incomplete]",
+   "date": "1915",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/4235490",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/brehmstierlebena00breh/brehmstierlebena00breh_0675.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "brehmstierlebena00breh",
+    "MD5": "d45e3ad052184a3715eed451596b7169"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:brehmstierlebena11918breh/0845/32634426": {
+   "licence": "Public domain",
+   "title": "Coconut crabs",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.1 (1918)",
+   "date": "1918",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/32634426",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/brehmstierlebena11918breh/brehmstierlebena11918breh_0845.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "brehmstierlebena11918breh",
+    "MD5": "cf1e0fb139e0f727edd28e34cbacbdd3"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:brehmstierlebena12breh/0089/27792830": {
+   "licence": "Public domain",
+   "title": "Lion",
+   "artist": "Wilhelm Kuhnert",
+   "names": "Wilhelm Kuhnert (named on the plate or the title page), in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.12=Bd.3 (1915)",
+   "date": "1915",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/27792830",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/brehmstierlebena12breh/brehmstierlebena12breh_0089.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "brehmstierlebena12breh",
+    "MD5": "fed2f6546faa0f11c0e7aec2928ed8da"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:brehmstierlebena12breh/0503/27793244": {
+   "licence": "Public domain",
+   "title": "Polar bear",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.12=Bd.3 (1915)",
+   "date": "1915",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/27793244",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/brehmstierlebena12breh/brehmstierlebena12breh_0503.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "brehmstierlebena12breh",
+    "MD5": "4e16931fe5824aafb1cf473399b4a66b"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:brehmstierlebena12breh/0623/27793364": {
+   "licence": "Public domain",
+   "title": "Elephant",
+   "artist": "Wilhelm Kuhnert",
+   "names": "Wilhelm Kuhnert (named on the plate or the title page), in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.12=Bd.3 (1915)",
+   "date": "1915",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/27793364",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/brehmstierlebena12breh/brehmstierlebena12breh_0623.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "brehmstierlebena12breh",
+    "MD5": "d677b11cb643c7cf0e9752012e37987c"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:brehmstierlebena12breh/0706/27793447": {
+   "licence": "Public domain",
+   "title": "Rhinoceros",
+   "artist": "Wilhelm Kuhnert",
+   "names": "Wilhelm Kuhnert (named on the plate or the title page), in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.12=Bd.3 (1915)",
+   "date": "1915",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/27793447",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/brehmstierlebena12breh/brehmstierlebena12breh_0706.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "brehmstierlebena12breh",
+    "MD5": "0f586886d202fa15aae5c03a4e74106c"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:detkongeligedans64kong/0459/13443174": {
+   "licence": "Public domain",
+   "title": "Killer whale",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Det Kongelige Danske videnskabernes selskabs skrifter. Naturvidenskabelig og mathematisk afdeling, ser. 6, no. 4 (1886-1888)",
+   "date": "1886-1888",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "MBLWHOI Library",
+   "record": "https://www.biodiversitylibrary.org/page/13443174",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/detkongeligedans64kong/detkongeligedans64kong_0459.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "detkongeligedans64kong",
+    "MD5": "9d290c03e94b3b5cde8bbe9b3ed86cff"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:icefalopodiviven00jatt/0025/35424328": {
+   "licence": "Public domain",
+   "title": "Octopus",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in I Cefalopodi viventi nel Golfo di Napoli (sistematica), no.23:plates (1896)",
+   "date": "1896",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Smithsonian Libraries and Archives",
+   "record": "https://www.biodiversitylibrary.org/page/35424328",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/icefalopodiviven00jatt/icefalopodiviven00jatt_0025.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "icefalopodiviven00jatt",
+    "MD5": "105893b3a0503c24572cbac76e3849cb"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:lurcheundkriechbd41breh/0311/52688024": {
+   "licence": "Public domain",
+   "title": "Horned frogs",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.4=Bd.1 (1912) [Incomplete]",
+   "date": "1912",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Musée cantonal de zoologie, Lausanne",
+   "record": "https://www.biodiversitylibrary.org/page/52688024",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/lurcheundkriechbd41breh/lurcheundkriechbd41breh_0311.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "lurcheundkriechbd41breh",
+    "MD5": "0773c9733fd4c9d3830cafd432dd5fe4"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:lurcheundkriechbd41breh/0555/52688268": {
+   "licence": "Public domain",
+   "title": "Sea turtles",
+   "artist": "Unknown artist",
+   "names": "Unknown artist, in Brehms Tierleben. Allgemeine kunde des Tierreichs, Bd.4=Bd.1 (1912) [Incomplete]",
+   "date": "1912",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Musée cantonal de zoologie, Lausanne",
+   "record": "https://www.biodiversitylibrary.org/page/52688268",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/lurcheundkriechbd41breh/lurcheundkriechbd41breh_0555.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "lurcheundkriechbd41breh",
+    "MD5": "eaf73506f564e89680bb86029d509779"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:royalnaturalhist01unse/0124/57031350": {
+   "licence": "Public domain",
+   "title": "Baboons",
+   "artist": "Wilhelm Kuhnert",
+   "names": "Wilhelm Kuhnert (named on the plate or the title page), in The royal natural history, v.1 (1893-1894)",
+   "date": "1893-1894",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "University of Toronto - Thomas Fisher Rare Book Library",
+   "record": "https://www.biodiversitylibrary.org/page/57031350",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/royalnaturalhist01unse/royalnaturalhist01unse_0124.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "royalnaturalhist01unse",
+    "MD5": "241899d80e13dc1b7f248bed32938d47"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:royalnaturalhist05unse/0022/57046477": {
+   "licence": "Public domain",
+   "title": "Cobras",
+   "artist": "P. J. Smit",
+   "names": "P. J. Smit (named on the plate or the title page), in The royal natural history, v.5 (1896)",
+   "date": "1896",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "University of Toronto - Thomas Fisher Rare Book Library",
+   "record": "https://www.biodiversitylibrary.org/page/57046477",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/royalnaturalhist05unse/royalnaturalhist05unse_0022.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "royalnaturalhist05unse",
+    "MD5": "f3ef19a82f5056646571a9bd457793c1"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:royalnaturalhist05unse/0563/57046991": {
+   "licence": "Public domain",
+   "title": "Blue shark",
+   "artist": "P. J. Smit",
+   "names": "P. J. Smit (named on the plate or the title page), in The royal natural history, v.5 (1896)",
+   "date": "1896",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "University of Toronto - Thomas Fisher Rare Book Library",
+   "record": "https://www.biodiversitylibrary.org/page/57046991",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/royalnaturalhist05unse/royalnaturalhist05unse_0563.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "royalnaturalhist05unse",
+    "MD5": "99443881e6b0df0395c71e7a9ef917c0"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:zoologicalsketc1wolf/0010/56222419": {
+   "licence": "Public domain",
+   "title": "Chimpanzee",
+   "artist": "Joseph Wolf",
+   "names": "Joseph Wolf (named on the plate or the title page), in Zoological sketches, v.1 (1861)",
+   "date": "1861",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Harvard University, Museum of Comparative Zoology, Ernst Mayr Library",
+   "record": "https://www.biodiversitylibrary.org/page/56222419",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/zoologicalsketc1wolf/zoologicalsketc1wolf_0010.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "zoologicalsketc1wolf",
+    "MD5": "77f319d85ab13b68bc29e2f91c7713a3"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:zoologicalsketc1wolf/0016/56222413": {
+   "licence": "Public domain",
+   "title": "Leopard",
+   "artist": "Joseph Wolf",
+   "names": "Joseph Wolf (named on the plate or the title page), in Zoological sketches, v.1 (1861)",
+   "date": "1861",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Harvard University, Museum of Comparative Zoology, Ernst Mayr Library",
+   "record": "https://www.biodiversitylibrary.org/page/56222413",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/zoologicalsketc1wolf/zoologicalsketc1wolf_0016.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "zoologicalsketc1wolf",
+    "MD5": "f6d33ea1c5658cb7544d5d80ae429107"
+   },
+   "checked": "2026-12-23"
+  },
+  "bhl:zoologicalsketc1wolf/0062/56222430": {
+   "licence": "Public domain",
+   "title": "Hippopotamus",
+   "artist": "Joseph Wolf",
+   "names": "Joseph Wolf (named on the plate or the title page), in Zoological sketches, v.1 (1861)",
+   "date": "1861",
+   "museum": "Biodiversity Heritage Library",
+   "credit": "Harvard University, Museum of Comparative Zoology, Ernst Mayr Library",
+   "record": "https://www.biodiversitylibrary.org/page/56222430",
+   "image": "https://bhl-open-data.s3.us-east-2.amazonaws.com/images/zoologicalsketc1wolf/zoologicalsketc1wolf_0062.jp2",
+   "check": {
+    "item.txt CopyrightStatus": "Public domain. The BHL considers that this work is no longer under copyright protection.",
+    "BarCode": "zoologicalsketc1wolf",
+    "MD5": "31b279c47f99fe1152a81af2a096d33f"
    },
    "checked": "2026-12-23"
   },
@@ -5817,6 +8176,24 @@
     "copyrights.csv licence": "CC BY-SA 4.0",
     "copyrights.csv author": "(doofus-01)",
     "MD5": "159c3928af832427e329d69f6ff7f5c0"
+   },
+   "checked": "2026-12-23"
+  },
+  "wesnoth:data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm.webp": {
+   "title": "Wyrm",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the release)",
+   "date": "in release 1.18.4",
+   "museum": "Battle for Wesnoth 1.18.4",
+   "credit": "",
+   "path": "data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm.webp",
+   "record": "https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2",
+   "image": "https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2",
+   "licence": "CC BY-SA 4.0",
+   "check": {
+    "copyrights.csv licence": "CC BY-SA 4.0",
+    "copyrights.csv author": "(doofus-01)",
+    "MD5": "302c37accd35b86c0c04b92184a154e3"
    },
    "checked": "2026-12-23"
   },
@@ -6915,6 +9292,24 @@
     "copyrights.csv licence": "CC BY-SA 4.0",
     "copyrights.csv author": "(doofus-01)",
     "MD5": "0e5facc1c9474d748259c267375d8d0d"
+   },
+   "checked": "2026-12-23"
+  },
+  "wesnoth:data/core/images/portraits/undead/zombie-bug.webp": {
+   "title": "Zombie bug",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the release)",
+   "date": "in release 1.18.4",
+   "museum": "Battle for Wesnoth 1.18.4",
+   "credit": "",
+   "path": "data/core/images/portraits/undead/zombie-bug.webp",
+   "record": "https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2",
+   "image": "https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2",
+   "licence": "CC BY-SA 4.0",
+   "check": {
+    "copyrights.csv licence": "CC BY-SA 4.0",
+    "copyrights.csv author": "(doofus-01)",
+    "MD5": "35ff3ada57a897d413ce75649ed39a42"
    },
    "checked": "2026-12-23"
   },

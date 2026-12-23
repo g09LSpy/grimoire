@@ -13,6 +13,26 @@ def crop(im,box):
     x,y,w,h=box; W,H=im.size
     return im.crop((round(x*W),round(y*H),round((x+w)*W),round((y+h)*H)))
 
+def patches(mask,value,share,to):
+    """Repaint the joined patches of one value in a mask: to(whether the patch is larger than this share of the mask)."""
+    step=max(4,mask.width//150)
+    for x,y in((x,y) for y in range(0,mask.height,step) for x in range(0,mask.width,step)):
+        if mask.getpixel((x,y))!=value: continue
+        ImageDraw.floodfill(mask,(x,y),64); new=to(mask.histogram()[64]>share*mask.width*mask.height)
+        mask=mask.point(lambda v:new if v==64 else v)
+    return mask
+
+def unpaper(im,reach=38,holes=0):
+    """Cut a figure from the plain page it was drawn on: whatever is near the page's colour and touches the edge goes,
+    and so do specks. With holes, so does every enclosed patch of the page that is larger than that share of the picture."""
+    im=im.convert('RGB'); a=pixels(im.filter(ImageFilter.GaussianBlur(1.2))); page=np.median(np.concatenate([a[:6].reshape(-1,3),a[-6:].reshape(-1,3),a[:,:6].reshape(-1,3),a[:,-6:].reshape(-1,3)]),0)
+    near=Image.fromarray((np.abs(a-page).max(2)<reach).astype('uint8')*255); near=ImageOps.expand(near,1,255)
+    ImageDraw.floodfill(near,(0,0),128)
+    if holes: near=patches(near,255,holes,lambda big:128 if big else 254)
+    keep=near.point(lambda v:0 if v==128 else 255).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MinFilter(3))
+    keep=patches(keep,255,.01,lambda big:254 if big else 0).point(lambda v:255 if v==254 else 0)
+    return Image.merge('RGBA',(*im.split(),keep.crop((1,1,im.width+1,im.height+1)).filter(ImageFilter.GaussianBlur(1))))
+
 def shrink(im,width):
     return im.resize((width,round(im.height*width/im.width)),Image.LANCZOS) if im.width>width else im
 
@@ -23,6 +43,17 @@ def lift(im,amount=1.,colour=1.,gamma=1.):
     a=(pixels(im)/255)**gamma*255*amount
     grey=(a@[.3,.59,.11])[...,None]
     return image(grey+(a-grey)*colour)
+
+def scales(im,ramp,hide='any'):
+    """Give a painted dragon the colour of its kin. Light, shadow and every scale stay as the artist painted them.
+    ramp runs from shadow to highlight. Greys, such as teeth and horns, keep their colour. With hide 'blue' only blue skin changes."""
+    a=pixels(im); r,g,b=a[...,0],a[...,1],a[...,2]; high,low=a.max(2),a.min(2)
+    skin=(b-r)/np.maximum(high,1)*4-.25 if hide=='blue' else (high-low)/np.maximum(high,1)*5-1
+    skin=np.asarray(Image.fromarray((skin.clip(0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.4))).astype(float)[...,None]/255
+    tone=high/255; stops=np.array([hexrgb(c) for c in ('#05070a',*ramp)],float); at=np.linspace(0,1,len(stops))
+    new=np.stack([np.interp(tone,at,stops[:,i]) for i in range(3)],-1)
+    out=image(a*(1-skin)+new*skin)
+    return Image.merge('RGBA',(*out.split(),im.getchannel('A'))) if im.mode=='RGBA' else out
 
 def radial(size,cx,cy,rx,ry):
     W,H=size; Y,X=np.mgrid[:H,:W]
