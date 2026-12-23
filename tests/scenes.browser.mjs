@@ -42,7 +42,7 @@ try{
     await wizard.locator('button[type="submit"]').click()
     await expectTitle(title)
     await ready()
-    if(!await p.locator('.atlas-studio').count())await p.locator('.studio-open').click()
+    if(!await p.locator('.atlas-wide').count())await p.locator('[data-map="expand"]').click()
     const n=await capture(name.toLowerCase().replaceAll(' ','-'))
     if(i===0)initial=n
     if(name==='Castle'){

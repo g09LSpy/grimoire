@@ -3,11 +3,12 @@ import {engraving} from '../catalogue.ts'
 import {propArt,props} from '../furnish.ts'
 import type {Shape} from '../model.ts'
 import {stampArt} from '../palette.ts'
+import {branded,isPicture,sourceOf} from '../pictures.ts'
 import {ns} from './context.ts'
 
 export function illustration(kind:string,id:string,image:string){
-  if(kind==='custom')return /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(image)
-    ?'<image href="'+image+'" x="-.5" y="-.5" width="1" height="1"/>':''
+  const painting=branded(id),href=painting?sourceOf(painting):image
+  if(painting||kind==='custom')return painting||isPicture(image)?'<image href="'+href+'" x="-.5" y="-.5" width="1" height="1"/>':''
   if(kind==='motif')return engraving(id)
   return stampArt(kind)||(props.includes(kind)?propArt(kind):symbol(kind))
 }

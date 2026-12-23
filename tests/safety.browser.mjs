@@ -1,4 +1,5 @@
 // Nothing the DM wrote or tapped may disappear: leaving pages in every way, two windows, stale editors and closing forms.
+import {unfold} from './unfold.mjs'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
@@ -40,6 +41,7 @@ async function seed(records){
 async function fresh(records=base()){
   await context?.close()
   context=await browser.newContext({viewport:{width:1366,height:920},acceptDownloads:true})
+  await unfold(context)
   p=await newPage()
   await seed(records)
   await p.goto(home)

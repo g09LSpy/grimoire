@@ -63,7 +63,9 @@ const labelled=(ed:Session)=>ed.chart.shapes
 
 function connectStudio(ed:Session){
   const {root,stage,tool,selected,stroke}=ed
-  enhanceWorkspace(root,(x,y)=>rawPoint(ed,x,y),()=>selected.size,()=>ed.dirty)
+  enhanceWorkspace(root,{
+    point:(x,y)=>rawPoint(ed,x,y),selected:()=>selected.size,dirty:()=>ed.dirty,library:ed.library,say:ed.message
+  })
   ed.gestures=installInteractions({
     root,stage,tool,selected,stamp:state.isStamp,message:ed.message,fail:ed.fail,setAsset:ed.chooseStamp,canPaste,
     chart:()=>ed.chart,asset:()=>ed.asset,image:()=>ed.image,busy:()=>ed.saving||stroke.pointer!==-1||!!stroke.pan,
@@ -106,7 +108,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   installWheel(ed)
   installControls(ed)
   installPointer(ed)
-  if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=false)
+  if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=d.id==='workshop')
   if(!android())connectOrganizer(ed)
   const last=cameras.get(row.id)
   if(last)[ed.cx,ed.cy,ed.zoom]=last

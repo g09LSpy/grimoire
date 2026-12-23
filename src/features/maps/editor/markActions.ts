@@ -4,6 +4,7 @@ import {worldPoints} from '../geometry.ts'
 import type {Point,Shape} from '../model.ts'
 import {connectPaths} from '../organization.ts'
 import {stampKinds} from '../palette.ts'
+import {brand} from '../pictures.ts'
 import {publicShapes} from '../render.ts'
 import {focusOn,highlight} from './camera.ts'
 import {add,change,develop,edit} from './edits.ts'
@@ -74,13 +75,13 @@ function changeMix(ed:Session,key:string){
   if(key==='clearMix')mix.clear()
   else if(tool.value==='motif')mix.add(ed.asset)
   else return ed.message('Choose a numbered engraving in the stamp library.')
-  ed.el('mixNames').textContent=[...mix].join(' · ')
+  ed.el('mixNames').textContent=[...mix].map(id=>id.replace(brand,'')).join(' · ')
 }
 function replaceArt(ed:Session){
   const kind=ed.tool.value
   if(kind!=='motif'&&!stampKinds.includes(kind))return ed.message('Choose a stamp in the library first.')
   edit(ed,s=>s.kind==='motif'||stampKinds.includes(s.kind)?
-    {...s,kind,asset:kind==='motif'?ed.asset:undefined,assetVersion:1}:s)
+    {...s,kind,art:undefined,asset:kind==='motif'?ed.asset:undefined,assetVersion:1}:s)
 }
 
 function furnishRoom(ed:Session,key:string){

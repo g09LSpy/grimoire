@@ -1,5 +1,8 @@
 import {fillInk,textures} from './terrain.ts'
 import {natureBrushes} from './nature.ts'
+import {grounds} from './painted.ts'
+import {brand,branded,keep as keepPicture,sourceOf} from './pictures.ts'
+import {compact} from './packs.ts'
 
 const key='grimoire.studio.brushes.1'
 type Preset=Record<string,string>
@@ -11,17 +14,23 @@ const colours:Record<string,string>={
   Rocky:'#8d8174',Cobblestone:'#a29d90',Dirt:'#ae865f',Ice:'#7eb8c9',Astral:'#585087',Void:'#625584',
   'Cursed-ground':'#896482',Moss:'#8b9b46',Marble:'#dcd7ca',Glacier:'#91c4c9',Reeds:'#b8ae61'
 }
-const fields=['squareBrush','texture','diameter','alpha','ink','hardness','flow','scatter','textureScale','textureAngle','useGradient','gradient','pressure']
+const painted=Object.keys(grounds).map(id=>brand+id)
+type OwnGround={id:string,name:string,png:string}
+// Where pictures of the DM's own are kept. packs.ts provides it.
+export type Shelf={grounds():Promise<OwnGround[]>,addGround(file:File):Promise<OwnGround>,removeGround(id:string):Promise<unknown>}
+const fields=['squareBrush','tip','texture','diameter','alpha','ink','hardness','flow','scatter','textureScale','textureAngle','useGradient','gradient','pressure']
 
-export function textureShelf(root:HTMLElement){
+export function textureShelf(root:HTMLElement,library:Shelf,say:(text:string)=>void){
   const field=(id:string)=>root.querySelector<HTMLInputElement>('#'+id)!
   const texture=field('texture')
   const book=document.createElement('section')
   book.className='studio-textures'
   book.innerHTML=`
     <div class="atlas-pair"><input type="search" placeholder="Textures" aria-label="Search textures">
-      <select aria-label="Texture list"><option>All</option><option>Nature</option><option>Recent</option><option>Favourites</option></select></div>
+      <select aria-label="Texture list"><option>All</option><option>Painted</option><option>My pictures</option><option>Nature</option><option>Recent</option><option>Favourites</option></select></div>
     <div class="studio-swatches"></div>
+    <label class="own-ground">Use a picture of my own<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Use a picture of my own as texture"></label>
+    <button type="button" hidden>Remove this picture</button>
     <div class="atlas-pair"><button type="button">Favourite</button><label><input type="checkbox">Keep ink</label></div>
     <details><summary>My brushes</summary>
       <select aria-label="Brush preset"></select>
@@ -30,18 +39,21 @@ export function textureShelf(root:HTMLElement){
       <button type="button">Save current brush</button>
       <small role="status"></small>
     </details>`
-  const [query,keep,name]=Array.from(book.querySelectorAll('input'))
+  const [query,picture,keep,name]=Array.from(book.querySelectorAll('input'))
   const [filter,presets]=Array.from(book.querySelectorAll('select'))
-  const [fav,apply,remove,store]=Array.from(book.querySelectorAll('button'))
+  const [drop,fav,apply,remove,store]=Array.from(book.querySelectorAll('button'))
   const list=book.querySelector('.studio-swatches')!,note=book.querySelector('small')!
   const brushes=new Map<string,Preset>()
   const favourites=new Set<string>()
   let recent:string[]=[]
+  const own=new Map<string,OwnGround>()
+  const known=(t:unknown):t is string=>typeof t==='string'&&(textures.includes(t)||painted.includes(t)||t.startsWith(brand+'own-'))
+  const title=(t:string)=>grounds[branded(t)??'']?.title??own.get(t)?.name??t
   try{
     const p=JSON.parse(localStorage.getItem(key)??'{}')
-    for(const entry of p.brushes??[])if(Array.isArray(entry)&&typeof entry[0]==='string'&&textures.includes(entry[1]?.texture))brushes.set(entry[0],entry[1])
-    for(const t of p.favourites??[])if(textures.includes(t))favourites.add(t)
-    if(Array.isArray(p.recent))recent=p.recent.filter((t:string)=>textures.includes(t))
+    for(const entry of p.brushes??[])if(Array.isArray(entry)&&typeof entry[0]==='string'&&known(entry[1]?.texture))brushes.set(entry[0],entry[1])
+    for(const t of p.favourites??[])if(known(t))favourites.add(t)
+    if(Array.isArray(p.recent))recent=p.recent.filter(known)
   }catch{}
   const persist=()=>{
     try{localStorage.setItem(key,JSON.stringify({brushes:[...brushes],favourites:[...favourites],recent}))}
@@ -52,18 +64,21 @@ export function textureShelf(root:HTMLElement){
     apply.disabled=remove.disabled=presets.disabled=!brushes.size
   }
   function draw(){
-    const choices=filter.value==='All'?textures:filter.value==='Nature'?Object.keys(natureBrushes):filter.value==='Recent'?recent:[...favourites]
-    const matches=choices.filter(t=>t.toLowerCase().includes(query.value.toLowerCase().trim()))
+    const choices=filter.value==='All'?[...painted,...own.keys(),...textures]:filter.value==='Painted'?painted:filter.value==='My pictures'?[...own.keys()]:filter.value==='Nature'?Object.keys(natureBrushes):filter.value==='Recent'?recent:[...favourites]
+    const matches=choices.filter(t=>(t.startsWith(brand+'own-')?own.has(t):true)&&title(t).toLowerCase().includes(query.value.toLowerCase().trim()))
     list.replaceChildren()
     const defs=new Map<string,string>()
     for(const t of matches){
-      const color=natureBrushes[t]?.ink??colours[t]??(t==='Plain'?field('ink').value:'#bba484')
-      const fill=fillInk({id:'',kind:'paint',points:[[0,0]],texture:t,color},defs)||color
+      const id=branded(t),color=grounds[id??'']?.ink??natureBrushes[t]?.ink??colours[t]??(t==='Plain'?field('ink').value:'#bba484')
+      const fill=id?'':fillInk({id:'',kind:'paint',points:[[0,0]],texture:t,color},defs)||color
       const btn=document.createElement('button')
-      btn.type='button';btn.dataset.texture=t;btn.title=t
+      btn.type='button';btn.dataset.texture=t;btn.title=title(t)
       btn.setAttribute('aria-pressed',String(t===texture.value))
-      btn.innerHTML='<svg viewBox="0 0 2 1" aria-hidden="true"><rect width="2" height="1" fill="#ead6ad"/><rect width="2" height="1" fill="'+fill+'"/></svg>'
-      btn.append(document.createTextNode(t))
+      if(id){
+        const img=document.createElement('img')
+        img.src=sourceOf(id);img.alt='';img.loading='lazy';btn.append(img)
+      }else btn.innerHTML='<svg viewBox="0 0 2 1" aria-hidden="true"><rect width="2" height="1" fill="#ead6ad"/><rect width="2" height="1" fill="'+fill+'"/></svg>'
+      btn.append(document.createTextNode(title(t)))
       btn.onclick=()=>{
         texture.value=t
         if(!keep.checked)field('ink').value=color
@@ -72,10 +87,34 @@ export function textureShelf(root:HTMLElement){
       }
       list.append(btn)
     }
-    if(!matches.length)list.textContent='No matching textures.'
-    else list.querySelector('svg')!.insertAdjacentHTML('afterbegin','<defs>'+[...defs.values()].join('')+'</defs>')
+    if(!matches.length)list.textContent=filter.value==='My pictures'?'Add a picture below and paint with it.':'No matching textures.'
+    else list.querySelector('svg')?.insertAdjacentHTML('afterbegin','<defs>'+[...defs.values()].join('')+'</defs>')
     fav.textContent=favourites.has(texture.value)?'Unfavourite':'Favourite'
-    fav.title='Toggle favourite · '+texture.value
+    fav.title='Toggle favourite · '+title(texture.value)
+    drop.hidden=!own.has(texture.value)
+  }
+  async function learnOwn(item:OwnGround){
+    const value=brand+keepPicture(await compact(item.png))
+    if(own.has(value))return value
+    own.set(value,item);root.querySelector('#ownGrounds')!.append(new Option(item.name,value))
+    return value
+  }
+  picture.onchange=()=>{
+    const file=picture.files?.[0]
+    picture.value=''
+    if(file)library.addGround(file).then(learnOwn).then(value=>{
+      query.value='';filter.value='My pictures'
+      texture.value=value;texture.dispatchEvent(new Event('change',{bubbles:true}))
+      say('Your picture is the texture now. Paint, fill or draw a room with it.')
+    }).catch(error=>say(String(error)))
+  }
+  drop.onclick=()=>{
+    const value=texture.value,item=own.get(value)
+    if(!item||!confirm('Remove '+item.name+' from my textures? Maps that use it keep it.'))return
+    own.delete(value)
+    for(const option of root.querySelectorAll<HTMLOptionElement>('#ownGrounds option'))if(option.value===value)option.remove()
+    texture.value='Plain';texture.dispatchEvent(new Event('change',{bubbles:true}))
+    library.removeGround(item.id).catch(error=>say(String(error)))
   }
   fav.onclick=()=>{
     if(!favourites.delete(texture.value))favourites.add(texture.value)
@@ -98,8 +137,11 @@ export function textureShelf(root:HTMLElement){
     note.textContent='Saved locally.';persist()
   }
   apply.onclick=()=>{
-    const data=brushes.get(presets.value)
-    if(!data)return
+    const saved=brushes.get(presets.value)
+    if(!saved)return
+    if(saved.texture.startsWith(brand+'own-')&&!own.has(saved.texture)){note.textContent='The picture of this brush was removed.';return}
+    // Brushes saved before there were tips knew only the square one.
+    const data:Preset={tip:saved.squareBrush==='true'?'square':'round',...saved}
     for(const id of fields){
       const el=field(id)
       if(typeof data[id]!=='string')continue
@@ -112,5 +154,6 @@ export function textureShelf(root:HTMLElement){
   remove.onclick=()=>{brushes.delete(presets.value);showPresets();note.textContent='Removed.';persist()}
   query.oninput=filter.onchange=draw
   showPresets()
+  library.grounds().then(items=>Promise.all(items.map(learnOwn))).then(items=>{if(items.length)draw()}).catch(()=>{})
   return {book,draw}
 }

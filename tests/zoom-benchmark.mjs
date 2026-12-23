@@ -37,7 +37,7 @@ async function open(browser,url){
   await p.locator('#notice').filter({hasText:'Atlas saved'}).waitFor()
   await p.evaluate(seed,5000)
   await p.reload();await maps(p);await ready(p)
-  await p.locator('.studio-open').click();await ready(p)
+  await p.locator('[data-map="expand"]').click();await ready(p)
   return p
 }
 

@@ -1,4 +1,5 @@
 import type {Chart} from './model.ts'
+import {ready} from './pictures.ts'
 import {publicShapes,render} from './render.ts'
 
 type Box=[number,number,number,number]
@@ -48,6 +49,8 @@ export function navigatorMap(root:HTMLElement,go:(x:number,y:number)=>void){
     // Apply ancestor privacy before dropping detail. Do not retain a stale
     // raster while a newly hidden layer or changed map is decoding.
     const shapes=publicShapes(scene.shapes,scene.sheets).filter(s=>(s.reveal??0)<=1&&(s.until??Infinity)>1)
+    await ready(shapes)
+    if(id!==epoch)return
     const art=render({...scene,grid:false,shapes},false).replace(/width="[^"]+" height="[^"]+"/,
       'width="'+Math.ceil(scene.cols*scale)+'" height="'+Math.ceil(scene.rows*scale)+'"')
     const image=new Image(),url=URL.createObjectURL(new Blob([art],{type:'image/svg+xml'}))

@@ -1,10 +1,15 @@
-import {textureShelf} from './textureShelf.ts'
+import {brushShelf} from './brushShelf.ts'
+import {textureShelf,type Shelf} from './textureShelf.ts'
 import {button,grip,node,rail,shortcutHelp,type Widths} from './workspace/parts.ts'
 import {toolProfile} from './workspace/toolProfile.ts'
 
-let studioOpen=false
+// Whether the map covers the whole window. Kept while the app is open, so that the next map opens the same way.
+let wholeWindow=false
 
-export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[number,number],selected:()=>number,dirty:()=>boolean){
+type Editor={
+  point:(x:number,y:number)=>[number,number],selected:()=>number,dirty:()=>boolean,library:Shelf,say:(text:string)=>void
+}
+export function enhanceWorkspace(root:HTMLElement,{point,selected,dirty,library,say}:Editor){
   if(/Android/i.test(navigator.userAgent))return
   const get=(q:string)=>root.querySelector<HTMLElement>(q)!
   const byId=(id:string)=>get('#'+id)
@@ -13,9 +18,6 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   const desk=byId('atlas-desk'),props=byId('atlas-properties'),rack=get('.atlas-docks')
   const tool=byId('tool') as HTMLSelectElement
   const options=tool.parentElement!,status=get('.atlas-status'),layer=get('.atlas-layer-readout')
-  const enter=button('Open studio','Expand to the desktop map editor',()=>action('expand').click())
-  enter.className='studio-open primary'
-  top.prepend(enter)
   const desktop=matchMedia('(min-width: 930px)')
   const key='grimoire.studio.widths.1'
   let prefs:Widths={}
@@ -23,7 +25,18 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   const savePrefs=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}}
   const tools=node('rail'),context=node('context'),footer=node('footer')
   const coords=node('coords','X —   Y —'),state=node('state'),count=node('count'),hint=node('hint')
-  const preview=node('preview'),brand=node('brand','Grimoire')
+  const preview=node('preview')
+  // Actions that are not needed every minute share one menu, so that the map gets the room.
+  const more=document.createElement('details'),menu=node('menu')
+  more.className='studio-more'
+  more.innerHTML='<summary>More</summary>'
+  more.append(menu)
+  menu.addEventListener('click',ev=>{if((ev.target as Element).closest('button'))more.open=false})
+  root.addEventListener('pointerdown',ev=>{if(!more.contains(ev.target as Node))more.open=false},true)
+  more.addEventListener('keydown',ev=>{
+    if(ev.key!=='Escape'||!more.open)return
+    ev.stopPropagation();more.open=false;more.querySelector('summary')!.focus()
+  })
   const nav=node('nav'),leftNav=node('nav')
   const help=shortcutHelp()
   const showHelp=()=>{if(!help.open)help.showModal()}
@@ -32,6 +45,7 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   const restore=button('Show controls','Show workspace · Tab',toggle)
   restore.className='studio-restore'
   const full=button('Fullscreen','Toggle Windows fullscreen',async()=>{
+    root.classList.add('atlas-wide')
     try{
       if(document.fullscreenElement)await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
@@ -85,7 +99,9 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
     preview.hidden=false
   }
   const shelf=byId('stampShelf')
-  const {book,draw}=textureShelf(root)
+  const {book,draw}=textureShelf(root,library,say),brushes=brushShelf(root)
+  get('#workshop .atlas-kit').after(brushes,book)
+  draw()
   shelf.addEventListener('pointerover',showStamp)
   shelf.addEventListener('focusin',showStamp)
   for(const event of ['pointerout','focusout','pointerdown','scroll'])shelf.addEventListener(event,()=>preview.hidden=true,true)
@@ -115,7 +131,6 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
       const label=byId(key)?.closest('label')
       if(label)put(label,context,dynamic)
     }
-    book.hidden=!textured
     if(textured)draw()
     options.classList.toggle('studio-drawing',id!=='select')
     hint.textContent=text
@@ -129,28 +144,42 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   function start(){
     active=true
     root.classList.add('atlas-studio')
-    top.prepend(brand)
-    const add=top.querySelector('[data-map=new]')
-    if(add)add.textContent='Blank map'
-    put(action('expand'),top);action('expand').textContent='Exit studio'
-    put(rack,top)
-    top.append(full,buttonKeys)
+    put(action('expand'),top)
+    top.append(exporter)
+    put(rack,top);top.append(more)
+    for(const el of [action('child'),action('notes'),action('focus'),...rack.querySelectorAll<HTMLElement>('button:not([aria-controls])')])put(el,menu)
+    menu.append(full,buttonKeys,clean)
     options.append(context)
-    options.append(exporter,clean)
     layout.prepend(tools);desk.after(a);props.before(b)
     props.prepend(nav);desk.prepend(leftNav)
     shelf.querySelector('.impressions')!.before(sizes)
-    get('#workshop .atlas-kit').after(book)
     preview.hidden=true
     root.append(footer,restore,help,preview)
     footer.append(state,coords,count)
     for(const el of [layer,status,byId('resolution'),byId('grid').parentElement!,byId('snap').parentElement!,action('out'),byId('zoom'),action('in'),action('fit')])put(el,footer)
     options.append(hint)
+    more.open=false
     for(const el of layout.querySelectorAll<HTMLDetailsElement>('.atlas-tools > details')){
       details.set(el,el.open)
       el.open=el===byId('workshop')||el.contains(byId('lookout'))||el===byId('sheets')||el.contains(byId('generator'))
     }
-    syncTool(true);focus()
+    syncTool(true)
+    if(wholeWindow)focus()
+  }
+  // On a phone or a narrow window: one row of actions, one of drawing controls, and the map.
+  const moved=new Map<HTMLElement,Comment>()
+  let small=false
+  function handheld(on:boolean){
+    if(on===small)return
+    small=on
+    root.classList.toggle('atlas-hand',on)
+    more.open=false
+    if(!on){reset(moved);more.remove();return}
+    top.append(more)
+    const commands=Array.from(top.querySelectorAll<HTMLElement>(':scope>button')).filter(b=>!b.dataset.chart&&!b.dataset.map)
+    for(const el of [action('wizard'),action('child'),action('notes'),action('present'),action('discard'),action('focus'),action('expand'),
+      ...commands,...rack.querySelectorAll<HTMLElement>('button:not([aria-controls])'),
+      byId('resolution'),byId('grid').parentElement!,byId('snap').parentElement!,byId('multi').parentElement!])put(el,menu,moved)
   }
   const buttonKeys=button('Keys','Keyboard shortcuts · ?',showHelp)
   const exporter=button('Export','Open private archive and public image settings',()=>jump('format'))
@@ -159,11 +188,8 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
     active=false
     root.classList.remove('atlas-studio','studio-clear')
     reset(dynamic);reset(fixed)
-    action('expand').textContent='Full canvas'
-    const add=top.querySelector('[data-map=new]')
-    if(add)add.textContent='New world'
     options.classList.remove('studio-drawing')
-    for(const el of [tools,nav,leftNav,a,b,brand,context,footer,sizes,book,help,preview,restore,clean,exporter,hint,full,buttonKeys])el.remove()
+    for(const el of [tools,nav,leftNav,a,b,context,footer,sizes,help,preview,restore,clean,exporter,hint,full,buttonKeys,more])el.remove()
     for(const [el,open] of details)el.open=open
     details.clear()
     if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
@@ -175,7 +201,7 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   })
   stage.addEventListener('keydown',ev=>{
     if(!active||ev.ctrlKey||ev.altKey||ev.metaKey)return
-    if(ev.key==='Tab'&&!ev.shiftKey){ev.preventDefault();toggle()}
+    if(ev.key==='Tab'&&!ev.shiftKey&&wholeWindow){ev.preventDefault();toggle()}
     else if(ev.key==='?'){ev.preventDefault();showHelp()}
     else if(ev.key==='Escape')root.classList.remove('studio-clear')
     else if(ev.key.toLowerCase()==='f'){root.classList.remove('studio-clear');jump('stamps')}
@@ -187,9 +213,11 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   }).observe(byId('selection'),{childList:true})
   tool.addEventListener('change',()=>queueMicrotask(()=>syncTool()))
   const sync=()=>{
-    studioOpen=root.classList.contains('atlas-wide')
-    const on=studioOpen&&desktop.matches
-    if(on!==active)on?start():stop()
+    wholeWindow=root.classList.contains('atlas-wide')
+    action('expand').textContent=wholeWindow?'Back to the page':'Whole window'
+    if(desktop.matches===active)return
+    if(active){stop();handheld(true)}
+    else{handheld(false);start()}
   }
   const resize=new ResizeObserver(()=>{
     if(!root.isConnected||!root.contains(stage)){resize.disconnect();return}
@@ -197,6 +225,7 @@ export function enhanceWorkspace(root:HTMLElement,point:(x:number,y:number)=>[nu
   })
   resize.observe(root)
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']})
-  if(studioOpen&&desktop.matches)root.classList.add('atlas-wide')
+  if(wholeWindow)root.classList.add('atlas-wide')
+  if(!desktop.matches)handheld(true)
   sync()
 }

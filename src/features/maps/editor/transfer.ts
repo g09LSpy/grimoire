@@ -5,7 +5,6 @@ import {floorScene} from '../floors.ts'
 import {publicShapes} from '../render.ts'
 import {heightImage} from '../workshop.ts'
 import {saveFile} from '../../../ui/save-file.ts'
-import {highlight} from './camera.ts'
 import {build} from './edits.ts'
 import {inZoom,type Session} from './session.ts'
 
@@ -46,12 +45,10 @@ export function importHeights(ed:Session,file:File){
   }).catch(ed.fail)
 }
 
+// A picture for one stamp goes straight into the hand, and stays in My pictures for next time.
 export async function importSymbol(ed:Session,file:File){
-  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4000000)
-    throw Error('Choose a PNG, JPEG or WebP under 4 MB.')
-  const bitmap=await createImageBitmap(file)
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=128
-  canvas.getContext('2d')!.drawImage(bitmap,0,0,128,128);bitmap.close()
-  ed.image=canvas.toDataURL();ed.tool.value='custom';highlight(ed);ed.message('Tap to place your symbol.')
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>24*1024*1024)
+    throw Error('Choose a PNG, JPEG or WebP under 24 MB.')
+  await ed.library.take(file)
+  ed.message('Tap to place your picture.')
 }

@@ -1,3 +1,4 @@
+import {picture} from './pictures.ts'
 import {legendArt} from './table.ts'
 import {dungeonArt} from './dungeon.ts'
 import {propArt,props} from './furnish.ts'
@@ -59,6 +60,13 @@ export function transform(s:Shape){
     ?`translate(${x} ${y}) rotate(${s.angle||0}) scale(${s.size??1}) translate(${-x} ${-y})`:''
 }
 
+// One copy of the picture serves every mark that shows it.
+function painting(s:Shape,defs:Map<string,string>,w=1,h=1){
+  const image=picture(s.art),[x,y]=s.points[0],id='picture-'+s.art
+  if(!image)return ''
+  if(!defs.has(id))defs.set(id,`<image id="${id}" href="${image}" x="-.5" y="-.5" width="1" height="1" preserveAspectRatio="none"/>`)
+  return `<use href="#${id}" transform="translate(${x} ${y})${w===1&&h===1?'':` scale(${Number(w)} ${Number(h)})`}"/>`
+}
 function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
   const p=s.points, [x,y]=p[0], [u,v]=p.at(-1)!
   const path=(d:string,fill:string,stroke=ink,width=.05,extra='')=>
@@ -77,9 +85,9 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
       return shore+path(d,fillInk(s,defs,!!edition)||color(s,'#e5ce96')!,ink,edition?.05:.085)
     }
     case 'biome':{
-      const soft=!!edition||(s.hardness??1)<1
+      const soft=!s.skin&&!!edition||(s.hardness??1)<1
       const shade=fillInk(s,defs,soft)||color(s,'#8eaa6a')!,d=road()+'Z'
-      if(!soft||!s.texture||s.texture==='Plain'||edition==='ink')return path(d,shade,'none',0,'opacity=".72"')
+      if(!soft||!s.texture||s.texture==='Plain'||edition==='ink')return path(d,shade,'none',0,s.skin?'':'opacity=".72"')
       // Build a shallow feather with vector washes, avoiding a surface-sized
       // blur on high-zoom maps. Untextured lakes and line markers stay sharp.
       return path(d,'none',shade,.77,'opacity=".12"')+path(d,'none',shade,.52,'opacity=".18"')+
@@ -113,11 +121,13 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
     }
     case 'custom':{
       const w=s.imageWidth??1,h=s.imageHeight??1
+      if(s.art)return painting(s,defs,w,h)
       return typeof s.image==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(s.image)
         ?`<image href="${s.image}" x="${x-w/2}" y="${y-h/2}" width="${Number(w)}" height="${Number(h)}" preserveAspectRatio="none"/>`:''
     }
     default:{
       if(!/^[a-z]+$/.test(s.kind))return ''
+      if(s.art){const art=painting(s,defs);if(art)return art}
       const id='glyph-'+(s.kind==='motif'&&/^[a-z0-9-]+$/.test(s.asset??'')?s.asset:s.kind)
       if(!defs.has(id)){
         const plate=edition&&printGlyph(s.kind,edition)

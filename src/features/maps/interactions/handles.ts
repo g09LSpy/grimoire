@@ -1,6 +1,7 @@
 import type {Point} from '../model.ts'
 import {illustration} from './artwork.ts'
 import {suppress,type Desk} from './context.ts'
+import {brand} from '../pictures.ts'
 import {openMenu} from './menu.ts'
 import {addVertex,clearDraft,finishDraft,plotting} from './plot.ts'
 import {frameFor,transformed} from './transform.ts'
@@ -45,7 +46,7 @@ function drawGhost({c,transform}:Desk){
   const [x,y]=s.points[0],k=(s.size??1)*(s.detail??1)
   const place=`translate(${x} ${y}) rotate(${s.angle??0}) scale(${s.flipX?-k:k} ${s.flipY?-k:k})`
   transform.insertAdjacentHTML('beforeend',`<g data-ghost="" opacity=".72" color="#b56341" transform="${place}">${
-    illustration(s.kind,s.asset??'',s.image??'')}</g>`)
+    illustration(s.kind,s.art?brand+s.art:s.asset??'',s.image??'')}</g>`)
 }
 
 function dragMode(desk:Desk,ev:PointerEvent){

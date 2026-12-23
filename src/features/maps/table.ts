@@ -1,6 +1,7 @@
 import type {Chart,Shape} from './model.ts'
 import {sight} from './dungeon.ts'
 import {publicShapes} from './render.ts'
+import {picture} from './pictures.ts'
 import {escape} from '../../core/journal.ts'
 import {safeInk} from './terrain.ts'
 import {symbol} from '../../assets/symbols.ts'
@@ -50,8 +51,10 @@ export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
 }
 
 const omit=new Set(['erase','cutout','room','label','corridor','sphere','cone','cube','custom'])
-const keyOf=(s:Shape)=>s.asset??s.kind
+const keyOf=(s:Shape)=>s.art??s.asset??s.kind
 function sample(s:Shape){
+  const painting=s.points.length===1&&picture(s.art)
+  if(painting)return `<image href="${painting}" x="-.55" y="-.55" width="1.1" height="1.1"/>`
   const ink=safeInk(s.color,s.kind==='river'?'#4789a4':s.kind==='land'?'#d8b274':s.kind==='biome'?'#7c985c':'#ad643e')
   if(s.points.length===1){
     const glyph=s.kind==='motif'?engraving(s.asset??''):props.includes(s.kind)?propArt(s.kind):stampArt(s.kind)||symbol(s.kind)

@@ -1,5 +1,6 @@
 import {interior,settlement} from '../../../data/settlement.ts'
 import {migrateChart,type Chart,type Point,type Shape,type Sheet} from '../model.ts'
+import {dress,withPictures} from '../pictures.ts'
 import {stackRelief} from '../studio.ts'
 import {generatePatch} from '../workshop.ts'
 import {focusOn} from './camera.ts'
@@ -16,6 +17,10 @@ export function mark(ed:Session){
 export function change(ed:Session,patch:Partial<Chart>,label?:string){
   const n=(patch.shapes?.length??ed.chart.shapes.length)-ed.chart.shapes.length
   const name=label??(n>0?'Place '+n+' · '+ed.tool.value:n<0?'Remove '+(-n):patch.shapes?'Edit marks':Object.keys(patch).join(', '))
+  if(patch.shapes){
+    const shapes=patch.shapes.map(dress),{pictures}=withPictures({...ed.chart,shapes})
+    patch={...patch,shapes,...(pictures===ed.chart.pictures?{}:{pictures})}
+  }
   ed.chart=ed.history.apply(patch,name);mark(ed);paint(ed)
 }
 export function seek(ed:Session,index:number){
@@ -30,7 +35,7 @@ export function edit(ed:Session,fn:(s:Shape)=>Shape){
 export function add(ed:Session,items:Shape[],selectAll=false,sortDepth=false){
   if(layerClosed(ed))return ed.message('Choose a visible, unlocked layer.')
   const {chart,selected}=ed
-  items=items.map(s=>({...s,layer:ed.active||undefined,floor:chart.floor??0}))
+  items=items.map(s=>({...dress(s),layer:ed.active||undefined,floor:chart.floor??0}))
   selected.clear()
   if(items.length===1||selectAll)for(const item of items)selected.add(item.id)
   // The party is in one place at a time.

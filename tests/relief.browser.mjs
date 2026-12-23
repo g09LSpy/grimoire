@@ -23,10 +23,12 @@ try{
   await mkdir('screenshots',{recursive:true})
   await p.goto('http://127.0.0.1:'+port+'/')
   await click('nav [data-id=Maps]')
-  await click('.studio-open')
+  await click('[data-map="expand"]')
   await ready()
   await click('[data-studio-tool=stamps]')
   const taiga='[data-stamp=relief-taiga-01]'
+  // The painted stamps come first, so the drawn ones are found by name or group.
+  await el('#stampShelf input[type=search]').fill('taiga')
   await click(taiga)
   await capture('shelf')
   assert.equal(await el('#tool').inputValue(),'motif')

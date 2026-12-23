@@ -1,3 +1,4 @@
+import {unfold} from './unfold.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
@@ -7,12 +8,17 @@ const port=Number(process.env.GRIMOIRE_TEST_PORT)||4174
 const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',hasTouch:true})
+await unfold(context)
 const p=await context.newPage()
 const errors=[]
 p.on('pageerror',err=>errors.push(err.message))
 p.setDefaultTimeout(7500)
 const maps=()=>p.locator('nav [data-action="go"][data-id="Maps"]').click()
-const click=name=>p.locator('[data-map="'+name+'"]').first().click()
+const click=async name=>{
+  const button=p.locator('[data-map="'+name+'"]').first()
+  if(await p.locator('.studio-more:not([open]) [data-map="'+name+'"]').count())await p.locator('.studio-more>summary').click()
+  await button.click()
+}
 const input=p.locator('#mapTitle')
 const stage=p.locator('.atlas-stage svg').first()
 const bitmap=p.locator('.atlas-stage canvas')

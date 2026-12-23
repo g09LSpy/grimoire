@@ -12,7 +12,7 @@ p.setDefaultTimeout(7500)
 async function open(){
   await p.goto('http://127.0.0.1:'+port+'/')
   await p.locator('nav [data-id="Maps"]').click()
-  await p.locator('.studio-open').click()
+  await p.locator('[data-map="expand"]').click()
   await p.locator('[data-studio-tool="paint"]').click()
 }
 try{
@@ -52,7 +52,10 @@ try{
   await p.locator('dialog.studio-help[open]').waitFor()
   await p.keyboard.press('Escape')
   await p.locator('[data-map="expand"]').click()
-  await p.locator('.studio-open').waitFor()
+  await p.locator('.atlas:not(.atlas-wide)').waitFor()
+  // In a narrow window the controls return to their own place.
+  await p.setViewportSize({width:820,height:900})
+  await p.locator('.atlas-hand').waitFor()
   assert.equal(await p.locator('#workshop #diameter').inputValue(),'4')
   assert.deepEqual(errors,[])
   console.log('Studio texture favourites, recent textures, persistent brush settings and workspace restoration passed.')

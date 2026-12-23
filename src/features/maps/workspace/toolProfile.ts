@@ -11,7 +11,7 @@ const own:Record<string,string>={
   select:'multi magnet',nodes:'magnet weight',pan:'',ruler:'',smooth:'',label:'inscription diameter ink typeScale',
   light:'lightType lightColor radius intensity',room:'themeRoom masonry ink',lake:'alpha',
   rectangle:'ink texture alpha',circle:'ink texture alpha',ellipse:'ink texture alpha',fill:'ink texture alpha',
-  raiseLand:'diameter',lowerLand:'diameter',erase:'diameter alpha',cutout:'diameter alpha'
+  raiseLand:'diameter',lowerLand:'diameter',erase:'tip diameter alpha',cutout:'tip diameter alpha'
 }
 const hints:Record<string,string>={
   select:'Drag to select · Shift adds · Right-click for actions',pan:'Drag to pan · Wheel to zoom',
@@ -22,7 +22,7 @@ const hints:Record<string,string>={
 export function toolProfile(id:string){
   const brush=brushTools.includes(id),line=lineTools.includes(id),textured=texturedTools.includes(id)
   const stamp=repeatable.includes(id)||stampKinds.includes(id)||id==='motif'
-  const fields=own[id]??(line?'weight ink alpha routeStyle plotPath':brush?'diameter alpha ink texture':
+  const fields=own[id]??(line?'weight ink alpha routeStyle plotPath':brush?'tip diameter alpha ink texture':
     stamp?'diameter placement spacing spread rotation alpha':'diameter ink alpha')
   const hint=hints[id]??(brush?'W/S size · E/D opacity · Shift for larger steps':
     stamp?'Click once or drag · F library · Shift-wheel size':line?'Drag a path · Nodes to refine':'Esc to return to select')

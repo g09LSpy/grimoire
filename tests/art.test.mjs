@@ -1,3 +1,4 @@
+import {grounds,painted} from '../src/features/maps/painted.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -14,12 +15,18 @@ test('every tab has a header plate and the rest fail quietly',()=>{
   assert.equal(headerFor('Nowhere'),undefined)
 })
 test('plates are bundled, small enough and match the manifest',()=>{
-  const files=fs.readdirSync('public/art')
+  const files=fs.readdirSync('public/art').filter(f=>f.includes('.'))
   assert.deepEqual(files.sort(),plates.map(p=>p.file.slice(5)).sort())
   for(const p of plates.filter(p=>p.roles.includes('header')))assert.ok(size(p)<=280_000,p.id)
   assert.ok(plates.reduce((n,p)=>n+size(p),0)<18_500_000)
   assert.equal(new Set(plates.map(p=>p.id)).size,plates.length)
   assert.deepEqual(plates.map(p=>p.id).sort(),spec.plates.map(p=>p.id).sort())
+})
+test('every painted stamp and ground is bundled, small enough and nothing is left over',()=>{
+  const names=dir=>fs.readdirSync('public/art/'+dir).sort(),weight=dir=>names(dir).reduce((n,f)=>n+fs.statSync('public/art/'+dir+'/'+f).size,0)
+  assert.deepEqual(names('stamps'),painted.flatMap(p=>Array.from({length:p.count},(_,i)=>p.name+'-'+(i+1)+'.webp')).sort())
+  assert.deepEqual(names('grounds'),Object.keys(grounds).map(id=>id+'.webp').sort())
+  assert.ok(weight('stamps')<9_000_000&&weight('grounds')<4_000_000)
 })
 test('every picture names its makers, licences, sources and changes',()=>{
   // One release names no artist for one file. The credit says so instead of guessing.

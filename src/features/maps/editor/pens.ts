@@ -1,4 +1,6 @@
-import {packs} from '../packs.ts'
+import {branded,familyOf} from '../pictures.ts'
+import {tipFor} from '../tips.ts'
+import {compact,packs} from '../packs.ts'
 import {palette} from '../palette.ts'
 import {crossings} from '../linework.ts'
 import type {Point,Shape} from '../model.ts'
@@ -10,9 +12,10 @@ import {brushing,inZoom,isPrivateKind,isStamp,onFloor,pen,switchedOff,uuid,type 
 const styledRoutes=['road','river','street','rampart','border']
 const inked=['land','biome','room','river','road','border','label','street','wall']
 
+const paintedLand=(asset:string)=>['Mountains','Trees'].includes(familyOf(branded(asset))?.group??'')
 // Relief engravings overlap and vary more than other stamps.
 function suggestSpacing(ed:Session,name:string){
-  const {el}=ed,relief=name==='motif'&&ed.asset.startsWith('relief-')
+  const {el}=ed,relief=name==='motif'&&(ed.asset.startsWith('relief-')||paintedLand(ed.asset))
   if(relief===ed.paintingRelief)return
   ed.paintingRelief=relief
   el('spacing').value=relief?'.45':'.8'
@@ -48,8 +51,19 @@ function rememberSpread({el}:Session){
   })
 }
 export function installShelves(ed:Session){
-  ed.library=packs(ed.el('packs'),png=>{ed.image=png;usePen(ed,'custom')},ed.message)
-  ed.chooseStamp=palette(ed.el('stampShelf'),(k,id)=>{if(id)ed.asset=id;usePen(ed,k)})
+  ed.library=packs(ed.el('packs'),png=>{
+    ed.image=png;usePen(ed,'custom')
+    // A smaller copy goes on the map, so that a map full of photographs still saves quickly.
+    compact(png).then(small=>{if(ed.image===png)ed.image=small}).catch(()=>{})
+  },ed.message)
+  ed.chooseStamp=palette(ed.el('stampShelf'),(k,id)=>{
+    const before=familyOf(branded(ed.asset)),next=familyOf(branded(id))
+    if(id)ed.asset=id
+    // A painted table is three cells long and a chair less than one: start each family at its own size.
+    if(next&&next!==before)ed.el('diameter').value=String(next.size)
+    else if(!next&&before&&+ed.el('diameter').value===before.size)ed.el('diameter').value='1'
+    usePen(ed,k)
+  })
   rememberSpread(ed)
 }
 export function watchInk(ed:Session){
@@ -77,12 +91,15 @@ export const typeOptions=({el}:Session)=>({
   bold:el('typeBold').checked,italic:el('typeItalic').checked,halo:el('typeHalo').checked,
   align:el('typeAlign').value as Shape['align']
 })
-export const brushFinish=({el,num}:Session)=>({
-  color:el('ink').value,texture:el('texture').value,
-  textureScale:num('textureScale',.1,10),textureAngle:num('textureAngle',-360,360),
-  gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:num('hardness',0,1),scatter:num('scatter',0,1),
-  opacity:num('alpha',1,100)/100*num('flow',.05,1)
-})
+export function brushFinish({el,num,tool}:Session){
+  const tip=tipFor(el('tip').value,tool.value)
+  return {
+    color:el('ink').value,texture:el('texture').value,skin:undefined,tip:tip==='square'?undefined:tip,
+    textureScale:num('textureScale',.1,10),textureAngle:num('textureAngle',-360,360),
+    gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:num('hardness',0,1),scatter:num('scatter',0,1),
+    opacity:num('alpha',1,100)/100*num('flow',.05,1)
+  }
+}
 // New marks keep their own default colour until the ink is changed.
 export function applyFinish(ed:Session,s:Shape){
   if(['land','biome','room'].includes(s.kind)){

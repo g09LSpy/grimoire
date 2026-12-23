@@ -1,4 +1,7 @@
 import type {Shape,Chart} from './model.ts'
+import {groundCells} from './painted.ts'
+import {isGround,isOwn,picture} from './pictures.ts'
+import {tipFor,tipStroke} from './tips.ts'
 import {natureBrushes,naturePlate,natureStroke} from './nature.ts'
 
 // Original repeating marks drawn in a 20-unit tile. The base is the selected ink.
@@ -103,7 +106,21 @@ function pigment(key:string){
   return washes.get(key)!
 }
 export const safeInk=(v:string|undefined,fallback:string)=>v&&/^#[a-f0-9]{6}$/i.test(v)?v:fallback
+// A painted ground or a picture of the DM's own, repeated over the map.
+function skinInk(s:Shape,defs:Map<string,string>){
+  const image=picture(s.skin)
+  if(!image)return ''
+  const scale=(Number.isFinite(s.textureScale)?s.textureScale!:1)*(isGround(s.skin)?groundCells:2)
+  const angle=Number.isFinite(s.textureAngle)?s.textureAngle!:0
+  const id='skin-'+s.skin+'-'+scale+'-'+angle
+  // Neighbouring copies share an edge pixel. The tiny overlap hides the hairline between them.
+  if(!defs.has(id))defs.set(id,`<pattern id="${id}" patternTransform="rotate(${angle}) scale(${scale})" patternUnits="userSpaceOnUse" width="1" height="1">
+    <image href="${image}" x="-.001" y="-.001" width="1.002" height="1.002" preserveAspectRatio="${isOwn(s.skin)?'xMidYMid slice':'none'}"/></pattern>`)
+  return 'url(#'+id+')'
+}
 export function fillInk(s:Shape,defs:Map<string,string>,illustrated=false){
+  const skin=skinInk(s,defs)
+  if(skin)return skin
   const key=s.texture??'Plain',nature=Object.hasOwn(natureBrushes,key)?natureBrushes[key]:undefined
   const pattern=nature||textures.includes(key)&&motifs[key]
   const end=safeInk(s.gradient,'')
@@ -150,8 +167,9 @@ export function brush(s:Shape,defs:Map<string,string>,cut:boolean,illustrated=fa
     `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}"/>`
   let marks=s.kind==='coast'&&!cut?stroke('#9dd3d0',w*1.14)+stroke('#fff7df',w*1.055):''
   if(illustrated&&marks)marks='<g opacity=".4">'+stroke('#77c3bc',w*1.16)+'</g>'+marks+stroke('#c19b5c',w*1.025)
-  const natural=!cut&&s.kind==='paint'&&Object.hasOwn(natureBrushes,s.texture??'')
-  marks+=natural?natureStroke(s,ink,stroke):stroke(ink,w)
+  const tip=tipFor(s.tip??'',s.kind)
+  const natural=!cut&&!tip&&!s.skin&&s.kind==='paint'&&Object.hasOwn(natureBrushes,s.texture??'')
+  marks+=natural?natureStroke(s,ink,stroke):tip&&tip!=='square'?tipStroke(s,ink,w,defs,cut):stroke(ink,w)
   if(s.scatter){
     let seed=127
     for(const c of s.id)seed=Math.imul(seed,31)+c.charCodeAt(0)

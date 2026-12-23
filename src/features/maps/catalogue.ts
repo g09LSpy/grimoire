@@ -3,6 +3,8 @@
 import {printGlyph} from './plates.ts'
 import {reliefFamilies,reliefTags,reliefArt} from './relief.ts'
 export {reliefFamilies}
+import {painted} from './painted.ts'
+import {brand} from './pictures.ts'
 export const catalogueVersion=1
 const families:Record<string,string[]>={
   Forests:['fir','cedar','oak','birch'],
@@ -104,6 +106,13 @@ const relief=Array.from({length:8},(_,index)=>reliefFamilies.map(family=>{
     tint:false,variants:8,styles:['relief','regional','illustrated'],biomes,tags:[family,'terrain',...biomes]}
 })).flat()
 catalogue.splice(plates.length,0,...relief)
+// The painted stamps come first. Their pictures are files, so engraving() has nothing to draw for them.
+export const paintedGroups=[...new Set(painted.map(p=>p.group))]
+catalogue.unshift(...painted.flatMap(p=>Array.from({length:p.count},(_,index)=>({
+  id:brand+p.name+'-'+(index+1),name:p.title+(p.count>1?' '+(index+1):''),category:p.group,family:p.name,index,
+  version:catalogueVersion,anchor:[.5,.5],size:p.size,shadow:{dx:.09,dy:.12,blur:.065},tint:false,variants:p.count,
+  styles:['painted'],biomes:p.tags,tags:[p.name,...p.title.toLowerCase().split(' '),...p.tags,p.view==='top'?'battle map':'land']
+}))))
 const lookup=new Map(catalogue.map(item=>[item.id,item]))
 const path=(fill:string,d:string,stroke='')=>`<path fill="${fill}" d="${d}"${stroke?' stroke="'+stroke+'"':''}/>`
 const line=(d:string,c='')=>path('none',d,c)
@@ -117,6 +126,7 @@ export function engraving(id:string):string{
   const record=lookup.get(id)
   if(!record)return ''
   const {category,family:f,index:i}=record
+  if(id.startsWith(brand))return ''
   if(category==='Relief')return reliefArt(f,i)
   let seed=2166136261
   for(const ch of id)seed=Math.imul(seed^ch.charCodeAt(0),16777619)

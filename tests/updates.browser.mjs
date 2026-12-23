@@ -26,7 +26,7 @@ try {
   for(let launch=0;launch<2;launch++){
     await upgrade.goto(origin+'/'+entry,{waitUntil:'commit'})
     await upgrade.locator('nav [data-id=Maps]').click()
-    await upgrade.locator('.studio-open').click()
+    await upgrade.locator('[data-map="expand"]').click()
     await upgrade.locator('.atlas-studio').waitFor()
     assert.equal(await upgrade.evaluate(()=>localStorage.getItem('test-setting')),'preserved')
     await upgrade.goto(origin+'/classic.html')

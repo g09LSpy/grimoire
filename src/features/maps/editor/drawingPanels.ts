@@ -3,7 +3,10 @@ import {doorStyles,wallStyles} from '../dungeon.ts'
 import {themes} from '../furnish.ts'
 import {frames,routes} from '../linework.ts'
 import {styleNames,weatherNames} from '../styles.ts'
+import {grounds} from '../painted.ts'
+import {brand} from '../pictures.ts'
 import {textures} from '../terrain.ts'
+import {tips} from '../tips.ts'
 import {button,options,pens} from './markup.ts'
 
 const drawingPens=[
@@ -19,6 +22,11 @@ const finishes=[
 const swatches=[
   ['paper','#ecd4a2'],['ink','#493022'],['sea','#97aba0'],['land','#e2c38b'],['grass','#acaa62']
 ].map(([key,value])=>'<label>'+key+'<input type="color" id="sw-'+key+'" value="'+value+'"></label>').join('')
+
+// Values of painted grounds carry the brand. editor/edits.ts turns them into the fields that are saved.
+const textureOptions='<optgroup label="Painted">'+Object.entries(grounds).map(([id,g])=>`<option value="${brand+id}">${g.title}</option>`).join('')+
+  '</optgroup><optgroup label="My pictures" id="ownGrounds"></optgroup><optgroup label="Drawn">'+options(textures,'Plain')+'</optgroup>'
+const tipOptions=tips.map(t=>`<option value="${t.id}">${t.name}</option>`).join('')
 
 const overview=()=>`<details open><summary>Overview</summary><div id="lookout"></div>
     <label>Map style<select id="styleId">${editions}</select></label>
@@ -38,7 +46,8 @@ const drawingDesk=()=>`<details id="workshop" open><summary>Drawing desk</summar
     <label>Size<input type="number" id="diameter" min=".1" max="30" step=".1" value="1"></label>
     <label>Opacity %<input type="number" id="alpha" min="1" max="100" value="100"></label>
     <label>Ink<input id="ink" type="color" value="#809961"></label>
-    <label>Texture<select id="texture">${options(textures)}</select></label></div>
+    <label>Texture<select id="texture">${textureOptions}</select></label>
+    <label>Brush<select id="tip">${tipOptions}</select></label></div>
     <details><summary>Brush finish</summary>
     <label><input id="squareBrush" type="checkbox">Square tip</label>
     <label>Hardness<input type="range" min="0" max="1" step=".05" value="1" id="hardness"></label>

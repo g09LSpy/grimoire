@@ -246,7 +246,7 @@ async function run(browser,mode){
   const box=[[.02,.02],[.98,.98]],shot={shot:true}
 
   await step('open maps',p=>p.locator('nav [data-id="Maps"]').first().click(),shot)
-  if(mode==='studio')await step('open studio',p=>p.locator('.studio-open').click(),shot)
+  if(mode==='studio')await step('open studio',p=>p.locator('[data-map="expand"]').click(),shot)
   // The session named in the plan.
   await draw('coast',[[.2,.2],[.5,.3],[.7,.6],[.3,.7]],shot)
   await draw('land',[[.1,.1],[.4,.1],[.4,.4],[.1,.5]],shot)

@@ -69,7 +69,7 @@ const stampPanel=()=>`<details id="stamps"><summary>Stamp library</summary>
     <small>Choose an engraving, then add it to a mixed brush. Clear to return to a single stamp.</small>
     ${button('addMix','Add engraving')}${button('clearMix','Clear mix')}<output id="mixNames"></output>
     </div>
-    <label>Import stamp<input type="file" id="symbol" accept="image/png,image/jpeg,image/webp"></label>
+    <label>Use a picture of my own<input type="file" id="symbol" accept="image/png,image/jpeg,image/webp"></label>
     <small>${placementHelp}</small></details>`
 
 const paperPanels=()=>`<details><summary>Paper & grid</summary>

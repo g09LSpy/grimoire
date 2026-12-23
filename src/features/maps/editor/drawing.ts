@@ -1,6 +1,7 @@
 import {houses} from '../../../data/maps.ts'
 import {grove} from '../arrange.ts'
 import {stairsPair} from '../floors.ts'
+import {keep} from '../pictures.ts'
 import {simplify} from '../geometry.ts'
 import type {Point,Shape} from '../model.ts'
 import {brushes} from '../studio.ts'
@@ -99,7 +100,7 @@ function describe(ed:Session,s:Shape,points:Point[]){
   if(kind==='wall')s.wallStyle=el('masonry').value
   if(kind==='room'){
     const finish=brushFinish(ed)
-    s.texture=finish.texture;s.textureScale=finish.textureScale;s.textureAngle=finish.textureAngle
+    s.texture=finish.texture;s.skin=undefined;s.textureScale=finish.textureScale;s.textureAngle=finish.textureAngle
   }
   if(kind==='light'){
     s.color=el('lightColor').value;s.radius=num('radius',.1,40)
@@ -121,7 +122,7 @@ function describe(ed:Session,s:Shape,points:Point[]){
 function addStamps(ed:Session,s:Shape){
   const {el,num}=ed
   s.size=num('diameter',.1,30);s.angle=num('rotation',-360,360);s.shadow=el('stampShade').checked
-  if(s.kind==='custom')s.image=ed.image
+  if(s.kind==='custom')s.art=keep(ed.image)
   const kept=stampBatch(ed,{...s,...grading(ed)},uuid)
   if(!kept.length)return ed.message('No room here. Reduce the size or disable collision avoidance.')
   add(ed,kept,false,el('depth').checked)

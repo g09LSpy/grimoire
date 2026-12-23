@@ -1,9 +1,11 @@
 import {smartJoin} from '../floors.ts'
-import {worldPoints} from '../geometry.ts'
+import {simplify,worldPoints} from '../geometry.ts'
 import type {Point} from '../model.ts'
+import {brushes} from '../studio.ts'
+import {brush} from '../terrain.ts'
 import {dragCamera,highlight,magnify,pickAt,rawPoint} from './camera.ts'
 import {addMark,isPrimitive,outline} from './drawing.ts'
-import {adjust} from './pens.ts'
+import {adjust,brushFinish} from './pens.ts'
 import {finishers} from './selecting.ts'
 import {brushing,isStamp,pen,step,switchedOff,unavailable,type Session} from './session.ts'
 import {startStampPreview} from './stampStroke.ts'
@@ -58,14 +60,38 @@ function startLinePreview(ed:Session){
   set('id','trace');set('fill','none')
   set('stroke','#9c351a');set('stroke-width',String(.1/ed.zoom))
   if(brushing(ed)){
-    set('stroke-linecap',el('squareBrush').checked?'square':'round')
-    set('stroke-linejoin',el('squareBrush').checked?'bevel':'round')
+    set('stroke-linecap','round')
+    set('stroke-linejoin','round')
     set('stroke',el('ink').value)
     set('stroke-width',String(brushWidth(ed)))
     set('opacity','.65')
   }
   set('pointer-events','none')
   ed.stage.querySelector('svg')!.append(preview)
+}
+
+// Show the stroke in its own tip and texture while it is drawn. Returns a redraw, limited to one per frame.
+function startBrushPreview(ed:Session){
+  const kind=ed.tool.value,cut=kind==='erase'||kind==='cutout',{stroke}=ed
+  const target=document.createElementNS('http://www.w3.org/2000/svg','g'),finish=brushFinish(ed),width=brushWidth(ed)
+  for(const [name,value] of Object.entries({id:'trace','pointer-events':'none','stroke-linecap':'round','stroke-linejoin':'round',
+    opacity:String(cut?.45:Math.max(.25,finish.opacity??1))}))target.setAttribute(name,value)
+  ed.stage.querySelector('svg')!.append(target)
+  let pending=false
+  const update=()=>{
+    if(pending)return
+    pending=true
+    requestAnimationFrame(()=>{
+      pending=false
+      if(!target.isConnected)return
+      const defs=new Map<string,string>()
+      const art=brush({...finish,id:'trace',kind,square:ed.el('squareBrush').checked,points:simplify(stroke.trace,.025/ed.zoom),weight:width*stroke.pressure},defs,cut)
+      // The names of patterns must not meet those of the brush samples beside the map.
+      target.innerHTML=('<defs>'+[...defs.values()].join('')+'</defs>'+art).replace(/(id="|url\(#)/g,'$1live-')
+    })
+  }
+  update()
+  return update
 }
 
 // Extend a stamp stroke. Coalesced events keep a fast trail smooth.
@@ -151,7 +177,7 @@ export function installWheel(ed:Session){
 
 export function installPointer(ed:Session){
   const {stage,stroke,tool}=ed,touch=touchGesture(ed)
-  let space=false,updateStamps=()=>{}
+  let space=false,updateStamps=()=>{},updateBrush=()=>{}
   stage.onkeydown=ev=>{if(ev.code==='Space'){space=true;ev.preventDefault()}}
   stage.onkeyup=ev=>{if(ev.code==='Space')space=false}
   stage.onblur=()=>{space=false}
@@ -169,6 +195,7 @@ export function installPointer(ed:Session){
     stroke.pressure=1;stroke.samples=0;sample(ed,brushing(ed),ev)
     stroke.pointer=ev.pointerId;stroke.trace=[snapPoint(ed,ev)]
     if(isStamp(tool.value))updateStamps=startStampPreview(ed)
+    else if(brushes.includes(tool.value))updateBrush=startBrushPreview(ed)
     else startLinePreview(ed)
   }
   stage.onpointermove=ev=>{
@@ -181,7 +208,10 @@ export function installPointer(ed:Session){
     const p=snapPoint(ed,ev)
     if(isStamp(tool.value)&&ed.el('trace')?.tagName==='g'){
       if(extendStamps(ed,ev,p))updateStamps()
-    }else extendLine(ed,ev,p)
+    }else{
+      extendLine(ed,ev,p)
+      if(brushes.includes(tool.value))updateBrush()
+    }
   }
   stage.onpointercancel=ev=>{
     touch.up(ev);stroke.pan=undefined;stroke.pointer=-1;ed.el('trace')?.remove();highlight(ed)
