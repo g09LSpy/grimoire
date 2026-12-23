@@ -6,7 +6,7 @@ Before you update, export a full pack in Vault. Nothing about how your data is s
 
 - **Sessions prepares an evening step by step**: a strong start, scenes, secrets and clues, places, people, encounters, rewards and threads, with a list of what is ready. Type a name to make a new entry, or pick one you have. Everything saves by itself, and what you remove can be put back.
 - **Campaign is the page to play from.** Begin the session, and it shows the strong start, scenes and secrets to tick off, encounters with a button to run them, the party with hit points, AC and passive Perception, open threads, and a line for notes with the time.
-- **Jot it down with J**, or the Jot button at the bottom, on every page. It also works in the middle of a fight or beside an unsaved form.
+- **Jot it down with J**, or the Jot button at the bottom, on every page. It also works in the middle of a fight, or beside a character sheet that is not saved yet. After the session it still finds the evening that just ended.
 - **The recap writes itself** from your notes, the scenes played, the secrets told, the fights and the rewards. You change it as you like. It never replaces your own text unless you ask, and then you can take it back.
 - **Prepare the next session** takes along the secrets nobody found, the scenes nobody saw and the fights nobody fought.
 - **Random tables in Prep.** Roll with one tap. A line can roll on another table with [[Tavern name]] and roll dice with {2d6}. 33 tables come with the app, all written for Grimoire. Make one yours to change it. Tables of your homebrew and the rule book are there too.

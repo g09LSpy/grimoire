@@ -34,6 +34,7 @@ const eve=(op,key)=>at(op,key).click()
 const told=text=>p.locator('#notice').filter({hasText:text}).waitFor()
 const saved=()=>p.locator('.saving').filter({hasText:'Saved'}).waitFor()
 const field=name=>p.locator('[data-field="'+name+'"]')
+const secret=n=>p.locator('.secrets textarea').nth(n),event=n=>p.locator('.log-edit textarea').nth(n)
 const adder=group=>p.locator('form[data-form=add][data-key='+group+']')
 const part=id=>p.locator('[data-part='+id+']').first()
 /** Types and presses Enter, as a person does. */
@@ -51,7 +52,7 @@ const isPhone=()=>p.viewportSize().width<700
 async function touchable(where){
   await fits(where)
   if(!isPhone())return
-  const small=await p.evaluate(()=>[...document.querySelectorAll('.evening :is(button,select,summary,textarea,input:not([type=checkbox]),label:has([type=checkbox])),.tables-page :is(button,input)')]
+  const small=await p.evaluate(()=>[...document.querySelectorAll('.evening :is(button:not(.inline-link),select,summary,textarea,input:not([type=checkbox]),label:has([type=checkbox])),.tables-page :is(button,input)')]
     .filter(el=>el.checkVisibility()).map(el=>[(el.getAttribute('aria-label')||el.textContent).trim().slice(0,30),el.getBoundingClientRect()])
     .filter(([,r])=>r.height&&r.height<43.5).map(([text,r])=>text+' '+Math.round(r.height)))
   assert.deepEqual(small,[],where+' has targets that are too small')
@@ -99,7 +100,7 @@ async function prepare(where){
   assert.equal(await field('*title').inputValue(),'Session 7')
   // A secret nobody found came along.
   await p.locator('.secrets textarea').first().waitFor()
-  assert.equal(await field('secret|0').inputValue(),'The bell was cast from a sword')
+  assert.equal(await secret(0).inputValue(),'The bell was cast from a sword')
   await part('start').locator('textarea').click()
   await p.keyboard.type('The ferry burns, and someone aboard is ringing a bell.')
   // The click right after typing may not get lost, and neither may the text.
@@ -118,14 +119,14 @@ async function prepare(where){
   await part('scenes').getByText('Dinner with a dead man').waitFor()
   await p.locator('form[data-form=secret] textarea').click()
   for(const text of ['Oda cannot swim','The chapel floor is hollow']){await p.keyboard.type(text);await p.keyboard.press('Enter');await p.waitForFunction(t=>[...document.querySelectorAll('.secrets textarea')].some(x=>x.value===t),text)}
-  await field('secret|1').click()
+  await secret(1).click()
   await p.keyboard.press('End')
   await p.keyboard.type(', and hides it')
-  await eve('no-secret','2')
+  await p.locator('[data-eve=no-secret]').nth(2).click()
   await p.getByText('“The chapel floor is hollow” was removed.').waitFor()
-  assert.equal(await field('secret|1').inputValue(),'Oda cannot swim, and hides it')
+  assert.equal(await secret(1).inputValue(),'Oda cannot swim, and hides it')
   await eve('undo')
-  await field('secret|2').waitFor()
+  await secret(2).waitFor()
   await add('places','The salt chapel')
   await add('people','Oda Brand')
   await eve('roll-name')
@@ -137,7 +138,9 @@ async function prepare(where){
   await part('fights').getByText('more than two for each character').waitFor()
   await add('rewards','Potion of Healing')
   await part('rewards').locator('[data-action=reference]').waitFor()
-  await add('rewards','80 gold pieces').catch(()=>{})
+  await adder('rewards').locator('input').click()
+  await p.keyboard.type('80 gold pieces')
+  await p.keyboard.press('Enter')
   await p.waitForFunction(()=>document.querySelector('[data-field=Rewards]').value==='80 gold pieces')
   await add('threads','Who paid the grave digger?')
   await p.locator('.coming input').nth(2).click()
@@ -200,6 +203,12 @@ async function play(where){
   await p.keyboard.type('And the second ran')
   await p.locator('#jot .primary').click()
   await p.locator('.log li').filter({hasText:'And the second ran'}).waitFor()
+  // A name in brackets is a way to that entry.
+  await p.locator('form[data-form=jot] textarea').fill('They asked [[Oda Brand]]')
+  await p.keyboard.press('Enter')
+  await p.locator('.log').getByRole('button',{name:'Oda Brand'}).click()
+  await p.locator('#modal').getByText('Keeps the ferry').waitFor()
+  await p.locator('#modal [data-action=close]').first().click()
 }
 
 async function recap(where){
@@ -209,7 +218,7 @@ async function recap(where){
   await p.keyboard.type('They slept on the shore')
   await p.keyboard.press('Enter')
   await p.waitForFunction(()=>[...document.querySelectorAll('.log-edit textarea')].some(x=>x.value==='They slept on the shore'))
-  await field('event|0').fill('Tobin jumped onto the burning ferry')
+  await event(0).fill('Tobin jumped onto the burning ferry')
   await eve('recap-new')
   await p.waitForFunction(()=>document.querySelector('[data-field="*body"]').value.includes('Oda cannot swim'))
   const text=await field('*body').inputValue()
@@ -234,7 +243,7 @@ async function recap(where){
   assert.equal(await p.locator('[data-part=scenes] .planned li').count(),2)
   await p.getByText('Follow the bell').waitFor()
   await p.goBack()
-  await p.waitForFunction(()=>document.querySelector('[data-field="*title"]')?.value!=='Session 8'||document.body.dataset.tab!=='sessions')
+  await p.locator('body:not([data-tab=sessions])').waitFor()
   await go('Campaign')
   await p.locator('.folio-head .aside').getByText('Session 7: The burning ferry').waitFor()
   await shot('campaign-'+where)
@@ -267,6 +276,66 @@ async function tables(where){
   await p.locator('#chapter-rows').getByText('Ogres at the ford').waitFor()
 }
 
+/** What the reviewers broke: quick clicks, words that were not sent, a second window, and Back. */
+async function careful(){
+  const both=title=>p.waitForFunction(t=>document.querySelector('[data-field="*title"]')?.value===t,title)
+  await go('Sessions')
+  if(await at('next').isVisible())await eve('next')
+  await p.locator('.titles').waitFor()
+  const title=await field('*title').inputValue()
+  const secrets=()=>p.locator('.secrets textarea').evaluateAll(list=>list.map(x=>x.value))
+  const have=await secrets()
+  await p.locator('form[data-form=secret] textarea').fill('one\ntwo\nthree\nfour')
+  await p.keyboard.press('Enter')
+  await p.waitForFunction(n=>document.querySelectorAll('.secrets textarea').length===n,have.length+4)
+  // Two lines removed faster than a save.
+  await p.evaluate(n=>{const all=document.querySelectorAll('[data-eve=no-secret]');all[n].click();all[n+1].click()},have.length)
+  await p.waitForFunction(n=>document.querySelectorAll('.secrets textarea').length===n,have.length+2)
+  assert.deepEqual((await secrets()).slice(have.length),['three','four'])
+  // One click on the way back is enough, also out of a field that was just typed in.
+  await secret(0).click()
+  await p.keyboard.press('End')
+  await p.keyboard.type('!')
+  await eve('undo')
+  await p.waitForFunction(n=>document.querySelectorAll('.secrets textarea').length===n,have.length+3)
+  assert.deepEqual((await secrets()).slice(have.length),['two','three','four'])
+  // Not sent yet, and still there after another page and a reload.
+  await p.locator('form[data-form=secret] textarea').pressSequentially('half a sec')
+  await go('Campaign')
+  await go('Sessions')
+  assert.equal(await p.locator('form[data-form=secret] textarea').inputValue(),'half a sec')
+  await p.reload()
+  await p.locator('.titles').waitFor()
+  assert.equal(await p.locator('form[data-form=secret] textarea').inputValue(),'half a sec')
+  await p.locator('form[data-form=secret] textarea').fill('')
+  // Another session, and Back.
+  await p.locator('[data-pick=session]').focus()
+  await p.locator('[data-pick=session]').selectOption({label:'Session 6: The empty grave · Finished'})
+  await both('Session 6: The empty grave')
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.pick),'session')
+  await p.goBack()
+  await both(title)
+  assert.equal(await p.evaluate(()=>document.body.dataset.tab),'sessions')
+  // Words of a window that may not save are offered again.
+  const first=p,second=await context.newPage()
+  second.setDefaultTimeout(8000)
+  await second.goto(url+'#/sessions')
+  await second.locator('.titles').waitFor()
+  await first.locator('[data-field="Strong start"]').fill('Written in the first window')
+  await first.locator('.saving').filter({hasText:'Saved'}).waitFor()
+  await second.locator('[data-field="Next steps"], [data-field=Rewards]').first().fill('Written in the second window')
+  await second.locator('.saving').filter({hasText:'Not saved'}).waitFor()
+  await second.reload()
+  await second.locator('.recovered').getByText('Written in the second window').waitFor()
+  assert.equal(await second.locator('[data-field="Strong start"]').inputValue(),'Written in the first window')
+  await second.locator('[data-eve=words-use]').click()
+  await second.waitForFunction(()=>[...document.querySelectorAll('[data-field]')].some(x=>x.value==='Written in the second window'))
+  await second.reload()
+  await second.locator('.titles').waitFor()
+  assert.equal(await second.locator('.recovered').count(),0)
+  await second.close()
+}
+
 async function speed(){
   await p.evaluate(()=>localStorage.clear())
   const words=['salt','bell','river','lantern','oath','crow']
@@ -292,6 +361,7 @@ async function speed(){
   }
   console.log('With '+many+' more records: start '+start+' ms, one change saved and drawn '+times.sort((a,b)=>a-b)[2]+' ms')
   assert.ok(start<4000,'start took '+start)
+  assert.ok(times[2]<600,'a change took '+times[2])
 }
 
 try{
@@ -307,6 +377,7 @@ try{
     await play(where)
     await recap(where)
     await tables(where)
+    await careful()
     assert.deepEqual(errors,[])
     await context.close()
     console.log(where+' passed')

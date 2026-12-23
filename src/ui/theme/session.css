@@ -77,11 +77,11 @@
 .evening .scenes{padding-top:.2rem}
 .evening .scene .plate{height:9rem}
 .evening .scene h3 .quiet{min-height:var(--target)}
-.evening .scene[data-done]{opacity:.62}
+.evening .scene[data-done] .plate{opacity:.55}
 .evening .scene .tick{width:max-content}
 .company{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.5rem 1.6rem}
 .company li{display:flex;align-items:center;gap:.8rem;min-height:4rem;border-bottom:1px solid var(--line)}
-.company [data-away]{opacity:.6}
+.company [data-away] .face{opacity:.5}
 .company .numbers{display:flex;flex-wrap:wrap;gap:0 .8rem;font-size:var(--step-1);line-height:1.35;color:var(--muted)}
 .company .hp b{font:400 1.25rem/1 var(--display);color:var(--number)}
 .company .hp:is([data-state=down],[data-state=bloodied]) b{color:var(--accent)}
@@ -147,3 +147,10 @@ main:has(#tonight[data-stage="In play"]) .folio-head.paired{grid-template-column
 }
 @media print{:is(.eve-bar .actions,.add,.moves,.jot,.saving,.tables-page .toolbar,.evening [data-eve]){display:none}}
 @media(hover:none){.keys{display:none}}
+.inline-link{display:inline;min-height:0;padding:0;font:inherit;color:var(--accent);background:none;border:0;text-align:start;text-decoration:underline;text-underline-offset:.2em}
+.eve-bar:focus{outline:none}
+.evening .recovered{margin:0 0 1.2rem}
+.evening .recovered ul{list-style:none;padding:0}
+.evening .recovered li{margin-top:.6rem}
+.cite .quiet:last-child{min-width:var(--target)}
+@media(max-width:51rem){.add:has([data-eve]){flex-wrap:wrap}.add:has([data-eve]) .grow{flex-basis:100%}}

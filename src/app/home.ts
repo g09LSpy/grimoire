@@ -60,11 +60,12 @@ function task(r:Row){
   return `<div class="row">${check}${btn('open',e(r.title),r.id,'quiet')}</div>`
 }
 
-function nextSession(){
-  const tasks=all('Prep').slice().sort((a,b)=>Number(!!a.fields.done)-Number(!!b.fields.done))
+function nextSession(evening?:Row){
+  const taken=new Set(evening?planned(evening,state.vault.records,'fights'):[])
+  const tasks=all('Prep').filter(r=>!taken.has(r)).sort((a,b)=>Number(!!a.fields.done)-Number(!!b.fields.done))
   const body=tasks.slice(0,7).map(task).join('')||'<p class="empty">Plan a scene, clue or encounter.</p>'
   const actions=`<div class="actions">${add('Prep','Add task')}${tasks.length>7?btn('go','All tasks','Prep'):''}</div>`
-  return panel('Next session',body,'prep').replace('</section>',actions+'</section>')
+  return panel(evening?'Other preparation':'Next session',body,'prep').replace('</section>',actions+'</section>')
 }
 
 const lines=(text:unknown,most=130)=>plain(display(text||''),most)
@@ -121,7 +122,7 @@ export function home(){
     ${location}
     </div><aside>
     ${evening?'':openQuests()}
-    ${nextSession()}
+    ${nextSession(evening)}
     ${capture}
     </aside></div>`
 }

@@ -13,8 +13,8 @@ function linked(s:Scene,group:Group,faces=false){
   return rows.length?`<ol class="planned">${rows.map((r,i)=>`<li>${faces?face(r):''}<div>${link(r)}${r.body?`<p>${e(plain(r.body))}</p>`:''}</div>${moves(group,r.id,r.title,i,rows.length)}</li>`).join('')}</ol>`:''
 }
 function secrets(s:Scene){
-  const list=secretsOf(s.row)
-  return `${list.length?`<ol class="secrets">${list.map((x,i)=>`<li><label class="grow"><span class="sr">Secret ${i+1}</span><textarea rows="1" data-field="secret|${i}">${e(s.typed('secret|'+i)??x.text)}</textarea></label>${x.told?'<span class="badge">Told</span>':''}${eve('no-secret',icon('close'),String(i),'quiet','Remove secret '+(i+1))}</li>`).join('')}</ol>`:nobody('Ten short facts the players could learn tonight, wherever they go and whoever they ask.')}
+  const list=secretsOf(s.row),names=s.tokens('Secrets and clues')
+  return `${list.length?`<ol class="secrets">${list.map((x,i)=>`<li><label class="grow"><span class="sr">Secret ${i+1}</span><textarea rows="1" data-field="secret|${names[i]}">${e(s.typed('secret|'+names[i])??x.text)}</textarea></label>${x.told?'<span class="badge">Told</span>':''}${eve('no-secret',icon('close'),names[i],'quiet','Remove secret '+(i+1))}</li>`).join('')}</ol>`:nobody('Ten short facts the players could learn tonight, wherever they go and whoever they ask.')}
     <form class="add" data-form="secret"><label class="grow"><span class="sr">New secret or clue</span><textarea name="text" rows="1" placeholder="The bell was cast from a dead man’s sword"></textarea></label><button>${icon('plus')}Add</button></form>`
 }
 /** What is ready and what is still open. The page fills it again while the DM types. */

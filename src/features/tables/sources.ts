@@ -26,5 +26,5 @@ export async function ruleTables():Promise<Source[]>{
 /** All that needs no loading, and how they find each other. Tables of the rule book can be named once they are loaded. */
 export function tableLibrary(rows:Row[]):{sources:Source[],library:Library}{
   const sources=[...ownTables(rows),...starters]
-  return {sources,library:libraryOf([...sources,...official??[]],tableFinder(rows,[]))}
+  return {sources,library:libraryOf([...sources,...official??[]],tableFinder(rows,[]),new Set(rows.filter(r=>r.kind!=='Tables').map(r=>r.title.trim().toLowerCase())))}
 }

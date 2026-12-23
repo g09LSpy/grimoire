@@ -5,7 +5,8 @@ import type {Table} from '../../homebrew/schema.ts'
 
 export type Origin='Yours'|'Homebrew'|'Starter'|'Rule book'
 export type Source={id:string,title:string,origin:Origin,/** One of the two. */ body?:string,table?:Table,/** What it is good for. */ about?:string}
-export type Library={title:(name:string)=>Source|undefined,id:(id:string)=>Table|undefined}
+export type Library={title:(name:string)=>Source|undefined,id:(id:string)=>Table|undefined,
+  /** Lower-case titles of entries that are no tables. */ taken?:Set<string>}
 export type Step={title:string,/** "7 of 20", or what the dice showed. */ roll:string,text:string}
 export type Rolled={title:string,text:string,steps:Step[],warnings:string[]}
 type Line={text:string,weight:number,roll:string}
@@ -33,22 +34,23 @@ export function readLines(body:string):Line[]{
 
 const mostDepth=8,mostRolls=150
 /** Titles match without regard to case. The DM's own table wins over homebrew, a starter and the rule book. */
-export function libraryOf(sources:Source[],id:(id:string)=>Table|undefined=()=>undefined):Library{
+export function libraryOf(sources:Source[],id:(id:string)=>Table|undefined=()=>undefined,taken?:Set<string>):Library{
   const rank:Origin[]=['Yours','Homebrew','Starter','Rule book'],named=new Map<string,Source>()
   for(const s of [...sources].sort((a,b)=>rank.indexOf(a.origin)-rank.indexOf(b.origin))){
     const key=s.title.trim().toLowerCase()
     if(!named.has(key))named.set(key,s)
   }
-  return {title:name=>named.get(name.trim().toLowerCase()),id}
+  return {title:name=>named.get(name.trim().toLowerCase()),id,taken}
 }
 
 type Run={library:Library,rng:()=>number,rolls:number,steps:Step[],warnings:Set<string>}
-function fill(run:Run,text:string,depth:number):string{
+function fill(run:Run,text:string,depth:number,from?:Origin):string{
   return text.replace(/\[\[([^[\]\n]+)\]\]|\{([^{}\n]{1,100})\}/g,(whole,name?:string,dice?:string)=>{
     if(dice!==undefined)return parseDice(dice)?String(rollDice(dice,run.rng)):whole
     const source=run.library.title(name!)
-    // A name that is no table is a link to an entry of the journal.
-    if(!source)return whole
+    // A name that is no table is a link to an entry of the journal. So is one that the DM gave to an entry, unless the
+    // table is the DM's own too, or the line came with the app.
+    if(!source||from!=='Starter'&&['Starter','Rule book'].includes(source.origin)&&run.library.taken?.has(name!.trim().toLowerCase()))return whole
     if(depth>=mostDepth||run.rolls>=mostRolls){
       run.warnings.add('Stopped at “'+source.title+'”: these tables lead back to each other, or to too many others.')
       return source.title
@@ -65,7 +67,7 @@ function draw(run:Run,source:Source,depth:number):string{
     const parts:string[]=[],rolls:string[]=[]
     try{
       for(let r:ReturnType<typeof rollTable>|undefined=rollTable(source.table,run.rng,run.library.id);r;r=r.next){
-        parts.push(fill(run,r.text,depth).split(' | ').join(' · '))
+        parts.push(fill(run,r.text,depth,source.origin).split(' | ').join(' · '))
         rolls.push(String(r.roll))
         if(r.warning)run.warnings.add(r.warning)
       }
@@ -78,7 +80,7 @@ function draw(run:Run,source:Source,depth:number):string{
   let at=run.rng()*lines.reduce((n,l)=>n+l.weight,0)
   const line=lines.find(l=>(at-=l.weight)<0)??lines.at(-1)!
   step.roll=line.roll
-  return step.text=fill(run,line.text,depth)
+  return step.text=fill(run,line.text,depth,source.origin)
 }
 const starting=(library:Library,rng:()=>number):Run=>({library,rng,rolls:0,steps:[],warnings:new Set()})
 export function roll(source:Source,library:Library,rng:()=>number=Math.random):Rolled{

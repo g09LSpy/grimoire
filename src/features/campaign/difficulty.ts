@@ -5,7 +5,7 @@ import {challenge} from '../../homebrew/calc.ts'
 type Group={name:string,xp:number,count:number}
 const steps=Object.entries(xpByCR).map(([cr,xp])=>({xp,cr:challenge(cr)})).sort((a,b)=>b.xp-a.xp)
 /** An encounter keeps the XP of a creature, and that tells its Challenge Rating. In between counts as the lower one. */
-export const ratingOf=(xp:number)=>xp<25?0:steps.find(s=>xp>=s.xp)!.cr
+export const ratingOf=(xp:number)=>!Number.isFinite(xp)||xp<25?0:steps.find(s=>xp>=s.xp)!.cr
 const levelsIn=(party:string)=>party.split(',').map(s=>Number(s)).filter(n=>Number.isInteger(n)&&n>=1&&n<=20)
 const figure=(n:number)=>String(Math.round(n*100)/100)
 

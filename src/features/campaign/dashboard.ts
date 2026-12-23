@@ -4,6 +4,7 @@ import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {dossier,levels} from './engine.ts'
 import {cards} from './cards.ts'
 import {newest} from './ui.ts'
+import {tonight} from '../session/plan.ts'
 
 const blocks:[string,(r:Row)=>unknown][]=[
   ['Pinned',r=>r.fields.spotlight],
@@ -26,7 +27,8 @@ function block(sorted:Row[],title:string,filter:(r:Row)=>unknown){
 }
 
 export function dashboard(rows:Row[]){
-  const sorted=[...rows].sort(newest)
+  // The session that stands at the top of the page is not repeated here.
+  const evening=tonight(rows),sorted=rows.filter(r=>r!==evening).sort(newest)
   return `<div class="shelf">
     ${partyLevels(rows)}
     ${blocks.map(([title,filter])=>block(sorted,title,filter)).join('\n    ')}

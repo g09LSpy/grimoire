@@ -5,14 +5,15 @@ import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {icon} from '../../ui/components.ts'
 import {bridge} from '../characters/tracker-bridge.ts'
 import {steps} from '../session/parts.ts'
-import {begin,inPlay,jot,nextSession,tonight} from '../session/plan.ts'
+import {noteDown} from '../session/note.ts'
+import {stageOf} from '../session/plan.ts'
 import {readLines,roll,type Origin,type Rolled,type Source} from './roll.ts'
 import {ruleTables,tableLibrary} from './sources.ts'
 import {parts} from './starter.ts'
 
 const headings:[Origin,string][]=[['Yours','Your tables'],['Homebrew','Your homebrew'],['Starter','Comes with Grimoire'],['Rule book','From the rule book']]
 // For as long as the app runs.
-const memory={vault:'',query:'',chosen:'',results:[] as {id:string,rolled:Rolled}[]}
+const memory={vault:'',query:'',chosen:'',results:[] as {id:string,rolled:Rolled}[],/** The page is drawn again after a copy, and the keyboard was on the result. */ focus:false}
 const button=(op:string,label:string,key='',cls='',name='')=>`<button type="button" class="${cls}" data-roll="${op}" data-key="${e(key)}"${name?` aria-label="${e(name)}" title="${e(name)}"`:''}>${label}</button>`
 
 export function searchTables(sources:Source[],query:string){
@@ -62,16 +63,16 @@ export function mountTables(root:HTMLElement,ctx:Context){
   async function act(op:string,id:string){
     if(op==='roll'||op==='again')return rollOn(id)
     if(op==='note'){
-      const {rolled}=memory.results[0],line=rolled.title+': '+rolled.text,session=tonight(rows)
-      if(!session&&!rows.some(r=>r.kind==='Campaign'))throw Error('Start a campaign first. A note belongs to one.')
-      rows=session?await bridge.saveRows([{id:session.id,change:r=>jot(r,line)}]):await bridge.saveRows([],[jot(begin(nextSession(rows)),line)])
-      const now=tonight(rows)!
-      ctx.notify('Noted in '+now.title+(inPlay(now)?'':', which has not begun yet'))
+      const {rolled}=memory.results[0],noted=await noteDown(rolled.title+': '+rolled.text)
+      rows=noted.rows
+      ctx.notify('Noted in '+noted.session.title+(stageOf(noted.session)==='Planning'?', which has not begun yet':''))
     }
     if(op==='copy'){
       const source=find(id)!,own=entry('Tables',source.title,source.body)
       memory.chosen=own.id
       memory.results[0].id=own.id
+      memory.query=''
+      memory.focus=true
       await ctx.save([own])
       ctx.notify('“'+source.title+'” is yours now, and takes the place of the other one everywhere.')
     }
@@ -86,5 +87,7 @@ export function mountTables(root:HTMLElement,ctx:Context){
   root.querySelector('input')!.oninput=ev=>{memory.query=(ev.target as HTMLInputElement).value;drawList()}
   drawList()
   drawResult()
+  if(memory.focus)out.querySelector<HTMLElement>('[data-roll=again]')?.focus({preventScroll:true})
+  memory.focus=false
   ruleTables().then(found=>{if(root.isConnected){rules=found;drawList();drawResult()}}).catch(()=>{})
 }

@@ -38,7 +38,7 @@ const toughness:[string,string][]=[['','Hit points'],['weak','Lowest'],['average
 export function difficulty(s:State,cast:Cast){
   const xp=s.foes.reduce((n,f)=>n+(s.fight.lair&&cast.stats(f).xpLair||f.xp)*f.count,0)
   const heroes=s.fight.units.filter(u=>u.is==='hero').map(u=>({name:u.name,level:cast.heroes.get(idOf(u.key))?.level}))
-  const unknown=heroes.filter(h=>!h.level).map(h=>h.name),party=heroes.filter(h=>h.level).map(h=>h.level).join(', ')||s.fight.party
+  const unknown=heroes.filter(h=>!h.level).map(h=>h.name),party=heroes.filter(h=>h.level).map(h=>h.level).join(', ')||(heroes.length||!cast.heroes.size?s.fight.party:'')
   try{
     const steps=budget(party),names=['Low','Moderate','High'],at=steps.findIndex(n=>xp<=n)
     return {levels:party,xp,label:!xp?'':names[at]??'Above high',steps,unknown}
