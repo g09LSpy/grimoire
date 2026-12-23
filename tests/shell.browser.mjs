@@ -44,8 +44,8 @@ try{
   await p.waitForTimeout(200)
   assert.equal(await tab(),'notes')
   assert.equal(await p.locator('#title').inputValue(),'Half a thought')
-  p.once('dialog',d=>d.accept())
   await p.locator('#modal [data-action=close]').click()
+  await p.locator('#discard [value=discard]').click()
   await p.locator('#modal').waitFor({state:'hidden'})
 
   // Skip link
