@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {workPage,plates,works,licences,portraits,classPortrait,plate,slug,headerFor,emptyFor,forCreature,plateFor,sceneFor,forKind} from '../src/ui/art.ts'
 
-const tabs=['Campaign','Maps','Characters','Sessions','Story','Notes','World','NPCs','Gear','Monsters','Prep','Rules','Vault','Legal']
+const tabs=['Campaign','Combat','Maps','Characters','Sessions','Story','Notes','World','NPCs','Gear','Monsters','Prep','Rules','Vault','Legal']
 const spec=JSON.parse(fs.readFileSync('docs/design/art.json','utf8'))
 const size=p=>fs.statSync('public'+p.file).size
 
