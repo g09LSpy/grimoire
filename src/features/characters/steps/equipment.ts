@@ -45,7 +45,8 @@ export function weaponLine(b:Builder){
   return [plus(d.attack)+' to hit',damage,w.versatile?dice(w.versatile)+' in two hands':'',w.range?'Range '+w.range+' ft.':'',
     ...(w.properties??[]),w.mastery?'Mastery '+w.mastery:''].filter(Boolean).join(' · ')
 }
-const weapon=(b:Builder)=>{
+/** The same as a line of the sheet. */
+export const weapon=(b:Builder)=>{
   const line=weaponLine(b)
   return line?'<p><strong>'+e(b.hero.weapon)+'</strong> · '+e(line)+'</p>':''
 }

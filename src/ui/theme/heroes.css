@@ -49,6 +49,8 @@
 .trackers .row{gap:.3rem 1rem;padding-block:.55rem}
 .trackers .row>.actions{gap:.35rem;justify-content:flex-end}
 .trackers .row .actions button{min-width:var(--target);padding-inline:.6rem}
+.trackers .saves{display:flex;align-items:center;gap:.3rem;flex-wrap:nowrap}
+.trackers .saves small{min-width:4.6rem;text-align:end}
 @container party (min-width:62rem){
  .trackers>div:has(>.row){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3rem;align-items:center}
 }

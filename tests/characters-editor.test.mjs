@@ -12,6 +12,7 @@ import {derive,useHomebrew} from '../src/features/characters/engine.ts'
 import {homebrewSource} from '../src/features/characters/homebrew.ts'
 import {spellData} from '../src/features/characters/lists.ts'
 import {steps} from '../src/features/characters/steps/index.ts'
+import {sheetView} from '../src/features/characters/sheet.ts'
 import {weaponLine} from '../src/features/characters/steps/equipment.ts'
 import {store} from '../src/homebrew/convert.ts'
 import {samples} from './homebrew-samples.mjs'
@@ -218,6 +219,11 @@ test('a homebrew shield stays on the sheet by name, and older sheets keep their 
   assert.equal(derive({...again,overrides:{shield:5}}).ac,15)
   applyInput(b,'shield','',false)
   assert.deepEqual([b.hero.shieldItem,derive(b.hero).ac],['',10])
+  // The campaign's library is asked by itself, the printed sheet names the shield, and the entry links to it.
+  useHomebrew(homebrewSource([armor('Ferry Board',{category:'Shield',ac:2},{bonus:3})],[]))
+  assert.equal(derive(again).ac,15)
+  assert.match(sheetView({...b,hero:again}),/<p>Unarmored · Ferry Board · /)
+  assert.deepEqual(referencesFor(b.data,again).filter(x=>x.id===board.id).length,1)
   // Sheets from before the field, plain and with the bonus as a manual adjustment.
   const {shieldItem,shieldBonus,...older}=blank()
   const plain=read({...older,shield:true,scores:Array(6).fill(10),bonus:Array(6).fill(0)})

@@ -369,3 +369,27 @@ test('homebrew conditions join the choices once, with a name the sheet can store
   assert.equal(T.hasCondition(on,'Cold wet'),true)
   assert.equal(T.toggleCondition(on,'Cold wet').conditions,'')
 })
+
+test('the panel offers homebrew conditions once, and death saves say which is which',async()=>{
+  const {row}=start(),b=newBuilder([
+    {...entry('Homebrew','Bell-touched, twice','',{group:'conditions'}),id:'c1'},{...entry('Homebrew','prone','',{group:'conditions'}),id:'c2'}])
+  b.existing=row;b.hero=row.fields.hero
+  const {conditions}=sheetOf(b)
+  assert.ok(conditions.includes('Bell-touched twice'))
+  assert.equal(conditions.filter(c=>c.toLowerCase()==='prone').length,1)
+  const html=trackerPanel(b,b.panel)
+  assert.match(html,/<span class="saves"><small>Successes<\/small>[\s\S]*<span class="saves"><small>Failures<\/small>/)
+})
+
+test('Hit Dice are not spent for nothing',async()=>{
+  const {row}=start({current:'5'}),b=newBuilder([row])
+  b.existing=row;b.hero=row.fields.hero
+  const page={b,panel:b.panel,field:()=>'',form:()=>{}}
+  trackerAction('short',page)
+  const [die]=Object.keys(sheetOf(b).limits.dice)
+  b.panel.spend={[die]:1}
+  assert.match(trackerAction('apply',page).message,/Roll the dice/)
+  assert.equal(b.panel.rest,'short')
+  b.panel.healed=4
+  assert.ok(trackerAction('apply',page).next)
+})

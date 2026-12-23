@@ -59,7 +59,7 @@ export function spellData(data:Catalog,c:Hero){
 
 // Library records used by this character, so the entry links back to them.
 export function referencesFor(data:Catalog,c:Hero){
-  const used=[...c.spells,...c.feats,...c.levels,c.subclass,c.background,c.species,c.weapon,c.armor]
+  const used=[...c.spells,...c.feats,...c.levels,c.subclass,c.background,c.species,c.weapon,c.armor,c.shieldItem]
   return Object.values(data).flat()
     .filter(x=>used.includes(x.title)&&'id' in x&&x.id)
     .map(x=>({kind:'Reference',id:(x as any).id}))

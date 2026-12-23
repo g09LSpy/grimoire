@@ -62,6 +62,10 @@ export function homebrewSource(rows:Row[],equipment:Item[]):Homebrew{
       const item=gear(name),ac=item&&armorClass(item)
       return item&&ac!==undefined&&item.armor?.category!=='Shield'?{ac,cap:item.armor?.dexCap}:undefined
     },
+    shieldOf(name){
+      const item=gear(name)
+      return item?.armor?.category==='Shield'?armorClass(item):undefined
+    },
     weaponBonus:name=>{
       const item=gear(name)
       return item?.category==='Weapon'?item.bonus??0:0

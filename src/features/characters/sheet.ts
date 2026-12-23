@@ -7,6 +7,7 @@ import {button,lore,plus,portrait,stats,strip,summary} from './ui.ts'
 import {gearLedger} from './inventory.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {limits,readDice,readTrackers} from './trackers.ts'
+import {weapon} from './steps/equipment.ts'
 import {trackerLines,trackerPanel} from './tracker-panel.ts'
 
 type Derived=ReturnType<typeof derive>
@@ -38,7 +39,7 @@ const skillList=(d:Derived)=>
 function equipment(b:Builder){
   const c=b.hero
   return gearLedger(b.existing,b.rows)+'<h3>Equipment</h3>'+
-    paragraph([c.armor,c.shield?'Shield':'',c.weapon,c.mastery,c.equipment].filter(Boolean).join(' · '))+
+    paragraph([c.armor,c.shield?c.shieldItem||'Shield':'',c.weapon,c.mastery,c.equipment].filter(Boolean).join(' · '))+weapon(b)+
     lore(b.data,c,'equipment',c.weapon)
 }
 

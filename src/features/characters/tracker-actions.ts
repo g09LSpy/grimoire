@@ -43,6 +43,8 @@ function rest(op:string,page:Page):Outcome{
   }
   const plan=planRest(sheetOf(b),panel)
   if(plan.problem)return {message:plan.problem}
+  if(plan.kind==='short'&&Object.values(panel.spend).some(Boolean)&&!panel.healed)
+    return {message:'Roll the dice or enter the Hit Points regained first.'}
   panel.rest=undefined
   return {next:plan.next}
 }

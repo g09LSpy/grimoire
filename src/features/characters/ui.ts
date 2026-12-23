@@ -1,5 +1,5 @@
 // Markup shared by the builder steps, the sheet and the roster. Everything is escaped here.
-import {escape as e} from '../../core/journal.ts'
+import {escape as e,markdown} from '../../core/journal.ts'
 import {abilities as A,derive} from './engine.ts'
 import type {Hero} from './draft.ts'
 import {list,type Catalog} from './lists.ts'
@@ -36,5 +36,5 @@ export const totalScores=(c:Hero)=>Object.fromEntries(A.map((a,i)=>[a,c.scores[i
 // The library text behind a chosen option, folded away.
 export function lore(data:Catalog,c:Hero,group:string,name:string){
   const r=list(data,c,group).find(x=>x.title===name)
-  return r?'<details><summary>'+e(name)+' · Reference</summary><div class="writing">'+e(r.body)+'</div></details>':''
+  return r?'<details><summary>'+e(name)+' · Reference</summary><div class="writing">'+markdown(r.body)+'</div></details>':''
 }

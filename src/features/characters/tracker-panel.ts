@@ -15,10 +15,9 @@ export const closedPanel=():PanelState=>({spend:{},healed:0,canUndo:false})
 export type Sheet={trackers:T.Trackers,limits:T.Limits,con:number,species:string,conditions:string[]}
 export function sheetOf(b:Builder):Sheet{
   const d=derive(b.hero),limits=T.limits(b.hero,d)
-  const own=b.rows.filter((r:Row)=>r.kind==='Homebrew'&&r.fields.group==='conditions').map(r=>r.title)
   return {
     trackers:T.readTrackers(b.existing,b.hero,limits),limits,con:d.mods.CON,species:b.hero.species,
-    conditions:[...new Set([...T.conditionNames,...own])]
+    conditions:T.conditionChoices(b.rows).map(c=>c.name)
   }
 }
 
@@ -48,9 +47,10 @@ function hitPoints({trackers:t,limits:max}:Sheet){
 
 const verdict=(t:T.Trackers)=>t.failures>=3?'Dead':t.successes>=3?'Stable':t.successes+' saved · '+t.failures+' failed'
 function deathSaves(t:T.Trackers){
-  const marks=(key:'successes'|'failures',word:string,sign:string)=>[0,1,2].map(i=>
-    named(key+':'+i,i<t[key]?sign:'○',word+' '+(i+1),i<t[key])).join('')
-  return row('Death saves',verdict(t),marks('successes','Death save success','✓')+marks('failures','Death save failure','✕'))
+  const marks=(key:'successes'|'failures',title:string,word:string,sign:string)=>`<span class="saves"><small>${title}</small>`+
+    [0,1,2].map(i=>named(key+':'+i,i<t[key]?sign:'○',word+' '+(i+1),i<t[key])).join('')+'</span>'
+  return row('Death saves',verdict(t),
+    marks('successes','Successes','Death save success','✓')+marks('failures','Failures','Death save failure','✕'))
 }
 
 const exhaustionText=(n:number)=>!n?'None':n>=6?'Level 6 · the character dies':
