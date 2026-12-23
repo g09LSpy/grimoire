@@ -30,9 +30,10 @@ export const handoutHtml=({title,text,picture}:Handout)=>
   (picture?`<img class="photo" src="${e(picture)}" alt="">`:'')+
   (text.trim()?`<div class="writing">${markdown(withoutLinks(text.trim()))}</div>`:'')
 
-const chooser=(r:Row,sources:Source[],picture:boolean)=>`<div class="split"><h2>Player handout</h2>
+// Ctrl+P before the preview must not print the choices either.
+const chooser=(r:Row,sources:Source[],picture:boolean)=>`<div class="split no-print"><h2>Player handout</h2>
   <button type="button" data-handout="close">Close</button></div>
-  <form class="stack"><p>Only what you put here is printed. Private notes, tags, secrets, links and history stay with you.</p>
+  <form class="stack no-print"><p>Only what you put here is printed. Private notes, tags, secrets, links and history stay with you.</p>
   <label>Title on the page<input id="handout-title" value="${e(r.title)}" maxlength="600"></label>
   ${sources.map((s,i)=>`<label><input type="checkbox" data-source="${i}" ${s.chosen?'checked':''}>${e(s.name)}</label>`).join('')}
   <label>Text for the players<textarea id="handout-text" rows="8"></textarea></label>

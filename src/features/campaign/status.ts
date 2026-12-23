@@ -21,7 +21,7 @@ export const statusBadge=(tags:string[])=>statusOf(tags)?`<span class="badge" da
 export const statusOptions=(list:string[],empty:string,chosen='')=>`<option value="">${e(empty)}</option>`+
   list.map(s=>`<option ${s===chosen?'selected':''}>${e(s)}</option>`).join('')
 export const statusSelect=(id:string,tags:string[])=>
-  `<label>Status<select id="${id}">${statusOptions(statuses,'No status',statusOf(tags))}</select></label>`
+  `<label class="no-print">Status<select id="${id}">${statusOptions(statuses,'No status',statusOf(tags))}</select></label>`
 
 // What the workbench let you filter each chapter by.
 const facetKeys=['Faction','Owner','Priority','Progress','Location','Topic']

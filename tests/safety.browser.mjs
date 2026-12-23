@@ -363,6 +363,57 @@ const steps={
     const renamed=await row('b1')
     assert.deepEqual([renamed.title,renamed.fields.brew.die,renamed.fields.brew.features.length],
       ['Stormcaller',before.die,before.features.length])
+  },
+
+  async 'paper shows an entry without its status, tags and private notes'(){
+    const made=(id,kind,brew,title)=>({...make(id,kind,title),...store(undefined,title,brew),id,tags:['DM secret','smugglers']})
+    const secretive={tags:['DM secret','smugglers'],body:'Sells nets to [[Gull Rock]].',notes:[{text:'Killed the ferryman',at:'2026-01-01T00:00:00Z',pinned:false}]}
+    await fresh([...base(),make('n2','NPCs','Teal',{},secretive),made('g1','Gear',samples.item.brew,'Gaff')])
+    const onPaper=async()=>{
+      await p.emulateMedia({media:'print'})
+      const text=await p.locator('body').innerText()
+      await p.emulateMedia({media:'screen'})
+      return text
+    }
+    await go('NPCs')
+    await p.locator('#page [data-action=open]').filter({hasText:'Teal'}).first().click()
+    const entryText=await onPaper()
+    assert.match(entryText,/Teal[\s\S]*Sells nets to Gull Rock\./)
+    assert.doesNotMatch(entryText,/DM secret|smugglers|ferryman|Status/i)
+    // The choices of a handout are not a handout yet.
+    await dialog().locator('[data-action=handout]').click()
+    await p.locator('#handout').waitFor()
+    assert.equal((await onPaper()).trim(),'')
+    await p.locator('#handout [data-handout=close]').click()
+    await go('Gear')
+    await p.locator('.index [data-lib=view]').filter({hasText:'Gaff'}).first().click()
+    const page=await onPaper()
+    assert.match(page,/Gaff/)
+    assert.doesNotMatch(page,/DM secret|smugglers|Arms, wonders/i)
+  },
+
+  async 'a map of the original workbench keeps its picture when the page opens on Maps'(){
+    await fresh([make('c1','Campaign','Alpha'),make('m1','Atlas','Old harbour',{cols:24,rows:12,lines:[['Wall',[[128,128],[512,128]],'',64]]},{imageId:'p1'})])
+    await p.goto(home+'LICENSES.md')
+    await p.evaluate(async()=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=40;canvas.height=20
+      canvas.getContext('2d').fillRect(0,0,20,20)
+      const blob=await new Promise(done=>canvas.toBlob(done))
+      const open=indexedDB.open('grimoire-dm')
+      await new Promise(done=>{open.onsuccess=done})
+      const tx=open.result.transaction(['meta','assets'],'readwrite'),meta=tx.objectStore('meta'),get=meta.get('head')
+      get.onsuccess=()=>meta.put({...get.result,assets:['p1']},'head')
+      tx.objectStore('assets').put({id:'p1',blob},'p1')
+      await new Promise(done=>{tx.oncomplete=done})
+      open.result.close()
+    })
+    await p.goto(home+'#/maps');await onTab('Maps')
+    await p.locator('#atlas canvas').first().waitFor()
+    await p.locator('#mapTitle').fill('Old harbour II')
+    await p.locator('[data-map=save]').first().click()
+    await said('Atlas saved')
+    assert.ok((await row('m1')).fields.chart.shapes.some(s=>s.id==='legacy-background'))
   }
 }
 

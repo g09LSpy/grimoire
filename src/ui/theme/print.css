@@ -6,7 +6,10 @@
   --air:none;--panel:none;--panel-shadow:none;--frame:none;--plate-flat:white;--plate-shadow:none;--double:1px solid #8b7964;
   background:white;color:#17120e;font-size:11pt;
  }
- .bar,.dock,.now,.no-print,.private,.actions,.filters,.tabs,button,.folio-head .plate,#notice,dialog::backdrop{display:none!important}
+ .bar,.dock,.now,.no-print,.private,.actions,.filters,.tabs,button:not([data-link]),[data-status],.folio-head .plate,#notice,dialog::backdrop{display:none!important}
+ /* A name in the text is a button on the screen and a word on paper. */
+ button[data-link]{display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;min-height:0;text-decoration:none}
+ .folio-head :is(h1,.eyebrow,.lede,.aside p){text-shadow:none;color:#17120e}
  .actions:has(.stat){display:flex!important}
  #shell,main,#page,.columns,.columns>div{display:block;padding:0;min-height:0}
  .columns>div+div{border:0}
@@ -18,6 +21,7 @@
  [data-theme] .initial::first-letter{background:none;box-shadow:none;color:#672017;padding:0 .08em 0 0}
  /* Of the library only the open entry goes on paper. */
  .library :is(.shelves,.index,.beside,.return,.deed-box){display:none!important}
+ main:has(.library) .folio-head{display:none!important}
  main:has(.library),.library,.library .triptych,#feature{display:block!important;height:auto!important;min-height:0!important}
  .library .reading{display:block!important;overflow:visible;padding:0}
  body:has(dialog[open]) #shell:not(:has(dialog[open])){display:none}
