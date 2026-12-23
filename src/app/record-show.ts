@@ -1,7 +1,7 @@
 // Reading one record: its details, private notes and version history.
 import {escape as e,revise} from '../core/journal.ts'
 import * as tools from '../features/campaign/editor.ts'
-import type {VaultRecord as Row} from '../sync/vault.ts'
+import type {Asset,VaultRecord as Row} from '../sync/vault.ts'
 import {put} from './changes.ts'
 import {error,modal,objectUrl} from './dialog.ts'
 import {chapterEdited,imageTypes,isLong,isLongField,maxImageBytes,viewFields} from './fields.ts'
@@ -65,17 +65,16 @@ function view(r:Row){
 async function appendNote(r:Row){
   const text=val('append').trim(),file=$<HTMLInputElement>('#attachment').files?.[0]
   if(!text&&!file)throw Error('Write a note or choose an image.')
-  const assets=state.vault.assets.slice()
+  const added:Asset[]=[]
   let imageId:string|undefined
   if(file){
     if(!imageTypes.includes(file.type)||file.size>maxImageBytes)throw Error('Choose a PNG, JPEG or WebP up to 12 MiB.')
     imageId=crypto.randomUUID()
-    assets.push({id:imageId,blob:file})
+    added.push({id:imageId,blob:file})
   }
   const note={text,at:new Date().toISOString(),pinned:$<HTMLInputElement>('#pinned').checked,imageId}
   const updated=revise(r,{notes:[note,...r.notes]})
-  await put(updated,assets)
-  show(updated)
+  show(await put(updated,added))
 }
 
 export const imageOf=(r:Row)=>state.vault.assets.find(a=>a.id===r.imageId)?.blob
@@ -91,6 +90,6 @@ export function show(r:Row){
     }
     state.busy=true
     const updated=revise(r,{tags:tools.withStatus(r.tags,status.value)})
-    put(updated).then(()=>show(updated)).catch(error).finally(()=>{state.busy=false})
+    put(updated).then(show).catch(error).finally(()=>{state.busy=false})
   }
 }

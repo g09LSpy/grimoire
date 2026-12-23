@@ -11,9 +11,9 @@ export function relationSection(r:Row,rows:Row[]){
   const targets=rows.filter(x=>x.id!==r.id)
     .map(x=>`<option value="${e(x.id)}">${e(x.kind)} · ${e(x.title)}</option>`).join('')
   return `<details><summary>Relationships · ${links(r).length}</summary><div class="stack">
-    <select aria-label="Relationship" id="relation-role">${options(roleNames)}</select>
+    <select data-choice aria-label="Relationship" id="relation-role">${options(roleNames)}</select>
     <input id="find-relation" type="search" aria-label="Filter related records" placeholder="Find by name or type">
-    <select aria-label="Target record" id="relation-target">${targets}</select>
+    <select data-choice aria-label="Target record" id="relation-target">${targets}</select>
     ${button('link-record','Link record')}${r.kind==='Notes'?button('insert-link','Insert link in text'):''}`+
     `<div id="relations"></div></div></details>`
 }

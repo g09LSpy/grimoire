@@ -3,6 +3,8 @@ import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {derive} from './engine.ts'
 import type {Builder} from './state.ts'
+import type {Hero} from './draft.ts'
+import type {Note} from './tracker-session.ts'
 import {button,plus} from './ui.ts'
 import * as T from './trackers.ts'
 
@@ -146,4 +148,21 @@ export function trackerLines(t:T.Trackers,max:T.Limits){
     t.conditions?'Conditions · '+t.conditions:'',
     ...t.counters.map(c=>c.name+' '+(c.text??c.current+(c.max===null?'':' / '+c.max)))
   ].filter(Boolean)
+}
+
+/** Changes of an earlier visit that no longer fit, with what the character says now beside them. */
+export function leftovers(notes:Note[],rows:Row[]){
+  if(!notes.length)return ''
+  const line=(note:Note)=>{
+    const row=rows.find(r=>r.id===note.id)!,hero=row.fields.hero as Hero
+    const now=T.readTrackers(row,hero,note.limits),lines=(t:T.Trackers)=>
+      ['Hit Points '+T.hitPoints(t,note.limits),...trackerLines(t,note.limits)].map(s=>'<li>'+e(s)+'</li>').join('')
+    const key=encodeURIComponent(note.key)
+    return `<div class="stack"><h4>${e(row.title)} · ${e(new Date(note.at).toLocaleString())}</h4>
+      <div class="columns"><div><strong>Not saved</strong><ul>${lines(note.trackers)}</ul></div>
+      <div><strong>In the vault now</strong><ul>${lines(now)}</ul></div></div>
+      <div class="actions">${button('use-note:'+key,'Use the unsaved values','primary')}${button('drop-note:'+key,'Keep the vault as it is')}</div></div>`
+  }
+  return `<section class="hero-note stack" id="leftovers"><h3>Changes from the table that were not saved</h3>
+    <p>The character was changed somewhere else since, so these are not used on their own.</p>${notes.map(line).join('')}</section>`
 }

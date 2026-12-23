@@ -159,7 +159,8 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
   function redraw(reset=true){
     const value=category.value
     const list=value==='Recent'?recent:value==='Favourites'?favourites:undefined
-    const matches=searchStamps(search.value,list?'':value,list).filter(c=>!style.value||'styles' in c&&c.styles.includes(style.value))
+    const styled=(c:object)=>!style.value||'styles' in c&&Array.isArray(c.styles)&&c.styles.includes(style.value)
+    const matches=searchStamps(search.value,list?'':value,list).filter(styled)
     const groups=new Map<string,typeof matches>()
     for(const c of matches){
       const key=familyOf(c)

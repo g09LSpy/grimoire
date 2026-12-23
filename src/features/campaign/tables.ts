@@ -10,7 +10,7 @@ export function drawPicker(rows:Row[],purpose:string){
   const a=tables(rows,purpose)
   if(!a.length)return ''
   const choices=a.map(r=>`<option value="${e(r.id)}">${e(r.title)}</option>`).join('')
-  return `<div class="actions"><select aria-label="${purpose} table" id="table-choice">${choices}</select>`+
+  return `<div class="actions"><select data-choice aria-label="${purpose} table" id="table-choice">${choices}</select>`+
     `${button('draw','Draw from table')}</div>`
 }
 

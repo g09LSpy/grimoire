@@ -45,7 +45,7 @@ export function combat(r:Row,rows:Row[]){
   return `<details ${foes(r).length?'open':''}><summary>Encounter builder & tracker</summary><div class="stack">
   <label>Party levels · one per character<input id="party-levels" value="${e(c.party)}" placeholder="3, 3, 4, 4"></label>
   <input id="find-creature" type="search" aria-label="Find a creature" placeholder="Find a creature by name">
-  <select id="creature" aria-label="Creature"><option>Loading monsters…</option></select>
+  <select data-choice id="creature" aria-label="Creature"><option>Loading monsters…</option></select>
   <button type="button" id="add-creature" disabled>Add creature</button>
   <strong id="xp-guidance" role="status"></strong>
   <div id="roster"></div>

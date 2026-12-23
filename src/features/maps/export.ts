@@ -1,4 +1,4 @@
-import {render,isPublic,publicShapes} from './render.ts'
+import {render,publicShapes} from './render.ts'
 import type {Chart} from './model.ts'
 
 function save(blob:Blob,name:string){
@@ -101,7 +101,7 @@ export function pdf(canvas:HTMLCanvasElement,tiles:boolean){
   write('\nendstream\nendobj\n')
   const w=canvas.width*72/32,h=canvas.height*72/32
   const tw=tiles?504:w,th=tiles?720:h
-  const pages=[]
+  const pages:string[]=[]
   for(let y=0;y<h;y+=th)for(let x=0;x<w;x+=tw){
     const id=4+pages.length*2
     pages.push(id+' 0 R')

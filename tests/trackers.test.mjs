@@ -7,10 +7,10 @@ import {derive,useHomebrew} from '../src/features/characters/engine.ts'
 import {loadCatalog} from '../src/features/characters/lists.ts'
 import {isWorkbenchSheet,rebuild} from '../src/features/characters/rebuild.ts'
 import {newBuilder} from '../src/features/characters/state.ts'
-import {trackerPanel,sheetOf} from '../src/features/characters/tracker-panel.ts'
+import {trackerPanel,sheetOf,leftovers} from '../src/features/characters/tracker-panel.ts'
 import {trackerAction} from '../src/features/characters/tracker-actions.ts'
 import {bridge} from '../src/features/characters/tracker-bridge.ts'
-import {recoverTrackers,trackerSession} from '../src/features/characters/tracker-session.ts'
+import {recoverTrackers,trackerSession,useNote} from '../src/features/characters/tracker-session.ts'
 import * as T from '../src/features/characters/trackers.ts'
 
 const hero=(patch={})=>({...blank(),levels:Array(5).fill('Wizard'),species:'Elf',method:'Manual',scores:[10,10,14,16,10,10],bonus:Array(6).fill(0),...patch})
@@ -236,40 +236,116 @@ test('the panel escapes what the DM typed and acts on every button',()=>{
   assert.equal(b.panel.rest,undefined)
 })
 
-test('taps are saved together, kept through a crash and never laid over a newer entry',async t=>{
+/** Notes on the device, an entry in a vault, and sheets that open on it. */
+function table(t){
   const notes=new Map()
-  globalThis.localStorage={getItem:k=>notes.get(k)??null,setItem:(k,v)=>notes.set(k,v),removeItem:k=>notes.delete(k)}
-  t.after(()=>{delete globalThis.localStorage})
+  globalThis.localStorage={getItem:k=>notes.get(k)??null,setItem:(k,v)=>notes.set(k,v),removeItem:k=>notes.delete(k),
+    get length(){return notes.size},key:i=>[...notes.keys()][i]}
+  t.after(async()=>{await bridge.leave();delete globalThis.localStorage})
   t.mock.timers.enable({apis:['setTimeout']})
   const {max,row,t:first}=start()
-  let rows=[row],saves=0,now=first,stored=row
-  t.mock.method(bridge,'saveQuietly',async(id,change)=>{saves++;return rows=rows.map(r=>r.id===id?change(r):r)})
-  const open=()=>trackerSession({trackers:()=>now,limits:()=>max,row:()=>stored,saved:next=>{stored=next[0]},failed:assert.fail})
-  const session=open()
-  const tap=next=>{session.change(next);now=next}
-  for(let i=1;i<=5;i++)tap(T.damage(first,max,i))
-  assert.equal(saves,0)
-  now=session.undo()
-  assert.equal(now.hp,28)
+  const state={rows:[row],saves:0,now:first,stored:row,said:[],fail:false}
+  t.mock.method(bridge,'saveQuietly',async(id,change)=>{
+    if(state.fail)throw Error('No room')
+    state.saves++
+    return state.rows=state.rows.map(r=>r.id===id?change(r):r)
+  })
+  t.mock.method(bridge,'notify',text=>state.said.push(text))
+  const open=()=>{
+    state.stored=state.rows[0]
+    return trackerSession({trackers:()=>state.now,limits:()=>max,row:()=>state.stored,saved:next=>{state.stored=next[0]}})
+  }
+  const tap=(session,next)=>{session.change(next);state.now=next}
+  const hp=()=>state.rows[0].fields.hero.current
+  /** The note as another window would have left it. */
+  const strand=owner=>{
+    const [[key,text]]=notes
+    notes.delete(key)
+    notes.set(key.replace(/[^/]+$/,owner),JSON.stringify({...JSON.parse(text),owner}))
+  }
+  return {notes,max,first,state,open,tap,hp,strand}
+}
+
+test('taps are saved together, kept through a crash and never laid over a newer entry',async t=>{
+  const {notes,max,first,state,open,tap,hp}=table(t),session=open()
+  for(let i=1;i<=5;i++)tap(session,T.damage(first,max,i))
+  assert.equal(state.saves,0)
+  state.now=session.undo()
+  assert.equal(state.now.hp,28)
   t.mock.timers.tick(20000)
   await session.flush()
-  assert.equal(saves,1)
-  assert.equal(rows[0].fields.hero.current,'28')
+  assert.equal(state.saves,1)
+  assert.equal(hp(),'28')
   assert.equal(notes.size,0)
   // The window closes before the next save: the note brings the change back.
-  tap(T.damage(now,max,8))
-  session.leave()
-  const recovered=await recoverTrackers(rows)
-  assert.equal(recovered[0].fields.hero.current,'20')
+  tap(session,T.damage(state.now,max,8))
+  assert.deepEqual((await recoverTrackers(state.rows)).rows,undefined,'the note of an open sheet is left alone')
+  session.end()
+  assert.equal((await recoverTrackers(state.rows)).rows[0].fields.hero.current,'20')
   assert.equal(notes.size,0)
   // The entry got other values in the meantime, for example from a restored version.
-  now=T.damage(now,max,1);stored=rows[0]
   const second=open()
-  second.change(now);second.leave()
-  rows=[revise(rows[0],{fields:{...rows[0].fields,hero:{...rows[0].fields.hero,current:'7'}}})]
-  assert.equal(await recoverTrackers(rows),undefined)
-  assert.equal(rows[0].fields.hero.current,'7')
-  assert.equal(notes.size,0)
+  tap(second,T.damage(state.now,max,1));second.end()
+  state.rows=[revise(state.rows[0],{fields:{...state.rows[0].fields,hero:{...state.rows[0].fields.hero,current:'7'}}})]
+  const {rows,outdated}=await recoverTrackers(state.rows)
+  assert.equal(rows,undefined)
+  assert.equal(hp(),'7')
+  assert.deepEqual([outdated.length,notes.size],[1,1],'the DM is asked, and nothing is thrown away')
+  assert.match(leftovers(outdated,state.rows),/Hit Points 19[\s\S]*Hit Points 7/)
+  await useNote(outdated[0])
+  assert.deepEqual([hp(),notes.size],['19',0])
+})
+
+test('a sheet that is left never saves again',async t=>{
+  const {max,first,state,open,tap,hp}=table(t),session=open()
+  tap(session,T.damage(first,max,5))
+  await bridge.leave()
+  assert.equal(hp(),'27')
+  state.rows=[revise(state.rows[0],{body:'Changed later'})]
+  t.mock.timers.tick(60000)
+  await bridge.leave()
+  assert.deepEqual([state.saves,session.pending()],[1,false])
+  // Opening another sheet ends the one before it.
+  const older=open()
+  tap(older,T.damage(first,max,9))
+  open()
+  t.mock.timers.tick(60000)
+  assert.equal(state.saves,1)
+})
+
+test('a failed save holds the page once, keeps the sheet working and keeps the note',async t=>{
+  const {notes,max,first,state,open,tap,hp}=table(t),session=open()
+  state.fail=true
+  tap(session,T.damage(first,max,5))
+  assert.equal(await bridge.settle(),false)
+  assert.match(state.said[0],/kept on this device.*No room.*Try again to leave anyway/)
+  assert.equal(await bridge.settle(),true)
+  tap(session,T.damage(first,max,6))
+  assert.ok(session.pending()&&notes.size===1)
+  state.fail=false
+  assert.equal(await bridge.settle(),true)
+  assert.deepEqual([hp(),notes.size],['26',0])
+})
+
+test('notes belong to one vault, one character and one window',async t=>{
+  const {notes,max,first,state,open,tap,hp,strand}=table(t),session=open()
+  tap(session,T.damage(first,max,5))
+  strand('other window')
+  session.end()
+  // The other window is still open, so its note is not ours to save.
+  const query=async()=>({held:[{name:'grimoire-sheet/other window'}]})
+  const was=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{locks:{query,request:async()=>{}}}})
+  t.after(()=>was?Object.defineProperty(globalThis,'navigator',was):delete globalThis.navigator)
+  assert.deepEqual(await recoverTrackers(state.rows),{outdated:[]})
+  globalThis.navigator.locks.query=async()=>({held:[]})
+  // The same character in another vault is another character.
+  t.mock.method(bridge,'vault',()=>'D:/Grimoire')
+  assert.deepEqual(await recoverTrackers(state.rows),{outdated:[]})
+  t.mock.method(bridge,'vault',()=>'default')
+  assert.equal(notes.size,1)
+  assert.ok((await recoverTrackers(state.rows)).rows)
+  assert.deepEqual([hp(),notes.size],['27',0])
 })
 
 test('homebrew classes bring their own hit die to the tracker',t=>{

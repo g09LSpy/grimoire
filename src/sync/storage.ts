@@ -6,6 +6,8 @@ import {exportPack,importPack} from '../packs/pack.ts'
 
 const windows=location.hostname==='tauri.localhost'&&navigator.userAgent.includes('Windows NT')
 let folder='',stamp=''
+/** Tells the default vault and every data folder apart, for notes kept on this device. */
+export const place=()=>folder||'default'
 type Info={path:string,version:number,stamp:string,data?:string,history:number[]}
 async function call(op:string,extra:Record<string,unknown>={}):Promise<Info>{
   try{return await (window as any).__TAURI_INTERNALS__.invoke('vault_io',{op,stamp,...extra})}

@@ -5,6 +5,7 @@ import type {Hero} from './draft.ts'
 import type {Builder} from './state.ts'
 import {resources} from './sheet.ts'
 import {planRest,restChanges,sheetOf,trackerPanel} from './tracker-panel.ts'
+import {bridge} from './tracker-bridge.ts'
 import {trackerAction} from './tracker-actions.ts'
 import {trackerSession,type TrackerSession} from './tracker-session.ts'
 import {recordTrackers,type Trackers} from './trackers.ts'
@@ -27,11 +28,15 @@ export function bindTable(root:HTMLElement,b:Builder,host:Host){
     if(!session?.pending()&&stored)b.existing=stored
   }
   function open(){
+    close()
     stored=b.existing
     session=stored?.fields.hero?trackerSession({
-      trackers:()=>sheetOf(b).trackers,limits:()=>sheetOf(b).limits,row:()=>stored!,saved,
-      failed:err=>host.notify('Tracker changes are kept on this device but not saved yet. '+String(err))
+      trackers:()=>sheetOf(b).trackers,limits:()=>sheetOf(b).limits,row:()=>stored!,saved
     }):undefined
+  }
+  function close(){
+    session?.end()
+    session=stored=undefined
   }
 
   function redraw(){
@@ -82,23 +87,27 @@ export function bindTable(root:HTMLElement,b:Builder,host:Host){
     return true
   }
 
-  // Anything outside the panel may read or change the entry, so waiting changes are saved before that click counts.
+  // Other buttons of the sheet read or replace the entry, so waiting changes are saved before that click counts.
+  // Everything outside the sheet asks `bridge.settle` itself.
+  let passing=false
   async function beforeLeaving(ev:Event){
     if(!root.isConnected){document.removeEventListener('click',beforeLeaving,true);return}
-    const button=(ev.target as Element).closest<HTMLElement>('button')
-    if(!session?.pending()||!button||button.closest('.trackers'))return
+    const button=(ev.target as Element).closest<HTMLElement>('[data-hero]')
+    if(passing||!session?.pending()||!button||button.closest('.trackers'))return
     ev.preventDefault();ev.stopImmediatePropagation()
-    try{await session.flush()}catch(err){
-      host.notify('Tracker changes are kept on this device but not saved yet. '+String(err))
-      session.leave();session=undefined
-    }
-    if(button.isConnected)button.click()
+    if(!await bridge.settle()||!button.isConnected)return
+    passing=true
+    try{button.click()}finally{passing=false}
   }
-  function whenHidden(){
-    if(!root.isConnected)document.removeEventListener('visibilitychange',whenHidden)
-    else if(document.hidden&&session?.pending())session.flush().catch(()=>{/* The note on this device remains. */})
+  function whenHidden(ev:Event){
+    if(!root.isConnected){
+      document.removeEventListener('visibilitychange',whenHidden)
+      window.removeEventListener('pagehide',whenHidden)
+    }else if((document.hidden||ev.type==='pagehide')&&session?.pending())
+      session.flush().catch(()=>{/* The note on this device remains. */})
   }
   document.addEventListener('click',beforeLeaving,true)
   document.addEventListener('visibilitychange',whenHidden)
-  return {open,act,input}
+  window.addEventListener('pagehide',whenHidden)
+  return {open,close,act,input}
 }

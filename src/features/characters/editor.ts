@@ -12,8 +12,8 @@ import {button,strip} from './ui.ts'
 import {bindRoster,rosterView} from './roster.ts'
 import {bindTable} from './table.ts'
 import {bridge} from './tracker-bridge.ts'
-import {closedPanel} from './tracker-panel.ts'
-import {recoverTrackers} from './tracker-session.ts'
+import {closedPanel,leftovers} from './tracker-panel.ts'
+import {dropNote,recoverTrackers,useNote,type Note} from './tracker-session.ts'
 import {steps,tabs} from './steps/index.ts'
 import {totals} from './steps/abilities.ts'
 import {carried} from './steps/equipment.ts'
@@ -28,7 +28,7 @@ type Host={
 export function mount(root:HTMLElement,rows:Row[],host:Host){
   root.className='heroes stack'
   const b=newBuilder(rows)
-  let dirty=false,saving=false
+  let dirty=false,saving=false,outdated:Note[]=[]
   const change=()=>{dirty=true;host.dirty(true)}
   const byId=(id:string)=>rows.find(r=>r.id===id)
   // Tracker changes save without a redraw, so this copy of the entries has to follow.
@@ -36,8 +36,9 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   const table=bindTable(root,b,{update,notify:host.notify})
 
   function party(){
+    table.close()
     b.existing=undefined;b.mode='';dirty=false;host.dirty(false)
-    root.innerHTML=rosterView(rows)
+    root.innerHTML=leftovers(outdated,rows)+rosterView(rows)
     bindRoster(root,rows)
     const file=root.querySelector<HTMLInputElement>('#hero-file')!
     file.onchange=async()=>{
@@ -54,7 +55,10 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     root.inert=true
     try{
       b.data=await loadCatalog(rows)
+      // What an earlier visit left behind is saved first, so the sheet opens with it.
+      await recovery
       if(!root.isConnected)return
+      r=r&&byId(r.id)
       b.existing=r;b.title=r?.title||imported?.title||'';b.body=r?.body||String(imported?.body||'')
       b.hero=imported?.hero||(r?.fields.hero?read(r.fields.hero):blank())
       b.notes=[];b.panel=closedPanel()
@@ -141,6 +145,15 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     try{await host.save(row)}finally{saving=false;root.inert=false}
   }
 
+  async function decide(op:string,key:string){
+    const note=outdated.find(n=>n.key===decodeURIComponent(key))
+    if(!note)return
+    if(op==='use-note')update(await useNote(note))
+    else dropNote(note)
+    outdated=outdated.filter(n=>n!==note)
+    party()
+  }
+
   const field=(k:string)=>root.querySelector<HTMLInputElement>('[data-h="'+k+'"]')?.value.trim()||''
 
   async function act(key:string){
@@ -151,6 +164,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       case 'guided':case 'quick':case 'advanced':return start(op)
       case 'open':case 'edit':case 'rebuild':return start(op,byId(arg))
       case 'notes':return host.show(byId(arg)!)
+      case 'use-note':case 'drop-note':return decide(op,arg)
       case 'import':return root.querySelector<HTMLInputElement>('#hero-file')!.click()
       case 'back':if(!dirty||confirm('Discard unsaved character changes?'))party();return
       case 'tab':b.tab=+arg;draw();root.scrollIntoView({block:'start'});return
@@ -178,9 +192,10 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     if(key)act(key).catch(err=>host.notify(err instanceof Error?err.message:String(err)))
   }
   party()
-  recoverTrackers(rows).then(saved=>{
-    if(!saved||!root.isConnected)return
-    update(saved)
-    if(!b.mode)party()
-  }).catch(err=>host.notify(String(err)))
+  const recovery=recoverTrackers(rows).then(found=>{
+    if(!root.isConnected)return
+    outdated=found.outdated
+    if(found.rows)update(found.rows)
+    if(!b.mode&&(found.rows||outdated.length))party()
+  }).catch(err=>host.notify(err instanceof Error?err.message:String(err)))
 }

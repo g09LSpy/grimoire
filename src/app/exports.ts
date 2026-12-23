@@ -27,7 +27,7 @@ export function chooseSelection(){
   modal('Export selection','<div class="preview">'+rows.join('')+'</div>',async()=>{
     await pack(state.vault.records.filter((_,i)=>$<HTMLInputElement>('#pick'+i).checked))
     closeDialog()
-  },'Export selected')
+  },'Export selected',false)
 }
 
 export function confirmRestore(id:string){

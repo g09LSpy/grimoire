@@ -19,7 +19,7 @@ const templatesFor=(kind:string)=>kind==='NPCs'?['Witness','Merchant','Contact']
 
 export function templatePicker(kind:string){
   const names=templatesFor(kind)
-  return names.length?`<div class="actions"><select id="template" aria-label="Template">${options(names)}</select>`+
+  return names.length?`<div class="actions"><select data-choice id="template" aria-label="Template">${options(names)}</select>`+
     `${button('insert-template','Append template')}</div>`:''
 }
 

@@ -1,15 +1,20 @@
 // The <dm-journal> element: global event wiring, first load and the offline worker.
 import {revise} from '../core/journal.ts'
+import {bridge} from '../features/characters/tracker-bridge.ts'
 import {act} from './actions.ts'
 import {load,put,switchCampaign} from './changes.ts'
-import {dialog,error,notify} from './dialog.ts'
+import {askDiscard,changedDialog,closeDialog,dialog,error,notify} from './dialog.ts'
 import {show} from './record-show.ts'
 import {palette} from './search.ts'
 import {state,byId,unsaved} from './state.ts'
-import {autoKey,bridge,checkUpdates,nativeUpdates} from './updates.ts'
+import {autoKey,bridge as desktop,checkUpdates,nativeUpdates} from './updates.ts'
 
 // A [[wiki link]] opens its entry if the title is unique, and searches otherwise.
-function followLink(title:string){
+async function followLink(title:string){
+  // The entry could be changed from its dialog, and the redraw after that would close the editor.
+  if(unsaved()){notify('Save or discard changes first.');return}
+  if(changedDialog()){askDiscard(()=>{closeDialog();followLink(title).catch(error)});return}
+  if(!await bridge.settle())return
   const matches=state.vault.records.filter(x=>x.title===title)
   if(matches.length===1)show(matches[0])
   else palette(title)
@@ -19,7 +24,7 @@ function onClick(ev:Event){
   const button=(ev.target as Element).closest<HTMLButtonElement>('button')
   if(!button||state.busy)return
   const {link,action,id}=button.dataset
-  if(link)followLink(link)
+  if(link)followLink(link).catch(error)
   else if(action)act(action,id).catch(error)
 }
 
@@ -33,7 +38,7 @@ function tickTask(box:HTMLInputElement){
   const r=byId(box.dataset.task!)!
   box.disabled=true
   state.busy=true
-  put(revise(r,{fields:{...r.fields,done:box.checked}}))
+  put(revise(r,{fields:{...r.fields,done:box.checked}}),[],{minor:true})
     .catch(err=>{box.checked=!box.checked;box.disabled=false;error(err)})
     .finally(()=>{state.busy=false})
 }
@@ -41,8 +46,8 @@ function tickTask(box:HTMLInputElement){
 function onChange(ev:Event){
   const box=ev.target as HTMLInputElement
   if(box.id==='campaign-switch'){
-    if(!state.busy&&!state.featureDirty)switchCampaign(box.value).catch(error)
-    else box.value=state.active
+    if(state.busy||unsaved())box.value=state.active
+    else switchCampaign(box.value).catch(error).finally(()=>{box.value=state.active})
     return
   }
   if(box.id==='auto-check'){localStorage.setItem(autoKey,box.checked?'yes':'no');return}
@@ -51,7 +56,7 @@ function onChange(ev:Event){
 }
 
 function registerOfflineWorker(){
-  if(bridge||!('serviceWorker' in navigator))return
+  if(desktop||!('serviceWorker' in navigator))return
   if(!['https:','http:'].includes(location.protocol)||location.hostname==='tauri.localhost')return
   navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>notify('Offline cache unavailable.'))
 }
@@ -71,7 +76,7 @@ export class Journal extends HTMLElement {
 // Closing the window with unsaved editor work asks first.
 export function guardUnload(){
   window.addEventListener('beforeunload',event=>{
-    if(!unsaved())return
+    if(!unsaved()&&!changedDialog())return
     event.preventDefault()
     event.returnValue=true
   })

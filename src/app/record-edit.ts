@@ -68,8 +68,7 @@ async function save(kind:string,r:Row,fields:string[],existing?:Row){
     tags:chosenTags(r),
     review:$<HTMLInputElement>('#reviewed')?.checked?[]:r.review
   }
-  const assets=file?[...state.vault.assets,{id:imageId!,blob:file}]:state.vault.assets
-  await put(existing?revise(r,changes):{...r,...changes},assets)
+  await put(existing?revise(r,changes):{...r,...changes},file?[{id:imageId!,blob:file}]:[])
   if(!existing&&kind==='Campaign'&&state.active!==r.id)await switchCampaign(r.id)
 }
 

@@ -4,22 +4,21 @@ import * as tools from '../features/campaign/editor.ts'
 import type {Context} from '../core/context.ts'
 import type {VaultRecord as Row,Asset} from '../sync/vault.ts'
 import {act} from './actions.ts'
-import {commit,put} from './changes.ts'
+import {change,commitChanges} from './changes.ts'
 import {error,notify} from './dialog.ts'
 import {download} from './exports.ts'
 import {hooks} from './hooks.ts'
 import {$} from './markup.ts'
-import {show} from './record-show.ts'
-import {state,byId,persist} from './state.ts'
+import {imageOf,show} from './record-show.ts'
+import {state,byId} from './state.ts'
 
-async function saveFeature(records:Row[],changed:Row[],added:Asset[]){
-  if(state.busy||records!==state.vault.records)throw Error('Reload the entry before saving.')
+const busy='Another change is being saved. Try again in a moment.'
+
+/** Editors get the entries as they were when they opened, and hand back only what they changed. */
+async function saveFeature(opened:Row[],changed:Row[],added:Asset[]){
+  if(state.busy)throw Error(busy)
   state.busy=true
-  try{
-    const updates=new Map(changed.map(r=>[r.id,r]))
-    const next=[...state.vault.records.map(r=>updates.get(r.id)||r),...changed.filter(r=>!byId(r.id))]
-    await commit(next,[...state.vault.assets,...added])
-  }finally{state.busy=false}
+  try{await commitChanges(changed,{added,opened})}finally{state.busy=false}
 }
 
 async function mountFeature(stale:()=>boolean){
@@ -46,10 +45,10 @@ async function mountCharacters(stale:()=>boolean){
     show,notify,download,
     dirty:value=>{state.heroDirty=value},
     save:async row=>{
-      if(state.busy)throw Error('Save already in progress.')
+      if(state.busy)throw Error(busy)
       state.busy=true
       try{
-        await put(row)
+        await commitChanges([row])
         state.heroDirty=false
         notify('Character saved')
       }finally{state.busy=false}
@@ -57,11 +56,13 @@ async function mountCharacters(stale:()=>boolean){
   })
 }
 
-async function saveAtlas(rows:Row[],id:string){
-  if(state.busy)throw Error('Save already in progress.')
+async function saveAtlas(opened:Row[],rows:Row[],id:string){
+  if(state.busy)throw Error(busy)
   state.busy=true
   try{
-    await persist(rows,state.vault.assets)
+    // The editor hands back every entry it knows. Those it did not touch may be out of date by now.
+    const known=new Set(opened)
+    await change(rows.filter(r=>!known.has(r)),{opened})
     state.atlasId=id
     state.atlasDirty=false
     await hooks.render()
@@ -71,11 +72,13 @@ async function saveAtlas(rows:Row[],id:string){
 
 async function mountMaps(stale:()=>boolean){
   const {mount}=await import('../features/maps/editor.ts')
+  await tools.loadBackgrounds(state.vault.records,imageOf)
   if(stale())return
-  mount($('#atlas'),state.vault.records,state.atlasId,{
+  const opened=state.vault.records
+  mount($('#atlas'),opened,state.atlasId,{
     dirty:value=>{state.atlasDirty=value},notify,show,
     navigate:id=>{state.atlasId=id;hooks.render().catch(error)},
-    save:saveAtlas
+    save:(rows,id)=>saveAtlas(opened,rows,id)
   })
 }
 

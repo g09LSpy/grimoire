@@ -1,4 +1,5 @@
 // Draws the current chapter: build the page, paint the frame, mount the editor.
+import {bridge} from '../features/characters/tracker-bridge.ts'
 import {chapter} from './chapter.ts'
 import {campaignHeader,home} from './home.ts'
 import {hasFeatureRoot,mountEditor} from './mounts.ts'
@@ -32,6 +33,8 @@ function nowPlaying(){
 
 export async function render(){
   if(!started){started=true;openAddress();bindShell()}
+  // The page is about to be replaced, and with it an open character sheet.
+  await bridge.leave()
   const stamp=++latest
   const stale=()=>stamp!==latest
   // Decided before any await, so it matches the body even if the chapter changes meanwhile.
