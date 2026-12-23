@@ -32,9 +32,9 @@ function open(id:string,title:string,html:string,name=''){
 }
 
 // ---- How many, to whom, for how much
-export type Deal={who?:string,qty:number,each:number,note:string}
+export type Deal={who?:string,qty:number,/** Not a number when nobody names a price. */ each:number,note:string}
 export type Ask={title:string,button:string,/** Who can get it, or buy it. */ who?:{label:string,list:[string,string][],now?:string},
-  /** No more than this. */ most?:number,qty?:number,each?:number|'unknown',eachLabel?:string,/** One sum, such as coins that are spent. */ sum?:string,note?:string,noteLabel?:string,
+  /** No more than this. */ most?:number,qty?:number,each?:number|'unknown',/** A price may be left out. */ blank?:boolean,eachLabel?:string,/** One sum, such as coins that are spent. */ sum?:string,note?:string,noteLabel?:string,
   hint?:string,/** Says what the numbers come to. */ tell?:(d:Deal)=>string,done:(d:Deal)=>Promise<void>}
 export function askDeal(a:Ask){
   const priced=a.each!==undefined
@@ -55,7 +55,8 @@ export function askDeal(a:Ask){
     const fail=(text:string,name:string)=>{form.querySelector('.error')!.textContent=text;form.querySelector<HTMLInputElement>(`[name=${name}]`)?.select()}
     const d=read()
     if(!Number.isSafeInteger(d.qty)||d.qty<0||a.most!==undefined&&d.qty>a.most)return fail(a.most!==undefined&&d.qty>a.most?`There ${a.most===1?'is':'are'} only ${a.most}.`:'Enter how many, as a whole number.','qty')
-    if((priced||a.sum!==undefined)&&(!Number.isSafeInteger(d.each)||d.each<0))return fail('Enter an amount such as 12 gp 3 sp.',priced?'each':'sum')
+    const open=priced&&(d.qty===0||a.blank&&!val('each').trim())
+    if(!open&&(priced||a.sum!==undefined)&&(!Number.isSafeInteger(d.each)||d.each<0))return fail('Enter an amount such as 12 gp 3 sp.',priced?'each':'sum')
     busy=true
     a.done(d).then(()=>dialog.close(),err=>{form.querySelector('.error')!.textContent=err instanceof Error?err.message:String(err)}).finally(()=>{busy=false})
   }

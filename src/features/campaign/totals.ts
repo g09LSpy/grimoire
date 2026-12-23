@@ -88,7 +88,7 @@ export function gearTotals(rows:Row[],lookup:(id:string)=>Goods|undefined=()=>un
       const own=byId.get(stack.id),official=own?undefined:lookup(stack.id)
       if(own)carried.add(own.id)
       const plain=own?gear(own):{weight:pounds(official?.weight),copper:official?.price as number|undefined}
-      const copper=plain.copper??valued(own?.kind==='Gear'?custom(own):official as Item|undefined,stack),weight=plain.weight??(official||own?undefined:0)
+      const copper=stack.worth??plain.copper??valued(own?.kind==='Gear'?custom(own):official as Item|undefined,stack),weight=plain.weight??(official||own?undefined:0)
       count(to,stack.as??own?.title??official?.title??String(stack.title??'Unknown item'),amount(stack.qty),weight,copper)
     }
   }

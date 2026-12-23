@@ -18,19 +18,26 @@ export function openStore(rows:Row[],official:Item[],equipment:Item[],image:(id?
   const pictures=pictureRows(rows.filter(isPicture))
   const item=(id:string)=>byId.get(id)
   const pictureOf=(x?:Item)=>x&&image((x.custom?rowsById:pictures).get(x.id)?.imageId)
+  /** Homebrew that has another name by now goes by that name everywhere. */
+  const live=<T extends Named>(s:T):T=>{
+    const now=item(s.id)?.title
+    return !now||now===s.title?s:{...s,title:now,...s.as?{as:s.as.replace(s.title,()=>now)}:{}}
+  }
   return {
     rows,items,item,pictureOf,row:(id:string)=>rowsById.get(id),
     campaign:rows.find(r=>r.kind==='Campaign'),heroes:rows.filter(r=>r.kind==='Characters').sort(byName),
+    live,name:(s:Named)=>nameOf(live(s)),
     /** What one of them is worth in copper. Undefined when nobody can say. */
-    value:(s:Pick<Stack,'id'|'as'|'worth'>):number|undefined=>{
-      const x=item(s.id)
+    value:(raw:Named&Pick<Stack,'worth'>):number|undefined=>{
+      const s=live(raw),x=item(s.id)
       return s.worth??(!x||!s.as&&versions(x).length>1?undefined:worthOf(x,s.as))
     },
-    tier:(s:Pick<Stack,'id'|'as'>)=>{const x=item(s.id);return x&&tierOf(x,s.as)},
+    tier:(s:Named)=>{const x=item(s.id);return x&&tierOf(x,live(s).as)},
     thumb:(s:Stack)=>{const x=item(s.id);return thumb(s,x,pictureOf(x))},
     chance:(source:Source,recent:string[]):Chance=>({library:tableLibrary(rows).library,items:items.filter(x=>isFree(x,rowsById.get(x.id))),equipment,source,recent})
   }
 }
+type Named=Pick<Stack,'id'|'title'|'as'>
 export type Store=ReturnType<typeof openStore>
 export const stashName='Party stash'
 export const ownerName=(r:Row)=>r.kind==='Campaign'?stashName:r.title
@@ -55,8 +62,10 @@ export const describe=(store:Store,s:Stack)=>{
   return [x?.custom?'Homebrew':'',x?.custom&&group==='Custom'?'':group,!x&&!isLoose(s.id)?'Its entry is gone':'',s.note?'“'+s.note+'”':''].filter(Boolean).join(' · ')
 }
 /** One line of goods: picture, name, what it is, worth, buttons. */
-export const goodsRow=(store:Store,s:Stack,{figureHtml='',actionsHtml='',key='',cls='',countHtml}:{figureHtml?:string,actionsHtml?:string,key?:string,cls?:string,countHtml?:string}={})=>
-  `<li class="goods${cls?' '+cls:''}"${attrs({'data-line':key||undefined})}>${store.thumb(s)}<div class="goods-words"><p class="goods-name">${countHtml??(s.qty>1?`<b class="count-of">${s.qty}</b> `:'')}${nameButton(store,s)}${tierBadge(store.tier(s))}</p>
+export const goodsRow=(store:Store,raw:Stack,{figureHtml='',actionsHtml='',key='',cls='',countHtml}:{figureHtml?:string,actionsHtml?:string,key?:string,cls?:string,countHtml?:string}={})=>{
+  const s=store.live(raw)
+  return `<li class="goods${cls?' '+cls:''}"${attrs({'data-line':key||undefined})}>${store.thumb(s)}<div class="goods-words"><p class="goods-name">${countHtml??(s.qty>1?`<b class="count-of">${s.qty}</b> `:'')}${nameButton(store,s)}${tierBadge(store.tier(s))}</p>
   <small>${e(describe(store,s))}</small></div><div class="goods-figure">${figureHtml}</div>${actionsHtml?`<div class="goods-actions">${actionsHtml}</div>`:''}</li>`
+}
 export const blank=(title:string,text:string,actionsHtml='')=>`<div class="blank"><h3>${e(title)}</h3><p>${e(text)}</p>${actionsHtml?`<div class="actions">${actionsHtml}</div>`:''}</div>`
 export {icon}

@@ -10,12 +10,14 @@ import {importRows} from '../src/app/remap.ts'
 import {tableLibrary} from '../src/features/tables/sources.ts'
 import {faceOf} from '../src/features/gear/face.ts'
 import {gearKind,isMagic,shelfOf,shelves} from '../src/features/gear/kinds.ts'
-import {added,atOf,giftsOf,holdingOf,shares} from '../src/features/gear/holding.ts'
+import {added,giftsOf,holdingOf,shares} from '../src/features/gear/holding.ts'
 import {basesOf,isSpent,madeFrom,tierOf,versions,worthOf} from '../src/features/gear/worth.ts'
+import {openStore} from '../src/features/gear/parts.ts'
+import {duplicate} from '../src/features/campaign/duplicate.ts'
 import {pick} from '../src/features/gear/pool.ts'
-import {asked,newName,newShop,newStock,newTill,offered,shopOf,towns} from '../src/features/gear/shop.ts'
+import {asked,newName,newShop,newStock,newTill,offered,setKeeper,setShop,shopOf,stocked,towns} from '../src/features/gear/shop.ts'
 import {budgetOf,hoardOf,hoardText,purseOf,rerollLine,rollTreasure,sizes,worthOfLine} from '../src/features/gear/treasure.ts'
-import {buy,handOut,handOver,sell,setHoard,setStack,splitCoins,takeBack,together,undoOf} from '../src/features/gear/trades.ts'
+import {buy,handOut,handOver,putIn,sell,setPurse,setHoard,setStack,splitCoins,takeBack,together,undoOf} from '../src/features/gear/trades.ts'
 import {gearTables,places,shopKinds} from '../src/features/gear/words.ts'
 
 const load=k=>JSON.parse(readFileSync(new URL('../src/data/rules/'+k+'.json',import.meta.url))).map(hydrate)
@@ -137,12 +139,12 @@ test('buying and selling move the goods and the coins, and nothing else',()=>{
   assert.equal(rows[0].body,'Her notes.')
   assert.throws(()=>save(rows,buy(rows[1],good,1,500,rows[0])),/not enough coin/)
   assert.throws(()=>save([hero,shop],buy(shop,good,4,1,hero)),/only 3 left/)
-  const pack=holdingOf(rows[0]).pack
-  rows=save(rows,sell(rows[1],rows[0],atOf(pack,pack[0]),1,250,salt))
+  rows=save(rows,sell(rows[1],rows[0],{key:salt.id+'|',nth:0},1,250,salt))
   assert.deepEqual(goods(rows)[0],['Mira',450,['1 Harbour Salt']])
   assert.deepEqual([shopOf(rows[1]).till,shopOf(rows[1]).stock.map(g=>[g.qty,g.price])],[2750,[[2,500]]])
-  assert.throws(()=>sell(rows[1],rows[0],atOf(holdingOf(rows[0]).pack,holdingOf(rows[0]).pack[0]),1,9999,salt),/that much coin/)
-  assert.deepEqual([offered({id:salt.id,title:'x',qty:1},salt),offered({id:'loot:1',title:'Ruby',qty:1,worth:700}),asked(good,150),asked({...good,price:1},50)],[250,700,750,1])
+  assert.throws(()=>sell(rows[1],rows[0],{key:salt.id+'|',nth:0},1,9999,salt),/that much coin/)
+  assert.deepEqual([offered({id:salt.id,title:'x',qty:1},salt),offered({id:'loot:1',title:'Ruby',qty:1,worth:700}),asked(good,150),asked({...good,price:1},50)],[500,700,750,1])
+  assert.equal(offered({id:lantern.id,title:'x',qty:1},lantern),20000)
 })
 
 test('handing over from the stash remembers who got it, and coins are shared without losing any',()=>{
@@ -183,6 +185,24 @@ test('many small deals in one evening leave the older versions of an entry alone
 })
 const setStackless=(r,i)=>handOut([{key:'k',kind:'thing',id:'loot:'+i,title:'Thing '+i,qty:1}],r,r,()=>undefined)[0].change(r)
 
+test('what a deal throws away stays in the history, and buying and undoing does not fill it',()=>{
+  const stock=['a','b','c'].map(id=>({id,title:id.toUpperCase(),qty:1,price:10}))
+  let shop={...newShop('S',{kind:'market',town:'town',stock:[],rate:100,till:0}),body:'Careful words.'}
+  for(const g of stock)shop=setShop(shop,{stock:[...shopOf(shop).stock,g]})
+  shop=setShop(shop,{stock:[]},{whole:true})
+  assert.equal(shopOf(shop.history[0]).stock.length,3,'the shelf from before the new stock')
+  for(let i=0;i<40;i++)shop=setShop({...shop,fields:{...shop.fields,trade:{...shop.fields.trade,at:'2020-01-01T00:00:00Z'}}},{till:i})
+  assert.ok(shop.history.some(v=>shopOf(v).stock.length===3))
+  let hero=entry('Characters','Mira','Her story.',{purse:1000})
+  hero={...hero,revision:2,history:[{...hero,history:undefined,body:'First words'}]}
+  for(let i=0;i<20;i++){
+    const after=putIn(hero.id,{id:'x',title:'X',qty:1},-10).change(hero)
+    hero=takeBack(undoOf('',[hero.id],[hero],[after]),[after])[0].change(after)
+  }
+  assert.deepEqual([holdingOf(hero),hero.fields.pack],[{pack:[],purse:1000},undefined])
+  assert.ok(hero.history.some(v=>v.body==='First words'))
+})
+
 test('a treasure is handed out whole, and what the DM wrote under its list stays',()=>{
   const lines=[{key:'a',kind:'coins',id:'loot:c',title:'Coins',qty:1,worth:4200},{key:'b',kind:'gem',id:'loot:g',title:'Ruby',qty:2,worth:5000},
     {key:'c',kind:'magic',id:lantern.id,title:lantern.title,qty:1}]
@@ -209,6 +229,46 @@ test('two gems of different value stay two piles, and broken packs are read with
   assert.deepEqual(holdingOf(entry('Campaign','C','',{stash:[1]})),{pack:[],purse:0})
   assert.deepEqual(holdingOf(entry('Characters','C','',{pack:[null,{id:3},{id:'a',title:'A',qty:0}],purse:'x'})),{pack:[],purse:0})
   for(const bad of [undefined,7,[],{kind:'nonsense',stock:'x'}])assert.doesNotThrow(()=>shopOf(entry('Places','P','',{shop:bad})))
+})
+
+test('damaged goods from elsewhere do not break a page, and stay in their entry',()=>{
+  const odd=[{id:'a'},{id:'b',title:7,as:3,look:4,note:{},worth:'x',qty:'2'},{title:'no id',qty:1},'text',{id:'c',title:'C',qty:-1}]
+  const hero=entry('Characters','M','',{pack:odd.map(x=>x.id==='a'?{...x,qty:1}:x),purse:'1,234'})
+  assert.deepEqual(holdingOf(hero),{pack:[{id:'a',title:'Something without a name',qty:1},{id:'b',title:'Something without a name',qty:2}],purse:1234})
+  const more=putIn('m',{id:'b',title:'x',qty:1},6).change(hero)
+  assert.equal(more.fields.purse,1240)
+  assert.deepEqual(more.fields.pack.slice(-3),odd.slice(2),'what cannot be read is not thrown away')
+  assert.equal(holdingOf(more).pack.find(s=>s.id==='b').qty,3)
+  assert.throws(()=>putIn('m',{id:'b',title:'x',qty:1},6).change(entry('Characters','M','',{purse:'a lot'})),/does not hold a number/)
+  assert.equal(holdingOf(setPurse('m',50).change(entry('Characters','M','',{purse:'a lot'}))).purse,50)
+  const shop=entry('Places','S','',{shop:{kind:'market',stock:[...odd,{id:'d',title:'D',qty:1,price:12.5}]}})
+  assert.deepEqual(shopOf(shop).stock.map(g=>[g.qty,g.price]),[[2,undefined],[1,13]])
+  assert.equal(setShop(shop,{stock:[]}).fields.shop.stock.length,4)
+})
+
+test('a keeper keeps the other ties to the shop, and new stock leaves what was put there by hand',()=>{
+  const ties=[{role:'Enemy',id:'n1'},{odd:true}],shop=entry('Places','S','',{relations:ties,shop:{kind:'market'}})
+  assert.deepEqual(setKeeper(setKeeper(shop,'n1'),'n2').fields.relations,[...ties,{role:'Keeper',id:'n2'}])
+  assert.deepEqual(setKeeper(setKeeper(shop,'n1')).fields.relations,ties)
+  const mine={id:lantern.id,title:lantern.title,qty:1,price:40000,kept:true}
+  assert.ok(newStock(chance(),{kind:'smithy',town:'village'},[mine]).some(g=>g.id===lantern.id))
+  assert.equal(stocked([{...mine,note:'cracked'}],mine).length,2)
+})
+
+test('homebrew under a new name keeps its value, and a workbench entry its price in gold',()=>{
+  const record=entry('Gear','Moon Lamp','',{group:'Wondrous Item',rarity:'Rare'}),bench=entry('Gear','Old chest','',{Value:'25'})
+  const store=openStore([record,bench],[],[],()=>undefined),old={id:record.id,title:'Gull Lantern',qty:1}
+  assert.deepEqual([store.name(old),store.name({...old,as:'Gull Lantern (silver)'}),store.value(old)],['Moon Lamp','Moon Lamp (silver)',400000])
+  assert.equal(store.value({id:bench.id,title:'Old chest',qty:1}),2500)
+})
+
+test('the list in a kept treasure follows its goods, also after a price has changed',()=>{
+  const lines=[{key:'a',kind:'thing',id:salt.id,title:salt.title,qty:2},{key:'b',kind:'thing',id:'loot:x',title:'Map',qty:1}]
+  let note=entry('Notes','T',hoardText(lines,()=>500),{hoard:{lines,place:'',text:hoardText(lines,()=>500)}})
+  note=setHoard({...note,body:note.body+'\nMine.'},{lines:lines.slice(1)},()=>900)
+  assert.equal(note.body,hoardText(lines.slice(1),()=>900)+'\nMine.')
+  assert.equal(hoardOf(setHoard(setHoard(note,{given:'2026-01-01'}),{given:undefined})).given,undefined)
+  assert.equal(hoardOf(duplicate(setHoard(note,{given:'2026-01-01'}))).given,undefined)
 })
 
 test('copies of a campaign point at their own goods, buyers and shops',()=>{

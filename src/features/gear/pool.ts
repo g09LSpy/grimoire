@@ -58,8 +58,8 @@ export function pick(c:Chance,w:Wish):Offer|undefined{
   if(!found)return
   remember(c,found.item.id)
   const bases=basesOf(found.item,c.equipment)
-  // A Javelin of Lightning needs no telling that it is a javelin.
-  if(!bases.length||bases.length===1&&found.item.title.includes(bases[0].title))return found
+  // A Sun Blade is always a longsword. Its value includes that.
+  if(bases.length<2)return found
   const open=bases.filter(b=>(found.worth??0)+(b.price??0)<=(w.most??Infinity)),base=(open.length?open:bases)[between(c,0,(open.length||bases.length)-1)]
   const version=madeFrom(found.item,found.version,base)
   return {item:found.item,version,worth:worthOf(found.item,version)}

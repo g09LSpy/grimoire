@@ -9,7 +9,6 @@ import {act,box,byName,goodsRow,money,pickOne,type Store} from './parts.ts'
 import {sources,type Source} from './pool.ts'
 import {budgetOf,explained,hoardOf,lineKinds,sizes,stackOf,worthOfLine,type Ask,type Line,type Size} from './treasure.ts'
 import {places,type Place} from './words.ts'
-import {nameOf} from './holding.ts'
 
 export type TreasureDraft={title:string,place:Place,size:Size,/** The fight it is for. */ fight:string,/** Written by hand when there are no characters, or for others than all of them. */ level:number,heads:number,own:boolean,
   generosity:number,source:Source,lines:Line[],/** The entry it was opened from. */ from?:string}
@@ -25,10 +24,10 @@ export function askOf(d:TreasureDraft,store:Pick<Store,'heroes'|'row'>):Ask{
 export const kindLabel=(k:string)=>lineKinds.find(([id])=>id===k)![1]
 const placeName=(p:Place)=>places.find(([id])=>id===p)![1]
 
-export function lineRow(store:Store,l:Line,locks=true){
-  const name=l.kind==='coins'?'the coins':nameOf(l),each=l.worth??store.value(l)
-  const tools=(locks?act('roll-line',icon('dice'),l.key,'die square','Roll another '+kindLabel(l.kind).toLowerCase()+' instead of '+name,{disabled:!!l.locked})+
-    act('lock-line',icon(l.locked?'lock':'unlock'),l.key,'lock square',(l.locked?'Let go of ':'Keep ')+name,{'aria-pressed':String(!!l.locked)}):'')+
+export function lineRow(store:Store,l:Line,given=false){
+  const name=l.kind==='coins'?'the coins':store.name(l),each=l.worth??store.value(l)
+  const tools=given?'':act('roll-line',icon('dice'),l.key,'die square','Roll another '+kindLabel(l.kind).toLowerCase()+' instead of '+name,{disabled:!!l.locked})+
+    act('lock-line',icon(l.locked?'lock':'unlock'),l.key,'lock square',(l.locked?'Let go of ':'Keep ')+name,{'aria-pressed':String(!!l.locked)})+
     act('give-line','Give',l.key,'','Give '+name+' to somebody')+act('edit-line',icon('edit'),l.key,'quiet square','Change or remove '+name)
   if(l.kind==='coins')return `<li class="goods coins" data-line="${e(l.key)}"><span class="thumb">${icon('gear-coins')}</span><div class="goods-words"><p class="goods-name">Coins</p><small>${e(l.note??'')}</small></div>
     <div class="goods-figure">${e(price(l.worth))}</div><div class="goods-actions">${tools}</div></li>`
@@ -43,7 +42,7 @@ export function treasureView(store:Store,d:TreasureDraft,{back,evening}:{back:bo
   const enough=d.size!=='fight'||budgetOf(ask).value>0
   return `<div class="treasure">${opened?`<div class="page-top">${act('new-treasure','‹ A new treasure')}<div class="actions">${evening?act('tonight-hoard',e('Plan for '+evening),opened.id):''}${act('open','Notes and history',opened.id)}</div></div>
       <h2 tabindex="-1">${e(opened.title)}</h2>${given?`<p class="hint">Handed out on ${e(new Date(given).toLocaleDateString('en-GB',{day:'numeric',month:'long'}))}.</p>`:''}`:''}
-    <div class="asks">${pickOne('place','Where it lies',places,d.place)}${pickOne('size','How much',sizes.filter(([s])=>s!=='fight'||fights.length||d.size==='fight'),d.size)}
+    ${given?`<ul class="goods-list loot">${d.lines.map(l=>lineRow(store,l,true)).join('')}</ul><div class="actions">${act('again','Let it be found again')}</div>`:`<div class="asks">${pickOne('place','Where it lies',places,d.place)}${pickOne('size','How much',sizes.filter(([s])=>s!=='fight'||fights.length||d.size==='fight'),d.size)}
       ${d.size==='fight'?pickOne('fight','Which fight',fights.map((r):[string,string]=>[r.id,r.title+' ('+xpOfFight(r).toLocaleString('en-GB')+' XP)']),d.fight):''}
       ${known.length?pickOne('who','For',[['party',`The party (level${new Set(known).size>1?'s':''} ${[...new Set(known)].sort((a,b)=>a-b).join(', ')})`],['own','Other numbers']],d.own?'own':'party'):''}
       ${numbers?box('heads','Characters',d.heads,{type:'number',min:1,max:12,inputmode:'numeric'})+box('level','Level',d.level,{type:'number',min:1,max:20,inputmode:'numeric'}):''}
@@ -53,7 +52,7 @@ export function treasureView(store:Store,d:TreasureDraft,{back,evening}:{back:bo
     ${d.lines.length?`<ul class="goods-list loot">${d.lines.map(l=>lineRow(store,l)).join('')}</ul>`:'<p class="empty">Nothing rolled yet.</p>'}
     <div class="adders" role="group" aria-label="Add to this treasure">${lineKinds.map(([k,label,i])=>act('more-line',icon(i)+label,k,'','Add: '+label.toLowerCase())).join('')}${act('add-line',icon('plus')+'Choose an item')}</div>
     ${d.lines.length?`<div class="keep-bar"><p class="sum"><small>In all</small> ${e(price(total(store,d.lines)))}</p>${store.campaign?act('to-stash','Put it all in the stash','','primary'):''}
-      ${opened?act('save-hoard','Save changes'):act('keep-hoard','Keep it for later')}<p class="error" role="alert"></p></div>`:''}
+      ${opened?act('save-hoard','Save changes'):act('keep-hoard','Keep it for later')}<p class="error" role="alert"></p></div>`:''}`}
     ${kept.length?`<section class="waiting"><h2>Kept for later</h2><ul class="hoards">${kept.map(r=>{
       const h=hoardOf(r)!
       return `<li><button type="button" data-gear="hoard" data-key="${e(r.id)}"${r.id===d.from?' aria-current="true"':''}>${icon('gear-chest')}<span><strong>${e(r.title)}</strong><small>${h.given?'Handed out':[h.place?placeName(h.place):'',h.lines.length===1?'1 thing':h.lines.length+' things',price(total(store,h.lines))].filter(Boolean).join(' · ')}</small></span></button></li>`

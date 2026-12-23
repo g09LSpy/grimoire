@@ -6,7 +6,7 @@ import {credit,icon} from '../../ui/components.ts'
 import {price} from '../library/ui.ts'
 import {valuesOf} from '../people/record.ts'
 import {picture} from './face.ts'
-import {holdingOf,nameOf,type Stack} from './holding.ts'
+import {holdingOf,type Stack} from './holding.ts'
 import {act,blank,box,byName,goodsRow,money,ownerName,pickOne,type Store} from './parts.ts'
 import {sources,type Source} from './pool.ts'
 import {asked,isShop,keeperOf,kindName,offered,shopOf,townName,towns,type Good,type Shop,type Town} from './shop.ts'
@@ -48,7 +48,7 @@ export function newShopView(store:Store,d:ShopDraft,keeper:Keeper,back:boolean){
       ${people.length?`<optgroup label="Your NPCs">${people.map(r=>`<option value="${e(r.id)}"${r.id===who?' selected':''}>${e(r.title)}</option>`).join('')}</optgroup>`:''}</select></label><div class="tools">${die('roll-keeper','keeper','',keeper.mode!=='new')}</div></div>
     ${keeper.mode==='new'&&keeper.line?`<p class="keeper-line">${e(keeper.line)}</p>`:''}
     <section><div class="split"><h2>On the shelves</h2>${act('add-shelf',icon('plus')+'Add something')}</div>
-      ${d.stock.length?`<ul class="goods-list">${d.stock.map(g=>goodsRow(store,g,{key:g.key,figureHtml:money(g.price,'you name it'),actionsHtml:die('roll-good','thing instead of '+nameOf(g),g.key,!!g.locked)+lock('lock-good',nameOf(g),g.key,!!g.locked)+act('drop-good',icon('close'),g.key,'square','Leave out '+nameOf(g))})).join('')}</ul>`:
+      ${d.stock.length?`<ul class="goods-list">${d.stock.map(g=>goodsRow(store,g,{key:g.key,figureHtml:money(g.price,'you name it'),actionsHtml:die('roll-good','thing instead of '+store.name(g),g.key,!!g.locked)+lock('lock-good',store.name(g),g.key,!!g.locked)+act('drop-good',icon('close'),g.key,'square','Leave out '+store.name(g))})).join('')}</ul>`:
         `<p class="empty">${d.source==='own'?'None of your homebrew suits this kind of shop. Try another kind, or add something yourself.':'The shelves are empty. Roll, or add something yourself.'}</p>`}</section>
     <div class="keep-bar"><button type="button" class="primary" data-gear="save-shop" data-key="">Open this shop</button><p class="error" role="alert"></p></div></div>`
 }
@@ -61,11 +61,11 @@ export function shopView(store:Store,r:Row,buyerId:string,evening?:{title:string
   const good=(g:Good,i:number)=>{
     const now=asked(g,s.rate)
     return goodsRow(store,g,{key:'g'+i,figureHtml:money(now,'you name it')+(s.rate!==100&&g.price?`<small><s>${e(price(g.price))}</s></small>`:''),
-      actionsHtml:(buyer?act('buy','Buy',String(i),now!==undefined&&now<=purse?'primary':'','Buy '+nameOf(g)):'')+act('edit-good',icon('edit'),String(i),'quiet square','Price, number or remove: '+nameOf(g))})
+      actionsHtml:(buyer?act('buy','Buy',String(i),now!==undefined&&now<=purse?'primary':'','Buy '+store.name(g)):'')+act('edit-good',icon('edit'),String(i),'quiet square','Price, number or remove: '+store.name(g))})
   }
   const sellButton=(key:string,x:Stack)=>{
     const each=offered(x,store.item(x.id))
-    return act('sell-here','Sell'+(each===undefined?'':' for '+price(Math.min(each,s.till))),key,'','Sell '+nameOf(x)+' to the shop')
+    return act('sell-here','Sell'+(each===undefined?'':' for '+price(Math.min(each,s.till))),key,'','Sell '+store.name(x)+' to the shop')
   }
   return `<div class="shop"><div class="page-top">${act('back','‹ All shops')}<div class="actions">${evening?act('tonight',e((evening.has?'In ':'Plan for ')+evening.title),r.id,'','',{disabled:evening.has}):''}
       ${act('open',"Notes and history",r.id)}</div></div>

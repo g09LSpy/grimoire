@@ -1,14 +1,13 @@
 // Goods and coins that change hands. Each deal is a list of changes to entries, saved together or not at all.
-import {revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import type {Item} from '../library/data.ts'
-import {added,hold,holdingOf,isLoose,nameOf,paid,quietly,remember,shares,stackAt,taken,type At,type Gift,type Holding,type Stack} from './holding.ts'
+import {added,hold,holdingOf,isLoose,nameOf,paid,purseIn,quietly,remember,shares,stackAt,taken,type At,type Gift,type Holding,type Stack} from './holding.ts'
 import {isMagic} from './kinds.ts'
 import {resale,setShop,shopOf,stocked,unstocked,type Good} from './shop.ts'
 import {goodsOf,hoardOf,hoardText,purseOf,stackOf,type Hoard,type Line} from './treasure.ts'
 
 export type Change={id:string,change:(r:Row)=>Row}
-const onto=(id:string,work:(h:Holding)=>Partial<Holding>):Change=>({id,change:r=>hold(r,work(holdingOf(r)))})
+const onto=(id:string,work:(h:Holding,r:Row)=>Partial<Holding>,whole=false):Change=>({id,change:r=>hold(r,work(holdingOf(r),r),{},{whole})})
 /** Two changes of one entry follow each other. */
 export function together(list:Change[]):Change[]{
   const byId=new Map<string,Change['change']>()
@@ -16,10 +15,10 @@ export function together(list:Change[]):Change[]{
   return [...byId].map(([id,change])=>({id,change}))
 }
 export const plainStack=({id,title,as,worth,note,look}:Stack):Omit<Stack,'qty'>=>({id,title,...as?{as}:{},...worth!==undefined?{worth}:{},...note?{note}:{},...look?{look}:{}})
-export const putIn=(to:string,s:Stack,copper=0):Change=>onto(to,h=>({pack:added(h.pack,plainStack(s),s.qty),...copper?{purse:paid(h.purse,copper)}:{}}))
-export const coinsTo=(to:string,copper:number):Change=>onto(to,h=>({purse:paid(h.purse,copper)}))
-export const setPurse=(to:string,copper:number):Change=>onto(to,()=>({purse:paid(0,copper)}))
-export const takeOut=(from:string,at:At,qty:number,copper=0):Change=>onto(from,h=>({pack:taken(h.pack,at,qty).pack,...copper?{purse:paid(h.purse,copper)}:{}}))
+export const putIn=(to:string,s:Stack,copper=0):Change=>onto(to,(h,r)=>({pack:added(h.pack,plainStack(s),s.qty),...copper?{purse:paid(purseIn(r),copper)}:{}}))
+export const coinsTo=(to:string,copper:number):Change=>onto(to,(_,r)=>({purse:paid(purseIn(r),copper)}))
+export const setPurse=(to:string,copper:number):Change=>onto(to,()=>({purse:paid(0,copper)}),true)
+export const takeOut=(from:string,at:At,qty:number,copper=0):Change=>onto(from,(h,r)=>({pack:taken(h.pack,at,qty).pack,...copper?{purse:paid(purseIn(r),copper)}:{}}))
 export function setStack(owner:string,at:At,qty:number,note:string):Change{
   if(!Number.isSafeInteger(qty)||qty<0)throw Error('Enter how many, as a whole number.')
   return onto(owner,h=>{
@@ -27,7 +26,7 @@ export function setStack(owner:string,at:At,qty:number,note:string):Change{
     if(!old)throw Error('This is no longer there.')
     const {note:_,...rest}=old
     return {pack:h.pack.flatMap(s=>s!==old?[s]:qty?[{...rest,qty,...note.trim()?{note:note.trim()}:{}}]:[])}
-  })
+  },!qty)
 }
 const giftOf=(to:Row|undefined,s:Pick<Stack,'title'|'as'>,qty:number,item?:Item):Gift=>({at:new Date().toISOString(),...to?{to:to.id}:{},name:to?.title??'The party',what:(qty>1?qty+' × ':'')+nameOf(s),...item&&isMagic(item)?{magic:true}:{}})
 
@@ -46,10 +45,11 @@ export function splitCoins(campaign:Row,heroes:Row[]){
 }
 
 // ---- With a shop
-export function buy(shop:Row,good:Good,qty:number,each:number,buyer:Row):Change[]{
+/** `worth` is for a thing that nobody has given a value: it is worth what was paid for it. */
+export function buy(shop:Row,good:Good,qty:number,each:number,buyer:Row,worth?:number):Change[]{
   if(!Number.isSafeInteger(each)||each<0)throw Error('Enter a price such as 12 gp 3 sp.')
   if(!Number.isSafeInteger(qty)||qty<1)throw Error('Enter how many, as a whole number.')
-  return [putIn(buyer.id,{...good,qty},-each*qty),{id:shop.id,change:r=>{const s=shopOf(r)!;return setShop(r,{stock:unstocked(s.stock,good,qty),till:paid(s.till,each*qty)})}}]
+  return [putIn(buyer.id,{...good,qty,...worth===undefined?{}:{worth}},-each*qty),{id:shop.id,change:r=>{const s=shopOf(r)!;return setShop(r,{stock:unstocked(s.stock,good,qty),till:paid(s.till,each*qty)})}}]
 }
 export function sell(shop:Row,seller:Row,at:At,qty:number,each:number,item?:Item):Change[]{
   if(!Number.isSafeInteger(each)||each<0)throw Error('Enter a price such as 12 gp 3 sp.')
@@ -59,7 +59,7 @@ export function sell(shop:Row,seller:Row,at:At,qty:number,each:number,item?:Item
   const price=resale(s,item)
   return [takeOut(seller.id,at,qty,each*qty),{id:shop.id,change:r=>{
     const now=shopOf(r)!
-    return setShop(r,{stock:stocked(now.stock,{...plainStack(s),qty,...price===undefined?{}:{price}}),till:paid(now.till,-each*qty)})
+    return setShop(r,{stock:stocked(now.stock,{...plainStack(s),qty,kept:true,...price===undefined?{}:{price}}),till:paid(now.till,-each*qty)})
   }}]
 }
 
@@ -74,10 +74,10 @@ export function handOut(lines:Line[],to:Row,campaign:Row,item:(id:string)=>Item|
 export function setHoard(r:Row,change:Partial<Hoard>,value?:(s:Stack)=>number|undefined):Row{
   const old=hoardOf(r)
   if(!old)throw Error('This is no longer a treasure.')
-  const next={...old,...change},was=hoardText(old.lines,value)
+  const next={...old,...change},was=old.text??hoardText(old.lines,value),text=change.lines?hoardText(next.lines,value):was
   // Words that the DM wrote under the list stay.
-  const body=change.lines&&(!r.body.trim()||r.body.startsWith(was))?hoardText(next.lines,value)+r.body.slice(was.length):r.body
-  const saved=quietly(r,{hoard:next})
+  const body=change.lines&&(!r.body.trim()||r.body.startsWith(was))?text+r.body.slice(was.length):r.body
+  const saved=quietly(r,{hoard:{...next,text}})
   return body===r.body?saved:{...saved,body}
 }
 
@@ -93,10 +93,8 @@ export function takeBack({before,after}:Undo,now:Row[]):Change[]{
     if(!r||held(r)!==held(a))throw Error('This cannot be undone any more, because more has changed since.')
   }
   return before.map(b=>({id:b.id,change:r=>{
-    const fields={...r.fields}
-    for(const k of kept)if(k in b.fields)fields[k]=b.fields[k];else delete fields[k]
-    const next=revise(r,{fields,...b.fields.hoard?{body:b.body}:{}})
-    return next
+    const next=quietly(r,Object.fromEntries(kept.map(k=>[k,b.fields[k]])))
+    return b.fields.hoard?{...next,body:b.body}:next
   }}))
 }
 export {isLoose}

@@ -15,7 +15,7 @@ import {craftDetails,newRecipe,recipeNote} from './recipes.ts'
 import {rollOnce,rollView,tableFinder} from './rolls.ts'
 import type {BrewType,Field} from '../../homebrew/schema.ts'
 import {chosenStack,doneMessage,recordChanges} from './actions.ts'
-import {versions,worthOf} from '../gear/worth.ts'
+import {basesOf,versions,worthOf} from '../gear/worth.ts'
 import {countOf,fightNow,runningFight} from './combat-link.ts'
 import {estimateView} from './estimate-view.ts'
 import {bindKeys} from './keys.ts'
@@ -403,7 +403,7 @@ export async function mount(ctx:Context,beside?:Beside){
       case 'roll':return roll(x)
       case 'quick-stash':
         // Which strength it is has to be said first.
-        if(versions(x).length<2)return save(recordChanges(shelf,op,id,form)!,x.title+' is in the party stash')
+        if(versions(x).length<2&&basesOf(x,shelf.items.filter(i=>i.id.startsWith('equipment/'))).length<2)return save(recordChanges(shelf,op,id,form)!,x.title+' is in the party stash')
         view(x)
         ctx.notify('Choose which one, and give it to the stash.')
         break

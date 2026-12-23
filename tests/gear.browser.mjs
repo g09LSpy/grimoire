@@ -19,7 +19,7 @@ const url='http://127.0.0.1:'+port+'/'
 async function open(phone){
   context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1440,height:900},hasTouch:phone,reducedMotion:'reduce',deviceScaleFactor:Number(process.env.GRIMOIRE_SCALE)||1})
   p=await context.newPage()
-  p.on('pageerror',err=>errors.push(err.message))
+  p.on('pageerror',err=>{errors.push(err.message);console.error(err.message)})
   p.setDefaultTimeout(8000)
   await p.goto(url)
 }
@@ -190,9 +190,9 @@ async function shops(){
   assert.deepEqual([purseOf(await stored('Tomas Reed')),packOf(await stored('Tomas Reed'))],[5000,[]])
   await press(salt,'buy');await agree()
   await p.locator('.trade section').nth(1).locator('.goods').filter({hasText:salt}).locator('[data-gear=sell-here]').click()
-  assert.equal(await deal('each').inputValue(),'2 gp 5 sp')
+  assert.equal(await deal('each').inputValue(),'5 gp')
   await agree()
-  assert.equal(purseOf(await stored('Tomas Reed')),4750)
+  assert.equal(purseOf(await stored('Tomas Reed')),5000)
   // More than there is in the purse.
   await gear('buy','0')
   await deal('each').fill('9000 gp')
@@ -203,6 +203,7 @@ async function shops(){
   await gear('rate','10')
   await dealt('Prices are at 110%')
   assert.equal((await shelfOf()).rate,110)
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.gear),'rate','the keyboard stays')
   await gear('rate','0')
   await dealt('Prices are at 100%')
   await gear('till');await deal('sum').fill('75 gp');await agree()
@@ -215,6 +216,14 @@ async function shops(){
   await p.locator('.keeper').filter({hasText:'Oda Brand'}).waitFor()
   await gear('restock')
   await dealt('New stock')
+  assert.ok((await shelfOf()).stock.some(g=>g.title===lantern),'what was put there by hand stays')
+  await p.locator('[name=buyer]').selectOption({label:'Mira Vane'})
+  await p.locator('.last-deal [data-gear=undo]').waitFor()
+  // Back closes an open window, and the page stays.
+  await gear('add-good')
+  await p.goBack()
+  await p.locator('#choose').waitFor({state:'detached'})
+  await view('shop')
   await gear('tonight')
   await p.locator('.shop [data-gear=tonight]:disabled').waitFor()
   await p.locator('.goods [data-gear=peek]').first().click()
@@ -278,6 +287,8 @@ async function treasure(){
   await line(salt).waitFor()
   assert.ok(!packOf(await stored('Mira Vane')).includes('1 '+salt))
   assert.deepEqual(packOf(await stored('The Salt Road')),packOf(stash))
+  // Before that undo there was a step back, and it brought what had been given away.
+  assert.ok(await at('undo-roll').isDisabled())
   await press(salt,'edit-line');await deal('qty').fill('3');await agree()
   await gear('keep-hoard')
   await deal('note').fill('Under the altar')
@@ -292,6 +303,16 @@ async function treasure(){
   const now=await stored('The Salt Road')
   assert.ok(packOf(now).includes('3 '+salt)&&purseOf(now)>purseOf(stash))
   assert.ok((await stored('Under the altar')).fields.hoard.given)
+  assert.ok(await at('undo-roll').isDisabled())
+  // What was handed out cannot be handed out twice by accident.
+  await gear('hoard')
+  await p.locator('.treasure h2').filter({hasText:'Under the altar'}).waitFor()
+  assert.equal(await p.locator('.treasure :is([data-gear=to-stash],[data-gear=give-line])').count(),0)
+  await gear('again')
+  await at('to-stash').waitFor()
+  await gear('more-line','coins')
+  await gear('new-treasure')
+  await said('were not saved')
 }
 async function stash(){
   await go('Gear')
@@ -318,8 +339,8 @@ async function stash(){
   await line('From the wreck').waitFor()
   const purse=purseOf(await stored('The Salt Road'))
   await press(salt,'sell');await agree()
-  await dealt('sold for 2 gp 5 sp')
-  assert.equal(purseOf(await stored('The Salt Road')),purse+250)
+  await dealt('sold for 5 gp')
+  assert.equal(purseOf(await stored('The Salt Road')),purse+500)
   // Something that no book knows.
   await gear('add')
   await p.locator('#choose summary').click()

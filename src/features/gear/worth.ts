@@ -69,8 +69,9 @@ export function versions(x:Item):Version[]{
 }
 export const tiersOf=(x:Item)=>[...new Set(versions(x).map(v=>v.tier).filter(t=>t!==undefined))]
 
-/** Potions and magic ammunition are gone after use, so the rule book halves their value. Ten pieces of ammunition count as one potion. */
-export const isSpent=(x:Item)=>/^potion/i.test(String(x.group??''))||isMagic(x)&&['ammunition','potion'].includes(gearKind(x))
+const usedUp=/^(Bead of|Dust of|Oil of|Philter of|Elemental Gem|Feather Token|Necklace of Fireballs|Candle of Invocation|Sovereign Glue|Universal Solvent|Marvelous Pigments|Restorative Ointment)/
+/** Potions, magic dust and magic ammunition are gone after use, so the rule book halves their value. Ten pieces of ammunition count as one potion. */
+export const isSpent=(x:Item)=>/^potion/i.test(String(x.group??''))||isMagic(x)&&(['ammunition','potion'].includes(gearKind(x))||!x.custom&&usedUp.test(x.title))
 /** The strength that a name stands for. A "+1 Longsword" is the +1 of its entry. */
 export function versionOf(x:Item,as?:string):Version|undefined{
   const list=versions(x)
@@ -81,7 +82,10 @@ export const tierOf=(x:Item,as?:string)=>versionOf(x,as)?.tier
 /** In copper, or undefined when nobody can say. A price in the entry itself goes before the table. */
 export function worthOf(x:Item,version?:Version|string):number|undefined{
   const v=typeof version==='string'?versionOf(x,version):version??versions(x)[0]
-  if(typeof x.price==='number'&&x.price>0)return x.price
+  if(typeof x.price==='number'&&x.price>0)return Math.round(x.price)
+  // The original workbench wrote a value in gold.
+  const gold=x.custom&&x.price===undefined?Number(String(x.Value??'').trim().replace(/^(\d+),(\d{1,2})$/,'$1.$2').replaceAll(',','')||NaN):NaN
+  if(gold>=0)return Math.round(gold*100)
   if(!isMagic(x))return x.price===0?0:v?.price
   const spell=/^Spell Scroll \((?:Level (\d)|Cantrip)\)$/.exec(v?.as??'')
   if(spell&&!x.custom)return scribing[Number(spell[1]??0)]*200

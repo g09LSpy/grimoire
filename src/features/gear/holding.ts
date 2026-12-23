@@ -10,7 +10,20 @@ export type Stack={id:string,title:string,qty:number,
 export type Holding={pack:Stack[],purse:number}
 export type Gift={at:string,/** An id, or nothing for the stash. */ to?:string,name:string,what:string,magic?:boolean}
 const isPlain=(v:unknown):v is Fields=>!!v&&typeof v==='object'&&!Array.isArray(v)
-const whole=(v:unknown)=>{const n=Number(v);return Number.isSafeInteger(n)&&n>=0?n:0}
+/** "1,234" is read as people write it. Undefined when it is not an amount. */
+function amountIn(v:unknown):number|undefined{
+  if(v===undefined||v===null||v==='')return 0
+  const n=typeof v==='number'?v:typeof v==='string'?Number(v.replaceAll(/,(?=\d{3})/g,'')):NaN
+  return n>=0&&Number.isSafeInteger(Math.round(n))?Math.round(n):undefined
+}
+const text=(v:unknown)=>typeof v==='string'&&v?v:undefined
+/** Imported entries can hold anything. A stack that cannot be read is not shown, and stays in its entry. */
+export function stackIn(v:unknown):Stack|undefined{
+  if(!isPlain(v)||typeof v.id!=='string')return
+  const {title,as,look,note,worth,qty,...rest}=v,n=Number(qty)
+  if(!Number.isSafeInteger(n)||n<1)return
+  return {...rest,...clean({id:v.id,title:text(title)??'Something without a name',qty:n,as:text(as),worth:Number.isSafeInteger(worth)&&Number(worth)>=0?Number(worth):undefined,note:text(note),look:text(look)})}
+}
 
 /** Loot without an entry of its own has an id that no entry can have. */
 export const isLoose=(id:string)=>id.startsWith('loot:')
@@ -20,26 +33,46 @@ export const nameOf=(s:Pick<Stack,'title'|'as'>)=>s.as??s.title
 
 const stashOf=(r:Row):Fields=>isPlain(r.fields.stash)?r.fields.stash:{}
 const homeOf=(r:Row):Fields=>r.kind==='Campaign'?stashOf(r):r.fields
-const isStack=(s:unknown):s is Stack=>isPlain(s)&&typeof s.id==='string'&&Number(s.qty)>0
+const listOf=(v:unknown):unknown[]=>Array.isArray(v)?v:[]
 export function holdingOf(r:Row):Holding{
   const home=homeOf(r)
-  return {pack:(Array.isArray(home.pack)?home.pack:[]).filter(isStack),purse:whole(home.purse)}
+  return {pack:listOf(home.pack).flatMap(s=>stackIn(s)??[]),purse:amountIn(home.purse)??0}
 }
 export const giftsOf=(r:Row):Gift[]=>{const {gifts}=stashOf(r);return Array.isArray(gifts)?gifts.filter(isPlain) as Gift[]:[]}
 
 // ---- Changing it
 const minutes=10
-/** Small changes within ten minutes share one version, so that an evening of shopping does not push careful writing out of the history. */
-export function quietly(r:Row,fields:Fields):Row{
-  const last=isPlain(r.fields.trade)?r.fields.trade:{},since=Date.now()-Date.parse(String(last.at??''))
-  const running=last.revision===r.revision&&since>=0&&since<minutes*60000&&Array.isArray(r.history)&&r.history.length>0
+const tradeOf=(r:Row)=>isPlain(r.fields?.trade)?r.fields.trade as {at?:string,revision?:number,keep?:boolean}:{}
+const byTrade=(r:Row)=>tradeOf(r).revision===r.revision&&!tradeOf(r).keep
+// The history holds twelve versions. Of those that only trades made, two are enough.
+function thin(history:Row[]){
+  let room=2
+  return history.filter(v=>!byTrade(v)||room-->0).slice(0,12)
+}
+/** Small changes within ten minutes share one version, and a long evening of shopping does not push careful writing out of the
+ * history. `whole` is for a change that throws something away: the entry as it was stays in the history. A field that is undefined goes. */
+export function quietly(r:Row,fields:Fields,{whole=false}={}):Row{
+  const last=tradeOf(r),since=Date.now()-Date.parse(last.at??''),old=(r.history??[]) as Row[]
+  const running=!whole&&byTrade(r)&&since>=0&&since<minutes*60000&&old.length>0
   const next=revise(r,{fields:{...r.fields,...fields}})
-  if(running)next.history=r.history
-  next.fields={...next.fields,trade:{at:running?last.at:next.updatedAt,revision:next.revision}}
+  if(running)next.history=old
+  else{
+    const [prior]=next.history as Row[]
+    next.history=thin([whole?{...prior,fields:{...prior.fields,trade:{...tradeOf(r),keep:true}}}:prior,...old])
+  }
+  next.fields=Object.fromEntries(Object.entries({...next.fields,trade:{at:running?last.at:next.updatedAt,revision:next.revision}}).filter(([,v])=>v!==undefined))
   return next
 }
-export function hold(r:Row,h:Partial<Holding>,more:Fields={}):Row{
-  return quietly(r,r.kind==='Campaign'?{stash:{...stashOf(r),...h,...more}}:{...h})
+export function hold(r:Row,h:Partial<Holding>,more:Fields={},how:{whole?:boolean}={}):Row{
+  const home=homeOf(r),put:Fields={...h}
+  if(h.pack)put.pack=[...h.pack,...listOf(home.pack).filter(s=>!stackIn(s))]
+  return quietly(r,r.kind==='Campaign'?{stash:{...stashOf(r),...put,...more}}:put,how)
+}
+/** A purse that cannot be read is not overwritten by a deal. */
+export function purseIn(r:Row):number{
+  const n=amountIn(homeOf(r).purse)
+  if(n===undefined)throw Error('The purse of '+r.title+' does not hold a number. Set it with “It is exactly” in the party stash first.')
+  return n
 }
 const most=300
 export const remember=(r:Row,gifts:Gift[]):Row=>gifts.length?quietly(r,{stash:{...stashOf(r),gifts:[...gifts,...giftsOf(r)].slice(0,most)}}):r

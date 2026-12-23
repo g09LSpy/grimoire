@@ -4,18 +4,18 @@ import {entry} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {dossier,links} from '../campaign/engine.ts'
 import type {Item} from '../library/data.ts'
-import {looseId,quietly,type Stack} from './holding.ts'
+import {looseId,quietly,stackIn,type Stack} from './holding.ts'
 import {gearKind,isMagic,shelfOf} from './kinds.ts'
-import {between,dice,draw,graded,pick,weighted,type Chance,type Offer} from './pool.ts'
+import {between,dice,draw,graded,pick,weighted,sources,type Chance,type Offer,type Source} from './pool.ts'
 import {precious,rounded} from './treasure.ts'
 import {shopKinds,shopTable,type ShopKind} from './words.ts'
 import {isSpent,tierWorth,worthOf,type Tier} from './worth.ts'
 
 /** One line on the shelf. `price` is what it costs before haggling, in copper each. Without one the DM names it. */
-export type Good=Stack&{price?:number}
+export type Good=Stack&{price?:number,/** Put there by the DM or the party. New stock leaves it alone. */ kept?:boolean}
 export const towns=[['village','Village'],['town','Town'],['city','City']] as const
 export type Town=typeof towns[number][0]
-export type Shop={kind:ShopKind,town:Town,stock:Good[],/** Percent of the listed price, after haggling. */ rate:number,/** The coins it has to buy things with, in copper. */ till:number,/** What the party notices. */ oddity?:string}
+export type Shop={kind:ShopKind,town:Town,stock:Good[],/** Percent of the listed price, after haggling. */ rate:number,/** The coins it has to buy things with, in copper. */ till:number,/** What the party notices. */ oddity?:string,/** Where new stock comes from. */ source?:Source}
 
 const isPlain=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const whole=(v:unknown,or=0)=>Number.isSafeInteger(v)&&Number(v)>=0?Number(v):or
@@ -23,17 +23,24 @@ export const leastRate=50,mostRate=200
 export function shopOf(r:Row):Shop|undefined{
   const s=r.fields.shop
   if(r.kind!=='Places'||!isPlain(s))return
-  const stock=(Array.isArray(s.stock)?s.stock:[]).filter((g):g is Good=>isPlain(g)&&typeof g.id==='string'&&typeof g.title==='string'&&Number.isSafeInteger(g.qty)&&Number(g.qty)>0)
-    .map(g=>{const {price,...rest}=g;return Number.isSafeInteger(price)&&price!>=0?{...rest,price}:rest})
+  const stock=(Array.isArray(s.stock)?s.stock:[]).flatMap((v):Good[]=>{
+    const g=stackIn(v) as Good|undefined
+    if(!g)return []
+    const {price,...rest}=g
+    return [typeof price==='number'&&price>=0?{...rest,price:Math.round(price)}:rest]
+  })
   return {kind:shopKinds.some(([k])=>k===s.kind)?s.kind as ShopKind:'general',town:towns.some(([t])=>t===s.town)?s.town as Town:'town',stock,
-    rate:Math.min(mostRate,Math.max(leastRate,whole(s.rate,100))),till:whole(s.till),...typeof s.oddity==='string'&&s.oddity?{oddity:s.oddity}:{}}
+    rate:Math.min(mostRate,Math.max(leastRate,whole(s.rate,100))),till:whole(s.till),...typeof s.oddity==='string'&&s.oddity?{oddity:s.oddity}:{},...sources.some(([k])=>k===s.source)?{source:s.source as Source}:{}}
 }
 export const isShop=(r:Row)=>shopOf(r)!==undefined
-export const setShop=(r:Row,change:Partial<Shop>):Row=>quietly(r,{shop:{...isPlain(r.fields.shop)?r.fields.shop:{},...change}})
+export function setShop(r:Row,change:Partial<Shop>,how:{whole?:boolean}={}):Row{
+  const old=isPlain(r.fields.shop)?r.fields.shop:{},lost=change.stock&&Array.isArray(old.stock)?old.stock.filter(g=>!stackIn(g)):[]
+  return quietly(r,{shop:{...old,...change,...change.stock?{stock:[...change.stock,...lost]}:{}}},how)
+}
 export const keeperRole='Keeper'
 export const keeperOf=(r:Row,rows:Row[])=>{const id=links(r).find(l=>l.role===keeperRole)?.id;return id?rows.find(x=>x.id===id):undefined}
 export function setKeeper(r:Row,id?:string):Row{
-  const rest=links(r).filter(l=>l.role!==keeperRole&&l.id!==id)
+  const rest=(Array.isArray(r.fields.relations)?r.fields.relations:[]).filter(l=>l?.role!==keeperRole)
   return quietly(r,{relations:id?[...rest,{role:keeperRole,id}]:rest})
 }
 export const kindName=(k:ShopKind)=>shopKinds.find(([id])=>id===k)![1]
@@ -108,19 +115,20 @@ export const placeOf=(r:Row)=>dossier(r).Region??''
 
 // ---- Buying and selling
 export const asked=(g:Good,rate:number)=>g.price===undefined?undefined:Math.max(g.price?1:0,Math.round(g.price*rate/100))
-/** Equipment fetches half its cost, and gems and art objects keep their full value, SRD 5.2.1. */
+const valuables=/\b(trade goods|gems?|gemstones?|art|art objects?)\b/i
+/** Equipment fetches half its cost, and trade goods, gems and art objects keep their full value, SRD 5.2.1. */
 export function offered(s:Stack,item?:Item):number|undefined{
   const full=s.worth??(item?worthOf(item,s.as):undefined)
-  return full===undefined?undefined:item?Math.floor(full/2):full
+  return full===undefined?undefined:item&&!valuables.test(String(item.group))?Math.floor(full/2):full
 }
 /** What the shop asks for something the party sold it. */
 export const resale=(s:Stack,item?:Item)=>s.worth??(item?worthOf(item,s.as):undefined)
-export const sameGood=(a:Pick<Good,'id'|'as'|'price'>,b:Pick<Good,'id'|'as'|'price'>)=>a.id===b.id&&(a.as??'')===(b.as??'')&&a.price===b.price
+export const sameGood=(a:Omit<Good,'qty'>,b:Omit<Good,'qty'>)=>a.id===b.id&&(a.as??'')===(b.as??'')&&a.price===b.price&&a.worth===b.worth&&(a.note??'')===(b.note??'')
 export function stocked(stock:Good[],g:Good):Good[]{
   const same=stock.find(x=>sameGood(x,g))
-  return same?stock.map(x=>x===same?{...x,qty:x.qty+g.qty}:x):[...stock,g].sort(order)
+  return same?stock.map(x=>x===same?{...x,qty:x.qty+g.qty,...g.kept?{kept:true}:{}}:x):[...stock,g].sort(order)
 }
-export function unstocked(stock:Good[],g:Pick<Good,'id'|'as'|'price'>,qty:number):Good[]{
+export function unstocked(stock:Good[],g:Omit<Good,'qty'>,qty:number):Good[]{
   const same=stock.find(x=>sameGood(x,g))
   if(!same||same.qty<qty)throw Error(same?'There '+(same.qty===1?'is':'are')+' only '+same.qty+' left on the shelf.':'This is no longer on the shelf.')
   return stock.flatMap(x=>x!==same?[x]:x.qty>qty?[{...x,qty:x.qty-qty}]:[])

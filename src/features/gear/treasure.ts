@@ -4,7 +4,7 @@ import {coins} from '../campaign/totals.ts'
 import {experience} from '../characters/growth.ts'
 import {oneLine} from '../session/plan.ts'
 import type {Item} from '../library/data.ts'
-import {looseId,nameOf,type Stack} from './holding.ts'
+import {looseId,nameOf,stackIn,type Stack} from './holding.ts'
 import {gearKind,isMagic,shelfOf} from './kinds.ts'
 import {between,dice,draw,graded,pick,weighted,type Chance} from './pool.ts'
 import {findsTable,places,type Place} from './words.ts'
@@ -149,14 +149,16 @@ export function oneMore(c:Chance,list:Line[],kind:LineKind,ask:Ask):Line|undefin
 }
 
 // ---- As an entry that waits to be found
-export type Hoard={lines:Line[],place:Place,/** When it was handed out. */ given?:string}
+export type Hoard={lines:Line[],place:Place,/** When it was handed out. */ given?:string,/** The list as it was last written into the entry. */ text?:string}
 const isPlain=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
 export function hoardOf(r:{kind:string,fields:Record<string,unknown>}):Hoard|undefined{
   const h=r.fields.hoard
   if(r.kind!=='Notes'||!isPlain(h)||!Array.isArray(h.lines))return
-  const lines=h.lines.filter((l):l is Line=>isPlain(l)&&typeof l.title==='string'&&typeof l.id==='string'&&Number.isSafeInteger(l.qty)&&Number(l.qty)>0)
-    .map((l,i)=>({...l,key:typeof l.key==='string'?l.key:String(i),kind:lineKinds.some(([k])=>k===l.kind)?l.kind:'thing'}))
-  return {lines,place:places.some(([p])=>p===h.place)?h.place as Place:'',...typeof h.given==='string'?{given:h.given}:{}}
+  const lines=h.lines.flatMap((v,i):Line[]=>{
+    const s=stackIn(v) as Line|undefined
+    return s?[{...s,key:typeof s.key==='string'?s.key:String(i),kind:lineKinds.some(([k])=>k===s.kind)?s.kind:'thing'}]:[]
+  })
+  return {lines,place:places.some(([p])=>p===h.place)?h.place as Place:'',...typeof h.given==='string'?{given:h.given}:{},...typeof h.text==='string'?{text:h.text}:{}}
 }
 export const lineText=(l:Line,value:(s:Stack)=>number|undefined=()=>undefined)=>{
   const each=l.worth??value(l)

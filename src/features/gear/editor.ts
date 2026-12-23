@@ -15,7 +15,7 @@ import {draftOf,keepDraft,patiently} from '../session/note.ts'
 import {cutLine,eventsOf,inPlay,jot,oneLine,plan,stageOf,tonight} from '../session/plan.ts'
 import {tableLibrary} from '../tables/sources.ts'
 import {askDeal,chooseItem,peek} from './deal.ts'
-import {holdingOf,nameOf,stackAt,type Stack} from './holding.ts'
+import {holdingOf,stackAt,type Stack} from './holding.ts'
 import {act as button,openStore,ownerName,type Store} from './parts.ts'
 import {partsNav,type Part} from './nav.ts'
 import type {Chance,Source} from './pool.ts'
@@ -30,7 +30,7 @@ import {places,type Place,type ShopKind} from './words.ts'
 type ShopMaker=ShopDraft&{keeper:{mode:'new',person:Person}|{mode:'known',id:string}|{mode:'none'}}
 type Drafts={shop?:ShopMaker,treasure?:TreasureDraft}
 const newMemory=()=>({part:'wares' as Part,making:false,shop:undefined as ShopMaker|undefined,treasure:undefined as TreasureDraft|undefined,buyer:'',
-  past:[] as Drafts[],recent:[] as string[],people:new Map<string,string[]>(),open:new Set<string>(),allGifts:false,undo:undefined as Undo&{treasure?:TreasureDraft,noted?:{id:string,text:string}}|undefined})
+  past:{shop:[] as ShopMaker[],treasure:[] as TreasureDraft[]},recent:[] as string[],people:new Map<string,string[]>(),open:new Set<string>(),allGifts:false,undo:undefined as Undo&{treasure?:TreasureDraft,noted?:{id:string,text:string}}|undefined,/** What the last deal said, for as long as it can be taken back. */ said:''})
 // For as long as the app runs. What is being made up also outlives a reload.
 let memory=newMemory(),home=''
 const shelf=()=>'gear/'+home.split('\n')[1]
@@ -71,6 +71,8 @@ export async function mountGear(ctx:Context){
   async function deal(text:string,changes:Change[],added:Row[]=[],undoable=true){
     if(busy)throw Error('Another change is being saved. Try again in a moment.')
     busy=true
+    // An inert page lets go of the keyboard.
+    const at=document.activeElement
     root.inert=true
     try{
       const before=store.rows,list=together(changes)
@@ -78,16 +80,25 @@ export async function mountGear(ctx:Context){
       know(now)
       memory.undo=undoable&&list.length?undoOf(text,list.map(c=>c.id),before,now):undefined
       if(!root.isConnected)return
-      draw()
+      root.inert=false
+      draw(at)
       say(text)
     }finally{busy=false;root.inert=false}
   }
   function say(text:string){
+    memory.said=text
     const box=$('.last-deal')
     if(!box)return ctx.notify(text)
     box.innerHTML=`<span>${e(text)}</span>${memory.undo?button('undo','Undo'):''}${button('hush',icon('close'),'','square','Close this message')}`
     box.hidden=false
     ctx.notify('')
+  }
+  /** What an opened treasure had that is not saved, one step back. */
+  function setAside(){
+    const t=memory.treasure,row=t?.from?store.row(t.from):undefined,saved=row&&hoardOf(row)
+    if(!t?.from||!saved||JSON.stringify([saved.lines,saved.place])===JSON.stringify([t.lines,t.place]))return
+    past('treasure')
+    ctx.notify('The changes to '+t.title+' were not saved. One step back brings them.')
   }
 
   // ---- The frame
@@ -107,24 +118,28 @@ export async function mountGear(ctx:Context){
     root.className=''
     delete root.dataset.view
     await mountLibrary(ctx,{part:to=>show(to as Part),stash:store.campaign})
+    ctx.focus=''
+    // Somebody may have gone to another part before the wares were there.
+    if(!['wares','recipes'].includes(memory.part))return show(memory.part)
     if(focus)root.querySelector<HTMLElement>('.shelves [aria-current]')?.focus({preventScroll:true})
   }
-  function draw(){
+  function draw(from:Element|null=document.activeElement){
     root.oninput=onInput
     root.onchange=onChange
     root.onsubmit=ev=>ev.preventDefault()
     root.onclick=onClick
-    const was=document.activeElement as HTMLInputElement|null,held=was&&root.contains(was)?was:undefined
+    const was=from as HTMLInputElement|null,held=was&&root.contains(was)?was:undefined
     for(const d of root.querySelectorAll<HTMLDetailsElement>('.carrier'))if(d.open)memory.open.add(d.dataset.owner!);else memory.open.delete(d.dataset.owner!)
     const {part}=memory,shop=shownId?store.row(shownId):undefined,evening_=evening(),x=evening_&&{title:evening_.title+(stageOf(evening_)==='Planning'?' (being planned)':'')}
     if(shownId&&(!shop||part==='shops'&&!isShop(shop)))shownId=''
     if(memory.treasure?.from&&!hoardOf(store.row(memory.treasure.from)??{kind:'',fields:{}}))delete memory.treasure.from
     const why=root.querySelector<HTMLDetailsElement>('.why')?.open
-    const body=part==='stash'?stashView(store,memory.open,memory.allGifts):part==='treasure'?treasureView(store,memory.treasure??=firstTreasure(),{back:memory.past.length>0,evening:x?.title}):
-      shownId?shopView(store,shop!,memory.buyer,x&&{...x,has:links(evening_!).some(l=>l.id===shownId)}):memory.making?newShopView(store,memory.shop??=firstShop(),keeperShown(),memory.past.length>0):streetView(store)
+    const body=part==='stash'?stashView(store,memory.open,memory.allGifts):part==='treasure'?treasureView(store,memory.treasure??=firstTreasure(),{back:memory.past.treasure.length>0,evening:x?.title}):
+      shownId?shopView(store,shop!,memory.buyer,x&&{...x,has:links(evening_!).some(l=>l.id===shownId)}):memory.making?newShopView(store,memory.shop??=firstShop(),keeperShown(),memory.past.shop.length>0):streetView(store)
     root.className='gear'
     root.dataset.view=part==='shops'?(shownId?'shop':memory.making?'new-shop':'street'):part
     root.innerHTML=partsNav(part)+`<div class="gear-body">${body}</div><p class="last-deal" role="status" hidden></p>`
+    if(memory.undo&&memory.said)say(memory.said)
     if(why)root.querySelector<HTMLDetailsElement>('.why')!.open=true
     if(!held)return
     // The page is new, but the keyboard stays where it was.
@@ -137,9 +152,13 @@ export async function mountGear(ctx:Context){
   const toTop=()=>window.scrollTo(0,Math.min(window.scrollY,top()))
 
   // ---- What is being made up
-  const drafts=():Drafts=>structuredClone({shop:memory.shop,treasure:memory.treasure})
+  /** Remembers what is on the table, for one step back. */
+  function past(what:'shop'|'treasure'){
+    const now=structuredClone(memory[what])
+    if(now)memory.past={...memory.past,[what]:[...memory.past[what],now].slice(-40)}
+  }
   function step(change:()=>void){
-    memory.past=[...memory.past,drafts()].slice(-40)
+    past(memory.part==='treasure'?'treasure':'shop')
     change()
     keep()
     draw()
@@ -220,7 +239,7 @@ export async function mountGear(ctx:Context){
     if(!row||!s)throw Error('This is no longer there.')
     return {row,at,s}
   }
-  const stockWith=(g:Good):Change=>({id:shownId,change:r=>setShop(r,{stock:stocked(shopOf(r)!.stock,g)})})
+  const stockWith=(g:Good):Change=>({id:shownId,change:r=>setShop(r,{stock:stocked(shopOf(r)!.stock,{...g,kept:true})})})
   const priced=(s:Stack):Good=>{const each=store.value(s);return {...s,...each===undefined?{}:{price:each}}}
   /** What was handed out is noted for the recap, but only while an evening is being played. */
   const noted=(text:string):Change[]=>{const now=evening();return now&&inPlay(now)?[{id:now.id,change:r=>jot(r,text)}]:[]}
@@ -238,7 +257,8 @@ export async function mountGear(ctx:Context){
     const r=store.row(id),h=r&&hoardOf(r)
     if(!r||!h)return
     memory.part='treasure'
-    memory.past=memory.treasure?.lines.length?[...memory.past,drafts()].slice(-40):memory.past
+    if(memory.treasure?.from)setAside()
+    else if(memory.treasure?.lines.length)past('treasure')
     memory.treasure={...memory.treasure??firstTreasure(),title:r.title,place:h.place,lines:structuredClone(h.lines),from:id}
     if(follows)ctx.follow(id)
     keep()
@@ -248,27 +268,27 @@ export async function mountGear(ctx:Context){
   }
   function leave(){
     const id=shownId
-    if(memory.treasure?.from)memory.treasure=firstTreasure()
+    if(memory.part==='treasure'&&memory.treasure?.from){setAside();memory.treasure=firstTreasure();keep()}
     shownId=''
     draw()
     if(id)$(`[data-gear=shop][data-key="${CSS.escape(id)}"]`)?.focus()
   }
   function give(key:string){
     const {row,at,s}=held(key),to=owners(row.id)
-    askDeal({title:'Give '+nameOf(s),button:'Give',who:{label:'To whom',list:to,now:row.kind==='Campaign'?to[0]?.[0]:store.campaign?.id},most:s.qty,qty:s.qty>1&&row.kind!=='Campaign'?1:Math.min(1,s.qty),done:async d=>{
+    askDeal({title:'Give '+store.name(s),button:'Give',who:{label:'To whom',list:to,now:row.kind==='Campaign'?to[0]?.[0]:store.campaign?.id},most:s.qty,qty:s.qty>1&&row.kind!=='Campaign'?1:Math.min(1,s.qty),done:async d=>{
       if(!d.qty)throw Error('Enter how many, as a whole number.')
-      const target=store.row(d.who!)!,text=some(d.qty,nameOf(s))+(target.kind==='Campaign'?' put in the stash':' given to '+target.title)
+      const target=store.row(d.who!)!,text=some(d.qty,store.name(s))+(target.kind==='Campaign'?' put in the stash':' given to '+target.title)
       await deal(text,handOver(row,target,at,d.qty,item(s.id)))
     }})
   }
   function sellAway(key:string,shop?:Row){
     const {row,at,s}=held(key),full=offered(s,item(s.id)),till=shop&&shopOf(shop)!.till,each=full===undefined?undefined:till===undefined?full:Math.min(full,till)
     const x=item(s.id)
-    askDeal({title:'Sell '+nameOf(s),button:'Sell',most:s.qty,qty:1,each:each??'unknown',
+    askDeal({title:'Sell '+store.name(s),button:'Sell',most:s.qty,qty:1,each:each??'unknown',
       hint:each===undefined?'Nobody has said what this is worth. Name a price.':full!==each?'The shop cannot pay all of what it is worth.':x?'This is half of what it is worth, as the rules have it.':'Gems and art objects fetch their full value.',
       tell:d=>d.qty?ownerName(row)+' gets '+price(d.each*d.qty)+'.':'',done:async d=>{
         if(!d.qty)throw Error('Enter how many, as a whole number.')
-        await deal(`${some(d.qty,nameOf(s))} sold for ${price(d.each*d.qty)}`,shop?sell(shop,row,at,d.qty,d.each,x):[takeOut(row.id,at,d.qty,d.each*d.qty)])
+        await deal(`${some(d.qty,store.name(s))} sold for ${price(d.each*d.qty)}`,shop?sell(shop,row,at,d.qty,d.each,x):[takeOut(row.id,at,d.qty,d.each*d.qty)])
       }})
   }
   function coins(row:Row){
@@ -288,12 +308,15 @@ export async function mountGear(ctx:Context){
     const changes=handOut(lines,to,campaign(),item)
     // Lines of a kept treasure stay on record there when everything goes at once.
     if(from)changes.push({id:from,change:r=>setHoard(r,done?{given:new Date().toISOString()}:{lines:rest},store.value)})
-    const names=lines.map(l=>l.kind==='coins'?price(l.worth):some(l.qty,nameOf(l)))
+    const names=lines.map(l=>l.kind==='coins'?price(l.worth):some(l.qty,store.name(l)))
     const words=(to.kind==='Campaign'?'The party found ':to.title+' got ')+names.join(', '),log=noted(words)
     changes.push(...log)
     memory.treasure=done?{...d,lines:[],from:undefined,title:''}:{...d,lines:rest}
     if(done&&from)ctx.follow()
     try{await deal(text,changes)}catch(err){memory.treasure=before;if(from)ctx.follow(from);throw err}
+    // One step back would bring back what is given away. Undo takes the whole deal back.
+    memory.past.treasure=[]
+    draw()
     if(memory.undo)Object.assign(memory.undo,{treasure:before},log.length?{noted:{id:log[0].id,text:oneLine(words)}}:{})
     keep()
   }
@@ -304,10 +327,10 @@ export async function mountGear(ctx:Context){
     const added:Row[]=[]
     let id=d.keeper.mode==='known'?d.keeper.id:undefined
     if(d.keeper.mode==='new'){const row=personRow(d.keeper.person,store.rows);added.push(row);id=row.id}
-    const row=newShop(oneLine(d.title),{kind:d.kind,town:d.town,rate:100,till:d.till,oddity:d.oddity.trim()||undefined,stock:d.stock.map(({key:_,locked:__,...g})=>g)},id)
+    const row=newShop(oneLine(d.title),{kind:d.kind,town:d.town,rate:100,till:d.till,oddity:d.oddity.trim()||undefined,source:d.source,stock:d.stock.map(({key:_,locked,...g})=>({...g,...locked?{kept:true}:{}}))},id)
     try{await deal(row.title+' is open',[],[...added,row],false)}catch(err){error.textContent=err instanceof Error?err.message:String(err);return}
     memory.shop=undefined
-    memory.past=[]
+    memory.past.shop=[]
     keep()
     openShop(row.id)
     say(row.title+' is open'+(added.length?', and '+added[0].title+' is in NPCs':''))
@@ -317,20 +340,22 @@ export async function mountGear(ctx:Context){
     const d=memory.shop,t=memory.treasure
     switch(op){
       case 'part':return show(key as Part)
-      case 'hush':$('.last-deal')!.hidden=true;return
+      case 'hush':memory.said='';$('.last-deal')!.hidden=true;return
       case 'undo':{
         const last=memory.undo
         if(!last)return
-        memory.undo=undefined
         const {noted,treasure}=last,changes=takeBack(last,store.rows).filter(c=>c.id!==noted?.id)
         // The line in the log of the evening goes too, and what was noted since stays.
         if(noted)changes.push({id:noted.id,change:r=>{const line=eventsOf(r).findLast(l=>l.text===noted.text);return line?cutLine(r,'Events',line):r}})
-        if(treasure)memory.treasure=treasure
-        keep()
         await deal('Taken back: '+last.text,changes,[],false)
-        return
+        if(!treasure)return
+        memory.treasure=treasure
+        keep()
+        if(treasure.from&&memory.part==='treasure')ctx.follow(treasure.from)
+        if(memory.part==='treasure')draw()
+        return say('Taken back: '+last.text)
       }
-      case 'peek':{const [id,as]=key.split('|');return peek(store,id,as||undefined,to=>{ctx.focus=to;memory.part='wares';void library()})}
+      case 'peek':{const [id,as]=key.split('|');return peek(store,id,as||undefined,to=>{ctx.follow();ctx.focus=to;memory.part='wares';void library()})}
       case 'open':return ctx.open(key)
 
       // The stash
@@ -342,25 +367,25 @@ export async function mountGear(ctx:Context){
       }
       case 'add':{
         const row=store.row(key)!
-        return chooseItem(store,'Add to '+(row.kind==='Campaign'?'the stash':'what '+row.title+' carries'),s=>deal(some(s.qty,nameOf(s))+(row.kind==='Campaign'?' put in the stash':' given to '+row.title),[putIn(row.id,s)]))
+        return chooseItem(store,'Add to '+(row.kind==='Campaign'?'the stash':'what '+row.title+' carries'),s=>deal(some(s.qty,store.name(s))+(row.kind==='Campaign'?' put in the stash':' given to '+row.title),[putIn(row.id,s)]))
       }
       case 'give':return give(key)
       case 'sell':return sellAway(key)
       case 'stack':{
         const {row,at,s}=held(key)
-        return askDeal({title:nameOf(s),button:'Save',qty:s.qty,note:s.note??'',hint:'Set the number to 0 to take it off the list.',done:x=>deal(x.qty?nameOf(s)+' is changed':nameOf(s)+' is taken off the list',[setStack(row.id,at,x.qty,x.note)])})
+        return askDeal({title:store.name(s),button:'Save',qty:s.qty,note:s.note??'',hint:'Set the number to 0 to take it off the list.',done:x=>deal(x.qty?store.name(s)+' is changed':store.name(s)+' is taken off the list',[setStack(row.id,at,x.qty,x.note)])})
       }
 
       // Shops
-      case 'new-shop':memory.making=true;memory.past=[];draw();return toTop()
+      case 'new-shop':memory.making=true;draw();return toTop()
       case 'street':memory.making=false;draw();return toTop()
       case 'shop':return openShop(key)
       case 'back':if(ctx.entry())ctx.back();else leave();return
       case 'roll-shop':return step(()=>{memory.shop=rolledShop(d!)})
       case 'undo-roll':{
-        const last=memory.past.pop()
+        const what=memory.part==='treasure'?'treasure':'shop',last=memory.past[what].pop()
         if(!last)return
-        Object.assign(memory,{shop:last.shop,treasure:last.treasure})
+        Object.assign(memory,{[what]:last})
         keep()
         return draw()
       }
@@ -379,25 +404,24 @@ export async function mountGear(ctx:Context){
       case 'save-shop':return saveShop()
       case 'buy':{
         const g=goodAt(key),shop=shopRow(),s=shopOf(shop)!,buyer=store.row($<HTMLSelectElement>('[name=buyer]')!.value)!,each=asked(g,s.rate)
-        return askDeal({title:'Buy '+nameOf(g),button:'Buy',most:g.qty,qty:1,each:each??'unknown',hint:ownerName(buyer)+' has '+price(holdingOf(buyer).purse)+'.',
+        return askDeal({title:'Buy '+store.name(g),button:'Buy',most:g.qty,qty:1,each:each??'unknown',hint:ownerName(buyer)+' has '+price(holdingOf(buyer).purse)+'.',
           tell:x=>x.qty?'That is '+price(x.each*x.qty)+(x.each*x.qty>holdingOf(buyer).purse?', more than there is in the purse.':'.'):'',
           done:async x=>{
             if(!x.qty)throw Error('Enter how many, as a whole number.')
-            // A thing without an entry and without a value is worth what was paid for it.
-            const {price:_,...good}=g,worth=store.value(g)===undefined&&x.each?{worth:x.each}:{}
-            await deal(`${some(x.qty,nameOf(g))} bought for ${price(x.each*x.qty)}`,buy(shop,{...good,...g.price===undefined?{}:{price:g.price},...worth},x.qty,x.each,buyer))
+            await deal(`${some(x.qty,store.name(g))} bought for ${price(x.each*x.qty)}`,buy(shop,g,x.qty,x.each,buyer,store.value(g)===undefined&&x.each?x.each:undefined))
           }})
       }
       case 'sell-here':return sellAway(key,shopRow())
       case 'edit-good':{
         const g=goodAt(key)
-        return askDeal({title:nameOf(g),button:'Save',qty:g.qty,each:g.price??'unknown',eachLabel:'Usual price each',hint:'Set the number to 0 to take it off the shelf.',done:x=>deal(nameOf(g)+(x.qty?' is changed':' is off the shelf'),[{id:shownId,change:r=>{
-          const s=shopOf(r)!
-          if(!s.stock.some(o=>sameGood(o,g)))throw Error('This is no longer on the shelf.')
-          return setShop(r,{stock:s.stock.flatMap(o=>!sameGood(o,g)?[o]:x.qty?[{...o,qty:x.qty,price:x.each}]:[])})
+        return askDeal({title:store.name(g),button:'Save',qty:g.qty,each:g.price??'unknown',blank:true,eachLabel:'Usual price each',hint:'Set the number to 0 to take it off the shelf.',done:x=>deal(store.name(g)+(x.qty?' is changed':' is off the shelf'),[{id:shownId,change:r=>{
+          const {stock}=shopOf(r)!,at=stock.findIndex(o=>sameGood(o,g))
+          if(at<0)throw Error('This is no longer on the shelf.')
+          const {price:_,...old}=stock[at],rest=stock.toSpliced(at,1)
+          return setShop(r,{stock:x.qty?stocked(rest,{...old,qty:x.qty,kept:true,...x.each>=0?{price:x.each}:{}}):rest},{whole:!x.qty})
         }}])})
       }
-      case 'add-good':return chooseItem(store,'Put on the shelves',s=>deal(nameOf(s)+' is on the shelf',[stockWith(priced(s))]))
+      case 'add-good':return chooseItem(store,'Put on the shelves',s=>deal(store.name(s)+' is on the shelf',[stockWith(priced(s))]))
       case 'rate':{
         const {rate}=shopOf(shopRow())!,to=key==='0'?100:Math.min(mostRate,Math.max(leastRate,rate+Number(key)))
         return deal('Prices are at '+to+'%',[{id:shownId,change:r=>setShop(r,{rate:to})}])
@@ -407,8 +431,11 @@ export async function mountGear(ctx:Context){
         return askDeal({title:'The till',button:'Save',sum:'It holds',hint:'It holds '+price(till)+' now. The shop cannot buy for more than this.',done:x=>deal('The till holds '+price(x.each),[{id:shownId,change:r=>setShop(r,{till:x.each})}])})
       }
       case 'restock':{
-        const s=shopOf(shopRow())!,c=chance('mixed')
-        return deal('New stock is in',[{id:shownId,change:r=>setShop(r,{stock:newStock(c,s),till:Math.max(s.till,newTill(c,s.town))})}])
+        const c=chance(shopOf(shopRow())!.source??'mixed')
+        return deal('New stock is in. What was put there by hand is still there',[{id:shownId,change:r=>{
+          const s=shopOf(r)!
+          return setShop(r,{stock:newStock(c,s,s.stock.filter(g=>g.kept)),till:Math.max(s.till,newTill(c,s.town))},{whole:true})
+        }}])
       }
       case 'keeper':{
         const now=keeperOf(shopRow(),store.rows),list=store.rows.filter(r=>r.kind==='NPCs').sort((a,b)=>a.title.localeCompare(b.title)).map((r):[string,string]=>[r.id,r.title])
@@ -442,33 +469,34 @@ export async function mountGear(ctx:Context){
       }))
       case 'edit-line':{
         const l=lineOf(key),sum=l.kind==='coins'
-        return askDeal({title:sum?'Coins':nameOf(l),button:'Save',qty:sum?undefined:l.qty,each:l.worth??store.value(l)??'unknown',eachLabel:sum?'How much':'Worth each',note:l.note??'',hint:sum?'Set it to 0 to take the coins away.':'Set the number to 0 to take it away.',done:async x=>step(()=>{
-          const {note:_,...rest}=l,gone=sum?!x.each:!x.qty,own=l.worth!==undefined||x.each!==store.value(l)
-          t!.lines=t!.lines.flatMap(o=>o!==l?[o]:gone?[]:[{...rest,qty:sum?1:x.qty,...own?{worth:x.each}:{},...x.note.trim()?{note:x.note.trim()}:{},locked:true}])
+        return askDeal({title:sum?'Coins':store.name(l),button:'Save',qty:sum?undefined:l.qty,each:l.worth??store.value(l)??'unknown',blank:!sum,eachLabel:sum?'How much':'Worth each',note:l.note??'',hint:sum?'Set it to 0 to take the coins away.':'Set the number to 0 to take it away.',done:async x=>step(()=>{
+          const {note:_,worth:__,...rest}=l,gone=sum?!x.each:!x.qty,own=l.worth!==undefined||x.each!==store.value(l)
+          t!.lines=t!.lines.flatMap(o=>o!==l?[o]:gone?[]:[{...rest,qty:sum?1:x.qty,...own&&x.each>=0?{worth:x.each}:{},...x.note.trim()?{note:x.note.trim()}:{},locked:true}])
         })})
       }
       case 'give-line':{
         const l=lineOf(key),sum=l.kind==='coins'
         campaign()
-        return askDeal({title:'Give '+(sum?price(l.worth):nameOf(l)),button:'Give',who:{label:'To whom',list:owners(),now:store.heroes[0]?.id},...sum?{}:{most:l.qty,qty:l.qty},done:async x=>{
+        return askDeal({title:'Give '+(sum?price(l.worth):store.name(l)),button:'Give',who:{label:'To whom',list:owners(),now:store.heroes[0]?.id},...sum?{}:{most:l.qty,qty:l.qty},done:async x=>{
           if(!x.qty)throw Error('Enter how many, as a whole number.')
           const to=store.row(x.who!)!,part={...l,qty:sum?1:x.qty},rest=t!.lines.flatMap(o=>o!==l?[o]:o.qty>part.qty?[{...o,qty:o.qty-part.qty}]:[])
-          await distribute([part],to,(sum?price(l.worth):some(part.qty,nameOf(l)))+(to.kind==='Campaign'?' put in the stash':' given to '+to.title),rest)
+          await distribute([part],to,(sum?price(l.worth):some(part.qty,store.name(l)))+(to.kind==='Campaign'?' put in the stash':' given to '+to.title),rest)
         }})
       }
       case 'to-stash':return distribute(t!.lines,campaign(),'The treasure is in the stash',[])
       case 'keep-hoard':return askTitle(async title=>{
-        const row=entry('Notes',title,hoardText(t!.lines,store.value),{dossier:{Collection:'Treasure'},hoard:{lines:t!.lines,place:t!.place}})
+        const row=entry('Notes',title,hoardText(t!.lines,store.value),{dossier:{Collection:'Treasure'},hoard:{lines:t!.lines,place:t!.place,text:hoardText(t!.lines,store.value)}})
         await deal(row.title+' is kept for later',[],[row],false)
         memory.treasure=firstTreasure()
-        memory.past=[]
+        memory.past.treasure=[]
         keep()
         draw()
         say(row.title+' is kept for later. You find it below, and in Notes.')
       })
       case 'save-hoard':return deal(t!.title+' is saved',[{id:t!.from!,change:r=>setHoard(r,{lines:t!.lines,place:t!.place},store.value)}],[],false)
       case 'hoard':return openHoard(key)
-      case 'new-treasure':memory.treasure=firstTreasure();ctx.follow();keep();draw();return toTop()
+      case 'again':return deal(t!.title+' is waiting to be found again',[{id:t!.from!,change:r=>setHoard(r,{given:undefined})}],[],false)
+      case 'new-treasure':setAside();memory.treasure=firstTreasure();ctx.follow();keep();draw();return toTop()
     }
   }
   function askTitle(done:(title:string)=>Promise<void>){
