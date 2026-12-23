@@ -136,6 +136,11 @@ test('what was written while the gaps were open goes first',()=>{
   assert.ok(r.fields.dossier.Dialogue)
   assert.ok(rebase(d,now).locks.includes('secret'))
   assert.equal(rebase(d,old),d)
+  // Typed in both places: both stay.
+  const typed={...lock(d,'secret',true),typed:['secret']}
+  typed.values.secret='Typed here.'
+  assert.equal(save(typed,[now]).fields.dossier.Secrets,'Typed later.\nTyped here.')
+  assert.equal(rebase(rebase(typed,now),now).values.secret,'Typed later.\nTyped here.')
 })
 test('a value that is no text is neither a gap nor replaced',()=>{
   const old=entry('NPCs','Hild','',{Relationships:['Sister of Reed'],dossier:{Secrets:{a:1}},face:'rubbish'}),c=chance()
@@ -143,6 +148,10 @@ test('a value that is no text is neither a gap nor replaced',()=>{
   const r=save(rollAll(c,fillDraft(old),1),[old])
   assert.deepEqual([r.fields.Relationships,r.fields.dossier.Secrets],[['Sister of Reed'],{a:1}])
   assert.ok(r.fields.Ties)
+  const typed={...fillDraft(old),typed:['secret']}
+  typed.values.secret='Mine.'
+  const both=save(typed,[old])
+  assert.deepEqual([both.fields.dossier.Secrets,both.fields.Secrets],[{a:1},'Mine.'])
 })
 test('the longest name is the one that is meant, and lines stay lines',()=>{
   const elder=entry('NPCs','Oda Brand the Elder'),all=[...rows,elder]

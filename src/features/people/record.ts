@@ -35,15 +35,18 @@ export function fillDraft(r:Row):Draft{
   const values=valuesOf(r)
   return {...blankDraft(),values,locks:keys.filter(k=>values[k].trim()||odd(r,k)),from:r.id,base:{...values}}
 }
+const long:Key[]=['look','habit','voice','words','motive','secret']
 export const gaps=(r:Row)=>{const v=valuesOf(r);return keys.filter(k=>!v[k].trim()&&!odd(r,k))}
-/** A draft that lay open while its entry changed. What the entry says now goes first. */
+/** A draft that lay open while its entry changed. What the entry says now goes first,
+ * and what the DM typed here in the same place is put behind it: neither text may be lost. */
 export function rebase(d:Draft,r:Row):Draft{
   const now=valuesOf(r),base=d.base??now,moved=keys.filter(k=>now[k]!==base[k])
   if(!moved.length)return d
-  const next={...d,values:{...d.values},base:{...now},locks:d.locks.filter(k=>!moved.includes(k)||now[k].trim())}
+  const next={...d,values:{...d.values},base:{...now},locks:d.locks.filter(k=>!moved.includes(k))}
   for(const k of moved){
-    next.values[k]=now[k]
-    if(now[k].trim()&&!next.locks.includes(k))next.locks.push(k)
+    const mine=d.values[k].trim(),both=long.includes(k)&&d.typed?.includes(k)&&mine&&!now[k].includes(mine)&&mine!==base[k].trim()
+    next.values[k]=both?[now[k].trim(),mine].filter(Boolean).join('\n'):now[k]
+    if(next.values[k].trim()&&!next.locks.includes(k))next.locks.push(k)
   }
   return next
 }
@@ -87,7 +90,12 @@ export function save(draft:Draft,rows:Row[]):Row{
   const made=old??entry('NPCs',name,'',{}),fields:Fields={...made.fields},details={...dossier(made)}
   const changed=(k:Key)=>!old||v[k]!==d.base?.[k]
   for(const k of Object.keys(places) as (keyof typeof places)[]){
-    if(!changed(k)||!old&&!v[k].trim()||old&&odd(old,k))continue
+    if(!changed(k)||!old&&!v[k].trim()||old&&odd(old,k)&&!(d.typed?.includes(k)&&v[k].trim()))continue
+    if(old&&odd(old,k)){
+      // Beside what is no text, not over it.
+      write(fields,details,places[k].find(p=>!holds(raw(old,p)))??places[k][0]+' note',v[k].trim())
+      continue
+    }
     write(fields,details,old?found(old,k)??places[k][0]:places[k][0],v[k].trim())
   }
   if(!old)Object.assign(details,{Status:'Active',Importance:'Minor'})

@@ -1,6 +1,6 @@
-# State of Grimoire, Campaign and Sessions phase
+# State of Grimoire, NPCs phase
 
-What works, how it was checked, and what is still open. This describes version 0.11.0.
+What works, how it was checked, and what is still open. This describes version 0.12.0.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -10,6 +10,7 @@ What works, how it was checked, and what is still open. This describes version 0
 | Campaign | Separate campaigns, dashboard, scoped search, links and exports | Browser tests. Unassigned records belong to the first campaign. |
 | Records | Dossiers, relationships, citations, status and other filters, handouts. Forms and running fights ask before unsaved input is dropped | Browser tests. Timeline dates are manual. Markdown supports a subset. A handout prints in the browser, no real printer was tried. |
 | Sessions and Tonight | Prepare, play and recap one session, quick note on every page, carry-over to the next session | Unit tests, and a browser test that prepares, plays and recaps a session at desktop and phone size with typed text and clicks. With 10,000 records: start 1.1 s, a change saved and drawn 0.12 s. With two windows open, the second one cannot save until it is reloaded. Its words are kept on the device and offered again. |
+| NPCs | Wall of faces, a page for each person, and a generator in which every field can be locked and rolled again, with undo, portraits and links into the campaign | Unit tests, and a browser test of every button at desktop and phone size with typed text and clicks. With 10,000 records: start 0.9 s, search on the wall 25 ms, a person rolled in 48 ms and saved in 0.3 s. No tiefling portrait, one goliath and one gnome; few old women and few people with dark skin. The page says so when nobody suits. See docs/design/WANTED.md. The arrows of the browser follow a person and the wall, not the three parts of the chapter. Undo is gone after a reload, the person is not. |
 | Prep | Encounter roster, XP budgets with a second look, print totals, random tables that lead to each other. The fight itself is in Combat | Unit and browser tests. The second look is a rule of thumb, not a rule of the game. |
 | Combat | Turn order with party, foes and guests, turn reminders, conditions with rules, concentration, death saves, legendary and lair actions, dice, damage for many, undo, recovery after a crash | Unit tests, and a browser test that plays a whole fight at desktop and phone size, kills the window in the middle, and uses two windows at once. With 10,000 records: start 1.2 s, creature search 4 ms, a turn 20 ms. Resistances are shown beside the damage buttons, not applied. Undo is gone after the app is closed; the fight is not. |
 | Characters | Builder, sheet with trackers and rests, inventory, rebuilt workbench sheets | Unit and browser tests, including every way out of a sheet with unsaved taps. Species traits and feat effects are text, apart from a few. Multiclass choices need the DM. |
@@ -36,7 +37,9 @@ Ordered by how much it can hurt.
 11. The Windows installer is not signed. The updater checks the file against the number GitHub publishes, not against a signature.
 
 12. **An older version drops the party from a fight.** 0.9.0 and earlier know foes only: saving an encounter there removes characters, guests, turn and log. Hit points on the sheets stay, and the entry's history has the fight. Update every device.
-13. Small ones: if a window crashes and is opened again within a minute on a browser without Web Locks, its unsaved tracker values are offered only after that minute. After two failed saves in a row the message may blame another window. Text typed in a player handout preview is dropped without a question.
+13. **Very large letters on a phone.** With the text size of the browser at 200%, the bars at the bottom take most of a small screen, in every chapter.
+14. Links go by name. A link to a deleted entry still looks like a link and opens the search. Two people of one name are warned about when the second is made in NPCs.
+15. Small ones: if a window crashes and is opened again within a minute on a browser without Web Locks, its unsaved tracker values are offered only after that minute. After two failed saves in a row the message may blame another window. Text typed in a player handout preview is dropped without a question.
 
 ## Release steps
 

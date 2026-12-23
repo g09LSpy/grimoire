@@ -13,7 +13,7 @@ import {neighbour} from '../library/keys.ts'
 import {draftOf,keepDraft,patiently} from '../session/note.ts'
 import {plan,stageOf,tonight} from '../session/plan.ts'
 import {tableLibrary} from '../tables/sources.ts'
-import {addBond,faceOf,follow,lock,newPerson,ownId,reroll,rerollBond,rollAll,sit,tradeOf,type Chance,type Draft,type Key} from './generate.ts'
+import {addBond,faceOf,follow,keys,lock,newPerson,ownId,reroll,rerollBond,rollAll,sit,tradeOf,type Chance,type Draft,type Key} from './generate.ts'
 import {cards,chunk,galleryView,isPerson,match,more,narrowed,offered,wall,type Search} from './gallery-view.ts'
 import {chooseFace} from './faces.ts'
 import {bondsView,faceView,labels,meetView,other,setLock,speciesOptions} from './meet-view.ts'
@@ -35,17 +35,20 @@ const store=()=>keepDraft(shelf(),JSON.stringify({view:memory.view,draft:memory.
 function enter(campaign:string){
   const place=bridge.vault()+'\n'+campaign
   if(memory.place===place)return
+  if(!memory.place.startsWith(bridge.vault()+'\n'))memory.own.clear()
   const begun=!!campaign&&memory.place===bridge.vault()+'\n'&&!!memory.draft
   memory.place=place
   if(begun)return store()
   Object.assign(memory,nothing(),{draft:undefined,aside:undefined,search:start(),unasked:false,past:[],future:[],scroll:0,focus:''})
-  memory.own.clear()
   let kept=nothing()
-  try{kept={...kept,...JSON.parse(draftOf(shelf()))}}catch{/* None was kept. */}
+  try{
+    const {view,draft,aside,fills}=JSON.parse(draftOf(shelf())) as Kept,whole=(d?:Draft)=>d&&d.values&&keys.every(k=>typeof d.values[k]==='string')&&Array.isArray(d.locks)&&Array.isArray(d.bonds)?d:undefined
+    kept={view:['people','meet','tables'].includes(view)?view:'',draft:whole(draft),aside:whole(aside),fills:Object.fromEntries(Object.entries(fills??{}).filter(([,d])=>whole(d)))}
+  }catch{/* None was kept. */}
   // A picture that was not saved ended with the window.
   for(const d of [kept.draft,kept.aside,...Object.values(kept.fills)]){
     const id=d&&ownId(d.values.face)
-    if(id&&!bridge.picture(id)){d.values.face=d.base?.face??'';d.locks=d.locks.filter(k=>k!=='face'||d.values.face)}
+    if(id&&!memory.own.has(id)&&!bridge.picture(id)){d.values.face=d.base?.face??'';d.locks=d.locks.filter(k=>k!=='face'||d.values.face)}
   }
   Object.assign(memory,kept)
 }
@@ -226,7 +229,13 @@ export function mountPeople(root:HTMLElement,ctx:Context){
       Object.assign(memory,{draft:memory.aside,aside:undefined,past:[],future:[]})
       store()
       ctx.notify('The entry you were filling in is gone')
-    }else if(open)put(rebase(memory.draft!,byId(open)!),false)
+    }else if(open){
+      const now=rebase(memory.draft!,byId(open)!)
+      if(now!==memory.draft){
+        put(now,false)
+        ctx.notify('The entry changed while you were filling it in. What it says now is here too.')
+      }
+    }
     if(!memory.draft)put(newPerson(chance()),false)
     const d=memory.draft!,filled=d.from?byId(d.from):undefined
     frame(meetView(d,{homebrew:homebrew(),own,filling:filled?.title,ties:filled?tiesText(filled).replace(/\[\[([^\]]+)\]\]/g,'$1'):undefined,back:!!memory.past.length,forward:!!memory.future.length}))
@@ -272,8 +281,15 @@ export function mountPeople(root:HTMLElement,ctx:Context){
     if(!next)return
     to.push(before!)
     typing=''
-    put(next,false)
+    // An older step may not know yet what the entry says by now.
+    const entry=next.from?byId(next.from):undefined
+    put(entry?rebase(next,entry):next,false)
     sync(before)
+    // A button that has nothing left to do lets the keyboard go.
+    if(at('undo')!.matches(':disabled')||at('redo')!.matches(':disabled')){
+      const free=['undo','redo','roll-all'].map(at).find(b=>b&&!b.matches(':disabled'))
+      if(!document.activeElement||document.activeElement===document.body||document.activeElement.matches(':disabled'))free?.focus({preventScroll:true})
+    }
   }
   function onType(ev:Event){
     const box=ev.target as HTMLInputElement,key=box.dataset.person,d=memory.draft!
@@ -283,7 +299,10 @@ export function mountPeople(root:HTMLElement,ctx:Context){
     justLocked.at=justLocked.key===key?Date.now():0
     const next=lock(d,key,true),bond=next.bonds.find(b=>b.key===key)
     if(bond)bond.text=box.value
-    else next.values[key as Key]=box.value
+    else{
+      next.values[key as Key]=box.value
+      next.typed=[...new Set([...next.typed??[],key as Key])]
+    }
     if(key==='calling')next.trade=tradeOf(chance().library,box.value)
     // One step back for everything typed in a field in one go.
     put(next,typing!==key)
@@ -410,19 +429,22 @@ export function mountPeople(root:HTMLElement,ctx:Context){
       case 'meet':return go('meet')
       case 'view':return view(key)
       case 'back':
+        // The second half of a double click would leave the chapter.
+        if(Date.now()-wentBack<600)return
+        wentBack=Date.now()
         // A favourite that is being saved would send Back away.
         await now()
         if(!shownId||!root.isConnected)return
         if(ctx.entry())ctx.back();else leave()
         return
       case 'more':return moreCards()
-      case 'clear':memory.search=start();return draw()
+      case 'clear':memory.search=start();draw();return $('[name=q]')?.focus({preventScroll:true})
       case 'pin':
       case 'star':{
         const flag=op==='pin'?'spotlight':'starred'
         await change(key,r=>{const {[flag]:_,...fields}=r.fields;return revise(r,{fields:r.fields[flag]?fields:{...fields,[flag]:true}})},'')
         const on=String(!!byId(key)?.fields[flag])
-        if(op==='pin'){const b=at('pin')!;b.textContent=on==='true'?'Pinned':'Pin';b.setAttribute('aria-pressed',on);return}
+        if(op==='pin'){const b=$(`[data-npc=pin][data-key="${CSS.escape(key)}"]`);if(!b)return;b.textContent=on==='true'?'Pinned':'Pin';b.setAttribute('aria-pressed',on);return}
         // Only this button changes. The wall is not drawn again under the pointer.
         root.querySelectorAll(`[data-npc=star][data-key="${CSS.escape(key)}"]`).forEach(b=>b.setAttribute('aria-pressed',on))
         return
@@ -486,6 +508,7 @@ export function mountPeople(root:HTMLElement,ctx:Context){
       }
     }
   }
+  let wentBack=0
   root.onclick=ev=>{
     const b=(ev.target as Element).closest<HTMLElement>('[data-npc]')
     if(!b)return

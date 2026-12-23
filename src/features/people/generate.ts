@@ -14,6 +14,7 @@ export type Draft={
   values:Values,locks:Key[],bonds:Bond[],
   /** Where they are met. Empty means anywhere. */ where:string,
   /** What kind of work the calling is. */ trade:string,
+  /** What the DM wrote here by hand. */ typed?:Key[],
   /** An entry that is being filled in, and what it held. */ from?:string,base?:Values
 }
 export const pronouns=['she/her','he/him','they/them']
@@ -147,7 +148,8 @@ const follows:Partial<Record<Key,Key[]>>={species:['name','face'],who:['name','f
 export function follow(c:Chance,from:Draft,key:Key):Draft{
   const d=copy(from)
   for(const k of follows[key]??[]){
-    if(d.locks.includes(k))continue
+    // No list has names for a talking fox, so it keeps the one it has.
+    if(d.locks.includes(k)||k==='name'&&key==='species'&&!kindOf(d.values)&&!c.library.title(d.values.species.trim()+' name'))continue
     if(k!=='face'){set(c,d,k);continue}
     const now=faceOf(d.values.face)
     // A face that still fits may stay.
@@ -159,6 +161,7 @@ export function follow(c:Chance,from:Draft,key:Key):Draft{
 export function reroll(c:Chance,from:Draft,key:Key):Draft{
   const d=copy(from)
   if(d.locks.includes(key))return d
+  d.typed=d.typed?.filter(k=>k!==key)
   set(c,d,key)
   return follow(c,d,key)
 }
@@ -176,6 +179,7 @@ export function sit(c:Chance,from:Draft):Draft{
 export function rollAll(c:Chance,from:Draft,ties=from.bonds.length):Draft{
   let d=copy(from)
   const free=(k:Key)=>!d.locks.includes(k)
+  d.typed=d.typed?.filter(k=>!free(k))
   for(const k of ['species','who','age'] as Key[])if(free(k))set(c,d,k)
   if(!free('face'))d=sit(c,d)
   for(const k of ['calling','name','look','habit','voice','words','motive','secret','stats','face'] as Key[])if(free(k))set(c,d,k)

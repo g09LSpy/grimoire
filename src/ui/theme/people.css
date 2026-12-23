@@ -187,3 +187,9 @@ body:has(.keep-bar) #notice:not(:empty){bottom:calc(var(--dock) + var(--bar-heig
 [data-motion=off] .meet .die:hover .icon{rotate:none}
 .chosen-face .plate{width:min(100%,15rem);aspect-ratio:4/5}
 
+/* A phone with very large letters */
+@media(max-width:20rem){
+ .people>.tabs{flex-wrap:wrap}
+ .keep-bar{position:static;flex-wrap:wrap}
+ .meet>.sitter,.standing,#faces .faces{grid-template-columns:minmax(0,1fr)}
+}
