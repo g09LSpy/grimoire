@@ -37,12 +37,16 @@ function take(c:Hero,id:string,g:Growth,p:string){
   const f=field[g.kind],l=line[g.kind]
   if(f)c[f]=c[f].filter(x=>x!==p)
   if(l&&words(c[l]).includes(p))c[l]=c[l].split(/,\s*/).filter(x=>x.trim()!==p).join(', ')
-  if(g.kind==='skill'){
-    c.expertise=c.expertise.filter(x=>x!==p)
-    // The choice that asked for Expertise in it stands open again.
-    c.growth=Object.fromEntries(Object.entries(c.growth).map(([k,h]):[string,Growth]=>[k,h.kind==='expertise'?{...h,picks:h.picks.filter(x=>x!==p)}:h]).filter(([k,h])=>k===id||h.picks.length))
-  }
   if(g.kind==='subclass')setPath(c,sourceOf(id)[0],'')
+}
+
+/** Expertise goes with a skill that went. The choice that asked for it stands open again. `before` is what the character was proficient in. */
+export function dropExpertise(c:Hero,before:string[]){
+  const gone=before.filter(p=>!c.proficient.includes(p)&&c.expertise.includes(p))
+  if(!gone.length)return
+  c.expertise=c.expertise.filter(p=>!gone.includes(p))
+  c.growth=Object.fromEntries(Object.entries(c.growth).map(([k,g]):[string,Growth]=>[k,g.kind==='expertise'?{...g,picks:g.picks.filter(p=>!gone.includes(p))}:g])
+    .filter(([,g])=>g.kind!=='expertise'||g.picks.length))
 }
 
 /** "Witch/Warden/3/Subclass" is asked by the Witch/Warden at level 3. */
@@ -86,7 +90,7 @@ function raise(c:Hero,x:Choice,picks:string[]){
 
 /** Makes a choice, or makes it again. An empty list takes it back. */
 export function choose(c:Hero,data:Catalog,x:Choice,picks:string[]){
-  const before=Object.hasOwn(c.growth,x.id)?c.growth[x.id]:undefined
+  const before=Object.hasOwn(c.growth,x.id)?c.growth[x.id]:undefined,skills=c.proficient
   // What was on the sheet before this choice stays when the choice goes.
   const had=picks.filter(p=>before?.picks.includes(p)?before.had?.includes(p):holds(c,x.kind,p))
   if(before)undo(c,x.id)
@@ -96,6 +100,7 @@ export function choose(c:Hero,data:Catalog,x:Choice,picks:string[]){
     c.growth={...c.growth,[x.id]:{kind:x.kind,picks:picks.slice(0,x.count),...(add?{raise:add}:{}),...(had.length?{had}:{})}}
     for(const p of picks.slice(0,x.count))if(!isOption(c,data,x,p))give(c,x,p)
   }
+  dropExpertise(c,skills)
   reconcile(c,data)
 }
 // "Blessed Warrior" stands among the feats, but is none.
@@ -123,7 +128,11 @@ export function reconcile(c:Hero,data:Catalog){
   for(let round=0;round<30;round++){
     const all=choices(c,data),byId=new Map(all.map(x=>[x.id,x]))
     const stray=Object.keys(c.growth).find(id=>!byId.has(id)&&!silent(c,data,id,k=>byId.has(k)))
-    if(stray){undo(c,stray);continue}
+    if(stray){
+      const skills=c.proficient
+      undo(c,stray);dropExpertise(c,skills)
+      continue
+    }
     const granted=origin(c.background).skills
     const twice=all.find(x=>x.kind==='skill'&&picked(c,x.id).some(p=>granted.includes(p)&&!c.growth[x.id].had?.includes(p)))
     if(twice){
@@ -230,11 +239,14 @@ export function unmetScores(c:Hero,data:Catalog,classes=[...new Set(c.levels)]):
 
 /** Experience points for each level, SRD 5.2.1. */
 export const experience=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000]
-const amount=String.raw`\d{1,3}(?:[.,']\d{3})+|\d+`
+// "2 500" counts as one number, but "Level 3 900 XP" does not say 3,900.
+const amount=String.raw`\d{1,3}(?:[.,']\d{3})+(?!\d)|(?<!\b(?:level|lvl)\.?\s*)\d{1,3}(?:[ \u00a0\u2009\u202f]\d{3})+(?!\d)|\d+`
+/** "900/2700" and "900 of 2700" say how far the next level is. */
+const goal=`(?:\\s*(?:/|of)\\s*(?:${amount}))?`
 /** Where the number of Experience Points stands in the free text: beside the letters XP, or alone in the field. */
 function xpAt(progress:string){
-  const found=new RegExp(`(?<![\\d.,'])(${amount})\\s*(?:xp|experience)\\b`,'i').exec(progress)??
-    new RegExp(`\\b(?:xp|experience(?: points)?)\\s*[:=]?\\s*(${amount})`,'i').exec(progress)??/^\s*(\d[\d.,' ]*)\s*$/.exec(progress)
+  const found=new RegExp(`(?<![\\d.,'])(${amount})${goal}\\s*(?:xp|experience)\\b`,'i').exec(progress)??
+    new RegExp(`\\b(?:xp|experience(?: points)?)\\s*[:=]?\\s*(${amount})`,'i').exec(progress)??new RegExp(`^\\s*(${amount})${goal}\\s*$`,'i').exec(progress)
   if(!found)return
   const at=found.index+found[0].indexOf(found[1])
   return {at,end:at+found[1].trimEnd().length,n:Number(found[1].replace(/\D/g,''))}

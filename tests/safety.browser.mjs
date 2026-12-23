@@ -125,7 +125,7 @@ const steps={
         await p.locator('#append').waitFor()
         await p.locator('#modal [data-action=close]').click()
       },
-      'the theme button':async()=>{const was=await p.locator('html').getAttribute('data-theme');await p.locator('.bar [data-action=theme]').click();await p.waitForFunction(old=>document.documentElement.dataset.theme!==old,was);await p.locator('.trackers').waitFor()},
+      'the theme button':async()=>{const was=await p.locator('body').getAttribute('data-theme');await p.locator('.bar [data-action=theme]').click();await p.waitForFunction(old=>document.body.dataset.theme!==old,was);await p.locator('.trackers').waitFor()},
       'the ledger':async()=>{await p.locator('[data-hero=back]').click();await p.locator('.trackers').waitFor({state:'detached'})}
     }
     let taps=0

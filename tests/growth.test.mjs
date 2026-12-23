@@ -298,6 +298,30 @@ test('a homebrew class with its own table levels like any other',async t=>{
   assert.ok(list(bare,c,'classes').length)
 })
 
+test('Expertise stays with the skills that stay, and goes with the one that goes',()=>{
+  const c=fresh('Rogue'),skills=()=>choices(c,data).find(x=>x.kind==='skill'&&x.source==='Rogue')
+  G.choose(c,data,skills(),['Stealth','Deception','Perception','Acrobatics'])
+  G.choose(c,data,choices(c,data).find(x=>x.kind==='expertise'),['Stealth','Perception'])
+  G.pick(c,data,skills(),'Acrobatics')
+  assert.deepEqual([...c.expertise].sort(),['Perception','Stealth'])
+  G.pick(c,data,skills(),'Stealth')
+  assert.deepEqual(c.expertise,['Perception'])
+  assert.deepEqual(choices(c,data).filter(x=>x.kind==='expertise').flatMap(x=>picked(c,x.id)),['Perception'])
+})
+
+test('another first class leaves the subclass of the other class alone, also on an older sheet',()=>{
+  const c={...heroFromEntry(),levels:[...Array(3).fill('Fighter'),...Array(3).fill('Wizard')],subclass:'Evoker',paths:{}}
+  chooseClass(c,'Paladin')
+  assert.equal(subclassIn(c,'Wizard'),'Evoker')
+  assert.equal(c.subclass,'Evoker')
+})
+
+test('experience points as people write them',()=>{
+  for(const [text,n,more] of [['900/2700 XP',900,'1000/2700 XP'],['900 of 2700 XP',900,'1000 of 2700 XP'],['2 500 XP',2500,'2600 XP'],['Level 3 900 XP',900,'Level 3 1000 XP']]){
+    assert.equal(G.xpOf(text),n,text);assert.equal(G.addXp(text,100),more)
+  }
+})
+
 test('experience points in free words',()=>{
   assert.deepEqual(['2,700 XP','900','Milestone after the tower','XP 6500 · next: the tower',''].map(G.xpOf),[2700,900,undefined,6500,undefined])
   assert.equal(G.addXp('2,700 XP · Chapter 2',300),'3000 XP · Chapter 2')

@@ -166,6 +166,50 @@ async function hooks(name){
   await p.getByText('She serves the drowned king.').waitFor()
 }
 
+/** Typing on without waiting, the way quick fingers do. */
+async function quickFingers(){
+  await hero('view:party');await hero('guided')
+  await p.locator('[data-h="name"]').pressSequentially('Tarn Reed')
+  await p.locator('[data-h="class"]').focus();await p.keyboard.type('Wiz',{delay:40})
+  await p.locator('[data-h="player"]').focus();await p.keyboard.type('Samuel',{delay:40})
+  assert.equal(await p.locator('[data-h="player"]').inputValue(),'Samuel')
+  assert.equal(await p.locator('[data-h="class"]').inputValue(),'Wizard')
+  await p.locator('[data-h="class"]').selectOption('Fighter')
+  await hero('tab:6')
+  const name=p.locator('[data-pick]:visible').first(),id=await name.getAttribute('data-pick')
+  const [one,two]=await name.evaluate(el=>[...el.list.options].slice(2,4).map(o=>o.value))
+  const kept=text=>p.locator(`[data-hero^="pick:"]`).filter({hasText:text}).first().waitFor()
+  await name.click();await p.keyboard.type(one);await p.keyboard.press('Tab')
+  await kept(one)
+  assert.notEqual(await p.evaluate(()=>document.activeElement.tagName),'BODY','Tab keeps its place')
+  // One press on Save is enough, with a name still in the field.
+  await p.locator(`[data-pick="${id}"]`).click();await p.keyboard.type(two)
+  const save=p.locator('[data-hero="save"]').last()
+  await save.scrollIntoViewIfNeeded()
+  const box=await save.boundingBox()
+  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();await p.waitForTimeout(80);await p.mouse.up()
+  await page()
+  const saved=(await stored('Tarn Reed')).fields.hero
+  assert.ok(saved.mastery.includes(one)&&saved.mastery.includes(two),saved.mastery)
+  // An old draft of the hooks leaves alone what was written elsewhere since.
+  const line=p.locator('.threads>li').filter({hasText:'Tarn Reed'})
+  await hero('back');await hero('view:hooks')
+  await line.locator('[data-hero^="hooks:"]').click()
+  await p.locator('.hook-form textarea[name=goals]').pressSequentially('Win the cup.')
+  await line.locator('[data-hero^="open:"]').click();await page()
+  await starting('edit:').click();await hero('tab:0')
+  for(const i of [0,1,2,3,4,5,6,7,8]){
+    await hero('tab:'+i)
+    if(await p.locator('[data-h="secrets"]').count())break
+  }
+  await p.locator('[data-h="secrets"]').pressSequentially('Owes the guild.')
+  await hero('save');await page();await hero('back')
+  if(!await p.locator('.hook-form').count())await hero('view:hooks')
+  await p.getByRole('button',{name:'Keep these'}).click()
+  await line.getByText('Win the cup.').waitFor()
+  assert.equal((await stored('Tarn Reed')).fields.hero.secrets,'Owes the guild.')
+}
+
 async function address(){
   await p.reload();await page()
   await p.goBack();await p.locator('.company-tabs').waitFor()
@@ -209,8 +253,9 @@ try{
     await together('Doran Ashvale',full);await fits('The party');await snapshot('characters-party-'+size)
     await hooks('Doran Ashvale');await fits('The page with hooks')
     await address()
+    await quickFingers()
     await hero('view:ledger')
-    assert.equal(await p.locator('.hero-card').count(),2)
+    assert.equal(await p.locator('.hero-card').count(),3)
     await fits('The ledger')
     await spells()
     await context.close()

@@ -6,7 +6,7 @@ import {heroFromEntry} from './convert.ts'
 import {isWorkbenchSheet,rebuild} from './rebuild.ts'
 import {loadCatalog,type Catalog} from './lists.ts'
 import {randomize,saveProblem,warnings} from './build.ts'
-import {classFacts} from './engine.ts'
+import {classFacts,derive} from './engine.ts'
 import {newBuilder} from './state.ts'
 import {applyAction,applyInput} from './changes.ts'
 import {button,strip} from './ui.ts'
@@ -22,9 +22,9 @@ import {carried} from './steps/equipment.ts'
 import {bindSpells} from './steps/spells.ts'
 import {portraitAllowed,shrinkPortrait} from './portrait.ts'
 import {choices,openChoices} from './choices.ts'
-import {adoptWritten,pick,reconcile} from './growth.ts'
+import {adoptWritten,keepWounds,pick,reconcile} from './growth.ts'
 import {changes,companyView,frame,type Panel,type View} from './company-view.ts'
-import {hooksView,isHook,setHook,today,type HookKey} from './hooks-view.ts'
+import {hookFields,hooksView,isHook,setHook,today,type HookKey} from './hooks-view.ts'
 import {award,memberOf,partyRows,rested,restFor,rollFor,setParty,withParty} from './overview.ts'
 import {numbers as numbersOf,pageView} from './page-view.ts'
 import {changeList,gainText,levelView,raised,riseFrom,setRoll,typedProblem,type Rise} from './level-view.ts'
@@ -42,8 +42,14 @@ type Host={
 
 // For as long as the app runs: which part was open, and the page to show after a save has redrawn the app.
 const memory={view:'party' as View,arrive:'',scroll:0,/** The day that a tap on the spotlight replaced. */ lit:new Map<string,string>()}
-const typedHooks=(id:string):Partial<Record<HookKey,string>>|undefined=>{
+/** What was typed and not kept yet, each with the words that stood there when the typing began. */
+type Typed=Partial<Record<HookKey,{now:string,was:string}>>
+const typedDraft=(id:string):Typed|undefined=>{
   try{const kept=draftOf('hooks/'+id);return kept?JSON.parse(kept):undefined}catch{return undefined}
+}
+const typedHooks=(id:string)=>{
+  const kept=typedDraft(id)
+  return kept&&Object.fromEntries(Object.entries(kept).map(([k,x])=>[k,x.now])) as Partial<Record<HookKey,string>>
 }
 
 export function mount(root:HTMLElement,rows:Row[],host:Host){
@@ -77,6 +83,10 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     const was=document.activeElement as HTMLInputElement|null,held=was&&root.contains(was)?was:undefined
     const open=new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-open][open]')].map(d=>d.dataset.open))
     const shut=new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-open]:not([open])')].map(d=>d.dataset.open))
+    const key=held&&(['hero','h','pick','rise','rest','healed'] as const).find(k=>held.dataset[k]!==undefined)
+    const alike=()=>[...root.querySelectorAll<HTMLElement>(`[data-${key}]`)].filter(x=>x.dataset[key!]===held!.dataset[key!])
+    // "Save character" stands above and below: the focus returns to the same one.
+    const at=key?alike().indexOf(held!):-1,part=held?.matches('summary')?held.closest<HTMLElement>('[data-open]')?.dataset.open:undefined
     const y=window.scrollY
     root.style.minHeight=root.offsetHeight+'px'
     root.innerHTML=html
@@ -90,13 +100,14 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     if(!held&&resume&&!top)[...root.querySelectorAll<HTMLElement>('[data-hero]')].find(x=>x.dataset.hero===resume)?.focus({preventScroll:true})
     resume=''
     if(!held||top)return
-    const key=(['hero','h','pick','rise','rest'] as const).find(k=>held.dataset[k]!==undefined)
-    const again=key?[...root.querySelectorAll<HTMLElement>(`[data-${key}]`)].find(x=>x.dataset[key]===held.dataset[key]):undefined
+    const again=key?alike()[at]??alike()[0]:held.id?$('#'+CSS.escape(held.id))??undefined:
+      part?[...root.querySelectorAll<HTMLElement>('[data-open]')].find(x=>x.dataset.open===part)?.querySelector<HTMLElement>('summary')??undefined:undefined
     const near=held.dataset.hero?.startsWith('pick:')?$('.open-choice summary')??$('#choices summary'):undefined
     // A choice that is made folds up, and leads on to the next one.
     const folded=again?.closest('details:not([open])')
     const to=folded&&!again!.matches('summary')?$('.open-choice summary')??folded.querySelector<HTMLElement>('summary'):again??near
     to?.focus({preventScroll:true})
+    if(to===again&&again instanceof HTMLInputElement&&held.selectionStart!==null&&again.selectionStart!==null)again.setSelectionRange(held.selectionStart,held.selectionEnd)
   }
   const heading=()=>$('h2[tabindex]')?.focus({preventScroll:true})
   /** Where the chapter begins, below the painting. */
@@ -252,7 +263,11 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     change()
     if(op==='rise-free'){
       // The number written by hand goes, before and after the level, so the gain shows what the level is worth.
-      delete r.base.overrides[arg];delete b.hero.overrides[arg]
+      for(const c of [r.base,b.hero]){
+        const max=derive(c).hp
+        delete c.overrides[arg]
+        if(arg==='hp')keepWounds(c,max)
+      }
       return drawRise()
     }
     if(op==='rise-class'){
@@ -491,14 +506,36 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   }
 
   // Someone who types "Ro" in a list means Rogue. A redraw after the R would make the o a search of its own, so typing
-  // in a list counts once it pauses, or when something else is clicked.
-  let keyed=0,waiting:{el:HTMLInputElement,timer:number}|undefined
-  function settleList(){
-    if(!waiting)return
-    const {el,timer}=waiting
-    clearTimeout(timer);waiting=undefined
-    if(el.isConnected)taken(el)
+  // in a list counts once it pauses, or when the DM goes on to something else. Never between pressing and releasing the
+  // pointer: a redraw there takes the button away before it is clicked.
+  let keyed=0,pressed=false,waiting:{el:HTMLInputElement,run:()=>void,timer:number}|undefined
+  const due=()=>{if(!pressed)settle()}
+  function wait(el:HTMLInputElement,run:()=>void,ms:number){
+    if(waiting&&waiting.el!==el)settle()
+    if(waiting)clearTimeout(waiting.timer)
+    waiting={el,run,timer:window.setTimeout(due,ms)}
   }
+  function settle(){
+    if(!waiting)return
+    const {run,timer}=waiting
+    clearTimeout(timer);waiting=undefined
+    if(root.isConnected)run()
+  }
+  root.onpointerdown=()=>{
+    pressed=true
+    const up=()=>{
+      pressed=false
+      removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true)
+      setTimeout(due)
+    }
+    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
+  }
+  root.addEventListener('focusout',ev=>{
+    if(waiting?.el!==ev.target||pressed)return
+    // Outside this chapter waits a link that may leave it. Inside, the next field gets the focus first and keeps it.
+    if(ev.relatedTarget&&root.contains(ev.relatedTarget as Node))setTimeout(due)
+    else settle()
+  })
   root.onkeydown=ev=>{
     const el=ev.target as HTMLElement
     if(el.tagName==='SELECT')keyed=ev.timeStamp
@@ -508,15 +545,15 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   }
   root.onchange=ev=>{
     const el=ev.target as HTMLInputElement
-    if(!saving&&el.isConnected&&el.dataset.pick!==undefined)typedPick(el,true)
+    if(!saving&&el.isConnected&&el.dataset.pick!==undefined)wait(el,()=>typedPick(el,true),0)
   }
   root.oninput=ev=>{
     const el=ev.target as HTMLInputElement
     if(saving)return
-    if(waiting&&waiting.el!==el)settleList()
     if(el.tagName==='SELECT'&&ev.timeStamp-keyed<900){
-      if(waiting)clearTimeout(waiting.timer)
-      waiting={el,timer:window.setTimeout(settleList,700)}
+      // Whoever leaves within that pause is asked first.
+      if(b.mode&&b.mode!=='page')change()
+      wait(el,()=>taken(el),700)
       return
     }
     // A name picked from the list counts at once, a typed one when it is finished: "Light" may become "Lightning Bolt".
@@ -526,12 +563,13 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       return
     }
     taken(el)
+    if(waiting&&waiting.el!==el)settle()
   }
   function taken(el:HTMLInputElement){
     const key=el.dataset.h,form=el.closest<HTMLFormElement>('form[data-hooks]')
     if(form){
-      const id=form.dataset.hooks!,values=hookValues(form),now=byId(id)?.fields.hero as Record<string,unknown>|undefined
-      keepDraft('hooks/'+id,Object.entries(values).some(([k,v])=>v!==(now?.[k]??''))?JSON.stringify(values):'')
+      const id=form.dataset.hooks!,typed=typedValues(form,id)
+      keepDraft('hooks/'+id,Object.keys(typed).length?JSON.stringify(typed):'')
       return
     }
     if(panel.rest&&(el.dataset.rest||el.dataset.healed))return restInput(el)
@@ -551,21 +589,32 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     if(redraw==='draw')draw()
     else if(redraw==='refresh')refresh()
   }
-  const hookValues=(form:HTMLFormElement)=>Object.fromEntries([...new FormData(form)].filter(([k])=>isHook(k)).map(([k,v])=>[k,String(v).replaceAll('\r\n','\n')]))
+  const lines=(v:unknown)=>String(v??'').replaceAll('\r\n','\n')
+  const written=(id:string,k:string)=>lines((byId(id)?.fields.hero as Record<string,unknown>|undefined)?.[k])
+  /** Only the fields that differ from the sheet, so that an old draft cannot put back what was changed elsewhere. */
+  function typedValues(form:HTMLFormElement,id:string):Typed{
+    const kept=typedDraft(id),out:Typed={}
+    for(const [k,v] of new FormData(form))if(isHook(k)&&lines(v)!==written(id,k))out[k]={now:lines(v),was:kept?.[k]?.was??written(id,k)}
+    return out
+  }
   root.onsubmit=ev=>{
     ev.preventDefault()
     const form=ev.target as HTMLFormElement,id=form.dataset.hooks
     if(!id||saving)return
-    const values=hookValues(form)
+    const typed=typedValues(form,id),keys=Object.keys(typed) as HookKey[]
+    const changed=hookFields.filter(([k])=>typed[k]&&typed[k].was!==written(id,k)).map(([,label])=>label)
+    if(changed.length&&!confirm('Changed since you began typing: '+changed.join(', ')+'. Replace it with what stands here?'))return
+    const values=Object.fromEntries(keys.map(k=>[k,typed[k]!.now]))
     keep([{id,change:r=>setHook(r,values)}],'Hooks kept').then(()=>{keepDraft('hooks/'+id,'');editing='';company();$(`[data-hero="hooks:${CSS.escape(id)}"]`)?.focus({preventScroll:true})}).catch(report)
   }
   root.onclick=ev=>{
     const key=(ev.target as Element).closest<HTMLElement>('[data-hero]')?.dataset.hero
     if(!key)return
-    settleList()
+    settle()
     act(key).catch(report)
   }
   host.onReturn(id=>{
+    settle()
     if(saving||!discard())return false
     clean()
     // What was changed at the table is saved before the page goes.

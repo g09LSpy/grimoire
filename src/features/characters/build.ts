@@ -1,7 +1,7 @@
 // Rules applied while building a character. They change the hero they are given and nothing else.
 import {abilities as A,classFacts,cost,countLevels,derive,officialSubclasses,roll,subclassIn} from './engine.ts'
 import {origin} from './catalog.ts'
-import {unmetScores,chooseSubclass,forgetChoices,reconcile,setStart,startScores,suggest} from './growth.ts'
+import {unmetScores,chooseSubclass,dropExpertise,forgetChoices,reconcile,setStart,startScores,suggest} from './growth.ts'
 import {allInvocations,openChoices} from './choices.ts'
 import {weaponAttack} from '../../homebrew/calc.ts'
 import {standard,type Hero} from './draft.ts'
@@ -13,9 +13,10 @@ const pick=<T,>(a:T[])=>a[Math.floor(Math.random()*a.length)]
 export function applyOrigin(c:Hero,previous=''){
   const o=origin(c.background)
   c.bonus=A.map(a=>o.abilities[0]===a?2:o.abilities[1]===a?1:0)
-  const old=origin(previous),elsewhere=(kind:string,p:string)=>Object.values(c.growth).some(g=>g.kind===kind&&g.picks.includes(p))
+  const skills=c.proficient,old=origin(previous),elsewhere=(kind:string,p:string)=>Object.values(c.growth).some(g=>g.kind===kind&&g.picks.includes(p))
   c.proficient=[...new Set([...c.proficient.filter(k=>!old.skills.includes(k)||elsewhere('skill',k)),...o.skills])]
   c.feats=[...new Set([...c.feats.filter(k=>k!==old.feat||elsewhere('feat',k)),...(o.feat?[o.feat]:[])])]
+  dropExpertise(c,skills)
 }
 
 export function setBackground(c:Hero,background:string){
@@ -38,11 +39,13 @@ const firstWeapons:Record<string,string>={Rogue:'Shortsword',Ranger:'Longbow',Mo
 const firstWeapon=(k:string)=>Object.hasOwn(firstWeapons,k)?firstWeapons[k]:'Longsword'
 
 export function chooseClass(c:Hero,k:string){
-  const before=c.levels[0],{[before]:_old,...paths}=c.paths
+  const before=c.levels[0]
+  // An older sheet names one subclass and not whose it is. The other classes keep theirs.
+  const paths=Object.fromEntries(Object.keys(countLevels(c.levels)).filter(l=>l!==before).map(l=>[l,subclassIn(c,l)]).filter(([,s])=>s))
   // Someone who starts at level 7 as a Bard is a Bard for all seven.
   c.levels=c.levels.map(l=>l===before?k:l)
   if(c.weapon===firstWeapon(before))c.weapon=firstWeapon(k)
-  c.paths=c.levels.includes(Object.keys(paths)[0])?paths:{};c.subclass=Object.values(c.paths)[0]??''
+  c.paths=paths;c.subclass=Object.keys(countLevels(c.levels)).map(l=>paths[l]).find(Boolean)??''
   const primary=classFacts(k)?.primary??'STR'
   c.casting=castingFor(k,primary)
   c.weaponAbility=primary==='DEX'||c.weapon==='Dagger'?'DEX':'STR'
@@ -104,11 +107,13 @@ export function randomize(b:Quick){
   }
   const old=startScores(c)
   if(!locks.has('Class')){
+    const {weapon,weaponAbility}=c
     forgetChoices(c)
     c.spells=[]
     b.nextClass=any('classes')
     c.levels=c.levels.map(()=>c.levels[0])
     chooseClass(c,b.nextClass)
+    if(locks.has('Equipment'))Object.assign(c,{weapon,weaponAbility})
   }
   if(!locks.has('Species'))c.species=any('species')
   if(!locks.has('Background'))setBackground(c,any('backgrounds'))
