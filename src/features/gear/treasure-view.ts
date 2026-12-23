@@ -10,7 +10,7 @@ import {sources,type Source} from './pool.ts'
 import {budgetOf,explained,hoardOf,lineKinds,sizes,stackOf,worthOfLine,type Ask,type Line,type Size} from './treasure.ts'
 import {places,type Place} from './words.ts'
 
-export type TreasureDraft={title:string,place:Place,size:Size,/** The fight it is for. */ fight:string,/** Written by hand when there are no characters, or for others than all of them. */ level:number,heads:number,own:boolean,
+export type TreasureDraft={/** Which treasure this is, also in the steps back. */ draft?:string,title:string,place:Place,size:Size,/** The fight it is for. */ fight:string,/** Written by hand when there are no characters, or for others than all of them. */ level:number,heads:number,own:boolean,
   generosity:number,source:Source,lines:Line[],/** The entry it was opened from. */ from?:string}
 export const generous=[['50','Meagre'],['100','Usual'],['150','Generous'],['200','Lavish']] as const
 export const fightsOf=(rows:Row[])=>rows.filter(r=>isEncounter(r)&&foes(r).length).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))

@@ -14,6 +14,12 @@ function spread(text:string){
   for(const ch of text)n=(n*31+ch.codePointAt(0)!)>>>0
   return n
 }
+// Of these the paintings of their kind show something else, such as a sundial for a crowbar. Their symbol says it better.
+const unlike=new Set(['Club|Greatclub|Flail|Whip|Dart|Sickle|Sling|Blowgun|Padded Armor|Leather Armor|Hide Armor|Carpenter\'s Tools|Cobbler\'s Tools|Glassblower\'s Tools',
+  'Jeweler\'s Tools|Leatherworker\'s Tools|Mason\'s Tools|Potter\'s Tools|Tinker\'s Tools|Weaver\'s Tools|Woodcarver\'s Tools|Disguise Kit|Poisoner\'s Kit',
+  'Thieves\' Tools|Climber\'s Kit|Healer\'s Kit|Crowbar|Ladder|Pole|Ram, Portable|Shovel|Bedroll|Blanket|Tent|Ball Bearings|Block and Tackle|Caltrops',
+  'Grappling Hook|Hunting Trap|Spikes, Iron|Signal Whistle|Broom of Flying|Cube of Force|Instant Fortress|Feather Token|Goggles of Night|Eyes of Charming',
+  'Eyes of Minute Seeing|Horseshoes of a Zephyr'].flatMap(line=>line.split('|')))
 /** The same thing always gets the same picture, and its neighbours get others. */
 export function kindPlate(kind:string,name:string):Plate|undefined{
   const list=gearPlates(kind)
@@ -25,7 +31,7 @@ export function faceOf(x:Item,own?:string):Face{
   const plate=exactPlate(x)
   if(plate)return {plate}
   const kind=gearKind(x)
-  return {plate:kindPlate(kind,x.title),kind}
+  return {plate:unlike.has(x.title)?undefined:kindPlate(kind,x.title),kind}
 }
 export const picture=({src,plate}:Face,alt='')=>src?`<img src="${e(src)}" alt="${e(alt)}" loading="lazy" decoding="async">`:
   plate?`<img src="${e(plate.file)}" width="${plate.width}" height="${plate.height}" alt="${e(alt)}" loading="lazy" decoding="async" style="--focus-at:${e(plate.focus)}">`:''

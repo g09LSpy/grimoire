@@ -94,8 +94,8 @@ export function newGood(c:Chance,{kind,town}:Plan,stock:Good[]):Good|undefined{
 }
 const order=(a:Good,b:Good)=>(a.price??Infinity)-(b.price??Infinity)||a.title.localeCompare(b.title)
 /** Fills the shelf up to what is usual for the place. What is kept stays. */
-export function newStock(c:Chance,plan:Plan,kept:Good[]=[]):Good[]{
-  const stock=[...kept],lines=reach[plan.town].lines+between(c,-1,2)
+export function newStock(c:Chance,plan:Plan,kept:Good[]=[],/** So many new ones at least, however much is kept. */ fresh=0):Good[]{
+  const stock=[...kept],lines=Math.max(reach[plan.town].lines+between(c,-1,2),kept.length+fresh)
   while(stock.length<lines){
     const next=newGood(c,plan,stock)
     if(!next)break
