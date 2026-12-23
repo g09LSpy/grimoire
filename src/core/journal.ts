@@ -5,7 +5,14 @@ export function entry(kind:string,title:string,body='',fields:Record<string,unkn
 }
 export function revise(row:VaultRecord,patch:Partial<VaultRecord>):VaultRecord{
   const {history=[],...last}=row
-  return {...last,...patch,id:row.id,updatedAt:new Date().toISOString(),revision:row.revision+1,history:[last,...history].slice(0,12)}
+  // Named map scenes only ever grow, and each holds a whole map. Versions do not repeat those the new one still has.
+  const scenes=last.fields.checkpoints,kept=patch.fields?patch.fields.checkpoints:scenes
+  const prior={...last}
+  if(Array.isArray(scenes)&&Array.isArray(kept)&&scenes.every(s=>kept.includes(s))){
+    const {checkpoints:_,...fields}=last.fields
+    prior.fields=fields
+  }
+  return {...last,...patch,id:row.id,updatedAt:new Date().toISOString(),revision:row.revision+1,history:[prior,...history].slice(0,12)}
 }
 
 export function splitNotes(raw:string){

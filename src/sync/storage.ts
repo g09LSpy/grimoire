@@ -2,9 +2,11 @@ import * as db from './vault.ts'
 import type {SaveOptions,Vault} from './vault.ts'
 import {NewerFormatError} from './format.ts'
 import {version as release} from '../core/version.ts'
-import {exportPack,importPack} from '../packs/pack.ts'
+import {exportPack,importPack,maxPack,packSize} from '../packs/pack.ts'
 
 const windows=location.hostname==='tauri.localhost'&&navigator.userAgent.includes('Windows NT')
+// A folder revision travels as one base64 string, and no string is longer than 512 MiB. Also in folders.rs.
+const maxFolder=320*1024*1024
 let folder='',stamp=''
 /** Tells the default vault and every data folder apart, for notes kept on this device. */
 export const place=()=>folder||'default'
@@ -20,7 +22,7 @@ async function decode(info:Info):Promise<Vault>{
   return {...await importPack(new Blob([bytes])),version:info.version}
 }
 async function encode(v:Vault){
-  const blob=await exportPack(v,true)
+  const blob=await exportPack(v,true,maxFolder)
   await importPack(blob)
   return new Promise<string>((resolve,reject)=>{
     const reader=new FileReader()
@@ -32,7 +34,8 @@ async function encode(v:Vault){
 export async function verify(v:Vault){
   const blob=await exportPack(v,true)
   const copy=await importPack(blob)
-  if(JSON.stringify(copy.records)!==JSON.stringify(v.records))throw Error('Record verification failed.')
+  // Row by row: a whole vault can be longer than the longest string.
+  if(copy.records.length!==v.records.length||copy.records.some((r,i)=>JSON.stringify(r)!==JSON.stringify(v.records[i])))throw Error('Record verification failed.')
   if(copy.assets.length!==v.assets.length||copy.assets.some((a,i)=>a.id!==v.assets[i].id||a.blob.size!==v.assets[i].blob.size))throw Error('Asset verification failed.')
   return 'Verified '+copy.records.length+' entries and '+copy.assets.length+' linked images.'
 }
@@ -75,8 +78,12 @@ export async function restore(id:string,version:number){
   await write({...restored,version})
 }
 export function panel(button:(a:string,label:string)=>string,e:(v:unknown)=>string,v:Vault){
-  const bytes=new Blob([JSON.stringify(v.records)]).size+v.assets.reduce((n,a)=>n+a.blob.size,0)
-  return '<section class="panel"><h3>Storage · Grimoire '+release+'</h3><p>'+e(folder||'Default storage · IndexedDB')+' · '+(bytes/1048576).toFixed(2)+' MiB of data</p><div class="actions">'+
+  const bytes=packSize(v),room=folder?maxFolder:maxPack,mib=(n:number)=>(n/1048576).toFixed(n<1048576?2:0)
+  const full=bytes>room*.75?'<p role="alert" id="nearly-full"><strong>Nearly full.</strong> '+(folder
+    ?'When the limit is reached, this data folder refuses new changes.'
+    :'When the limit is reached, a full pack can no longer be made. Export one campaign at a time from then on.')+
+    ' Large map pictures use the most room.</p>':''
+  return '<section class="panel"><h3>Storage · Grimoire '+release+'</h3><p>'+e(folder||'Default storage · IndexedDB')+' · '+mib(bytes)+' of '+mib(room)+' MiB used</p>'+full+'<div class="actions">'+
     (windows?button('folder',folder?'Change or open folder':'Choose or open data folder'):'')+
     (folder?button('explore','Open data folder')+button('default','Use default storage'):'')+
     button('backup','Create backup')+button('integrity','Check integrity')+'</div></section>'

@@ -103,7 +103,11 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'remove':return confirmRemove(r,id)
     case 'toggle':return toggleNote(r,+num)
     case 'pin':state.side=id;localStorage.setItem('side',id);closeDialog();break
-    case 'revert':return put(revise(r,r.history![+num] as Row))
+    case 'revert':{
+      const prior=r.history![+num] as Row,{checkpoints}=r.fields
+      // The named scenes of a map stay, because versions do not hold them.
+      return put(revise(r,checkpoints?{...prior,fields:{...prior.fields,checkpoints}}:prior))
+    }
     case 'classic':location.assign('/classic.html');return
     // 'old' starts with the journal of the original workbench on this device.
     case 'import':return wizard(id==='old')
