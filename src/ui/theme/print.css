@@ -3,10 +3,10 @@
  body,body[data-theme],[data-theme]{
   color-scheme:light;--ink:#17120e;--muted:#463629;--accent:#672017;--heading:#17120e;--title:#672017;--run:#17120e;--number:#17120e;
   --leaf:white;--paper:white;--field:white;--line:#8b7964;--rule:#5e4d3c;--gold:#5b3e22;--glow:transparent;--grain:none;
-  --plate-paper:white;--plate-flat:white;--plate-shadow:none;--double:1px solid #8b7964;
+  --air:none;--panel:none;--panel-shadow:none;--frame:none;--plate-flat:white;--plate-shadow:none;--double:1px solid #8b7964;
   background:white;color:#17120e;font-size:11pt;
  }
- .rail,.bar,.dock,.top,.now,.no-print,.private,.actions,.filters,.tabs,button,.hero::before,.folio-head .plate,#notice,dialog::backdrop{display:none!important}
+ .bar,.dock,.now,.no-print,.private,.actions,.filters,.tabs,button,.folio-head .plate,#notice,dialog::backdrop{display:none!important}
  .actions:has(.stat){display:flex!important}
  #shell,main,#page,.columns,.columns>div{display:block;padding:0;min-height:0}
  .columns>div+div{border:0}

@@ -43,7 +43,7 @@
    "tabs": [
     "maps"
    ],
-   "focus": "50% 45%",
+   "focus": "72% 42%",
    "mirror": true
   },
   {
@@ -64,7 +64,7 @@
    "tabs": [
     "characters"
    ],
-   "focus": "50% 38%"
+   "focus": "45% 10%"
   },
   {
    "id": "header-sessions",
@@ -84,7 +84,7 @@
    "tabs": [
     "sessions"
    ],
-   "focus": "50% 40%",
+   "focus": "52% 10%",
    "mirror": false
   },
   {
@@ -105,7 +105,7 @@
    "tabs": [
     "story"
    ],
-   "focus": "50% 42%"
+   "focus": "58% 4%"
   },
   {
    "id": "header-notes",
@@ -149,7 +149,7 @@
    "tabs": [
     "world"
    ],
-   "focus": "50% 45%"
+   "focus": "76% 78%"
   },
   {
    "id": "header-npcs",
@@ -169,7 +169,7 @@
    "tabs": [
     "npcs"
    ],
-   "focus": "60% 40%"
+   "focus": "62% 34%"
   },
   {
    "id": "header-gear",
@@ -189,7 +189,7 @@
    "tabs": [
     "gear"
    ],
-   "focus": "50% 14%",
+   "focus": "60% 0%",
    "mirror": true
   },
   {
@@ -210,7 +210,7 @@
    "tabs": [
     "monsters"
    ],
-   "focus": "50% 45%",
+   "focus": "62% 38%",
    "mirror": true
   },
   {
@@ -231,7 +231,7 @@
    "tabs": [
     "prep"
    ],
-   "focus": "50% 38%"
+   "focus": "52% 26%"
   },
   {
    "id": "header-rules",

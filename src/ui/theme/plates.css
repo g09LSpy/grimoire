@@ -1,75 +1,95 @@
-/* Prints are stored as grey ink on white. The figure is the paper and the image multiplies into it,
-   so one file serves a firelit room and a vellum page. */
-.plate{position:relative;isolation:isolate;overflow:hidden;background:var(--plate-paper)}
-.plate img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--focus-at,50% 50%);mix-blend-mode:multiply}
+/* Pictures are finished paintings in full colour. They look the same by night and by day. */
+.plate{position:relative;isolation:isolate;overflow:hidden;background:var(--plate-flat)}
+.plate img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--focus-at,50% 50%)}
 .plate.framed::after{content:"";position:absolute;inset:0;border:1px solid var(--plate-edge);box-shadow:var(--plate-shadow)}
-.plate.vignette{mask:linear-gradient(90deg,transparent,#000 9% 91%,transparent),linear-gradient(transparent,#000 8% 90%,transparent);mask-composite:intersect}
-.credit{font-size:var(--step-1);line-height:1.3;color:var(--muted)}
+.plate.vignette{background:none;mask:radial-gradient(closest-side,#000 62%,transparent)}
+.credit{font-size:.82rem;line-height:1.3;color:var(--muted)}
 .credit a{color:inherit;text-decoration-color:var(--line)}
 .credit a:hover{color:var(--accent)}
 .plate-block .credit{margin-top:.4rem}
 
-/* Page header. Art fills the right and thins to --plate-veil where words stand on it.
-   tests/theme.test.mjs checks the contrast that veil leaves. */
-.folio-head{position:relative;isolation:isolate;display:grid;align-content:end;min-height:16.5rem;padding:1.4rem var(--pad) 1.2rem;margin-bottom:.4rem}
-.folio-head .plate{
- position:absolute;inset:0;z-index:-1;
- mask:linear-gradient(90deg,rgb(0 0 0/var(--plate-veil)) 46%,#000 68%),
-  linear-gradient(#000 calc(100% - 8.5rem),rgb(0 0 0/var(--plate-veil)) calc(100% - 2.7rem),transparent);
- mask-composite:intersect;
+/* The painting that opens a chapter runs from edge to edge. A veil of night on the left carries the words. */
+.folio-head{
+ position:relative;isolation:isolate;display:grid;align-content:end;overflow:hidden;color:var(--veil-ink);
+ min-height:clamp(16rem,37vh,23rem);padding:2.2rem var(--pad) 1.5rem;background:#07131a;
 }
-.folio-head .words{max-width:46%}
-.folio-head h1{font-size:var(--step4);line-height:.98;letter-spacing:-.02em;color:var(--title)}
-.folio-head :is(.eyebrow,.lede){color:var(--ink)}
-.folio-head .eyebrow{margin-bottom:.35rem}
-.folio-head .lede{margin-top:.5rem;font:italic 400 1.5rem/1.2 var(--display)}
-.folio-head .actions{margin-top:.9rem}
-.folio-head .credit{position:absolute;right:var(--pad);bottom:.35rem;max-width:48%;text-align:end;color:var(--ink)}
-.folio-head .credit a{text-decoration-color:currentColor}
-.folio-head.paired{grid-template-columns:minmax(0,1fr) minmax(18rem,30rem);gap:2.5rem;min-height:19.5rem;padding-bottom:2.2rem}
+.folio-head .plate{position:absolute;inset:0;z-index:-1;background:#07131a}
+.folio-head .plate::after{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(90deg,rgb(5 15 21/var(--veil)) 0 34%,rgb(5 15 21/.42) 50%,transparent 68%),
+  linear-gradient(transparent 62%,rgb(5 15 21/.72));
+}
+[data-theme=dark] .folio-head .plate::after{
+ background:linear-gradient(90deg,rgb(5 15 21/var(--veil)) 0 34%,rgb(5 15 21/.42) 50%,transparent 68%),
+  linear-gradient(transparent 55%,#07131a);
+}
+/* By day the painting is a window with a gilded sill. */
+[data-theme=light] .folio-head{border-bottom:3px double var(--seam);box-shadow:0 .4rem 1.4rem #6b4a1c33}
+.folio-head .words{max-width:min(46%,46rem)}
+.folio-head h1{font-size:var(--step4);line-height:.98;letter-spacing:-.015em;color:var(--veil-ink);text-shadow:0 .04em .5em #000c}
+.folio-head h1:focus-visible{outline:none}
+.folio-head :is(.eyebrow,.lede){color:var(--veil-ink);text-shadow:0 1px .6rem #000}
+.folio-head .eyebrow{margin-bottom:.4rem;color:var(--veil-gold)}
+.folio-head .lede{margin-top:.55rem;font:italic 400 1.42rem/1.25 var(--display)}
+.folio-head .words:not(:has(.actions))::after{content:"";display:block;width:11rem;height:2px;margin-top:.8rem;background:linear-gradient(90deg,var(--veil-gold),transparent)}
+.folio-head .actions{margin-top:1rem}
+.folio-head button:not(.primary){color:var(--veil-ink);background:#07131abf;border-color:#e3b565aa}
+.folio-head button:not(.primary):hover{color:var(--veil-gold);border-color:var(--veil-gold)}
+.folio-head :focus-visible{outline-color:#ffd98a}
+/* The credit has its own dark ground, because it stands on the brightest part of the picture. */
+.folio-head .credit{position:absolute;right:0;bottom:0;max-width:48%;padding:.2rem .7rem .25rem;text-align:end;color:var(--veil-ink);background:rgb(5 15 21/var(--veil))}
+.folio-head .credit a{text-decoration-color:#fbf0da80}
+.folio-head .credit a:hover{color:var(--veil-gold)}
+[data-tab=campaign] .folio-head{min-height:clamp(24rem,64vh,38rem);padding-bottom:2.4rem}
+[data-tab=maps] .folio-head{min-height:10.5rem;padding-top:1.2rem}
+[data-tab=maps] .folio-head h1{font-size:var(--step3)}
+.folio-head.paired{grid-template-columns:minmax(0,1fr) minmax(18rem,30rem);gap:2.5rem}
 .folio-head.paired .words{max-width:none}
-.folio-head.paired .plate{mask:linear-gradient(90deg,rgb(0 0 0/var(--plate-veil)) 34%,#000 48% 57%,rgb(0 0 0/var(--plate-veil)) 70%),
-  linear-gradient(#000 calc(100% - 8.5rem),rgb(0 0 0/var(--plate-veil)) calc(100% - 2.7rem),transparent);mask-composite:intersect}
-.folio-head .aside{align-self:end}
-.folio-head .aside :is(h2,h3){font-size:var(--step2);color:var(--heading);margin-bottom:.4rem}
+.folio-head.paired .plate::after{background:linear-gradient(90deg,rgb(5 15 21/var(--veil)) 0 32%,rgb(5 15 21/.3) 46% 54%,rgb(5 15 21/var(--veil)) 70%),linear-gradient(transparent 55%,rgb(5 15 21/.72))}
+.folio-head .aside{align-self:end;margin-bottom:1rem}
+.folio-head .aside :is(h2,h3){font-size:var(--step2);color:var(--veil-gold);margin-bottom:.4rem}
 .folio-head.bare{min-height:0;padding-top:1.6rem}
 .folio-head.bare .words{max-width:none}
-@media(max-width:66rem) and (min-width:51.01rem){.folio-head.paired{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:66rem) and (min-width:51.01rem){.folio-head.paired{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.folio-head .words{max-width:62%}}
 @media(max-width:51rem){
- .folio-head,.folio-head.paired{grid-template-columns:minmax(0,1fr);gap:1rem;min-height:0;padding:9.5rem var(--pad) .8rem}
- :is(.folio-head,.folio-head.paired) .plate{bottom:auto;height:16.5rem;
-  mask:linear-gradient(#000 7rem,rgb(0 0 0/var(--plate-veil)) 9.4rem,transparent);mask-composite:add}
+ .folio-head,.folio-head.paired,[data-tab] .folio-head{grid-template-columns:minmax(0,1fr);gap:1rem;min-height:15.5rem;padding:5.5rem var(--pad) 2.5rem}
+ [data-tab=campaign] .folio-head{min-height:29rem;padding-top:14rem}
+ [data-tab=maps] .folio-head{min-height:8.5rem;padding-top:2.5rem}
+ .folio-head .plate::after,[data-theme=dark] .folio-head .plate::after,.folio-head.paired .plate::after{
+  background:linear-gradient(transparent 12%,rgb(5 15 21/.55) 44%,rgb(5 15 21/var(--veil)) 62%,#07131a)}
  .folio-head .words{max-width:none}
- .folio-head .credit{position:static;max-width:none;text-align:start;margin-top:.5rem;color:var(--muted)}
- .folio-head .lede{font-size:1.3rem}
+ .folio-head .lede{font-size:1.2rem}
+ .folio-head .credit{left:0;max-width:none;padding-inline:var(--pad);text-align:start;font-size:.76rem;background:none}
+ .folio-head .words:not(:has(.actions))::after{margin-top:.6rem}
 }
 
-/* The campaign banner still written by the app as .hero */
-.hero{position:relative;isolation:isolate;margin-inline:calc(-1*var(--pad));padding:6.5rem var(--pad) 1.6rem;min-height:19rem;display:grid;align-content:end;justify-items:start}
-.hero::before{
- content:"";position:absolute;inset:0;z-index:-1;
- background:url(/art/header-campaign.webp) 50% 60%/cover,var(--plate-paper);background-blend-mode:multiply;
- mask:linear-gradient(90deg,rgb(0 0 0/var(--plate-veil)) 46%,#000 68%),
-  linear-gradient(#000 calc(100% - 8.5rem),rgb(0 0 0/var(--plate-veil)) calc(100% - 2.7rem),transparent);
- mask-composite:intersect;
+/* Embers rise in front of the campaign picture. Only transform and opacity move, so the compositor does the work.
+   src/app/shell.ts marks them still once they leave the screen. */
+.embers{position:absolute;inset:0;z-index:1;pointer-events:none;contain:strict}
+.embers i{
+ position:absolute;bottom:18%;left:calc(40% + 4%*var(--n));width:.24rem;height:.24rem;border-radius:50%;opacity:0;
+ background:#ffb45e;box-shadow:0 0 .5rem .12rem #ff7a2a;animation:ember 9s linear infinite;animation-delay:calc(-1.37s*var(--n));
 }
-.hero h2{max-width:46%;font-size:var(--step4);line-height:.98;letter-spacing:-.02em;margin:.2rem 0 .5rem}
-.hero p{max-width:46%;font:italic 400 1.4rem/1.25 var(--display)}
-.hero .eyebrow{color:var(--ink)}
-.hero .actions{margin-top:1rem}
-.hero button:not(.primary){background:var(--paper)}
-@media(max-width:51rem){
- .hero{padding-top:8rem;min-height:0}
- .hero::before{bottom:auto;height:16.5rem;mask:linear-gradient(#000 5.5rem,rgb(0 0 0/var(--plate-veil)) 7.8rem,transparent);mask-composite:add}
- .hero :is(h2,p){max-width:none}
- .hero p{font-size:1.2rem}
+.embers i:nth-child(1){--n:0}.embers i:nth-child(2){--n:1}.embers i:nth-child(3){--n:2}.embers i:nth-child(4){--n:3}.embers i:nth-child(5){--n:4}
+.embers i:nth-child(6){--n:5}.embers i:nth-child(7){--n:6}.embers i:nth-child(8){--n:7}.embers i:nth-child(9){--n:8}.embers i:nth-child(10){--n:9}
+.embers i:nth-child(11){--n:10}.embers i:nth-child(12){--n:11}.embers i:nth-child(13){--n:12}.embers i:nth-child(14){--n:13}
+.embers i:nth-child(3n){width:.15rem;height:.15rem;animation-duration:12s}
+.embers i:nth-child(4n+1){width:.32rem;height:.32rem;animation-duration:7s}
+@keyframes ember{
+ 0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.95}
+ 55%{transform:translate3d(1.6rem,-9rem,0) scale(.8);opacity:.7}
+ 100%{transform:translate3d(-.8rem,-19rem,0) scale(.3);opacity:0}
 }
+.embers[data-still] i{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.embers{display:none}}
+[data-motion=off] .embers{display:none}
 
 /* The plate that stands beside a stat block, and the picture above a scene */
-.plate.tall{height:100%;min-height:22rem;
- mask:linear-gradient(90deg,transparent,#000 12% 88%,transparent),linear-gradient(#000 80%,transparent);mask-composite:intersect}
+.plate.tall{height:100%;min-height:22rem}
+.plate.tall::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 70%,var(--paper)),linear-gradient(90deg,var(--paper),transparent 9% 91%,var(--paper))}
 .scene .plate{height:10.2rem}
+.panel .plate-block .plate{height:9.5rem;margin-bottom:.7rem}
 .scene h3{margin-top:.6rem;font-size:1.4rem;color:var(--ink)}
 .scene .place{font-style:italic;color:var(--muted)}
-.portrait{width:4.75rem;height:6rem;overflow:hidden;background:var(--plate-flat);isolation:isolate}
-.portrait img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply}
+.portrait{display:grid;place-items:center;width:4.75rem;height:6rem;overflow:hidden;background:var(--plate-flat);box-shadow:0 0 0 1px var(--plate-edge);font:400 2.4rem/1 var(--headline);color:var(--gold)}
+.portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}

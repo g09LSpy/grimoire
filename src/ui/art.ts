@@ -1,17 +1,30 @@
-import {plates} from './art-plates.ts'
+import {plates,works} from './art-plates.ts'
 
-export type Role='header'|'empty'|'scene'|'plate'|'creature'|'ornament'
-/** One finished print. Pages show title, artist and date as its credit. */
+export type Role='header'|'scene'|'plate'|'creature'|'portrait'|'ornament'
+/** One original work: who made it, where it came from and on what terms. */
+export type Credit={title:string,artist:string,date:string,from:string,source:string,licence:string,path?:string}
+/** One finished picture. title, artist and date name its main work. */
 export type Plate={
   id:string, file:string, width:number, height:number, alt:string,
   title:string, artist:string, date:string, source:string, licence:string,
-  /** CSS object-position that keeps the subject in view when the print is cropped. */
+  /** What was done to the originals. CC BY-SA asks for it to be said. */
+  changes:string,
+  /** Every work in the picture, as positions in works. */
+  parts:number[],
+  /** CSS object-position that keeps the subject in view when the picture is cropped. */
   focus:string,
   roles:Role[],
   tabs?:string[], emptyTabs?:string[], scenes?:string[],
-  creatures?:string[], types?:string[]
+  creatures?:string[], types?:string[],
+  /** Class, species and calling words for portraits. */
+  people?:string[]
 }
-export {plates}
+export {plates,works}
+export const licences:Record<string,string>={
+  'CC0 1.0':'https://creativecommons.org/publicdomain/zero/1.0/',
+  'CC BY-SA 3.0':'https://creativecommons.org/licenses/by-sa/3.0/',
+  'CC BY-SA 4.0':'https://creativecommons.org/licenses/by-sa/4.0/'
+}
 
 const byKey=(pick:(p:Plate)=>string[]|undefined)=>{
   const map=new Map<string,Plate>()
@@ -30,11 +43,20 @@ const words=(text:string)=>text.toLowerCase().match(/[a-z]+/g)??[]
 export const plate=(id:string)=>plates.find(p=>p.id===id)
 export const headerFor=(tab:string)=>headers.get(tab.toLowerCase())
 export const emptyFor=(tab:string)=>empties.get(tab.toLowerCase())
-/** A small print for lists and tokens. type is the stat block's line, such as 'Huge Dragon (Chromatic)'. */
+/** The picture of a creature, for lists and tokens. type is the stat block's line, such as 'Huge Dragon (Chromatic)'. */
 export function forCreature(id:string,type=''):Plate|undefined{
   return small.get(slug(id))??words(type).map(w=>families.get(w)).find(Boolean)
 }
-/** A large print to stand beside a stat block. Few creatures have one. */
+/** The picture to stand beside a stat block, only when it shows this creature or a close relative. */
 export const plateFor=(id:string)=>large.get(slug(id))
-/** The first print that suits the words of a scene, for example 'Storm off the coast'. */
+/** The first picture that suits the words of a scene, for example 'Storm off the coast'. */
 export const sceneFor=(text:string)=>words(text).map(w=>scenes.get(w)??scenes.get(w.replace(/s$/,''))).find(Boolean)
+
+/** Portraits a person can choose from, those matching the words first: 'elf ranger', 'Wizard'. */
+export function portraits(text=''){
+  const wanted=words(text)
+  const score=(p:Plate)=>wanted.filter(w=>p.people?.includes(w)).length
+  return plates.filter(p=>p.people).sort((a,b)=>score(b)-score(a))
+}
+/** The picture of a class, such as 'Wizard 3'. It stands for the class, not for one hero. */
+export const classPortrait=(text:string)=>words(text).map(w=>plates.find(p=>p.id==='portrait-'+w&&p.people?.[0]===w)).find(Boolean)

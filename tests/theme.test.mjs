@@ -40,22 +40,41 @@ for(const [name,t] of Object.entries(themes)){
     atLeast(4.5,colour('action-ink'),colour('action-hover'),'button under the pointer')
     atLeast(4.5,colour('wax-ink'),colour('wax'),'wax seal')
   })
-  test(name+' text reads on art',()=>{
-    // Words stand only where the header thins to --plate-veil. The worst cases are bare paper and solid ink.
-    const papers=[...t['--plate-paper'].matchAll(/#[0-9a-f]{6}/g)].map(m=>rgb(m[0]))
-    if(t['--plate-paper']==='var(--paper)')papers.push(colour('paper'))
-    assert.ok(papers.length)
-    for(const art of [...papers,rgb('#000000')]){
-      const behind=over(art,colour('paper'),Number(t['--plate-veil']))
-      for(const text of ['ink','title','heading','accent'])atLeast(4.5,colour(text),behind,text+' on thinned art')
-    }
-  })
 }
+const allCss=()=>fs.readdirSync(dir).filter(f=>f.endsWith('.css')).map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')
+test('header words read on any painting',()=>{
+  // The words stand on a veil of night. A white painting is the hardest case; the plate is behind the veil in both themes.
+  const veil=block(':root'), night=[5,15,21,Number(veil['--veil'])]
+  assert.ok(fs.readFileSync(dir+'plates.css','utf8').includes('rgb(5 15 21/var(--veil)) 0 34%'))
+  for(const ink of ['ink','gold'])atLeast(4.5,rgb(veil['--veil-'+ink]),over(night,rgb('#ffffff')),ink+' on a veiled white painting')
+})
+test('every tab has its own accent, and it reads in both themes',()=>{
+  const tabs=['campaign','maps','characters','sessions','story','notes','world','npcs','gear','monsters','prep','rules','vault','legal']
+  for(const [name,t] of Object.entries(themes)){
+    const seen=new Set()
+    for(const tab of tabs){
+      const rule=css.match(new RegExp(`\\[data-theme=${name}\\]\\[data-tab=${tab}\\]\\{--accent:(#[0-9a-f]{6});--glow:(#[0-9a-f]{8})\\}`))
+      assert.ok(rule,name+' '+tab)
+      seen.add(rule[1])
+      for(const surface of ['paper','leaf','field']){
+        const under=rgb(t['--'+surface]),glow=over(rgb(rule[2]),under)
+        for(const behind of [under,glow])atLeast(4.5,rgb(rule[1]),behind,`${name} ${tab} accent on ${surface}`)
+        for(const text of ['ink','muted'])atLeast(4.5,rgb(t['--'+text]),glow,`${name} ${text} on ${tab} glow`)
+      }
+    }
+    assert.equal(seen.size,tabs.length,name)
+  }
+})
+test('motion can be switched off, by the app and by the system',()=>{
+  const plates=fs.readFileSync(dir+'plates.css','utf8')
+  assert.match(plates,/prefers-reduced-motion:reduce\)\{\.embers\{display:none\}\}/)
+  assert.match(plates,/\[data-motion=off\] \.embers\{display:none\}/)
+})
 test('both themes define the same variables',()=>{
   assert.deepEqual(Object.keys(themes.dark).sort(),Object.keys(themes.light).sort())
 })
 test('stylesheets use only variables that exist and files that are bundled',()=>{
-  const all=fs.readdirSync(dir).filter(f=>f.endsWith('.css')).map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')
+  const all=allCss()
   const defined=new Set([...all.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m=>m[1]))
   // Set from script or markup at run time.
   for(const name of ['--side','--bar-height','--focus-at','--studio-width','--thumb'])defined.add(name)

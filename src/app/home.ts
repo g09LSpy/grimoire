@@ -1,6 +1,8 @@
 // The campaign dashboard.
 import {escape as e,display} from '../core/journal.ts'
 import type {VaultRecord as Row} from '../sync/vault.ts'
+import {classPortrait,emptyFor,sceneFor} from '../ui/art.ts'
+import {emptyState,plateFigure,sectionHead,type PageHeader} from '../ui/components.ts'
 import {add,btn,list,panel,prose} from './markup.ts'
 import {state,all,campaign,fresh} from './state.ts'
 
@@ -9,20 +11,22 @@ const text=(v:unknown,alt:string)=>e(v||alt)
 function switcher(){
   const campaigns=state.full.records.filter(r=>r.kind==='Campaign')
   const choices=campaigns.map((r,i)=>`<option value="${e(r.id)}" ${state.active===r.id?'selected':''}>${i+1} · ${e(r.title)}</option>`)
-  return `<div class="actions"><select id="campaign-switch" aria-label="Active campaign">${choices.join('')}</select>`+
+  return `<div class="actions switcher"><select id="campaign-switch" aria-label="Active campaign">${choices.join('')}</select>`+
     `${btn('start','New campaign')}</div>`
 }
 
-function hero(c:Row|undefined){
-  const f=c?.fields||{}
-  const summary=c
-    ?text(f.Arc,'Set the current arc')+' · '+text(f.Location,'Choose a location')
-    :'Bring your journal, session notes and maps to the table. Your work stays on this device.'
+/** The picture and title that open the dashboard. */
+export function campaignHeader():Partial<PageHeader>{
+  const c=campaign(), f=c?.fields||{}
+  const now=[f.Session,f.Location,f.Date].filter(Boolean).join(' · ')
   const main=btn(c?'edit':'start',c?'Campaign details':'Start a campaign',c?.id,'primary')
-  return `<section class="hero"><span class="eyebrow">${c?'Current campaign':'The campaign journal'}</span>
-    <h2>${text(c?.title,'Open your grimoire')}</h2>
-    <p>${summary}</p>
-    <div class="actions">${main}${btn('import','Import notes or journal')}</div></section>`
+  return {
+    title:String(c?.title||'Open your grimoire'),
+    eyebrow:c?now||'Current campaign':'The campaign journal',
+    lede:c?String(f.Arc||'Set the current arc'):'Bring your journal, session notes and maps to the table. Your work stays on this device.',
+    actionsHtml:main+btn('import','Import notes or journal'),
+    embers:true
+  }
 }
 
 function lastSession(){
@@ -54,28 +58,65 @@ function nextSession(){
   return panel('Next session',body,'prep').replace('</section>',actions+'</section>')
 }
 
+const lines=(text:unknown,most=130)=>{
+  const plain=display(text||'').replace(/[*_#>\[\]]/g,'').replace(/\s+/g,' ').trim()
+  return plain.length>most?plain.slice(0,most).replace(/\s\S*$/,'')+'…':plain
+}
+
+// Coming scenes with a picture that suits their words. Without a match the card has none.
+function scenes(){
+  const rows=all('Scenes').filter(r=>!r.fields.done).slice(0,3)
+  if(!rows.length)return ''
+  const card=(r:Row)=>{
+    const place=lines(r.fields.Location||r.fields.Place,60)
+    const art=sceneFor([r.title,place,...r.tags].join(' '))
+    return `<li class="scene">${plateFigure(art,'framed',false)}<h3>${btn('open',e(r.title||'Untitled'),r.id,'quiet')}</h3>`+
+      `${place?`<p class="place">${e(place)}</p>`:''}<p>${e(lines(r.body))}</p></li>`
+  }
+  return `<section>${sectionHead('Next scenes')}<ol class="scenes">${rows.map(card).join('')}</ol></section>`
+}
+
+function hero(r:Row){
+  const build=r.fields.hero as {levels?:string[],species?:string}|undefined
+  const calling=build?.levels?.[0]||String(r.fields.Class||'')
+  const about=[build?.species||r.fields.Species,calling,build?.levels?.length?'level '+build.levels.length:''].filter(Boolean).join(' · ')
+  const art=classPortrait(calling)
+  const face=art?`<img src="${e(art.file)}" alt="" loading="lazy" width="${art.width}" height="${art.height}">`:e((r.title||'?').slice(0,1))
+  return `<li><div class="portrait" aria-hidden="true">${face}</div><div><h3>${btn('open',e(r.title||'Untitled'),r.id,'quiet')}</h3>`+
+    `<p class="kind">${e(about||'Character')}</p></div></li>`
+}
+
+function party(){
+  const rows=all('Characters')
+  const more=rows.length>6?btn('go','View all','Characters'):''
+  const body=rows.length?`<ul class="party">${rows.slice(0,6).map(hero).join('')}</ul>`:'<p class="empty">Keep the party’s sheets close at hand.</p>'
+  return panel('Party',body+`<div class="actions">${add('Characters','Add character')}${more}</div>`,'characters')
+}
+
 export function home(){
   const c=campaign(),f=c?.fields||{}
+  if(!c&&!state.vault.records.length)return emptyState({
+    title:'No campaign yet', text:'Start one above, or bring in the notes you already have. Everything can be undone from the vault.',
+    plate:emptyFor('Campaign')
+  })
   const quests=block({
     name:'Open quests', kind:'Quests', rows:all('Quests').filter(r=>!r.fields.done),
     empty:'Keep track of unfinished business.', label:'Add quest', symbol:'story'
   })
-  const party=block({
-    name:'Party', kind:'Characters', rows:all('Characters'),
-    empty:'Keep the party’s sheets close at hand.', label:'Add character', symbol:'characters'
-  })
-  const whereabouts=`<p>${text(f.Location,'The party has yet to set out.')}</p>${btn('go','Open maps','Maps')}`
+  const where=sceneFor(String(f.Location||''))
+  const whereabouts=`${plateFigure(where,'framed',false)}<p>${text(f.Location,'The party has yet to set out.')}</p>`+
+    `<div class="actions">${btn('go','Open maps','Maps')}</div>`
   const location=panel('Party location',whereabouts,'maps')
   const captures=add('NPCs','NPC')+add('Places','Place')+add('Notes','Note')
-  const capture=panel('Quick capture',`<div class="actions space">${captures}</div>`,'notes')
-  return `${c?switcher():''}${hero(c)}
+  const capture=panel('Quick capture',`<div class="actions">${captures}</div>`,'notes')
+  return `${c?switcher():''}${scenes()}
     <div class="columns"><div>
     ${lastSession()}
     ${quests}
     ${location}
     </div><div>
     ${nextSession()}
-    ${party}
+    ${party()}
     ${capture}
     </div></div>`
 }

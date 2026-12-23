@@ -1,7 +1,7 @@
 // Small render functions: plain data in, HTML out. Every string is escaped here.
 // Only parameters whose name ends in Html are inserted as they are, so pass them finished markup and nothing a user typed.
 import {escape as e} from '../core/journal.ts'
-import type {Plate} from './art.ts'
+import {licences,type Plate} from './art.ts'
 
 type Attrs=Record<string,string|number|boolean|undefined>
 /** data-action, aria-current and the like. false and undefined leave the attribute out. */
@@ -12,22 +12,27 @@ export const icon=(id:string)=>`<svg class="icon" aria-hidden="true"><use href="
 
 const image=(p:Plate,alt:string,lazy=true)=>
   `<img src="${e(p.file)}" width="${p.width}" height="${p.height}" alt="${e(alt)}" decoding="async"${lazy?' loading="lazy"':''} style="--focus-at:${e(p.focus)}">`
+const licenceLink=(name:string)=>licences[name]?`<a href="${e(licences[name])}" target="_blank" rel="noreferrer license">${e(name)}</a>`:e(name)
+/** The line that belongs with every picture. A CC BY-SA picture also names its licence. */
 export const credit=(p:Plate)=>
-  `${e(p.artist)}, <a href="${e(p.source)}" target="_blank" rel="noreferrer"><cite>${e(p.title)}</cite></a>, ${e(p.date)}`
+  `${e(p.artist)}, <a href="${e(p.source)}" target="_blank" rel="noreferrer"><cite>${e(p.title)}</cite></a>`+
+  (p.licence.startsWith('CC BY')?`, ${licenceLink(p.licence)}, changed`:`, ${e(p.date)}`)
 
-/** A print with its credit. look: framed, vignette or tall. */
+/** A picture with its credit. look: framed, vignette or tall. */
 export function plateFigure(p:Plate|undefined,look='framed',showCredit=true){
   if(!p)return ''
   const print=`<div class="plate ${e(look)}">${image(p,p.alt)}</div>`
   return `<figure class="plate-block">${print}${showCredit?`<figcaption class="credit">${credit(p)}</figcaption>`:''}</figure>`
 }
 
-export type PageHeader={title:string,eyebrow?:string,lede?:string,plate?:Plate,actionsHtml?:string,asideHtml?:string}
-/** Opens a chapter. asideHtml puts a second passage on the right, such as last session's recap. */
-export function pageHeader({title,eyebrow,lede,plate,actionsHtml,asideHtml}:PageHeader){
+export type PageHeader={title:string,eyebrow?:string,lede?:string,plate?:Plate,actionsHtml?:string,asideHtml?:string,embers?:boolean}
+const embers=`<div class="embers" aria-hidden="true">${'<i></i>'.repeat(14)}</div>`
+/** Opens a chapter. embers lets sparks rise in front of the art. asideHtml puts a second passage on the right, such as last session's recap. */
+export function pageHeader(page:PageHeader){
+  const {title,eyebrow,lede,plate,actionsHtml,asideHtml}=page
   return `<header class="folio-head${plate?'':' bare'}${asideHtml?' paired':''}">
-    ${plate?`<div class="plate">${image(plate,'',false)}</div>`:''}
-    <div class="words">${eyebrow?`<p class="eyebrow">${e(eyebrow)}</p>`:''}<h1>${e(title)}</h1>
+    ${plate?`<div class="plate">${image(plate,'',false)}${page.embers?embers:''}</div>`:''}
+    <div class="words">${eyebrow?`<p class="eyebrow">${e(eyebrow)}</p>`:''}<h1 id="chapter-title" tabindex="-1">${e(title)}</h1>
     ${lede?`<p class="lede">${e(lede)}</p>`:''}${actionsHtml?`<div class="actions">${actionsHtml}</div>`:''}</div>
     ${asideHtml?`<div class="aside">${asideHtml}</div>`:''}
     ${plate?`<p class="credit">${credit(plate)}</p>`:''}</header>`
@@ -136,10 +141,11 @@ export function filterBar(f:FilterBar){
 export type Chapter={id:string,label:string,icon:string,attrs?:Attrs}
 const chapterLink=(c:Chapter,current:string)=>
   `<button type="button"${attrs({...c.attrs,'aria-current':c.id===current?'page':undefined})}>${icon(c.icon)}<span>${e(c.label)}</span></button>`
-/** The bar across the top of a wide window. */
+/** The bar across the top. On a phone its chapters become the drawer that the dock opens, so each chapter exists once. */
 export const topBar=(chapters:Chapter[],current:string,toolsHtml='')=>
-  `<header class="bar"><span class="brand">Grimoire</span><nav aria-label="Chapters">${chapters.map(c=>chapterLink(c,current)).join('')}</nav>${toolsHtml}</header>`
-/** The dock of a phone: four chapters and a drawer with all of them. */
+  `<header class="bar"><span class="brand">Grimoire</span><nav id="chapters" aria-label="Chapters">${chapters.map(c=>chapterLink(c,current)).join('')}</nav>
+  <div class="tools">${toolsHtml}</div></header>`
+/** The dock of a phone: four chapters and the button for all of them. data-shell buttons belong to src/app/shell.ts. */
 export const dock=(chapters:Chapter[],current:string,first:string[])=>
-  `<div class="dock">${first.slice(0,4).map(id=>chapters.find(c=>c.id===id)).map(c=>c?chapterLink(c,current):'').join('')}
-  <details><summary>${icon('menu')}<span>All</span></summary><nav aria-label="All chapters">${chapters.map(c=>chapterLink(c,current)).join('')}</nav></details></div>`
+  `<div class="dock" role="navigation" aria-label="Main chapters">${first.slice(0,4).map(id=>chapters.find(c=>c.id===id)).map(c=>c?chapterLink(c,current):'').join('')}
+  <button type="button" data-shell="drawer" aria-controls="chapters" aria-expanded="false">${icon('menu')}<span>All</span></button></div>`
