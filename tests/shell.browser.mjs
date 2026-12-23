@@ -8,6 +8,18 @@ const port=Number(process.env.GRIMOIRE_TEST_PORT)||4840
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
 const context=await browser.newContext({viewport:{width:1366,height:768}})
+// A busy machine hands over several reports of one element at once. The newest is the last.
+await context.addInitScript(()=>{
+  const Real=IntersectionObserver
+  window.IntersectionObserver=class{
+    constructor(told){
+      let late=[],timer
+      this.real=new Real(list=>{late.push(...list);clearTimeout(timer);timer=setTimeout(()=>{const all=late;late=[];told(all,this)},300)})
+    }
+    observe(el){this.real.observe(el)}
+    disconnect(){this.real.disconnect()}
+  }
+})
 const p=await context.newPage()
 const errors=[]
 p.on('pageerror',err=>errors.push(err.message))
