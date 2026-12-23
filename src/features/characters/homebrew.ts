@@ -55,7 +55,7 @@ export function homebrewSource(rows:Row[],equipment:Item[]):Homebrew{
   return {
     classOf(name){
       const brew=find('classes',name,'class')
-      return brew&&{die:brew.die??8,saves:brew.saves??[],primary:brew.primary?.[0]??'STR',casting:brew.casting}
+      return brew&&{die:brew.die??8,saves:brew.saves??[],primary:brew.primary?.[0]??'STR',casting:brew.casting,subclassAt:brew.subclassLevels?.[0]}
     },
     subclassOf(name){
       const brew=find('subclasses',name,'subclass')

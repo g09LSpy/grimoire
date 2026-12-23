@@ -7,16 +7,17 @@ import {read} from '../src/features/characters/draft.ts'
 import {heroFromEntry} from '../src/features/characters/convert.ts'
 import {loadCatalog} from '../src/features/characters/lists.ts'
 import {classes} from '../src/features/characters/engine.ts'
-import {chooseClass} from '../src/features/characters/build.ts'
+import {chooseClass,setBackground,trainedWith} from '../src/features/characters/build.ts'
+import {choices} from '../src/features/characters/choices.ts'
 import {choicePanel} from '../src/features/characters/choice-view.ts'
-import {fillSpells,gainLevel,reconcile,suggest} from '../src/features/characters/growth.ts'
+import {addXp,fillSpells,gainLevel,pick,reconcile,setPath,suggest,xpOf} from '../src/features/characters/growth.ts'
 import {newBuilder} from '../src/features/characters/state.ts'
 import {companyView,health} from '../src/features/characters/company-view.ts'
 import {byLight,daysSince,hooksView,lightWords,setHook,today} from '../src/features/characters/hooks-view.ts'
-import {differences,levelView,raised,riseFrom} from '../src/features/characters/level-view.ts'
+import {differences,levelView,raised,riseFrom,typedProblem} from '../src/features/characters/level-view.ts'
 import {award,memberOf,partyRows,ranking,readyFor,rested,restFor,setParty,withParty} from '../src/features/characters/overview.ts'
 import {pageView} from '../src/features/characters/page-view.ts'
-import {recordTrackers} from '../src/features/characters/trackers.ts'
+import {damage,recordTrackers} from '../src/features/characters/trackers.ts'
 
 const reference=async path=>new Response(await readFile(new URL('../src/data'+path,import.meta.url)))
 async function library(t){
@@ -85,6 +86,59 @@ test('experience adds up and announces the next level',async t=>{
   const next=award(award(r,250),50)
   assert.equal(readyFor(read(next.fields.hero)),2)
   assert.equal(next.history.length,(r.history?.length??0)+2)
+})
+
+test('points are read beside the letters XP and added there',()=>{
+  const cases={'Level 3, 2700 XP':[2700,'Level 3, 3000 XP'],'Chapter 2 · 900 XP':[900,'Chapter 2 · 1200 XP'],'Session 12: 900 XP':[900,'Session 12: 1200 XP'],
+    '2,700':[2700,'3000'],'XP: 1.200, two milestones':[1200,'XP: 1500, two milestones'],'Milestone 3':[undefined,'1200 XP · Milestone 3'],'':[undefined,'1200 XP']}
+  for(const [text,[n,after]] of Object.entries(cases)){assert.equal(xpOf(text),n,text);assert.equal(addXp(text,300,3),after)}
+})
+
+test('homebrew that is gone keeps what it gave',async t=>{
+  const data=await library(t),c=hero(data,'Fighter',4)
+  suggest(c,data)
+  c.growth={...c.growth,'Mossfolk/1/Lore':{kind:'skill',picks:['Arcana']},'Fighter/3/Moss Study':{kind:'skill',picks:['Nature']}}
+  c.species='Mossfolk';c.proficient=[...c.proficient,'Arcana','Nature'];setPath(c,'Fighter','Moss Knight')
+  const before=[...c.proficient].sort()
+  reconcile(c,data)
+  assert.deepEqual([...c.proficient].sort(),before)
+  // With official options in their place the same choices have no ground any more.
+  c.species='Orc';setPath(c,'Fighter','Champion');reconcile(c,data)
+  assert.ok(!c.growth['Mossfolk/1/Lore']&&!c.growth['Fighter/3/Moss Study'])
+})
+
+test('Expertise opens again when its skill goes, and a feat with two sources stays',async t=>{
+  const data=await library(t),c=hero(data,'Rogue')
+  const at=name=>choices(c,data).find(x=>x.id===name)
+  pick(c,data,at('Rogue/1/Skills'),'Stealth');pick(c,data,at('Rogue/1/Expertise'),'Stealth')
+  pick(c,data,at('Rogue/1/Skills'),'Stealth')
+  assert.deepEqual([c.expertise,c.growth['Rogue/1/Expertise']],[[],undefined])
+  c.species='Human';reconcile(c,data);pick(c,data,choices(c,data).find(x=>x.name==='Versatile'),'Alert')
+  setBackground(c,'Criminal');setBackground(c,'Sage')
+  assert.ok(c.feats.includes('Alert'))
+})
+
+test('numbers written by hand win on every screen and are named on the level page',async t=>{
+  const data=await library(t),c=hero(data,'Wizard',3);c.overrides={dc:17,hp:40,speed:25,insight:19}
+  const m=memberOf(row('Ada',c))
+  assert.deepEqual([m.d.casters[0].dc,m.d.speed,m.d.insight],[17,25,19])
+  const rise=riseFrom(c),b=newBuilder([]);Object.assign(b,{data,hero:raised(rise,data),title:'Ada',existing:m.row})
+  assert.match(levelView(b,rise),/Written by hand[\s\S]*Hit Points 40/)
+  assert.match(typedProblem({...rise,mode:'Typed',typed:9}),/1 to 6/);assert.equal(typedProblem({...rise,mode:'Typed',typed:6}),'')
+})
+
+test('a class chosen after the level counts for every level, with a weapon it can use',async t=>{
+  const data=await library(t),c=hero(data,'Fighter',5)
+  chooseClass(c,'Rogue')
+  assert.deepEqual([...new Set(c.levels)],['Rogue']);assert.equal(c.weapon,'Shortsword')
+  assert.ok(trainedWith(c,data,'Shortsword')&&!trainedWith(c,data,'Longsword'))
+  assert.ok(!trainedWith(hero(data,'Wizard'),data,'Longsword')&&trainedWith(hero(data,'Fighter'),data,'Longsword'))
+})
+
+test('a blow past the whole maximum kills at once',async t=>{
+  const data=await library(t),m=memberOf(row('Ada',hero(data,'Fighter',4)))
+  assert.equal(damage(m.t,m.max,m.max.hp).failures,0)
+  assert.equal(damage(m.t,m.max,m.max.hp*2).failures,3)
 })
 
 test('the spotlight goes round',()=>{

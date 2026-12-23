@@ -7,7 +7,7 @@ export type Resource={
   /** Uses that come back on a Short Rest when it does not bring back all. */ regain?:number
 }
 type Derived=Pick<ReturnType<typeof derive>,'pb'|'mods'|'level'>
-type Given=[name:string,max:number,reset:'short'|'long',regain?:number]
+type Given=[name:string,max:number,reset:'short'|'long',regain?:number,/** Its place when the name can change. */ id?:string]
 /** Highest entry whose level is reached: [[1,2],[3,3]] at level 4 is 3. */
 const at=(n:number,steps:[number,number][])=>steps.reduce((value,[level,x])=>n>=level?x:value,0)
 const least=(n:number)=>Math.max(1,n)
@@ -93,25 +93,27 @@ function ofSpecies(c:any,d:Derived):Given[]{
     case 'Dragonborn':return [['Breath Weapon',pb,'long'],['Draconic Flight',at(level,[[5,1]]),'long']]
     case 'Dwarf':return [['Stonecunning',pb,'long']]
     case 'Gnome':return picked(c,'Gnome/1/Gnomish Lineage').includes('Forest Gnome')?[['Speak with Animals without a slot',pb,'long']]:[]
-    case 'Goliath':return [[picked(c,'Goliath/1/Giant Ancestry')[0]??'Giant Ancestry',pb,'long'],['Large Form',at(level,[[5,1]]),'long']]
+    case 'Goliath':return [[picked(c,'Goliath/1/Giant Ancestry')[0]??'Giant Ancestry',pb,'long',undefined,'Giant Ancestry'],['Large Form',at(level,[[5,1]]),'long']]
     case 'Orc':return [['Adrenaline Rush',pb,'short'],['Relentless Endurance',1,'long']]
     case 'Elf':case 'Tiefling':return lineageCasts(c,level).map(s=>[s+' without a slot',1,'long'] as Given)
     default:return []
   }
 }
+/** How many times a feat that repeats was taken. */
+const taken=(c:any,feat:string)=>Math.max(1,Object.keys(c.growth??{}).flatMap(k=>c.growth[k]?.kind==='feat'?picked(c,k):[]).filter(p=>p===feat).length)
 function ofFeats(c:any):Given[]{
   const feats:string[]=Array.isArray(c.feats)?c.feats:[]
   return [
-    ...feats.filter(f=>/^Magic Initiate\b/.test(f)).map(f=>[f+' spell without a slot',1,'long'] as Given),
+    ...feats.filter(f=>/^Magic Initiate\b/.test(f)).map(f=>[f+' spell without a slot',taken(c,f),'long'] as Given),
     ...(feats.includes('Boon of Fate')?[['Boon of Fate',1,'short'] as Given]:[])]
 }
 
 export function resourcesOf(c:any,d:Derived):Resource[]{
   const levels:string[]=Array.isArray(c.levels)?c.levels:[],counts=countLevels(levels),names=Object.keys(counts)
   const out:Resource[]=[],add=(source:string,list:Given[])=>{
-    for(const [name,max,reset,regain] of list)if(name&&max>0){
+    for(const [name,max,reset,regain,fixed] of list)if(name&&max>0){
       // The die of Bardic Inspiration grows, and a chosen ancestry gets its own name. The place in the list stays.
-      const id='res:'+source+'/'+name.replace(/ \(d\d+\)$/,'')
+      const id='res:'+source+'/'+(fixed??name).replace(/ \(d\d+\)$/,'')
       out.push({id,name,max,reset,...(regain?{regain}:{})})
     }
   }

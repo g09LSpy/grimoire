@@ -37,9 +37,22 @@ export const shared=(data:Catalog,group:string):any[]=>(data as any)[group]||[]
 
 export const list=(data:Catalog,c:Hero,group:string):any[]=>[...shared(data,group),...c.brew.filter(r=>r.group===group)]
 
+const indexes=new WeakMap<object,Map<string,{size:number,rows:Map<string,any>}>>()
+function shelved(data:Catalog,group:string){
+  const groups=indexes.get(data)??new Map();indexes.set(data,groups)
+  const all=shared(data,group),known=groups.get(group)
+  if(known?.size===all.length)return known.rows as Map<string,any>
+  const rows=new Map<string,any>()
+  for(const r of all)if(!rows.has(r.title))rows.set(r.title,r)
+  groups.set(group,{size:all.length,rows})
+  return rows
+}
+/** The option of this name, from the library, the campaign or the character's own rules. */
+export const offered=(data:Catalog,c:Hero,group:string,title:string):any=>shelved(data,group).get(title)??c.brew.find(r=>r.group===group&&r.title===title)
+
 /** Structured data of a chosen option, SRD or homebrew. Undefined for a rule written on the character itself. */
 export function optionBrew<T extends BrewType>(data:Catalog,c:Hero,group:string,title:string,type:T):BrewOf<T>|undefined{
-  const rule=list(data,c,group).find(x=>x.title===title)
+  const rule=offered(data,c,group,title)
   const brew:Brew|undefined=rule?.brew??(rule?.id?officialBrew(rule):undefined)
   return brew?.type===type?brew as BrewOf<T>:undefined
 }

@@ -4,7 +4,7 @@ import {abilities as A,classFacts,countLevels,derive,picked,subclassIn} from './
 import {origin} from './catalog.ts'
 import {anyTool,choices,made,offers,openChoices,score,spellsFrom,words,type Choice,type ChoiceKind} from './choices.ts'
 import type {Growth,Hero} from './draft.ts'
-import {list,names,optionBrew,type Catalog} from './lists.ts'
+import {list,names,offered,optionBrew,type Catalog} from './lists.ts'
 import {spellPlan} from './spell-plan.ts'
 
 /** What later levels added to each score. */
@@ -37,8 +37,31 @@ function take(c:Hero,id:string,g:Growth,p:string){
   const f=field[g.kind],l=line[g.kind]
   if(f)c[f]=c[f].filter(x=>x!==p)
   if(l&&words(c[l]).includes(p))c[l]=c[l].split(/,\s*/).filter(x=>x.trim()!==p).join(', ')
-  if(g.kind==='skill')c.expertise=c.expertise.filter(x=>x!==p)
-  if(g.kind==='subclass')setPath(c,id.split('/')[0],'')
+  if(g.kind==='skill'){
+    c.expertise=c.expertise.filter(x=>x!==p)
+    // The choice that asked for Expertise in it stands open again.
+    c.growth=Object.fromEntries(Object.entries(c.growth).map(([k,h]):[string,Growth]=>[k,h.kind==='expertise'?{...h,picks:h.picks.filter(x=>x!==p)}:h]).filter(([k,h])=>k===id||h.picks.length))
+  }
+  if(g.kind==='subclass')setPath(c,sourceOf(id)[0],'')
+}
+
+/** "Witch/Warden/3/Subclass" is asked by the Witch/Warden at level 3. */
+const sourceOf=(id:string):[source:string,at:number]=>{const m=/^(.*?)\/(\d+)\//.exec(id);return m?[m[1],Number(m[2])]:[id,0]}
+/** True when whoever asked is homebrew that this vault does not have. It cannot say what it asked, so its choices stay. */
+function silent(c:Hero,data:Catalog,id:string,asked:(id:string)=>boolean):boolean{
+  const parent=Object.keys(c.growth).filter(k=>id.startsWith(k+'>')).sort((a,b)=>b.length-a.length)[0]
+  if(parent){
+    if(!asked(parent))return silent(c,data,parent,asked)
+    const pick=id.slice(parent.length+1).split('>')[0].replace(/ #\d+$/,''),g=c.growth[parent]
+    return g.kind==='feat'&&g.picks.includes(pick)&&!offered(data,c,'feats',pick)
+  }
+  const [source,at]=sourceOf(id),klass=countLevels(c.levels)[source]
+  if(source==='Background')return !offered(data,c,'backgrounds',c.background)
+  if(klass>=at){
+    const sub=subclassIn(c,source)
+    return !offered(data,c,'classes',source)||!!sub&&!offered(data,c,'subclasses',sub)
+  }
+  return source===c.species&&!offered(data,c,'species',source)
 }
 
 /** The old field names the subclass of the first class that has one, so older versions show it. */
@@ -98,13 +121,8 @@ export function pick(c:Hero,data:Catalog,x:Choice,p:string){
 export function reconcile(c:Hero,data:Catalog){
   c.settled=Math.min(c.settled,c.levels.length)
   for(let round=0;round<30;round++){
-    const all=choices(c,data),byId=new Map(all.map(x=>[x.id,x])),counts=countLevels(c.levels)
-    const stray=Object.keys(c.growth).find(id=>{
-      if(byId.has(id))return false
-      const [source,at]=id.split('/')
-      // A homebrew class that is not in this vault cannot say what it asked, so its choices stay.
-      return !(counts[source]>=Number(at)&&!optionBrew(data,c,'classes',source,'class'))
-    })
+    const all=choices(c,data),byId=new Map(all.map(x=>[x.id,x]))
+    const stray=Object.keys(c.growth).find(id=>!byId.has(id)&&!silent(c,data,id,k=>byId.has(k)))
     if(stray){undo(c,stray);continue}
     const granted=origin(c.background).skills
     const twice=all.find(x=>x.kind==='skill'&&picked(c,x.id).some(p=>granted.includes(p)&&!c.growth[x.id].had?.includes(p)))
@@ -197,8 +215,12 @@ export function keepWounds(c:Hero,before:number){
 
 /** Scores that stand in the way of a class. Multiclassing asks 13 in the main abilities of the old and the new classes. */
 export function multiclassProblem(c:Hero,data:Catalog,name:string):string{
-  if(c.levels.includes(name)||!c.levels.length)return ''
-  const missing=[name,...new Set(c.levels)].flatMap(k=>{
+  return c.levels.includes(name)||!c.levels.length?'':unmetScores(c,data,[name,...new Set(c.levels)])
+}
+/** Scores a character with several classes should have and does not. */
+export function unmetScores(c:Hero,data:Catalog,classes=[...new Set(c.levels)]):string{
+  if(classes.length<2)return ''
+  const missing=classes.flatMap(k=>{
     const brew=optionBrew(data,c,'classes',k,'class'),need=brew?.primary?.length?brew.primary:[classFacts(k)?.primary].filter(Boolean) as string[]
     const low=need.filter(a=>score(c,a)<13)
     return !low.length||brew?.primaryAny&&low.length<need.length?[]:[k+' needs '+low.join(brew?.primaryAny?' or ':' and ')+' 13']
@@ -208,17 +230,21 @@ export function multiclassProblem(c:Hero,data:Catalog,name:string):string{
 
 /** Experience points for each level, SRD 5.2.1. */
 export const experience=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000]
-/** The Experience Points in the free text "XP or milestones", when there are any. */
-export function xpOf(progress:string){
-  const found=/(\d[\d.,' ]*)\s*(?:xp|experience)?/i.exec(progress)
-  if(!/xp|experience/i.test(progress)&&!/^\s*\d[\d.,' ]*\s*$/.test(progress))return undefined
-  const n=Number(found?.[1].replace(/\D/g,''))
-  return found&&Number.isFinite(n)?n:undefined
+const amount=String.raw`\d{1,3}(?:[.,']\d{3})+|\d+`
+/** Where the number of Experience Points stands in the free text: beside the letters XP, or alone in the field. */
+function xpAt(progress:string){
+  const found=new RegExp(`(?<![\\d.,'])(${amount})\\s*(?:xp|experience)\\b`,'i').exec(progress)??
+    new RegExp(`\\b(?:xp|experience(?: points)?)\\s*[:=]?\\s*(${amount})`,'i').exec(progress)??/^\s*(\d[\d.,' ]*)\s*$/.exec(progress)
+  if(!found)return
+  const at=found.index+found[0].indexOf(found[1])
+  return {at,end:at+found[1].trimEnd().length,n:Number(found[1].replace(/\D/g,''))}
 }
-export function addXp(progress:string,more:number){
-  const now=xpOf(progress)
-  if(now===undefined)return (more+' XP'+(progress.trim()?' · '+progress.trim():''))
-  return progress.replace(/\d[\d.,' ]*\d|\d/,String(now+more))
+export const xpOf=(progress:string)=>xpAt(progress)?.n
+/** Whoever never counted points begins with what the level is worth. */
+export function addXp(progress:string,more:number,level=1){
+  const now=xpAt(progress)
+  if(!now)return (experience[level-1]??0)+more+' XP'+(progress.trim()?' · '+progress.trim():'')
+  return progress.slice(0,now.at)+(now.n+more)+progress.slice(now.end)
 }
 export const levelFor=(xp:number)=>experience.filter(n=>xp>=n).length
 

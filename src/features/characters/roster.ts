@@ -29,7 +29,7 @@ function details(r:Row){
     return strip(h,d)+resources(h,d,r)
   }catch{
     return isWorkbenchSheet(r)?'<p>Sheet from the original workbench. Rebuild it to use trackers, rests and rolls. '+
-      'Its original fields stay on the entry.</p>':'<p>Build a sheet to add statistics.</p>'
+      'Its original fields stay on the entry.</p>':r.fields.hero?'<p>This sheet cannot be read. Its history may hold a version that can.</p>':'<p>Build a sheet to add statistics.</p>'
   }
 }
 

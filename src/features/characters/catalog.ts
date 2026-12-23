@@ -82,7 +82,7 @@ export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalo
     list.innerHTML=current.map(s=>{
       const info=[s.level===0?'Cantrip':s.level!=null?'Level '+s.level:'',s.school,s.ritual?'Ritual':'',s.concentration?'Concentration':''].filter(Boolean).join(' · ')
       return `<div class="row"><div><details><summary>${e(s.title)}</summary><div class="writing">${markdown(s.body)}</div></details><small>${e(info)}</small></div>
-        <label><input type="checkbox" aria-label="Select ${e(s.title)}" ${selected.includes(s.title)?'checked':''}> In book</label></div>`
+        <label><input type="checkbox" aria-label="Select ${e(s.title)}" ${selected.includes(s.title)?'checked':''}> Chosen</label></div>`
     }).join('')
     list.querySelectorAll('input').forEach((box,i)=>{
       box.onchange=()=>{

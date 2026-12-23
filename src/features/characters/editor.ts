@@ -24,14 +24,14 @@ import {portraitAllowed,shrinkPortrait} from './portrait.ts'
 import {choices,openChoices} from './choices.ts'
 import {adoptWritten,pick,reconcile} from './growth.ts'
 import {changes,companyView,frame,type Panel,type View} from './company-view.ts'
-import {hooksView,isHook,setHook,today} from './hooks-view.ts'
+import {hooksView,isHook,setHook,today,type HookKey} from './hooks-view.ts'
 import {award,memberOf,partyRows,rested,restFor,rollFor,setParty,withParty} from './overview.ts'
 import {numbers as numbersOf,pageView} from './page-view.ts'
-import {changeList,gainText,levelView,raised,riseFrom,setRoll,type Rise} from './level-view.ts'
+import {changeList,gainText,levelView,raised,riseFrom,setRoll,typedProblem,type Rise} from './level-view.ts'
 import {chooseFace} from '../people/faces.ts'
 import {giveFace} from '../people/record.ts'
 import type {Draft as Person} from '../people/generate.ts'
-import {patiently} from '../session/note.ts'
+import {draftOf,keepDraft,patiently} from '../session/note.ts'
 
 type Host={
   save:(r:Row,added?:Asset[])=>Promise<void>,dirty:(flag:boolean)=>void,show:(r:Row)=>void,
@@ -41,7 +41,10 @@ type Host={
 }
 
 // For as long as the app runs: which part was open, and the page to show after a save has redrawn the app.
-const memory={view:'party' as View,arrive:'',scroll:0}
+const memory={view:'party' as View,arrive:'',scroll:0,/** The day that a tap on the spotlight replaced. */ lit:new Map<string,string>()}
+const typedHooks=(id:string):Partial<Record<HookKey,string>>|undefined=>{
+  try{const kept=draftOf('hooks/'+id);return kept?JSON.parse(kept):undefined}catch{return undefined}
+}
 
 export function mount(root:HTMLElement,rows:Row[],host:Host){
   root.className='heroes stack'
@@ -67,6 +70,8 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     box.innerHTML=m?numbersOf(m):strip(b.hero)
   }
 
+  /** The button to come back to after a save, which takes the focus away. */
+  let resume=''
   // ---- Drawing. What the DM had open, chosen or half typed stays where it was.
   function swap(html:string,top=false){
     const was=document.activeElement as HTMLInputElement|null,held=was&&root.contains(was)?was:undefined
@@ -82,11 +87,16 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     }
     root.style.minHeight=''
     if(!top)window.scrollTo(0,y)
+    if(!held&&resume&&!top)[...root.querySelectorAll<HTMLElement>('[data-hero]')].find(x=>x.dataset.hero===resume)?.focus({preventScroll:true})
+    resume=''
     if(!held||top)return
     const key=(['hero','h','pick','rise','rest'] as const).find(k=>held.dataset[k]!==undefined)
     const again=key?[...root.querySelectorAll<HTMLElement>(`[data-${key}]`)].find(x=>x.dataset[key]===held.dataset[key]):undefined
     const near=held.dataset.hero?.startsWith('pick:')?$('.open-choice summary')??$('#choices summary'):undefined
-    ;(again??near)?.focus({preventScroll:true})
+    // A choice that is made folds up, and leads on to the next one.
+    const folded=again?.closest('details:not([open])')
+    const to=folded&&!again!.matches('summary')?$('.open-choice summary')??folded.querySelector<HTMLElement>('summary'):again??near
+    to?.focus({preventScroll:true})
   }
   const heading=()=>$('h2[tabindex]')?.focus({preventScroll:true})
   /** Where the chapter begins, below the painting. */
@@ -98,7 +108,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     b.existing=undefined;b.mode='';rise=undefined;clean()
     root.dataset.view=memory.view
     const party=partyRows(rows),counts={party:party.length,all:rosterRows(rows).length}
-    const body=memory.view==='hooks'?hooksView(rows,editing):memory.view==='ledger'?rosterView(rows):companyView(rows,b.data,panel,opener)
+    const body=memory.view==='hooks'?hooksView(rows,editing,typedHooks):memory.view==='ledger'?rosterView(rows):companyView(rows,b.data,panel,opener)
     swap(leftovers(outdated,rows)+frame(memory.view,counts,body)+(memory.view==='ledger'?'':'<input hidden type="file" id="hero-file" accept=".json,application/json">'),top)
     if(memory.view==='ledger')bindRoster(root,rows)
     const file=$<HTMLInputElement>('#hero-file')!
@@ -124,11 +134,12 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
 
   /** Saves changes of several characters at once, without a redraw of the app. */
   async function keep(list:{id:string,change:(r:Row)=>Row}[],message=''){
+    const at=(document.activeElement as HTMLElement|null)?.dataset?.hero
     root.inert=true;saving=true
     try{
       update(await patiently(()=>bridge.saveRows(list)))
       if(message)host.notify(message)
-    }finally{root.inert=false;saving=false}
+    }finally{root.inert=false;saving=false;resume=at??''}
   }
   const members=()=>partyRows(rows).map(memberOf).filter(m=>m!==undefined)
 
@@ -142,7 +153,13 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       case 'party-roll':
         if(!night)return
         if(!Object.values(night.spend).some(s=>Object.values(s).some(Boolean)))return host.notify('Choose how many Hit Dice each of them spends.')
-        for(const m of members())night.healed[m.row.id]=rollFor(m,night.spend[m.row.id])
+        night.rolled??={}
+        for(const m of members()){
+          const id=m.row.id
+          // A total from dice rolled at the table stays as it was typed.
+          if(!Object.values(night.spend[id]??{}).some(Boolean)||night.healed[id]&&!night.rolled[id])continue
+          night.healed[id]=rollFor(m,night.spend[id]);night.rolled[id]=true
+        }
         return company()
       case 'party-apply':{
         if(!night)return
@@ -153,11 +170,12 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
         await keep(going.map(m=>({id:m.row.id,change:r=>rested(r,night)})),going.length===1?going[0].row.title+' has rested':'The party has rested')
         before=was
         panel={undo:night.kind==='short'?'Short Rest':'Long Rest'}
+        resume='party-undo'
         return company()
       }
       case 'party-undo':
         await keep(before.map(x=>({id:x.id,change:r=>recordTrackers(r,x.t,x.max)})),'The rest is undone')
-        before=[];panel={}
+        before=[];panel={};resume='party-short'
         return company()
       default:{
         const n=Math.trunc(Number($<HTMLInputElement>('#xp-amount')?.value)),who=members()
@@ -165,13 +183,15 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
         const each=op==='party-share'?Math.floor(n/who.length):n
         if(!each)return host.notify('That is less than one point each.')
         await keep(who.map(m=>({id:m.row.id,change:r=>award(r,each)})),each.toLocaleString('en')+' XP for each of them')
-        panel={}
+        panel={};resume='party-xp'
         company()
       }
     }
   }
 
   // ---- One character
+  /** A sheet that cannot be read still has a page, which leads to its history. */
+  const readable=(r:Row)=>{try{return read(r.fields.hero)}catch{return blank()}}
   async function page(id:string){
     const r=byId(id)
     if(!r?.fields.hero)return company()
@@ -183,14 +203,16 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       const now=byId(id)
       if(!now)return company()
       if(!b.mode)memory.scroll=window.scrollY
-      Object.assign(b,{existing:now,title:now.title,body:now.body,hero:read(now.fields.hero),notes:[],panel:closedPanel(),mode:'page'})
+      Object.assign(b,{existing:now,title:now.title,body:now.body,hero:readable(now),notes:[],panel:closedPanel(),mode:'page'})
       rise=undefined;panel={};editing='';clean()
       host.follow(id)
-      table.open()
+      if(memberOf(now))table.open()
+      else table.close()
       root.dataset.view='page'
       swap(pageView(b),true)
-      start_();heading()
+      start_()
     }catch(err){report(err)}finally{root.inert=false}
+    heading()
   }
 
   // ---- A new level
@@ -217,15 +239,22 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     // Hit Points lost a moment ago belong to the sheet that grows.
     if(!await bridge.settle())return
     const now=byId(id)!
-    if(now.fields.hero&&read(now.fields.hero).levels.length>=20)return host.notify('Level 20 is the last one.')
+    if(!memberOf(now))return
+    if(read(now.fields.hero).levels.length>=20)return host.notify('Level 20 is the last one.')
     table.close()
     b.existing=now;b.hero=read(now.fields.hero);b.mode='level'
     rise=riseFrom(b.hero)
     b.hero=raised(rise,b.data)
-    change();drawRise(true)
+    drawRise(true)
   }
   function risen(op:string,arg:string){
     const r=rise!
+    change()
+    if(op==='rise-free'){
+      // The number written by hand goes, before and after the level, so the gain shows what the level is worth.
+      delete r.base.overrides[arg];delete b.hero.overrides[arg]
+      return drawRise()
+    }
     if(op==='rise-class'){
       const klass=decodeURIComponent(arg)
       if(!klass||klass===r.klass)return
@@ -266,6 +295,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       if(imported)change()
       draw(true)
     }finally{root.inert=false}
+    heading()
   }
 
   async function fromEntry(r?:Row){
@@ -283,6 +313,8 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
 
   function refresh(){
     numbers()
+    const back=$('[data-hero=back]')
+    if(back)back.textContent=backWords()
     $('#warnings')!.innerHTML=warnings(b.hero,b.title,b.data)
       .map(s=>'<p class="hero-note">'+e(s)+'</p>').join('')
     const box=$('#totals')
@@ -291,8 +323,9 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     if(shield)shield.textContent=carried(b.hero)
   }
 
+  const backWords=()=>dirty?'Discard changes':b.existing?.fields.hero?'Back to the page':'The company'
   const banner=()=>'<section class="hero-banner"><h2 tabindex="-1">'+e(b.title||'New character')+'</h2><div class="actions">'+
-    button('back',dirty?'Discard changes':b.existing?.fields.hero?'Back to the page':'The company')+button('save','Save character','primary')+
+    button('back',backWords())+button('save','Save character','primary')+
     '</div><div id="numbers"></div></section>'
 
   const tabBar=()=>'<div class="hero-tabs">'+
@@ -332,6 +365,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   }
 
   async function save(){
+    if(rise&&b.mode==='level'&&typedProblem(rise)){$('[data-rise=typed]')?.focus();throw Error(typedProblem(rise))}
     const problem=b.mode==='level'?undefined:saveProblem(b.hero,b.title)
     if(problem){b.tab=problem.tab;draw();throw Error(problem.message)}
     const converting=b.existing&&!b.existing.fields.hero
@@ -387,10 +421,15 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       case 'view':return go(arg as View)
       case 'to-hooks':editing=b.existing!.id;memory.view='hooks';host.follow();company();$('.hook-form textarea')?.focus();return
       case 'hooks':editing=arg;company();$('.hook-form textarea')?.focus();return
-      case 'hook-cancel':editing='';company();return
+      case 'hook-cancel':{
+        if(typedHooks(arg)&&!confirm('Throw away what you typed here?'))return
+        keepDraft('hooks/'+arg,'')
+        editing='';company();$(`[data-hero="hooks:${CSS.escape(arg)}"]`)?.focus({preventScroll:true});return
+      }
       case 'light':{
         const now=byId(arg)!,lit=(now.fields.hero as {spotlight?:string}).spotlight===today()
-        await keep([{id:arg,change:r=>setHook(r,{spotlight:lit?'':today()})}])
+        if(!lit)memory.lit.set(arg,(now.fields.hero as {spotlight?:string}).spotlight??'')
+        await keep([{id:arg,change:r=>setHook(r,{spotlight:lit?memory.lit.get(arg)??'':today()})}])
         return company()
       }
       case 'company':{
@@ -405,8 +444,12 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       case 'back':
         if(!discard())return
         if(b.mode!=='page'&&b.existing?.fields.hero)return page(b.existing.id)
-        host.follow();company(true)
-        window.scrollTo(0,memory.scroll)
+        {
+          const from=b.existing?.id
+          host.follow();company(true)
+          window.scrollTo(0,memory.scroll)
+          ;($(`[data-hero="open:${CSS.escape(from??'')}"]`)??$('.company-tabs [aria-current]'))?.focus({preventScroll:true})
+        }
         return
       case 'tab':b.tab=+arg;draw(true);return
       case 'print':window.print();return
@@ -422,10 +465,11 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   }
 
   /** A name typed or picked from a long list. */
-  function typedPick(el:HTMLInputElement){
+  function typedPick(el:HTMLInputElement,done=false){
     const x=choices(b.hero,b.data).find(x=>x.id===el.dataset.pick),wanted=el.value.trim().toLowerCase()
     const found=x?.from().find(p=>p.toLowerCase()===wanted)
-    if(!x||!found)return
+    if(!x||!wanted)return
+    if(!found){if(done)host.notify('"'+el.value.trim()+'" is not in this list. Pick one of the names it offers.');return}
     pick(b.hero,b.data,x,found)
     change()
     if(b.mode==='level')drawRise()
@@ -434,19 +478,66 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   function restInput(el:HTMLInputElement){
     const n=Math.max(0,Math.min(el.dataset.rest?+el.max:99999,Math.trunc(+el.value||0))),night=panel.rest!
     const [id,die]=(el.dataset.rest??el.dataset.healed!).split('|')
-    if(die)night.spend[id]={...night.spend[id],[die]:n}
-    else night.healed[id]=n
+    if(die){
+      night.spend[id]={...night.spend[id],[die]:n}
+      // Another number of dice asks for another roll.
+      if(night.rolled?.[id]){
+        night.healed[id]=0;night.rolled[id]=false
+        root.querySelector<HTMLInputElement>(`[data-healed="${CSS.escape(id)}"]`)!.value='0'
+      }
+    }else{night.healed[id]=n;(night.rolled??={})[id]=false}
     const m=memberOf(byId(id)!)
     if(m)root.querySelector(`[data-changes="${CSS.escape(id)}"]`)!.innerHTML=changes(restFor(m,night))
   }
 
+  // Someone who types "Ro" in a list means Rogue. A redraw after the R would make the o a search of its own, so typing
+  // in a list counts once it pauses, or when something else is clicked.
+  let keyed=0,waiting:{el:HTMLInputElement,timer:number}|undefined
+  function settleList(){
+    if(!waiting)return
+    const {el,timer}=waiting
+    clearTimeout(timer);waiting=undefined
+    if(el.isConnected)taken(el)
+  }
+  root.onkeydown=ev=>{
+    const el=ev.target as HTMLElement
+    if(el.tagName==='SELECT')keyed=ev.timeStamp
+    if(ev.key!=='Enter')return
+    const go=el.id==='xp-amount'?'party-share':el.id==='hp-amount'?'track:damage':''
+    if(go){ev.preventDefault();$(`[data-hero="${go}"]`)?.click()}
+  }
+  root.onchange=ev=>{
+    const el=ev.target as HTMLInputElement
+    if(!saving&&el.isConnected&&el.dataset.pick!==undefined)typedPick(el,true)
+  }
   root.oninput=ev=>{
-    const el=ev.target as HTMLInputElement,key=el.dataset.h
+    const el=ev.target as HTMLInputElement
     if(saving)return
-    if(el.dataset.pick!==undefined)return typedPick(el)
+    if(waiting&&waiting.el!==el)settleList()
+    if(el.tagName==='SELECT'&&ev.timeStamp-keyed<900){
+      if(waiting)clearTimeout(waiting.timer)
+      waiting={el,timer:window.setTimeout(settleList,700)}
+      return
+    }
+    // A name picked from the list counts at once, a typed one when it is finished: "Light" may become "Lightning Bolt".
+    if(el.dataset.pick!==undefined){
+      const how=(ev as InputEvent).inputType
+      if(!how||how==='insertReplacementText')typedPick(el)
+      return
+    }
+    taken(el)
+  }
+  function taken(el:HTMLInputElement){
+    const key=el.dataset.h,form=el.closest<HTMLFormElement>('form[data-hooks]')
+    if(form){
+      const id=form.dataset.hooks!,values=hookValues(form),now=byId(id)?.fields.hero as Record<string,unknown>|undefined
+      keepDraft('hooks/'+id,Object.entries(values).some(([k,v])=>v!==(now?.[k]??''))?JSON.stringify(values):'')
+      return
+    }
     if(panel.rest&&(el.dataset.rest||el.dataset.healed))return restInput(el)
     if(el.dataset.rise&&rise){
       if(el.dataset.rise==='klass')return el.value?risen('rise-class',encodeURIComponent(el.value)):undefined
+      change()
       rise.typed=Math.trunc(+el.value||0)
       setRoll(b.hero,rise)
       $('#gain')!.innerHTML=gainText(b.hero,rise)
@@ -460,16 +551,19 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     if(redraw==='draw')draw()
     else if(redraw==='refresh')refresh()
   }
+  const hookValues=(form:HTMLFormElement)=>Object.fromEntries([...new FormData(form)].filter(([k])=>isHook(k)).map(([k,v])=>[k,String(v).replaceAll('\r\n','\n')]))
   root.onsubmit=ev=>{
     ev.preventDefault()
     const form=ev.target as HTMLFormElement,id=form.dataset.hooks
     if(!id||saving)return
-    const values=Object.fromEntries([...new FormData(form)].filter(([k])=>isHook(k)).map(([k,v])=>[k,String(v)]))
-    keep([{id,change:r=>setHook(r,values)}],'Hooks kept').then(()=>{editing='';company();$(`[data-hero="hooks:${CSS.escape(id)}"]`)?.focus({preventScroll:true})}).catch(report)
+    const values=hookValues(form)
+    keep([{id,change:r=>setHook(r,values)}],'Hooks kept').then(()=>{keepDraft('hooks/'+id,'');editing='';company();$(`[data-hero="hooks:${CSS.escape(id)}"]`)?.focus({preventScroll:true})}).catch(report)
   }
   root.onclick=ev=>{
     const key=(ev.target as Element).closest<HTMLElement>('[data-hero]')?.dataset.hero
-    if(key)act(key).catch(report)
+    if(!key)return
+    settleList()
+    act(key).catch(report)
   }
   host.onReturn(id=>{
     if(saving||!discard())return false

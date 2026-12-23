@@ -24,18 +24,18 @@ main:has(.heroes:is([data-view=page],[data-view=rise],[data-view=builder])) .fol
 .hero-banner-card button.face:hover>img{transform:scale(1.04)}
 .hero-banner-card .face:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset -1px 0 var(--plate-edge),inset 0 0 2.5rem #04090c80;background:none}
 .hero-banner-card .faceless{position:absolute;inset:0}
-.heroes .deeds{margin:0;display:grid;align-content:start;gap:.55rem;min-width:0;padding:.9rem 1.1rem 1rem}
-.deeds h3{line-height:1.05}
-.heroes .name{display:inline;min-height:0;padding:.2rem 0;border:0;background:none;box-shadow:none;text-align:start;white-space:normal;overflow-wrap:anywhere;font:var(--headline-weight) 1.75rem/1.05 var(--headline);color:var(--title)}
+.banner-words{display:grid;align-content:start;gap:.55rem;min-width:0;padding:.9rem 1.1rem 1rem}
+.banner-words h3{line-height:1.05}
+.heroes .name{display:inline-flex;align-items:center;min-height:var(--target);padding:.2rem 0;border:0;background:none;box-shadow:none;text-align:start;white-space:normal;overflow-wrap:anywhere;font:var(--headline-weight) 1.75rem/1.05 var(--headline);color:var(--title)}
 .heroes .name:hover{color:var(--accent)}
-.deeds .kind{margin-top:-.35rem;font-style:italic;line-height:1.3;color:var(--muted)}
-.deeds .player{white-space:nowrap}
-.deeds .player:before{content:"· "}
+.banner-words .kind{margin-top:-.35rem;font-style:italic;line-height:1.3;color:var(--muted)}
+.banner-words .player{white-space:nowrap}
+.banner-words .player:before{content:"· "}
 
 .health .gauge{display:block;height:.55rem;background:var(--field);box-shadow:0 0 0 1px var(--rule);overflow:hidden}
 .health .gauge i{display:block;height:100%;background:linear-gradient(90deg,#1f6b52,#3fa67c);transition:width .4s}
-.health[data-state=hurt] .bar i{background:linear-gradient(90deg,#8d3a10,#d98232)}
-.health[data-state=down] .bar i{background:#8f1d18}
+.health[data-state=hurt] .gauge i{background:linear-gradient(90deg,#8d3a10,#d98232)}
+.health[data-state=down] .gauge i{background:#8f1d18}
 .health .words{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 .8rem;margin-top:.25rem}
 .health strong{font:400 1.5rem/1.1 var(--display);color:var(--number)}
 .health b{font-weight:var(--strong);color:var(--title)}
@@ -72,7 +72,7 @@ main:has(.heroes:is([data-view=page],[data-view=rise],[data-view=builder])) .fol
 .ranks{overflow-x:auto;scrollbar-width:thin}
 .ranks table{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}
 .ranks caption{padding-bottom:.3rem;text-align:start;font:var(--headline-weight) var(--step1)/1.2 var(--display);color:var(--heading)}
-.ranks :is(th,td){white-space:nowrap;padding:.32rem .4rem;text-align:center;border-bottom:1px solid var(--line)}
+.ranks :is(th,td){position:relative;white-space:nowrap;padding:.32rem .4rem;text-align:center;border-bottom:1px solid var(--line)}
 .ranks thead th{font-weight:400;font-style:italic;color:var(--muted);max-width:6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ranks tbody th{position:sticky;left:0;z-index:1;text-align:start;font-weight:400;white-space:nowrap;background:var(--paper)}
 .ranks .best{font-weight:var(--strong);color:var(--accent);background:var(--glow)}
@@ -141,7 +141,7 @@ main:has(.heroes:is([data-view=page],[data-view=rise],[data-view=builder])) .fol
 .choice b{font-weight:400;color:var(--title)}
 .choice small{color:var(--muted)}
 .choice .said{margin-left:auto;font-style:italic;color:var(--accent);text-align:end}
-.choice :is(.cards,.chips,.taken){margin-bottom:.8rem}
+.choice :is(.cards,.chips,.taken,label){margin-bottom:.8rem}
 .heroes .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.6rem}
 .heroes .option{display:flex;flex-direction:column;align-items:start;justify-content:start;gap:.2rem;padding:.65rem .8rem;text-align:start;white-space:normal;color:var(--ink);background:var(--field);border:1px solid var(--line);box-shadow:none}
 .heroes .option b{font:400 var(--step1)/1.15 var(--display);color:var(--title)}
@@ -181,23 +181,25 @@ main:has(.heroes:is([data-view=page],[data-view=rise],[data-view=builder])) .fol
 }
 @media(max-width:51rem){
  main:has(.heroes:is([data-view=page],[data-view=rise],[data-view=builder])) .folio-head{display:none}
- .heroes>.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--pad)*-1);padding-inline:calc(var(--pad) - .6rem) var(--pad)}
- .heroes>.tabs>button{flex:none;font-size:1.05rem;padding-inline:.6rem}
- .heroes .makers{flex:none}
- .heroes .makers button{min-width:var(--target);padding-inline:.6rem}
- .heroes .makers button>span{display:none}
+ .heroes>.tabs{gap:0 .1rem;border-bottom:0}
+ .heroes>.tabs>button{flex:1 1 auto;font-size:1.05rem;padding-inline:.35rem;border-bottom:1px solid var(--line)}
+ .heroes .makers{flex:1 1 100%;margin:.7rem 0 0}
+ .heroes .makers button{flex:1 1 0;padding-inline:.5rem}
  .company-top .actions{width:100%}
  .company-top .actions button{flex:1 1 auto;padding-inline:.6rem}
  .headline{flex-basis:100%;font-size:1.1rem}
  .hero-banner-card{grid-template-columns:7rem minmax(0,1fr)}
- .heroes .deeds{padding:.7rem .8rem .8rem}
- .deeds .vitals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- .deeds .vitals>div:nth-child(odd){padding-left:0;border:0}
- .keep-bar button{white-space:nowrap}
+ .heroes .banner-words{padding:.7rem .8rem .8rem}
+ .banner-words .vitals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .banner-words .vitals>div:nth-child(odd){padding-left:0;border:0}
+ .rise .keep-bar{flex-wrap:wrap}
+ .rise .keep-bar button{white-space:nowrap}
+ .rise .keep-bar .hint{order:-1;flex:1 1 100%}
+ .rise .keep-bar .hint:empty{display:none}
  .heroes .name{font-size:1.5rem}
  .vitals>div{padding-inline:.4rem}
- .deeds .vitals dt{font-size:.8rem}
- .deeds .vitals dd{font-size:1.35rem}
+ .banner-words .vitals dt{font-size:.8rem}
+ .banner-words .vitals dd{font-size:1.35rem}
  .gathering{padding:.8rem;margin-inline:-.3rem}
  .gathering li{grid-template-columns:minmax(0,1fr)}
  .gathering .what{grid-column:1}
@@ -221,9 +223,25 @@ main:has(.heroes:is([data-view=page],[data-view=rise],[data-view=builder])) .fol
  .hero-banner-card .face{min-height:12rem}
  .six{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Very large letters: the container counts in the letters of the page. */
+@container party (max-width:16rem){
+ .hero-banner-card,.threads>li,.hero-page,.gathering li,.six{grid-template-columns:minmax(0,1fr)}
+ .hero-banner-card .face{min-height:12rem}
+ .heroes :is(button,summary){white-space:normal;overflow-wrap:anywhere}
+ .heroes .hero-stats,.heroes .hero-card .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .threads header .actions,.rise .keep-bar,.page-top .actions{flex-direction:column;align-items:stretch}
+ .rise .keep-bar{position:static}
+ .rise-head,.section-head{flex-wrap:wrap}
+}
 @media print{
+ .heroes .name{display:inline!important}
  .heroes .on-paper{display:block}
 }
 @media(prefers-reduced-motion:reduce){.hero-banner-card .face>img,.health .gauge i{transition:none}.hero-banner-card button.face:hover>img{transform:none}}
 [data-motion=off] :is(.hero-banner-card .face>img,.health .gauge i){transition:none}
 [data-motion=off] .hero-banner-card button.face:hover>img{transform:none}
+@container party (min-width:62rem){
+ .trackers>div:has(>.row){display:block;columns:2;column-gap:3rem}
+ .trackers>div:has(>.row)>*{break-inside:avoid}
+ .trackers>div:has(>.row)>.row{border-top:0;border-bottom:1px solid var(--line)}
+}

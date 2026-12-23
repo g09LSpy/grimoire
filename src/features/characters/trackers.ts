@@ -96,9 +96,10 @@ function readCounter(raw:any):Counter|undefined{
 export const isResource=(c:Counter)=>c.id.startsWith('res:')
 /** The counters of the class first, then the DM's own. What was spent stays spent when the maximum changes. */
 function withResources(kept:Counter[],resources:Resource[]=[]):Counter[]{
-  const own=kept.filter(c=>!isResource(c)),taken=new Set(own.map(c=>c.name.trim().toLowerCase()))
+  const plain=(name:string)=>name.trim().toLowerCase().replace(/ \(d\d+\)$| · [^·]+$/,'')
+  const own=kept.filter(c=>!isResource(c)),taken=new Set(own.map(c=>plain(c.name)))
   // A counter the DM made by hand under the same name goes first.
-  return [...resources.filter(r=>!taken.has(r.name.toLowerCase())).map(r=>{
+  return [...resources.filter(r=>!taken.has(plain(r.name))).map(r=>{
     const before=kept.find(c=>c.id===r.id),spent=before?Math.max(0,(before.max??r.max)-before.current):0
     return {id:r.id,name:r.name,max:r.max,reset:r.reset as Reset,current:Math.max(0,r.max-spent),...(r.regain?{regain:r.regain}:{})}
   }),...own]
@@ -152,7 +153,9 @@ function setHp(t:Trackers,max:Limits,n:number):Trackers{
 export const heal=(t:Trackers,max:Limits,n:number)=>setHp(t,max,Math.max(hitPoints(t,max),Math.min(max.hp,hitPoints(t,max)+n)))
 export function damage(t:Trackers,max:Limits,n:number){
   const soaked=Math.min(t.temp,n)
-  return setHp({...t,temp:t.temp-soaked},max,hitPoints(t,max)-(n-soaked))
+  const left=hitPoints(t,max)-(n-soaked),next=setHp({...t,temp:t.temp-soaked},max,left)
+  // Damage that goes past 0 by the whole maximum kills at once.
+  return left<=-max.hp?{...next,failures:3}:next
 }
 
 export const hasCondition=(t:Trackers,name:string)=>words(t.conditions).some(w=>w.toLowerCase()===name.toLowerCase())

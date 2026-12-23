@@ -93,6 +93,7 @@ const damaging=/\d+d\d+ \w+ damage/
 /** Warlock cantrips the character knows that deal damage. */
 const blasts=(c:Hero,data:Catalog)=>list(data,c,'spells').filter(s=>s.level===0&&c.spells.includes(s.title)&&s.classes?.includes('Warlock')&&damaging.test(s.body)).map(s=>s.title)
 
+const onBlasts=['Agonizing Blast','Repelling Blast','Eldritch Spear']
 export function invocationProblem(c:Hero,data:Catalog,text:string,own:string[]){
   const p=/_Prerequisite: (.+?)_/.exec(text)?.[1]
   if(!p)return ''
@@ -109,7 +110,9 @@ function invocationAsk({c,data,brew,feature}:Where):Ask{
       const own=allInvocations(c)
       return all.filter(x=>!invocationProblem(c,data,x.text,own)).map(x=>x.name)
     },
-    repeat:pick=>/\*\*Repeatable/.test(all.find(x=>x.name===pick)?.text??'')
+    // Each time asks for another cantrip, so it ends when none is left.
+    repeat:pick=>/\*\*Repeatable/.test(all.find(x=>x.name===pick)?.text??'')&&
+      (!onBlasts.includes(pick)||allInvocations(c).filter(p=>p===pick).length<blasts(c,data).length)
   }
 }
 export const allInvocations=(c:Hero)=>Object.keys(c.growth).filter(k=>/^Warlock\/\d+\/Eldritch Invocations$/.test(k)).flatMap(k=>picked(c,k))
@@ -226,7 +229,7 @@ function nested(c:Hero,data:Catalog,parent:Choice,pick:string,nth:number):Choice
   const make=(name:string,ask:Ask,more=''):Choice=>({...ask,...base,id:id+more,name:pick+' · '+name})
   if(parent.kind==='option'){
     if(pick==='Lessons of the First Ones')return [make('Origin feat',featAsk({c,data},['Origin'],parent.level))]
-    if(['Agonizing Blast','Repelling Blast','Eldritch Spear'].includes(pick))return [make('Cantrip',{...optionAsk(blasts(c,data)),group:'spells'})]
+    if(onBlasts.includes(pick))return [make('Cantrip',{...optionAsk(blasts(c,data)),group:'spells'})]
     if(pick==='Pact of the Tome')return [make('Cantrips',spellAsk({c,data},3,undefined,0)),make('Rituals',
       {kind:'spell',count:2,group:'spells',from:()=>spellsOf(data,c).filter(s=>s.level===1&&s.ritual).map(s=>s.title)},'>Rituals')]
     return []

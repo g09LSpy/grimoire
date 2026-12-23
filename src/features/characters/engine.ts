@@ -23,7 +23,7 @@ export const classes:Record<string,{die:number,saves:string[],primary:string}>={
 }
 
 export type Casting={progression?:string,ability?:string}
-export type ClassFacts={die:number,saves:string[],primary:string,casting?:Casting}
+export type ClassFacts={die:number,saves:string[],primary:string,casting?:Casting,/** The level that brings the subclass. */ subclassAt?:number}
 /** What the campaign's homebrew adds to the tables in this file. Every lookup is by title, as a character stores it. */
 export type Homebrew={
   classOf:(name:string)=>ClassFacts|undefined
@@ -149,7 +149,7 @@ function castingOf(c:any,name:string,n:number):{progression:Progression,ability:
     const casting=homebrew.classOf(name)?.casting
     if(casting?.progression)return known(casting.progression,casting.ability)
   }
-  const own=n>=3?homebrew.subclassOf(subclassIn(c,name)):undefined
+  const own=n>=(classFacts(name)?.subclassAt??3)?homebrew.subclassOf(subclassIn(c,name)):undefined
   return own?.parent===name?known(own.casting?.progression,own.casting?.ability):undefined
 }
 /** Slots a class has on its own, one digit per spell level. */
@@ -214,14 +214,14 @@ export function derive(c:any){
   const {level:caster,pact:w}=casterLevels(casting)
   const slots=Array.from({length:9},(_,i)=>value('slot:'+(i+1),Number(spellSlots[caster][i]||0)))
   const pact=w?(w>=17?4:w>=11?3:w>=2?2:1)+' × level '+Math.min(5,Math.ceil(w/2)):''
-  const casters:Caster[]=casting.map(x=>({...x,dc:8+pb+mods[x.ability],attack:pb+mods[x.ability],
+  const casters:Caster[]=casting.map(x=>({...x,dc:value('dc',8+pb+mods[x.ability]),attack:pb+mods[x.ability],
     top:x.progression==='Pact'?Math.min(5,Math.ceil(x.level/2)):slotsAlone(x.progression,x.level).length}))
   const weapon=homebrew.weaponBonus(String(c.weapon||''))
   const archery=has('feats','Archery')&&rangedWeapon(String(c.weapon||''))?2:0
   const modifier=(key:string)=>number(mods[key],mods[first.primary])
   const passive=(skill:string)=>10+checks[skill]
   return {level,pb,mods,hp:value('hp',maximum),ac:value('ac',base+(c.shield?value('shield',shieldAc(c)):0)),saves,skills:checks,
-    passive:value('passive',passive('Perception')),insight:passive('Insight'),investigation:passive('Investigation'),
+    passive:value('passive',passive('Perception')),insight:value('insight',passive('Insight')),investigation:value('investigation',passive('Investigation')),
     speed:value('speed',speedOf(c,counts,String(c.armor||''),number(c.scores?.[0],10)+number(c.bonus?.[0]))),casters,
     attack:value('attack',pb+modifier(c.weaponAbility)+weapon+archery),
     dc:value('dc',8+pb+modifier(c.casting)),slots,pact,initiative:value('initiative',mods.DEX+(has('feats','Alert')?pb:0))}

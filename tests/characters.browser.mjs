@@ -17,7 +17,7 @@ const characters=()=>p.locator('[data-action="go"][data-id="Characters"]:visible
 const page=()=>p.locator('.hero-page').waitFor()
 const party=()=>p.locator('.banners').waitFor()
 const card=name=>p.locator('.hero-banner-card').filter({hasText:name})
-const fits=async what=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),what+' scrolls sideways')
+const fits=async what=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),what+' scrolls sideways')
 const heroes=()=>p.evaluate(()=>new Promise((resolve,reject)=>{
   const open=indexedDB.open('grimoire-dm')
   open.onerror=()=>reject(open.error)
@@ -61,7 +61,9 @@ async function guided(name){
 async function levelling(name){
   await starting('level-up:').click();await p.locator('.rise').waitFor()
   await hero('rise-hp:Typed')
-  await p.locator('[data-rise=typed]').pressSequentially('9')
+  await p.locator('[data-rise=typed]').pressSequentially('99')
+  await p.locator('#gain').filter({hasText:'from 1 to 10'}).waitFor()
+  await p.locator('[data-rise=typed]').press('Backspace')
   assert.match(await p.locator('#gain').innerText(),/^\+1[01]/)
   await hero('rise-hp:Roll');await hero('rise-hp:Average')
   // A look at another class leaves nothing behind.
@@ -91,9 +93,8 @@ async function levelling(name){
   const h=(await stored(name)).fields.hero
   assert.deepEqual([h.levels.length,h.paths.Fighter],[4,'Champion'])
   await p.locator('.picked').filter({hasText:/STR \+[12]/}).waitFor()
-  // Cancelling keeps the level as it was.
+  // Nothing was touched, so nothing is asked. Cancelling keeps the level as it was.
   await starting('level-up:').click();await p.locator('.rise').waitFor()
-  p.once('dialog',d=>d.accept())
   await hero('rise-cancel');await page()
   assert.equal((await stored(name)).fields.hero.levels.length,4)
 }
@@ -139,7 +140,7 @@ async function together(name,full){
   await card(name).getByText('Ready for level 5').waitFor()
   await hero('party-xp');await p.locator('#xp-amount').fill('20');await hero('party-share')
   await p.locator('.gathering').waitFor({state:'detached'})
-  assert.match((await stored(name)).fields.hero.progress,/6[,.]?5\d\d/)
+  assert.match((await stored(name)).fields.hero.progress,/^9210 XP/)
 }
 
 async function hooks(name){
@@ -152,7 +153,15 @@ async function hooks(name){
   await line.getByText('A sister who <b>never</b> wrote back.').waitFor()
   await line.locator('[data-hero^="light:"]').click()
   await line.getByText('Had the spotlight today').waitFor()
-  await line.locator('[data-hero^="hooks:"]').click();await hero('hook-cancel')
+  // Typed text survives a tap elsewhere, another chapter and a reload.
+  await line.locator('[data-hero^="hooks:"]').click()
+  await p.locator('.hook-form textarea[name=goals]').pressSequentially('Find her.')
+  await p.locator('.threads>li').filter({hasNotText:name}).locator('[data-hero^="light:"]').first().click()
+  await p.locator('[data-action=theme]:visible').first().click()
+  await p.reload();await hero('view:hooks')
+  assert.equal(await p.locator('.hook-form textarea[name=goals]').inputValue(),'Find her.')
+  p.once('dialog',d=>d.accept());await starting('hook-cancel:').click()
+  await p.locator('.hook-form').waitFor({state:'detached'})
   await line.locator('[data-hero^="open:"]').click();await page()
   await p.getByText('She serves the drowned king.').waitFor()
 }
@@ -166,7 +175,9 @@ async function address(){
 
 async function spells(){
   await hero('guided')
-  await p.locator('[data-h="class"]').selectOption('Wizard')
+  // Typed like a person does: the whole word counts, not its first letter.
+  await p.locator('[data-h="class"]').focus();await p.keyboard.type('Wiz',{delay:60})
+  await p.getByText('Wizard · Reference').first().waitFor()
   await hero('tab:5')
   const book=p.locator('#spellbook')
   await book.locator('input[type=search]').fill('Fireball')

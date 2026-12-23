@@ -11,6 +11,7 @@ import {list,names,type Catalog} from './lists.ts'
 import {featureList} from './page-view.ts'
 import {resourcesOf} from './resources.ts'
 import type {Builder} from './state.ts'
+import {overrideName} from './steps/homebrew.ts'
 import {spellCounts} from './steps/spells.ts'
 import {spellPlan} from './spell-plan.ts'
 import {plus} from './ui.ts'
@@ -18,7 +19,10 @@ import {plus} from './ui.ts'
 /** The sheet before the level, and how the level is taken. `rolled` keeps a roll when the DM looks at another way. */
 export type Rise={base:Hero,klass:string,mode:HitPoints['mode'],typed:number,rolled:number}
 export const riseFrom=(c:Hero):Rise=>({base:structuredClone(c),klass:c.levels.at(-1)!,mode:'Average',typed:0,rolled:0})
-const value=(r:Rise)=>r.mode==='Roll'?r.rolled:r.mode==='Typed'?r.typed:0
+const dieOf=(r:Rise)=>classFacts(r.klass)?.die??8
+/** What stands in the way of a number typed for the die. */
+export const typedProblem=(r:Rise)=>r.mode==='Typed'&&!(r.typed>=1&&r.typed<=dieOf(r))?`Type what the d${dieOf(r)} showed: a number from 1 to ${dieOf(r)}.`:''
+const value=(r:Rise)=>r.mode==='Roll'?r.rolled:r.mode==='Typed'&&!typedProblem(r)?r.typed:0
 
 /** The sheet with its new level. Choices of an earlier look at another class are gone. */
 export function raised(r:Rise,data:Catalog):Hero{
@@ -45,10 +49,16 @@ function hitPoints(c:Hero,r:Rise){
   const way=(mode:Rise['mode'],text:string,note:string)=>`<button type="button" class="option${r.mode===mode?' on':''}" data-hero="rise-hp:${mode}" aria-pressed="${r.mode===mode}"><b>${text}</b><span>${note}</span></button>`
   return `<div class="cards">${way('Average','The average',`${die/2+1} on a d${die}`)}${way('Roll',r.rolled?'Roll again':'Roll here',r.rolled?`The d${die} showed ${r.rolled}`:`One d${die}`)}${way('Typed','Rolled at the table','Type what the player rolled')}</div>
     ${r.mode==='Typed'?`<label class="typed">The d${die} showed<input type="number" min="1" max="${die}" inputmode="numeric" data-rise="typed" value="${r.typed||''}"></label>`:''}
-    <p class="gain" id="gain">${gainWords(gain,con)}</p>`
+    <p class="gain" id="gain">${typedProblem(r)||gainWords(gain,con)}</p>${byHand(c)}`
+}
+/** Numbers the DM wrote over the rules do not grow with a level. */
+function byHand(c:Hero){
+  const keys=Object.keys(c.overrides).filter(k=>/^(hp|pb|ac|dc|attack|speed|passive|insight|investigation|initiative|save:.+|skill:.+|slot:.+)$/.test(k))
+  return keys.length?`<div class="call"><p>Written by hand, so this level does not change ${keys.length===1?'it':'them'}:</p><div class="chips">${keys.map(k=>
+    act('rise-free:'+k,`${e(overrideName(k))} ${c.overrides[k]} · let the rules count`,'chip')).join('')}</div></div>`:''
 }
 const gainWords=(gain:number,con:number)=>`<strong>+${gain}</strong> Hit Points, with ${plus(con)} for Constitution`
-export const gainText=(c:Hero,r:Rise)=>gainWords(derive(c).hp-derive(r.base).hp,derive(c).mods.CON)
+export const gainText=(c:Hero,r:Rise)=>typedProblem(r)||gainWords(derive(c).hp-derive(r.base).hp,derive(c).mods.CON)
 
 /** Every number that is not what it was. */
 export function differences(before:Hero,after:Hero):[string,string,string][]{

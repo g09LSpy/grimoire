@@ -29,11 +29,11 @@ export function alwaysReady(c:Hero,data:Catalog):{spell:string,source:string}[]{
   const add=(source:string,list:string[])=>list.forEach(spell=>{if(!out.some(x=>x.spell===spell))out.push({spell,source})})
   add(c.species,lineageReady(c,c.levels.length))
   for(const [klass,n] of Object.entries(countLevels(c.levels))){
-    const sub=n>=3?subclassIn(c,klass):''
-    const features=[...optionBrew(data,c,'classes',klass,'class')?.features??[],...(sub?optionBrew(data,c,'subclasses',sub,'subclass')?.features??[]:[])]
+    const brew=optionBrew(data,c,'classes',klass,'class'),sub=n>=(brew?.subclassLevels?.[0]??3)?subclassIn(c,klass):''
+    const features=[...(brew?.features??[]).map(f=>({...f,source:klass})),...(sub?optionBrew(data,c,'subclasses',sub,'subclass')?.features??[]:[]).map(f=>({...f,source:sub}))]
     for(const f of features)if(f.level<=n&&f.text){
       const land=f.name==='Circle of the Land Spells'?picked(c,'Druid/3/'+f.name)[0]??'none':''
-      add(sub&&!f.name.startsWith(klass)?sub:klass,readyIn(f.text,n,land))
+      add(f.source,readyIn(f.text,n,land))
     }
   }
   if(allInvocations(c).includes('Pact of the Chain'))add('Pact of the Chain',['Find Familiar'])

@@ -25,7 +25,9 @@ export function withParty(row:Row){
   const hero=row.fields.hero as {type?:unknown}|undefined
   return row.kind==='Characters'&&(!hero||(hero.type??'PC')==='PC')&&statusOf(row.tags)!=='Discarded'
 }
-export const setParty=(row:Row,on:boolean)=>revise(row,{fields:{...row.fields,withParty:on}})
+/** A switch is no version to go back to: the history keeps its room for real edits. */
+export const quietly=(row:Row,fields:Row['fields']):Row=>({...row,fields,updatedAt:new Date().toISOString(),revision:row.revision+1})
+export const setParty=(row:Row,on:boolean)=>quietly(row,{...row.fields,withParty:on})
 export const partyRows=(rows:Row[])=>rosterRows(rows).filter(withParty)
 
 /** The painting for a character without a picture of its own: the same people first, then the same calling. */
@@ -56,7 +58,7 @@ export function readyFor(h:Hero){
 }
 export const award=(row:Row,xp:number)=>{
   const hero=read(row.fields.hero)
-  return revise(row,{fields:{...row.fields,hero:{...hero,progress:addXp(hero.progress,xp)}}})
+  return revise(row,{fields:{...row.fields,hero:{...hero,progress:addXp(hero.progress,xp,hero.levels.length)}}})
 }
 
 export type Ranked={name:string,values:number[],best:number}
@@ -69,7 +71,7 @@ export function ranking(party:Member[],names:string[],of:(m:Member,name:string)=
 }
 
 // ---- A rest for everybody
-export type Night={kind:'short'|'long',/** Hit Dice to spend, by character and die. */ spend:Record<string,Record<string,number>>,healed:Record<string,number>}
+export type Night={kind:'short'|'long',/** Hit Dice to spend, by character and die. */ spend:Record<string,Record<string,number>>,healed:Record<string,number>,/** Whose total came from the dice of the app. */ rolled?:Record<string,boolean>}
 export const restFor=(m:Member,n:Night):Rest=>n.kind==='short'?shortRest(m.t,m.max,n.spend[m.row.id],n.healed[m.row.id]??0):longRest(m.t,m.max,m.hero.species)
 export const rollFor=(m:Member,spend:Record<string,number>={},rng=Math.random)=>rollDice(spend,m.d.mods.CON,rng)
 /** The character after its rest, worked out from the entry as it is in the vault now. */

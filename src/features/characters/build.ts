@@ -1,8 +1,8 @@
 // Rules applied while building a character. They change the hero they are given and nothing else.
 import {abilities as A,classFacts,cost,countLevels,derive,officialSubclasses,roll,subclassIn} from './engine.ts'
 import {origin} from './catalog.ts'
-import {chooseSubclass,forgetChoices,reconcile,setStart,startScores,suggest} from './growth.ts'
-import {openChoices} from './choices.ts'
+import {unmetScores,chooseSubclass,forgetChoices,reconcile,setStart,startScores,suggest} from './growth.ts'
+import {allInvocations,openChoices} from './choices.ts'
 import {weaponAttack} from '../../homebrew/calc.ts'
 import {standard,type Hero} from './draft.ts'
 import {list,names,optionBrew,shared,type Catalog} from './lists.ts'
@@ -13,9 +13,9 @@ const pick=<T,>(a:T[])=>a[Math.floor(Math.random()*a.length)]
 export function applyOrigin(c:Hero,previous=''){
   const o=origin(c.background)
   c.bonus=A.map(a=>o.abilities[0]===a?2:o.abilities[1]===a?1:0)
-  const old=origin(previous)
-  c.proficient=[...new Set([...c.proficient.filter(k=>!old.skills.includes(k)),...o.skills])]
-  c.feats=[...new Set([...c.feats.filter(k=>k!==old.feat),...(o.feat?[o.feat]:[])])]
+  const old=origin(previous),elsewhere=(kind:string,p:string)=>Object.values(c.growth).some(g=>g.kind===kind&&g.picks.includes(p))
+  c.proficient=[...new Set([...c.proficient.filter(k=>!old.skills.includes(k)||elsewhere('skill',k)),...o.skills])]
+  c.feats=[...new Set([...c.feats.filter(k=>k!==old.feat||elsewhere('feat',k)),...(o.feat?[o.feat]:[])])]
 }
 
 export function setBackground(c:Hero,background:string){
@@ -32,12 +32,20 @@ function castingFor(k:string,primary:string){
   return ['Ranger','Druid','Cleric'].includes(k)?'WIS':'INT'
 }
 
+const firstWeapons:Record<string,string>={Rogue:'Shortsword',Ranger:'Longbow',Monk:'Quarterstaff',Druid:'Quarterstaff',Cleric:'Mace',
+  Bard:'Dagger',Sorcerer:'Dagger',Warlock:'Dagger',Wizard:'Dagger'}
+/** Something the class knows how to hold, until the DM picks another. */
+const firstWeapon=(k:string)=>Object.hasOwn(firstWeapons,k)?firstWeapons[k]:'Longsword'
+
 export function chooseClass(c:Hero,k:string){
-  const {[c.levels[0]]:_old,...paths}=c.paths
-  c.levels[0]=k;c.paths=c.levels.includes(Object.keys(paths)[0])?paths:{};c.subclass=Object.values(c.paths)[0]??''
+  const before=c.levels[0],{[before]:_old,...paths}=c.paths
+  // Someone who starts at level 7 as a Bard is a Bard for all seven.
+  c.levels=c.levels.map(l=>l===before?k:l)
+  if(c.weapon===firstWeapon(before))c.weapon=firstWeapon(k)
+  c.paths=c.levels.includes(Object.keys(paths)[0])?paths:{};c.subclass=Object.values(c.paths)[0]??''
   const primary=classFacts(k)?.primary??'STR'
   c.casting=castingFor(k,primary)
-  c.weaponAbility=primary==='DEX'?'DEX':'STR'
+  c.weaponAbility=primary==='DEX'||c.weapon==='Dagger'?'DEX':'STR'
   if(c.method!=='Standard array')return
   arrange(c,standard)
 }
@@ -80,10 +88,10 @@ export function rollScores(c:Hero,{formula,low,high}:Dice){
 }
 
 function randomGear(c:Hero){
-  c.weapon=c.weaponAbility==='DEX'?'Shortbow':['Wizard','Sorcerer','Druid','Monk'].includes(c.levels[0])?'Quarterstaff':'Spear'
+  c.weapon=firstWeapon(c.levels[0])
   c.armor=['Fighter','Paladin'].includes(c.levels[0])?'Chain Mail':
     ['Rogue','Bard','Ranger','Warlock'].includes(c.levels[0])?'Leather Armor':'Unarmored'
-  c.equipment=origin(c.background).equipment.split(/\(B\)/)[0]
+  c.equipment=origin(c.background).equipment.split(/\(B\)/)[0].replace(/^Choose A or B: \(A\) /,'').replace(/[;,]? or\s*$/,'')
 }
 
 export type Quick=Dice&{hero:Hero,title:string,nextClass:string,locks:Set<string>,data:Catalog}
@@ -99,6 +107,7 @@ export function randomize(b:Quick){
     forgetChoices(c)
     c.spells=[]
     b.nextClass=any('classes')
+    c.levels=c.levels.map(()=>c.levels[0])
     chooseClass(c,b.nextClass)
   }
   if(!locks.has('Species'))c.species=any('species')
@@ -108,6 +117,19 @@ export function randomize(b:Quick){
   else{rollScores(c,b);arrange(c,startScores(c))}
   reconcile(c,data)
   suggest(c,data)
+}
+
+/** Whether any of the classes, or a choice that brings it, trains with this weapon. What homebrew does not say counts as training. */
+export function trainedWith(c:Hero,data:Catalog,weapon:string){
+  const w=optionBrew(data,c,'equipment',weapon,'item')?.weapon
+  if(!w||Object.values(c.growth).some(g=>g.picks.some(p=>p==='Protector'||p==='Warden'))||allInvocations(c).includes('Pact of the Blade'))return true
+  return Object.keys(countLevels(c.levels)).some(k=>{
+    const text=optionBrew(data,c,'classes',k,'class')?.weapons
+    if(!text)return true
+    if(w.category!=='Martial')return /simple/i.test(text)
+    const only=/martial weapons that have the ([\w ]+?) propert/i.exec(text)?.[1]
+    return only?only.split(/ or | and /).some(p=>w.properties?.some(q=>q.startsWith(p.trim()))):/martial/i.test(text)
+  })
 }
 
 const hasLevels=(c:Hero,k:string,n:number)=>c.levels.filter(v=>v===k).length>=n
@@ -128,12 +150,15 @@ export function warnings(c:Hero,title:string,data:Catalog):string[]{
   if(c.expertise.some(s=>!c.proficient.includes(s)))out.push('Expertise selected without proficiency.')
   if(c.levels.some(k=>!classFacts(k)))out.push('Custom classes use d8 and manual overrides.')
   const known=list(data,c,'subclasses'),chosen=[...new Set([...Object.values(c.paths),c.subclass])].filter(Boolean)
-  const bare=Object.entries(countLevels(c.levels)).filter(([k,n])=>n>=3&&!subclassIn(c,k)).map(([k])=>k)
+  const bare=Object.entries(countLevels(c.levels)).filter(([k,n])=>n>=(optionBrew(data,c,'classes',k,'class')?.subclassLevels?.[0]??3)&&!subclassIn(c,k)).map(([k])=>k)
   if(bare.some(k=>Object.values(officialSubclasses).includes(k)||known.some(r=>r.parent===k)||!chosen.length))out.push('Choose a subclass for level 3.')
-  if(chosen.some(s=>!known.some(r=>r.title===s&&hasLevels(c,r.parent,3)))){
+  if(chosen.some(s=>!known.some(r=>r.title===s&&hasLevels(c,r.parent,optionBrew(data,c,'classes',r.parent,'class')?.subclassLevels?.[0]??3)))){
     out.push('Check subclass against class levels.')
   }
   if(c.current!==''&&(+c.current>derive(c).hp||+c.current<0))out.push('Current HP is outside the normal range.')
+  if(!trainedWith(c,data,c.weapon))out.push('This class has no training with the '+c.weapon+', so the Proficiency Bonus does not count for its attack.')
+  const unmet=unmetScores(c,data)
+  if(unmet)out.push('Multiclassing asks more: '+unmet+'. You may allow it all the same.')
   const open=openChoices(c,data).filter(x=>x.kind!=='subclass').map(x=>x.name)
   if(open.length)out.push('Still to choose under Levels & choices: '+open.slice(0,3).join(', ')+(open.length>3?' and '+(open.length-3)+' more':'')+'.')
   return out

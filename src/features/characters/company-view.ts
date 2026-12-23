@@ -47,16 +47,16 @@ function spent({t,max}:Member){
 function card(m:Member,data?:Catalog){
   const {row,hero:h}=m,ready=readyFor(h),open=data?openChoices(h,data).length:0,used=spent(m)
   return `<li class="hero-banner-card" data-id="${e(row.id)}"><button type="button" class="face" data-hero="show:${e(row.id)}" tabindex="-1" aria-hidden="true">${face(row)}</button>
-    <div class="deeds"><h3>${act('open:'+row.id,e(row.title||'Unnamed adventurer'),'name')}</h3>
+    <div class="banner-words"><h3>${act('open:'+row.id,e(row.title||'Unnamed adventurer'),'name')}</h3>
     <p class="kind">${e([h.species,callingOf(h,()=>'')].filter(Boolean).join(' · '))}${h.player?` <span class="player">${e(h.player)}</span>`:''}</p>
     ${health(m)}${vitals(m)}${lesser(m)}
     ${troubles(m)?`<p class="line">${troubles(m)}</p>`:''}
     ${used.length?`<p class="used"><span>Used</span> ${e(used.slice(0,4).join(' · '))}${used.length>4?` and ${used.length-4} more`:''}</p>`:''}
-    ${ready||open?`<p class="line">${ready?act('level-up:'+row.id,'Ready for level '+ready,'primary small'):''}${open?act('choices:'+row.id,open===1?'1 choice open':open+' choices open','small'):''}</p>`:''}
+    ${ready||open?`<p class="line">${ready?act('level-up:'+row.id,'Ready for level '+ready,'primary small',row.title+' is ready for level '+ready):''}${open?act('choices:'+row.id,open===1?'1 choice open':open+' choices open','small',row.title+': '+open+' to choose'):''}</p>`:''}
     </div></li>`
 }
 /** A journal entry without a sheet belongs to the party as well. */
-const plain=(r:Row,button:string)=>`<li class="hero-banner-card bare"><span class="face">${face(r)}</span><div class="deeds"><h3>${e(r.title)}</h3><p class="kind">No sheet yet, so nothing to count.</p><div class="line">${button}</div></div></li>`
+const plain=(r:Row,button:string)=>`<li class="hero-banner-card bare"><span class="face">${face(r)}</span><div class="banner-words"><h3>${e(r.title)}</h3><p class="kind">${r.fields.hero?'This sheet cannot be read. Its history may hold a version that can.':'No sheet yet, so nothing to count.'}</p><div class="line">${button}</div></div></li>`
 
 const names=(party:Member[])=>party.map(m=>`<th scope="col" title="${e(m.row.title)}">${e(m.row.title.split(/\s+/)[0]||'?')}</th>`).join('')
 function table(party:Member[],caption:string,list:string[],of:(m:Member,name:string)=>number,trained:(m:Member,name:string)=>string){
@@ -92,8 +92,8 @@ function restPanel(party:Member[],n:Night){
     const r=restFor(m,n),id=m.row.id
     const dice=n.kind==='short'&&!r.problem?Object.entries(m.max.dice).map(([die,most])=>{
       const left=Math.max(0,most-(m.t.dice[die]||0))
-      return `<label>${e(die)} · ${left} left<input type="number" min="0" max="${left}" inputmode="numeric" data-rest="${e(id)}|${e(die)}" value="${n.spend[id]?.[die]??0}"></label>`
-    }).join('')+`<label>Regains<input type="number" min="0" inputmode="numeric" data-healed="${e(id)}" value="${n.healed[id]??0}"></label>`:''
+      return `<label>${e(die)} · ${left} left<input type="number" min="0" max="${left}" inputmode="numeric" aria-label="${e(die)} to spend for ${e(m.row.title)}, ${left} left" data-rest="${e(id)}|${e(die)}" value="${n.spend[id]?.[die]??0}"></label>`
+    }).join('')+`<label>Regains<input type="number" min="0" inputmode="numeric" aria-label="Hit Points ${e(m.row.title)} regains" data-healed="${e(id)}" value="${n.healed[id]??0}"></label>`:''
     return `<li><b>${e(m.row.title)}</b>${dice?`<span class="dice">${dice}</span>`:''}<span class="what" data-changes="${e(id)}">${changes(r)}</span></li>`
   }).join('')
   return `<section class="gathering" aria-label="Rest for the party"><h2 tabindex="-1">${n.kind==='short'?'Short Rest · 1 hour':'Long Rest · 8 hours'}</h2><ul>${rows}</ul>
@@ -110,5 +110,5 @@ export function companyView(rows:Row[],data:Catalog|undefined,panel:Panel,opener
     actionsHtml:act('guided','New character','primary')+act('quick','Quick roll')+act('import','Import a character')})
   return `<div class="company-top">${headline(party)}${party.length?`<div class="actions">${act('party-short','Short Rest')}${act('party-long','Long Rest')}${act('party-xp','Award XP')}<button type="button" data-action="ledger">Gear & coin</button>${panel.undo?act('party-undo','Undo: '+e(panel.undo)):''}</div>`:''}</div>
     ${panel.rest?restPanel(party,panel.rest):panel.xp?xpPanel(party):''}
-    <ul class="banners">${party.map(m=>card(m,data)).join('')}${bare.map(r=>plain(r,opener(r))).join('')}</ul>${party.length?compared(party)+tongues(party):''}`
+    <ul class="banners">${party.map(m=>card(m,data)).join('')}${bare.map(r=>plain(r,r.fields.hero?act('notes:'+r.id,'Full entry and history'):opener(r))).join('')}</ul>${party.length?compared(party)+tongues(party):''}`
 }
