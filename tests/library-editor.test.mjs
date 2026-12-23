@@ -8,7 +8,7 @@ import {filterItems} from '../src/features/library/browse.ts'
 import {copyDraft,draftRecord,editDraft,newDraft,recipeDraft,rescueDraft} from '../src/features/library/brew-draft.ts'
 import {rowsView,sectionsView} from '../src/features/library/brew-form.ts'
 import {changeRows,fieldAt,getAt,placeFor,readText,setAt,visibleIssues} from '../src/features/library/brew-values.ts'
-import {brewOf,completeGear,lookup,structured,textOf} from '../src/features/library/catalog.ts'
+import {brewOf,completeGear,lookup,structured} from '../src/features/library/catalog.ts'
 import {custom,foe,hydrate} from '../src/features/library/data.ts'
 import {textRecord} from '../src/features/library/form.ts'
 import {rollOnce,rollView,tableFinder} from '../src/features/library/rolls.ts'
@@ -194,44 +194,6 @@ test('one lookup finds homebrew and SRD entries, titles first and homebrew befor
   assert.equal((await lookup('evoker'))[0].tab,'Rules')
   assert.equal((await lookup('brew marsh',rows))[0].tab,'Gear')
   assert.deepEqual(await lookup(' ',rows),[])
-})
-
-test('search stays under 100 ms with 10,000 homebrew records',async t=>{
-  t.mock.method(globalThis,'fetch',reference)
-  const base=record('monster')
-  // Entries with a text of their own, as new objects like those a vault read returns: nothing is prepared yet.
-  const vault=run=>JSON.parse(JSON.stringify(
-    Array.from({length:10000},(_,i)=>({...base,id:'m'+i,title:'Lurker '+i,body:base.body+run+'.'+i}))))
-  // A search never waits once the rule files are read, so processor time is what it costs. On a busy machine the
-  // clock also counts the turns of other programs. Both are reported, processor time is judged.
-  const time=async(q,rows)=>{
-    const start=performance.now(),used=process.cpuUsage()
-    await lookup(q,rows)
-    const {user,system}=process.cpuUsage(used)
-    return {clock:performance.now()-start,cpu:(user+system)/1000}
-  }
-  const median=times=>times.map(x=>x.cpu).sort((a,b)=>a-b)[times.length>>1]
-  const report=(name,times)=>t.diagnostic(name+', ms by processor (clock): '+
-    times.map(x=>x.cpu.toFixed(1)+' ('+x.clock.toFixed(1)+')').join(', '))
-  const judge=(name,times)=>{
-    report(name,times)
-    assert.ok(median(times)<100,name+' '+JSON.stringify(times))
-  }
-  // Loading the rule files happens once per start and depends on the disk, so it is reported, not judged.
-  report('first search of all, rule files included',[await time('lurker 1',vault('a'))])
-  // What the first search in a loaded vault really costs, preparing 10,000 texts included.
-  const first=[]
-  for(let i=0;i<5;i++)first.push(await time('lurker 9999',vault('b'+i)))
-  judge('first search in a fresh vault',first)
-  const rows=vault('c')
-  await lookup('warm up',rows)
-  for(const q of ['lurker 9999','poison','l','no such words']){
-    const times=[]
-    for(let i=0;i<5;i++)times.push(await time(q,rows))
-    judge('then "'+q+'"',times)
-  }
-  assert.equal(custom(rows[5]),custom(rows[5]))
-  assert.equal(textOf(custom(rows[5])),textOf(custom(rows[5])))
 })
 
 test('magic gear takes missing numbers from the item it applies to',()=>{

@@ -254,6 +254,22 @@ const steps={
     await dialog().getByRole('heading',{name:'Reed'}).waitFor()
   },
 
+  async 'Escape during a save does not ask about input that is being stored'(){
+    await fresh()
+    for(let i=0;i<12;i++){
+      await p.locator('[data-action=new][data-id=Notes]').first().click()
+      await p.locator('#title').fill('Quick '+i)
+      // Both keys in one go, so the second always meets a running save.
+      await p.evaluate(()=>{
+        document.querySelector('#modal form').requestSubmit()
+        document.querySelector('#title').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))
+      })
+      assert.equal(await question().count(),0)
+      await dialog().waitFor({state:'hidden'})
+    }
+    assert.equal((await records()).filter(r=>r.title.startsWith('Quick ')).length,12)
+  },
+
   async 'closing a form with unsaved input asks first'(){
     await fresh()
     await p.locator('[data-action=new][data-id=Notes]').first().click()

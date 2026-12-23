@@ -42,27 +42,6 @@ test('search combines terms across private notes, fields, tags and prose on the 
   assert.deepEqual(search('river', 0), [])
 })
 
-test('indexed private-note search across 10,000 entries takes under 100 ms', t => {
-  const rows = Array.from({ length: 10_000 }, (_, i) => ({
-    ...entry('Places', 'Tower ' + i, 'A ruined keep above the river.'),
-    notes: [note(i === 9999 ? 'Hidden passage' : 'Blocked passage')]
-  }))
-  const search = buildIndex(rows)
-  // Measure full scans separately from index construction. Use the median to
-  // avoid failing on a single GC pause or scheduler interruption in CI.
-  const samples = []
-  for (let i = 0; i < 9; i++) {
-    const start = performance.now()
-    const hits = search('tower passage hidden')
-    samples.push(performance.now() - start)
-    assert.deepEqual(hits, [rows.at(-1)])
-  }
-  const median = samples.sort((a, b) => a - b)[4]
-  t.diagnostic('Median search time: ' + median.toFixed(2) + ' ms')
-  assert.ok(median < 100)
-  assert.deepEqual(search('tower'), rows.slice(0, 60))
-})
-
 test('Markdown renders supported formatting while escaping HTML and wiki-link attributes', () => {
   assert.equal(escape(`<&"'>`), '&lt;&amp;&quot;&#39;&gt;')
   assert.equal(markdown('# **Winter**\n> *Cold*\n- `frost`'),

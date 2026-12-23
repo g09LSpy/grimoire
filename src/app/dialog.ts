@@ -11,7 +11,7 @@ let touched=false
 export const dialog=()=>$<HTMLDialogElement>('#modal')
 export const changedDialog=()=>touched&&dialog().open
 /** Closes without asking: after a save, or when the DM chose to discard. */
-export const closeDialog=()=>{touched=false;dialog().close()}
+export const closeDialog=()=>{touched=false;$('#discard')?.remove();dialog().close()}
 
 export function initDialog(){
   const box=dialog()
@@ -25,7 +25,7 @@ export function initDialog(){
   box.addEventListener('close',()=>{
     if(box.open)return
     // Closed by something that cannot be stopped, such as the Back button of a phone. The form is still there.
-    if(touched){box.showModal();askDiscard(closeDialog);return}
+    if(touched){box.showModal();leave();return}
     urls.forEach(u=>URL.revokeObjectURL(u))
     urls=[]
   })
@@ -34,13 +34,20 @@ export function initDialog(){
 function leaving(ev:Event){
   if(ev.target!==dialog()&&ev.type==='cancel'||!changedDialog())return
   ev.preventDefault()
-  askDiscard(closeDialog)
+  leave()
+}
+
+// While the form is being saved there is nothing to discard: it closes by itself, or says why it could not be saved.
+function leave(){
+  if(state.busy)error('Still saving. Wait a moment.')
+  else askDiscard(closeDialog)
 }
 
 // Fields that only search or choose do not count. The form's own buttons add, remove and roll, so they do.
 function touch(ev:Event){
   const el=ev.target as HTMLElement
-  if(!el.closest('form[data-saves]'))return
+  // A field left while the form closes still reports a change. After a save that would open the form again.
+  if(!dialog().open||!el.closest('form[data-saves]'))return
   if(ev.type==='click'?el.closest('button[type=button]:not([data-action],[data-link])'):!el.closest('[type=search],[data-choice]'))touched=true
 }
 
@@ -68,7 +75,7 @@ export function askDiscard(discard:()=>void){
 
 /** The Close button. */
 export function requestClose(){
-  if(changedDialog())askDiscard(closeDialog)
+  if(changedDialog())leave()
   else closeDialog()
 }
 

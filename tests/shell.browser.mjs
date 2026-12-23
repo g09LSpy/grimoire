@@ -84,15 +84,15 @@ try{
   // Phone: four chapters in the dock, the rest behind All
   await p.setViewportSize({width:390,height:844})
   assert.equal(await p.locator('.dock button').count(),5)
-  assert.ok(!await p.locator('nav').isVisible())
+  assert.ok(!await p.locator('#chapters').isVisible())
   await p.locator('.dock [data-shell=drawer]').click()
-  assert.equal(await p.locator('nav button:visible').count(),14)
+  assert.equal(await p.locator('#chapters button:visible').count(),14)
   await p.keyboard.press('Escape')
-  assert.ok(!await p.locator('nav').isVisible())
+  assert.ok(!await p.locator('#chapters').isVisible())
   await p.locator('.dock [data-shell=drawer]').click()
   await go('Gear')
   await at('gear')
-  assert.ok(!await p.locator('nav').isVisible())
+  assert.ok(!await p.locator('#chapters').isVisible())
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
 
   // Every picture is stored by the time the line is cut, also those never shown.
