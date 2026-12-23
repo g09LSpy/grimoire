@@ -30,10 +30,20 @@ function relinkFields(r:Row,copies:Copies){
   if(r.kind==='Atlas')relinkChart(fields.chart,copies)
   if(['Recipes','Homebrew'].includes(r.kind)&&usable(fields.brew))fields.brew=relink(fields.brew as Brew,id=>copies.get(id)??id)
   relinkFight(fields.fight,copies)
+  // The stash of the party, what a shop sells and what a treasure holds. Loot without an entry keeps its id.
+  relinkGoods(fields.stash,'pack',copies,'id')
+  relinkGoods(fields.stash,'gifts',copies,'to')
+  relinkGoods(fields.shop,'stock',copies,'id')
+  relinkGoods(fields.hoard,'lines',copies,'id')
   // Who is not at the table tonight.
   const table=fields.table as {absent?:unknown}|undefined
   if(r.kind==='Sessions'&&Array.isArray(table?.absent))table.absent=table.absent.map(target)
   return fields
+}
+
+function relinkGoods(holder:unknown,list:string,copies:Copies,key:string){
+  const all=holder&&typeof holder==='object'?(holder as Record<string,unknown>)[list]:undefined
+  if(Array.isArray(all))for(const x of all)if(x&&typeof x==='object'&&typeof x[key]==='string')x[key]=copies.get(x[key])??x[key]
 }
 
 // Each fighter is known by the id of its creature or character and a number, so a copied encounter keeps its running fight.

@@ -1,21 +1,23 @@
-// The Monsters chapter: a wall of painted cards, or the folio with list, painting and stat block side by side.
+// The wall of painted cards in Monsters and Gear, or the folio with list, painting and page side by side.
 import {escape as e} from '../../core/journal.ts'
 import {challenge} from '../../homebrew/calc.ts'
 import {forKind,type Plate} from '../../ui/art.ts'
 import {credit,filterBar,icon,type Choice} from '../../ui/components.ts'
-import {creatureKind,filterChoices,filterItems,kindOf,pictureOf,types,type Search} from './browse.ts'
+import {measure,orders as wareOrders,shelfRow,wareCard} from '../gear/cards.ts'
+import {shelfOf} from '../gear/kinds.ts'
+import {creatureKind,filterChoices,filterItems,kindOf,pictureOf,shelves,types,type Search} from './browse.ts'
 import type {Item} from './data.ts'
 import type {Shelf} from './shelf.ts'
 import {btn,label} from './ui.ts'
 
 export type View='gallery'|'folio'
-const memory='grimoire-monster-view'
-export const rememberedView=():View=>localStorage.getItem(memory)==='folio'?'folio':'gallery'
-export const rememberView=(view:View)=>localStorage.setItem(memory,view)
+const memory=(tab:string)=>tab==='Gear'?'grimoire-gear-view':'grimoire-monster-view'
+export const rememberedView=(tab='Monsters'):View=>localStorage.getItem(memory(tab))==='folio'?'folio':'gallery'
+export const rememberView=(view:View,tab='Monsters')=>localStorage.setItem(memory(tab),view)
 
 // ---- Order and counts
 export const orders=[['name','By name'],['rising','CR, low to high'],['falling','CR, high to low']] as const
-export type Order=typeof orders[number][0]
+export type Order=typeof orders[number][0]|typeof wareOrders[number][0]
 const byName=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'})
 const sorted=new WeakMap<Item[],Map<Order,Item[]>>()
 /** The whole library in this order. Made once, so that typing only has to filter. */
@@ -27,9 +29,9 @@ export function inSequence(items:Item[],order:Order='name'){
   let list:Item[]
   if(order==='name')list=[...items].sort((a,b)=>byName.compare(a.title,b.title))
   else{
-    const turn=order==='rising'?1:-1
-    // A creature without a rating comes last either way.
-    const rating=new Map(items.map(x=>[x,challenge(String(x.cr??''))]))
+    const turn=order==='falling'?-1:1,by=measure(order)??((x:Item)=>challenge(String(x.cr??'')))
+    // What has no rating or value comes last either way.
+    const rating=new Map(items.map(x=>[x,by(x)]))
     list=[...inSequence(items)].sort((a,b)=>{
       const [m,n]=[rating.get(a)!,rating.get(b)!]
       return Number.isNaN(m)||Number.isNaN(n)?Number(Number.isNaN(m))-Number(Number.isNaN(n)):(m-n)*turn
@@ -39,12 +41,12 @@ export function inSequence(items:Item[],order:Order='name'){
   return list
 }
 /** What the filters leave, and how many of each kind there would be without the choice of a kind. */
-export function arrange(shelf:Pick<Shelf,'items'|'favourites'|'used'>,search:Search,order:Order='name'){
+export function arrange(shelf:Pick<Shelf,'items'|'favourites'|'used'>&{gear?:boolean},search:Search,order:Order='name'){
   const {kind,...filters}=search.filters
   const all=filterItems(inSequence(shelf.items,order),{...search,filters},shelf.favourites,shelf.used)
-  const counts=new Map<string,number>()
-  for(const x of all)counts.set(kindOf(x),(counts.get(kindOf(x))??0)+1)
-  return {hits:kind?all.filter(x=>kindOf(x)===kind):all,counts}
+  const counts=new Map<string,number>(),home:(x:Item)=>string=shelf.gear?shelfOf:kindOf
+  for(const x of all)counts.set(home(x),(counts.get(home(x))??0)+1)
+  return {hits:kind?all.filter(x=>home(x)===kind):all,counts}
 }
 
 // ---- Pictures
@@ -81,26 +83,27 @@ export function card(shelf:Pick<Shelf,'picture'|'favourites'|'campaign'>,x:Item)
     ${shelf.campaign?`<button type="button" class="beast-star" data-lib="star" data-key="${e(x.id)}" aria-pressed="${star}" aria-label="Favourite: ${e(x.title)}" title="Favourite (F)">${icon('star')}</button>`:''}
     <button type="button" class="beast-fight" data-lib="quick-fight" data-key="${e(x.id)}" aria-label="Fight ${e(x.title)} now" title="Put one into the fight and open the tracker">${icon('shield')}<span aria-hidden="true">Fight</span></button></li>`
 }
+const cardOf=(shelf:Shelf,x:Item)=>shelf.gear?wareCard(shelf,x):card(shelf,x)
 export const chunk=60
-const cards=(shelf:Shelf,list:Item[],name='')=>`<ul class="beasts${name?' strip':''}"${name?` aria-label="${name}" tabindex="-1"`:''}>${list.map(x=>card(shelf,x)).join('')}</ul>`
-export const moreCards=(shelf:Shelf,hits:Item[],from:number)=>hits.slice(from,from+chunk).map(x=>card(shelf,x)).join('')
+const cards=(shelf:Shelf,list:Item[],name='')=>`<ul class="beasts${name?' strip':''}"${name?` aria-label="${name}" tabindex="-1"`:''}>${list.map(x=>cardOf(shelf,x)).join('')}</ul>`
+export const moreCards=(shelf:Shelf,hits:Item[],from:number)=>hits.slice(from,from+chunk).map(x=>cardOf(shelf,x)).join('')
 export const moreButton=(left:number)=>left>0?btn('more-cards','Show more ('+left+' left)'):''
 
 /** `narrowed` leaves out the short shelves, because a search should answer with its matches first. */
 export function wallView(shelf:Shelf,hits:Item[],shown:number,narrowed:boolean){
-  if(!hits.length)return '<div class="blank"><h3>No such creature</h3><p>Nothing here matches. Loosen the filters, or write the creature yourself.</p>'+
-    '<div class="actions">'+btn('clear','Show all')+btn('new','New monster')+'</div></div>'
+  if(!hits.length)return `<div class="blank"><h3>No such ${shelf.gear?'item':'creature'}</h3><p>Nothing here matches. Loosen the filters, or write the ${shelf.gear?'item':'creature'} yourself.</p>`+
+    '<div class="actions">'+btn('clear','Show all')+btn('new',shelf.gear?'New item':'New monster')+'</div></div>'
   const known=(ids:string[],most:number)=>[...new Set(ids)].map(id=>shelf.find(id)).filter(x=>x&&shelf.items.includes(x)).slice(0,most)
   const strip=(title:string,ids:string[])=>{
     const list=narrowed?[]:known(ids,12)
     return list.length?`<section class="short-shelf"><h2>${title}</h2>${cards(shelf,list,title)}</section>`:''
   }
   const above=strip('Favourites',shelf.favourites)+strip('Recently used',shelf.used)
-  return (above?'<div class="short-shelves">'+above+'</div>':'')+(above?'<h2 class="whole">The whole bestiary</h2>':'')+cards(shelf,hits.slice(0,shown))+
+  return (above?'<div class="short-shelves">'+above+'</div>':'')+(above?`<h2 class="whole">${shelf.gear?'All wares':'The whole bestiary'}</h2>`:'')+cards(shelf,hits.slice(0,shown))+
     `<div class="actions" id="more-cards">${moreButton(hits.length-shown)}</div>`
 }
 
-export const kindRow=(counts:Map<string,number>,current='')=>types.map(t=>{
+export const kindRow=(counts:Map<string,number>,current='',gear=false)=>gear?shelfRow(counts,current):types.map(t=>{
   const n=counts.get(t)??0
   return `<button type="button" data-lib="kind" data-key="${t}" aria-pressed="${t===current}"${n||t===current?'':' disabled'}>${icon('type-'+t)}<span>${label(t)}</span><small>${n}</small></button>`
 }).join('')
@@ -108,17 +111,18 @@ export const kindRow=(counts:Map<string,number>,current='')=>types.map(t=>{
 // ---- The page around both views
 export type BestiarySearch=Search&{view?:View,order?:Order}
 export function bestiaryFrame(shelf:Shelf,{section,query,filters,view='gallery',order='name'}:BestiarySearch){
-  const sort:Choice={name:'sort',label:'Order',value:order,options:orders.map(([v,text])=>[v,text])}
+  const sort:Choice={name:'sort',label:'Order',value:order,options:(shelf.gear?wareOrders:orders).map(([v,text])=>[v,text])}
   const bar=filterBar({id:'filter',query,placeholder:'Search names and text',choices:[...filterChoices(shelf,filters),sort]})
   const tab=(v:View,name:string)=>`<button type="button" data-lib="show-as" data-key="${v}"${v===view?' aria-current="true"':''}>${name}</button>`
-  const top=`<nav class="tabs shelves" aria-label="Bestiary">${tab('gallery','Gallery')}${tab('folio','Folio')}<span class="makers">
+  const look=`<div class="look tabs" role="group" aria-label="Show as">${tab('gallery','Gallery')}${tab('folio','Folio')}</div>`
+  const top=shelf.gear?shelves(shelf,section):`<nav class="tabs shelves" aria-label="Bestiary">${tab('gallery','Gallery')}${tab('folio','Folio')}<span class="makers">
     <button type="button" class="quiet" data-lib="paste" data-key=""><span>Paste<span class="wide-only"> a stat block</span></span></button>${btn('new','New monster')}</span></nav>`
-  const head=`<div class="split index-head"><p class="count" id="count" aria-live="polite"></p><div class="actions"><span id="narrowed" hidden>${btn('clear','Show all',section,'quiet')}</span></div></div>`
+  const head=`<div class="split index-head"><p class="count" id="count" aria-live="polite"></p><div class="actions"><span id="narrowed" hidden>${btn('clear','Show all',section,'quiet')}</span>${shelf.gear?`<button type="button" class="square narrow-only" data-lib="new" data-key="" aria-label="New item" title="New item">${icon('plus')}</button>`+look:''}</div></div>`
   const source='<p class="credit">SRD 5.2.1, Wizards of the Coast LLC, CC BY 4.0. See Legal.</p>'
   const keys='<p class="credit keys">Keys: / to search, arrows to move, Enter to open, Escape to go back, F to mark a favourite.</p>'
-  const body=view==='gallery'?`<div class="gallery"><div class="gallery-top">${bar}<div class="kinds" role="group" aria-label="Kinds of creature" id="kinds"></div></div>${head}
+  const body=view==='gallery'?`<div class="gallery"><div class="gallery-top">${bar}<div class="kinds" role="group" aria-label="${shelf.gear?'Shelves':'Kinds of creature'}" id="kinds"></div></div>${head}
       <div id="matches"></div>${keys}${source}</div>`:
     `<div class="triptych"><div class="return">${btn('back','‹ Back')}</div><section class="index" aria-label="Library list">${bar}${head}<div id="matches"></div>${keys}${source}</section>
       <div class="beside"></div><section class="reading" id="reading" tabindex="-1" aria-label="Entry"></section></div>`
-  return `<div class="library" data-page="monsters" data-view="${view}">${top}${body}</div>`
+  return `<div class="library" data-page="${shelf.tab.toLowerCase()}" data-view="${view}">${top}${body}</div>`
 }

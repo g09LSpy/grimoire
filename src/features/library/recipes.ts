@@ -1,7 +1,8 @@
 // Crafting recipes: starting estimates, the guidance shown with them and delivery.
 import {escape as e,markdown,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {craft,stock,type Item} from './data.ts'
+import {craft,type Item} from './data.ts'
+import {putIn} from '../gear/trades.ts'
 
 // SRD base time and cost, read from the crafting table by rarity. Scrolls have their own rules.
 export function magicEstimate(x:Item,craftRules:Item[]){
@@ -33,10 +34,10 @@ export const craftDetails=(craftRules:Item[])=>craftRules
 
 export const unfinished=(recipe:Item)=>+recipe.progress<+recipe.days
 
-// The finished item goes to the hero and the recipe remembers who received it.
+// The finished item goes to a character or the stash, and the recipe remembers who received it.
 export function deliver(hero:Row,item:Item,recipeRow:Row,days:unknown):Row[]{
   const fields:Row['fields']={...recipeRow.fields,finished:hero.id,progress:days}
   const brew=fields.brew
   if(brew&&typeof brew==='object')fields.brew={...brew,progress:days}
-  return [stock(hero,item,1,0),revise(recipeRow,{fields})]
+  return [putIn(hero.id,{id:item.id,title:item.title,qty:1}).change(hero),revise(recipeRow,{fields})]
 }

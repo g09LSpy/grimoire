@@ -85,14 +85,17 @@ async function gear(){
   await lib('view','equipment/handaxe')
   await reading('Handaxe')
   assert.equal(await p.locator('[name=amount]').inputValue(),'5 gp')
+  await p.locator('[name=hero]').selectOption({label:'Mira Thorne'})
   await lib('buy')
-  await told('Mira Thorne bought 1 × Handaxe. 5 gp left')
+  await told('Mira Thorne: Handaxe bought. 5 gp left')
+  await p.locator('[name=hero]').selectOption({label:'Mira Thorne'})
   await lib('give')
-  await told('1 × Handaxe given to Mira Thorne')
-  await p.locator('.shelves [data-action=ledger]').click()
+  await told('Handaxe given to Mira Thorne')
+  await lib('clear')
+  await p.locator('[data-lib=part][data-key=stash]').click()
+  await p.locator('.stash [data-action=ledger]').click()
   await p.locator('#gear-totals').filter({hasText:'Mira Thorne'}).waitFor()
   await click('close')
-  await lib('clear')
 }
 async function search(){
   const {title}=samples.monster
@@ -108,6 +111,7 @@ async function phone(){
   const least={Monsters:5,Gear:6,Rules:6}
   for(const [tab,rows] of Object.entries(least)){
     await go(tab)
+    if(tab==='Gear'){await p.locator('[data-gear=part][data-key=wares]').click();await p.locator('[data-lib=show-as][data-key=folio]').click()}
     await p.locator('.library .entry').first().waitFor()
     if(await p.locator('.return').isVisible())await lib('back')
     await p.evaluate(()=>scrollTo(0,0))

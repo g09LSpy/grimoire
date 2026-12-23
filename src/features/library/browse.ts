@@ -5,6 +5,11 @@ import {challenges,sizes} from '../../homebrew/schema.ts'
 import {forCreature} from '../../ui/art.ts'
 import {filterBar,list,type Choice,type ListRow} from '../../ui/components.ts'
 import {bestiaryFrame,type BestiarySearch} from './bestiary.ts'
+import {choicesFor,suits} from '../gear/cards.ts'
+import {faceOf} from '../gear/face.ts'
+import {gearKind,shelfOf,shelves as wareShelves} from '../gear/kinds.ts'
+import {gearParts} from '../gear/nav.ts'
+import {versions,worthOf} from '../gear/worth.ts'
 import {statuses} from '../campaign/status.ts'
 import type {Item} from './data.ts'
 import {textOf} from './catalog.ts'
@@ -13,7 +18,7 @@ import type {Shelf} from './shelf.ts'
 import {btn,label,price} from './ui.ts'
 
 export type Filters=Record<string,string>
-export const filterKeys=['source','crFrom','crTo','cr','kind','type','size','group','status','ability','damage']
+export const filterKeys=['source','crFrom','crTo','cr','kind','type','size','group','status','ability','damage','rarity','cost']
 const damageTypes='Acid Bludgeoning Cold Fire Force Lightning Necrotic Piercing Poison Psychic Radiant Slashing Thunder'
 const abilities=['Spellcasting','Legendary Actions','Reactions','Multiattack','Bonus Actions']
 
@@ -37,13 +42,18 @@ export function filterItems(all:Item[],{section,query,filters}:Search,favourites
     return cr>=least&&cr<=most
   }
   const hits=all.filter(x=>
-    inSection(x)&&rated(x)&&(!filters.kind||kindOf(x)===filters.kind)&&textOf(x).includes(words)&&fromSource(x)&&
+    inSection(x)&&rated(x)&&(!filters.kind||placeOf(x,filters.kind)===filters.kind)&&textOf(x).includes(words)&&fromSource(x)&&
     (!filters.size||sizesOf(x).includes(filters.size))&&
     ['cr','type','group','status'].every(k=>!filters[k]||String(x[k])===filters[k])&&
-    (!damage||textOf(x).includes(hurts))&&(!ability||x.body.includes(ability)))
+    (!damage||textOf(x).includes(hurts))&&(!ability||x.body.includes(ability))&&
+    (!(filters.rarity||filters.cost)||suits(x,filters)))
   if(source==='Recently used')hits.sort((a,b)=>used.indexOf(a.id)-used.indexOf(b.id))
   return hits
 }
+
+const wares=new Set<string>(wareShelves.map(([id])=>id))
+/** The kind of a creature, or the shelf of an item when `kind` names one. */
+const placeOf=(x:Item,kind:string)=>wares.has(kind)?shelfOf(x):kindOf(x)
 
 /** Values in the order the rules give them. What the rules do not know comes last, by name. */
 export function inOrder(values:string[],known:readonly string[]=[]){
@@ -66,17 +76,19 @@ export function filterChoices({items,monster,gear}:Shelf,filters:Filters):Choice
     return [source,range('crFrom','CR from'),range('crTo','CR to'),kind,
       filter('size',inOrder([...new Set(items.flatMap(sizesOf))],sizes)),filter('damage',damageTypes.split(' ')),filter('ability',abilities),...status]
   }
-  return [source,...(gear?[filter('group',inOrder(values('group')))]:[]),...status]
+  return [source,...(gear?[...choicesFor(items,filters),filter('group',inOrder(values('group')))]:[]),...status]
 }
 
 const tab=(op:string,key:string,name:string,current:boolean,more='')=>
   '<button type="button" data-lib="'+op+'" data-key="'+key+'"'+more+(current?' aria-current="true"':'')+'>'+e(name)+'</button>'
 
 /** The parts of a chapter, above the list. */
-function shelves({gear,groups}:Shelf,section:string){
-  if(gear)return '<nav class="tabs shelves" aria-label="Gear">'+tab('clear','','All items',section!=='recipes')+
-    tab('category','recipes','Recipes',section==='recipes')+tab('new-type','recipe','New recipe',false)+
-    tab('packs','','Inventory',false)+'<button type="button" data-action="ledger">Gear & coin</button></nav>'
+export function shelves({gear,groups}:Shelf,section:string){
+  if(gear){
+    const recipes=section==='recipes'
+    return '<nav class="tabs shelves gear-nav" aria-label="Gear">'+gearParts.map(([id,name])=>id==='wares'?tab('wares','',name,!recipes):id==='recipes'?tab('category',id,name,recipes):tab('part',id,name,false)).join('')+
+      '<span class="makers">'+(recipes?btn('new-type','New recipe','recipe'):btn('new','New item'))+'</span></nav>'
+  }
   if(!groups.includes('spells'))return ''
   return '<nav class="tabs shelves" aria-label="Rules">'+tab('clear','','All',!section)+groups.map(k=>
     tab('category',k,label(k),k===section,' data-action="rules" data-id="'+k+'"')).join('')+'</nav>'
@@ -84,7 +96,7 @@ function shelves({gear,groups}:Shelf,section:string){
 
 export function browseView(shelf:Shelf,search:BestiarySearch){
   const {monster,gear}=shelf,{section,query,filters}=search
-  if(monster)return bestiaryFrame(shelf,search)
+  if(monster||gear&&section!=='recipes')return bestiaryFrame(shelf,search)
   const bar=filterBar({
     id:'filter',query,placeholder:'Search names and text',choices:section==='recipes'?[]:filterChoices(shelf,filters)
   })
@@ -93,7 +105,7 @@ export function browseView(shelf:Shelf,search:BestiarySearch){
     '<section class="index" aria-label="Library list">'+bar+
     '<div class="split index-head"><p class="count" id="count" aria-live="polite"></p><div class="actions">'+
     '<span id="narrowed" hidden>'+btn('clear','Show all',section,'quiet')+'</span>'+
-    btn('new',gear?'New item':'New rule')+'</div></div>'+
+    (gear?'':btn('new','New rule'))+'</div></div>'+
     '<div id="matches"></div>'+
     '<p class="credit">SRD 5.2.1, Wizards of the Coast LLC, CC BY 4.0. See Legal. Options beyond the SRD are yours to add.</p></section>'+
     '<div class="beside"></div><section class="reading" id="reading" tabindex="-1" aria-label="Entry"></section></div></div>'
@@ -119,6 +131,8 @@ function about(shelf:Shelf,section:string,x:Item){
   return [kind,text].filter(Boolean).join(' · ')
 }
 
+/** Of an item in several strengths no one price can be given. */
+const valueOf=(x:Item)=>versions(x).length===1?worthOf(x):undefined
 export function rowOf(shelf:Shelf,section:string,x:Item,shown?:string):ListRow{
   const {monster,gear,favourites}=shelf
   const row:ListRow={
@@ -127,7 +141,7 @@ export function rowOf(shelf:Shelf,section:string,x:Item,shown?:string):ListRow{
     picture:shelf.picture(x),attrs:{'data-lib':'view','data-key':x.id}
   }
   if(monster)return {...row,plate:pictureOf(x),glyph:'type-'+kindOf(x),figure:String(x.cr??'')||undefined,figureLabel:'CR',figureTitle:'Challenge Rating'}
-  if(gear)return {...row,figure:section==='recipes'?undefined:price(x.price)||undefined}
+  if(gear)return {...row,figure:section==='recipes'?undefined:price(valueOf(x))||undefined,...section==='recipes'?{}:{plate:faceOf(x).plate,glyph:'gear-'+gearKind(x)}}
   return {...row,figure:levels(x)||undefined}
 }
 

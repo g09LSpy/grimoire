@@ -24,7 +24,8 @@ async function saveFeature(opened:Row[],changed:Row[],added:Asset[]){
 }
 
 async function mountFeature(stale:()=>boolean){
-  const mod=['Gear','Monsters','Rules'].includes(state.current)?await import('../features/library/editor.ts'):tools
+  const gear=state.current==='Gear'?await import('../features/gear/editor.ts'):undefined
+  const mod=gear?{mount:gear.mountGear}:['Monsters','Rules'].includes(state.current)?await import('../features/library/editor.ts'):tools
   if(stale())return
   const ctx:Context={
     root:$('#feature'),tab:state.current,focus:state.focus,records:state.vault.records,assets:state.vault.assets,

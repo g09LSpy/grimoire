@@ -1,6 +1,7 @@
 // Gear and coin of the whole party, with the workbench's owner and status filters.
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
+import {holdingOf} from '../gear/holding.ts'
 import {officialGoods} from './lists.ts'
 import {facetValue,facetsOf,statusBadge,statusOf,statusOptions,statusesIn} from './status.ts'
 import {amount,coins,gearTable,gearTotals,isWorkbenchGear,type Goods} from './totals.ts'
@@ -17,7 +18,7 @@ export const filterGear=(rows:Row[],{owner,status}:LedgerFilter)=>rows.filter(r=
   (!owner||facetValue(r,'Owner')===owner)&&(!status||statusOf(r.tags)===status))
 
 export async function loadGoods(rows:Row[]){
-  const packs=rows.some(r=>r.kind==='Characters'&&Array.isArray(r.fields.pack)&&r.fields.pack.length)
+  const packs=rows.some(r=>['Characters','Campaign'].includes(r.kind)&&holdingOf(r).pack.length)
   // Without the offline library the totals still stand, and items without a known price are named.
   const official=packs?await officialGoods().catch(()=>new Map<string,Goods>()):new Map<string,Goods>()
   return (id:string)=>official.get(id)

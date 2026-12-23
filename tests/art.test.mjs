@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {workPage,plates,works,licences,portraits,classPortrait,plate,slug,headerFor,emptyFor,forCreature,plateFor,sceneFor,forKind} from '../src/ui/art.ts'
+import {workPage,plates,works,licences,portraits,classPortrait,plate,slug,headerFor,emptyFor,forCreature,plateFor,sceneFor,forKind,forItem,gearPlates,shopPlate} from '../src/ui/art.ts'
 
 const tabs=['Campaign','Combat','Maps','Characters','Sessions','Story','Notes','World','NPCs','Gear','Monsters','Prep','Rules','Vault','Legal']
 const spec=JSON.parse(fs.readFileSync('docs/design/art.json','utf8'))
@@ -17,7 +17,7 @@ test('plates are bundled, small enough and match the manifest',()=>{
   const files=fs.readdirSync('public/art')
   assert.deepEqual(files.sort(),plates.map(p=>p.file.slice(5)).sort())
   for(const p of plates.filter(p=>p.roles.includes('header')))assert.ok(size(p)<=280_000,p.id)
-  assert.ok(plates.reduce((n,p)=>n+size(p),0)<16_000_000)
+  assert.ok(plates.reduce((n,p)=>n+size(p),0)<18_500_000)
   assert.equal(new Set(plates.map(p=>p.id)).size,plates.length)
   assert.deepEqual(plates.map(p=>p.id).sort(),spec.plates.map(p=>p.id).sort())
 })
@@ -92,6 +92,37 @@ test('every portrait says who could have sat for it',()=>{
 })
 test('portraits stay small and share one shape',()=>{
   for(const p of plates.filter(p=>p.roles[0]==='portrait'))assert.ok(p.width<=480&&Math.abs(p.height-p.width*1.25)<1.5&&size(p)<=38_000,p.id)
+})
+const gear='sword dagger axe mace polearm bow crossbow firearm ammunition armor shield helm cloak boots gloves belt hat ring amulet gem staff wand rod scroll book potion bottle bag chest lamp rope tool instrument orb figurine mirror carpet mount vehicle ship food holy coins art'.split(' ')
+test('items resolve by id or name, and only to a picture that shows them',()=>{
+  const known=new Set(['equipment','magic-items'].flatMap(f=>JSON.parse(fs.readFileSync(`src/data/rules/${f}.json`,'utf8'))).map(i=>slug(i.id)))
+  const named=plates.flatMap(p=>p.items??[])
+  for(const name of named)assert.ok(known.has(name),name+' is not an SRD item')
+  assert.equal(new Set(named).size,named.length,'an item has two pictures')
+  assert.ok(named.length>=180)
+  assert.equal(forItem('magic-items/flame-tongue').id,'item-flame-tongue')
+  assert.equal(forItem('Flame Tongue'),forItem('magic-items/flame-tongue'))
+  assert.equal(forItem('equipment/potion-of-healing'),forItem('magic-items/potions-of-healing'))
+  assert.equal(forItem('equipment/tent'),undefined)
+})
+test('every kind of gear has stand-ins and a symbol of its own',()=>{
+  const symbols=fs.readFileSync('src/assets/icons.svg','utf8'), wanted=fs.readFileSync('docs/design/WANTED.md','utf8')
+  for(const kind of gear){
+    assert.ok(gearPlates(kind).length||wanted.includes('`'+kind+'`'),kind+' has no picture and is not listed as wanted')
+    assert.ok(gearPlates(kind).every(p=>p.gear.includes(kind)),kind)
+    assert.equal(symbols.split(`id="gear-${kind}"`).length,2,kind)
+  }
+  for(const p of plates)for(const kind of p.gear??[])assert.ok(gear.includes(kind),p.id+': '+kind)
+  assert.deepEqual(gearPlates('nonsense'),[])
+})
+test('item pictures are small, upright and have a use',()=>{
+  const pictures=plates.filter(p=>p.roles.includes('item'))
+  assert.ok(pictures.length>=200)
+  for(const p of pictures)assert.ok((p.items?.length||p.gear?.length)&&p.width<=480&&Math.abs(p.height-p.width*1.25)<=2&&size(p)<=25_000,p.id)
+})
+test('shops have a painting of their own trade',()=>{
+  for(const kind of ['smithy','general','alchemist','arcane','temple','jeweller','stable','market','tavern'])assert.ok(shopPlate(kind)?.shops.includes(kind),kind)
+  assert.equal(shopPlate('tailor'),undefined)
 })
 test('scenes are found by their words',()=>{
   assert.ok(sceneFor('Storm off the coast'))

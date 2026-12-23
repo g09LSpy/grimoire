@@ -7,6 +7,8 @@ import {mountEvening} from '../session/editor.ts'
 import {duplicate} from './duplicate.ts'
 import {mountPeople} from '../people/editor.ts'
 import {mountTables} from '../tables/shelf.ts'
+import type {VaultRecord as Row} from '../../sync/vault.ts'
+import {isTreasure} from '../session/plan.ts'
 import {tabs} from '../../ui/components.ts'
 import {q} from './ui.ts'
 
@@ -18,6 +20,8 @@ export {statusBadge,statusOf,statusSelect,statusesIn,withStatus} from './status.
 export {bindLedger,ledgerView,loadGoods} from './ledger.ts'
 
 export {duplicate}
+/** Shops and treasures have a page of their own in Gear. */
+export const inGear=(r:Row)=>r.kind==='Places'&&!!r.fields.shop&&typeof r.fields.shop==='object'||isTreasure(r)
 
 export function mount(ctx:Context){
   const {root,tab,records}=ctx

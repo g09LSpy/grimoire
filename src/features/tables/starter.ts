@@ -3,6 +3,7 @@
 import type {Source} from './roll.ts'
 import {nameTables} from '../people/names.ts'
 import {wordTables} from '../people/words.ts'
+import {gearTables} from '../gear/words.ts'
 
 type Starter=[title:string,about:string,lines:string,/** Only a part of other tables. */ part?:true]
 const tables:Starter[]=[
@@ -379,7 +380,7 @@ They hire the party's last enemy.
 They hold a feast, and one chair stays empty.
 They find what the party is looking for, and do not know what it is.
 They split in two. Both halves keep the name.`],
-...wordTables,...nameTables
+...wordTables,...nameTables,...gearTables
 ]
 const idOf=(title:string)=>'starter/'+title.toLowerCase().replace(/[^a-z0-9]+/g,'-')
 export const starters:Source[]=tables.map(([title,about,lines])=>({

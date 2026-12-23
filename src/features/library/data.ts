@@ -1,6 +1,5 @@
 // Library entries in one shape, whether they come from the SRD files or from campaign homebrew.
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {revise} from '../../core/journal.ts'
 import {statusOf} from '../campaign/status.ts'
 import {descriptors,typeOf} from '../../homebrew/schema.ts'
 import {experience} from '../../homebrew/calc.ts'
@@ -94,14 +93,3 @@ export const conditionItems=async(rows:Row[])=>
   [...await category('conditions'),...rows.filter(x=>x.kind==='Homebrew').map(custom).filter(x=>x.group==='conditions')]
 export const monsters=async(rows:Row[])=>(await creatures(rows)).map(foe)
 export const craft=(price:number)=>({days:Math.max(1,Math.ceil(price/1000)),cost:Math.floor(price/2)})
-export type Stack={id:string,title:string,qty:number}
-export function stock(hero:Row,item:Pick<Item,'id'|'title'>,delta:number,copper:number){
-  const pack:Stack[]=structuredClone(hero.fields.pack??[]) as Stack[]
-  const stack=pack.find(x=>x.id===item.id)
-  const qty=(stack?.qty??0)+delta,purse=Number(hero.fields.purse??0)+copper
-  if(!Number.isSafeInteger(qty)||qty<0)throw Error('Check item quantity.')
-  if(!Number.isSafeInteger(purse)||purse<0)throw Error('Check available funds in copper pieces.')
-  if(stack)stack.qty=qty
-  else if(qty)pack.push({id:item.id,title:item.title,qty})
-  return revise(hero,{fields:{...hero.fields,purse,pack:pack.filter(x=>x.qty)}})
-}

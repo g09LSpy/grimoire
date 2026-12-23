@@ -8,6 +8,8 @@ export function duplicate(source:Row){
   delete fields.fight
   delete fields.spotlight
   delete fields.done
+  // A copy of a treasure is still to be found.
+  if(fields.hoard&&typeof fields.hoard==='object')delete (fields.hoard as {given?:unknown}).given
   if(source.kind==='Prep')fields.dossier={...dossier(source),Outcome:''}
   const copy=entry(source.kind,source.title+' (copy)',source.body,fields)
   copy.tags=[...source.tags]

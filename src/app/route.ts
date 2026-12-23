@@ -37,6 +37,13 @@ function onPop(ev:PopStateEvent){
   // A typed address has no place yet.
   if(ev.state===null)history.replaceState({place:++place},'')
   const stay=()=>{returning=true;history.go(place-next)}
+  // A window of a chapter closes before the page behind it changes.
+  const over=document.querySelector<HTMLDialogElement>('dialog.gear-window[open]')
+  if(over){
+    over.close()
+    if(ev.state!==null&&next!==place)stay()
+    return
+  }
   if(state.busy||dialog().open){
     if(state.busy)notify('Still saving. Try again in a moment.')
     else if(dialog().querySelector('[type=submit]'))notify('Close the open window first.')

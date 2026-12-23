@@ -15,14 +15,15 @@ import urllib.parse
 from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor
 from PIL import Image,ImageOps
 import art_paint as paint
+import art_items as things
 
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 SPEC=f'{ROOT}/docs/design/art.json'
 BUCKET='https://smithsonian-open-access.s3-us-west-2.amazonaws.com'
-UNITS={'CHSDM':('chndm','chsdm','Cooper Hewitt, Smithsonian Design Museum'),'SAAM':('saam','saam','Smithsonian American Art Museum')}
+UNITS={'CHSDM':('chndm','chsdm','Cooper Hewitt, Smithsonian Design Museum'),'SAAM':('saam','saam','Smithsonian American Art Museum'),'NMAH':('nmah','nmah','National Museum of American History, Smithsonian')}
 AIC='https://api.artic.edu/api/v1/artworks'
 TODAY=datetime.date.today().isoformat()
-BUDGET={'header':270_000,'scene':86_000,'creature':62_000,'kind':80_000,'portrait':38_000,'ornament':50_000}
+BUDGET={'header':270_000,'scene':86_000,'creature':62_000,'kind':80_000,'portrait':38_000,'ornament':50_000,'item':25_000}
 WESNOTH='https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2'
 FLARE='http://archive.ubuntu.com/ubuntu/pool/universe/f/flare-game/flare-game_1.14-1_all.deb'
 MODS={'flare':'fantasycore','flare2':'empyrean_campaign'}
@@ -167,17 +168,19 @@ def chicago(key):
     if d['is_public_domain'] is not True or d['copyright_notice']: raise SystemExit(f'{key} is not public domain')
     base=f"https://www.artic.edu/iiif/2/{d['image_id']}"
     native=json.loads(curl(base+'/info.json'))['width']
-    # The server redirects some works from 1686 pixels to 843, though it serves the same work at 1200.
-    for width in (min(1686,native),min(1200,native)):
-        url=f'{base}/full/{width},/0/default.jpg'; time.sleep(1)
-        data=curl(url)
+    # The server redirects some works from 1686 pixels to 843. It serves some of them at 1200, and refuses others any width but its own.
+    for width in dict.fromkeys((min(1686,native),min(1200,native),min(843,native))):
+        time.sleep(1)
+        try: got=curl(f'{base}/full/{width},/0/default.jpg')
+        except IOError: continue
+        url,data=f'{base}/full/{width},/0/default.jpg',got
         if Image.open(io.BytesIO(data)).width==width: break
     return dict(title=d['title'],artist=d['artist_title'] or 'Unknown maker',names=' '.join(d['artist_display'].split('\n')),
         date=d['date_display'],museum='Art Institute of Chicago, '+d['main_reference_number'],credit=d['credit_line'],
         record=f'https://www.artic.edu/artworks/{key[4:]}',image=url,data=data,
         licence='CC0 1.0',check={'is_public_domain':True,'copyright_notice':None},checked=TODAY)
 
-def sources(p): return [p['source'],*p.get('also',[]),*([p['ground']] if 'ground' in p else [])]
+def sources(p): return list(dict.fromkeys([p['source'],*p.get('also',[]),*(m['source'] for m in p.get('more',[])),*([p['ground']] if 'ground' in p else [])]))
 
 def fetch(work):
     spec=json.load(open(SPEC)); wanted={s for p in spec['plates'] for s in sources(p)}
@@ -221,6 +224,10 @@ def make(p,work):
         if 'colour' in p: figure=Image.merge('RGBA',(*paint.lift(figure,1.05,p['colour']).split(),figure.getchannel('A')))
         if 'scales' in p: figure=paint.scales(figure,p['scales'])
         im=paint.stage(figure,opened(work,p['ground'],1600).convert('RGB'),p)
+    elif kind=='item':
+        parts=[p,*p.get('more',[])]
+        figures=[(things.cutout(opened(work,m['source'],3000),m.get('cut',{})),{} if m is p else m) for m in parts]
+        im=things.item(figures,opened(work,p['ground'],1600).convert('RGB') if 'ground' in p else None,p['look'])
     else:
         need=round(p['width']/min(p['crop'][2:])); im=opened(work,p['source'],need*2)
         if 'turn' in p: im=im.rotate(p['turn'],expand=True)
@@ -235,7 +242,7 @@ def make(p,work):
     limit=BUDGET[p['roles'][0]]
     # A smaller sharp picture looks better than a large smeared one.
     while True:
-        for quality in range(86,65,-4):
+        for quality in range(74 if p['roles'][0]=='item' else 86,65,-4):
             out=io.BytesIO(); im.save(out,'WEBP',quality=quality,method=6)
             if out.tell()<=limit: break
         else:
@@ -246,9 +253,9 @@ def make(p,work):
 
 def cached(p,work):
     """Making every picture takes minutes, so <work> remembers which entries have not changed."""
-    code=hashlib.md5(open(paint.__file__,'rb').read()).hexdigest() if p['make']!='cut' or 'scales' in p or 'dusk' in p else ''
+    code=hashlib.md5(open((things if p['make']=='item' else paint).__file__,'rb').read()).hexdigest() if p['make']!='cut' or 'scales' in p or 'dusk' in p else ''
     file=f"{work}/{p['id']}.cut.json"
-    key=json.dumps([{k:v for k,v in p.items() if k not in('alt','title','focus','creatures','types','kinds','people','sitter','scenes','tabs','emptyTabs')},BUDGET[p['roles'][0]],code],sort_keys=True)
+    key=json.dumps([{k:v for k,v in p.items() if k not in('alt','title','focus','creatures','types','kinds','people','sitter','scenes','tabs','emptyTabs','items','gear','shops')},BUDGET[p['roles'][0]],code],sort_keys=True)
     if os.path.exists(file) and os.path.exists(f"{ROOT}/public/art/{p['id']}.webp"):
         old=json.load(open(file))
         if old['key']==key: return old['result']
@@ -256,8 +263,8 @@ def cached(p,work):
 
 def changes(p):
     done={'cut':'cropped and resized','tint':'cropped, resized and tinted over a softened painting','stage':'set on a painted background with new light and shadow, and resized',
-        'hero':'turned to night, mirrored and cropped, with a red moon and the recoloured wyrm added'}[p['make']]
-    return done+(', turned' if 'turn' in p else '')+((', brightened' if p['lift'][0]>=1 else ', darkened') if 'lift' in p else '')+(', taken out of a group' if 'only' in p else '')+(', given evening light' if 'dusk' in p else '')+(', recoloured' if 'scales' in p else '')+(', mirrored' if p.get('mirror') else '')
+        'item':'cut out of its photograph, lit and coloured anew in painted strokes, and set on a new ground','hero':'turned to night, mirrored and cropped, with a red moon and the recoloured wyrm added'}[p['make']]
+    return done+(', turned' if 'turn' in p else '')+((', brightened' if p['lift'][0]>=1 else ', darkened') if 'lift' in p else '')+(', taken out of a group' if 'only' in p else '')+(', given evening light' if 'dusk' in p else '')+(', recoloured' if 'scales' in p else '')+(', mirrored' if p.get('mirror') else '')+(', with '+' and '.join(w for k,w in(('flame','magical fire or frost'),('dye','a new colour'),('aura','a glow'),('motes','sparks')) if k in p['look'])+' added' if any(k in p.get('look',{}) for k in('flame','dye','aura','motes')) else '')
 
 def licence(p,all_sources):
     """The strictest licence among the parts. CC BY-SA parts keep the whole picture CC BY-SA, in the newest version used."""
@@ -281,7 +288,7 @@ def build(work):
     for p,((w,h),size,q) in zip(spec['plates'],done):
         total+=size; s=src[p['source']]
         print(f"{p['id']:<28}{w}x{h}  {size//1024} KB  q{q}")
-        extra=''.join(f',{k}:{ts(p[k])}' for k in('tabs','emptyTabs','scenes','creatures','types','kinds','people','sitter') if k in p)
+        extra=''.join(f',{k}:{ts(p[k])}' for k in('tabs','emptyTabs','scenes','creatures','types','kinds','people','sitter','items','gear','shops') if k in p)
         rows.append(f""" {{id:{ts(p['id'])},file:{ts('/art/'+p['id']+'.webp')},width:{w},height:{h},
   alt:{ts(p['alt'])},
   title:{ts(p.get('title',s['title']))},artist:{ts(s['artist'])},date:{ts(s['date'])},

@@ -221,14 +221,13 @@ test('tables roll through links to homebrew and SRD tables',()=>{
 
 test('inventory and encounter buttons return the records to save',()=>{
   const hero=entry('Characters','Mira','',{purse:10,pack:[{id:'gone',title:'Lost',qty:1}]})
-  const other=entry('Characters','Edric')
   const prep=entry('Prep','Ambush')
   const club=item('equipment/club','Club')
   const recipe=item('r','Recipe',{item:club.id,days:3,progress:1})
   const stored=entry('Recipes','Recipe','',{item:club.id,brew:{schema:1,type:'recipe',output:club.id,days:3,progress:1}})
   stored.id='r'
-  const rows=[hero,other,prep,stored]
-  const shelf={row:id=>rows.find(r=>r.id===id),rows:kind=>rows.filter(r=>r.kind===kind),find:id=>[club,recipe].find(x=>x.id===id),
+  const rows=[hero,prep,stored]
+  const shelf={row:id=>rows.find(r=>r.id===id),rows:kind=>rows.filter(r=>r.kind===kind),find:id=>[club,recipe].find(x=>x.id===id),items:[],
     favourites:['a'],campaign:entry('Campaign','C')}
   const form=(values,answer='5',ok=true)=>({val:n=>values[n]??'',confirm:()=>ok,prompt:()=>answer})
   const run=(op,id,values={},answer,ok)=>recordChanges(shelf,op,id,form(values,answer,ok))
@@ -238,13 +237,9 @@ test('inventory and encounter buttons return the records to save',()=>{
   assert.equal(run('finish','r',{hero:hero.id},'',false),undefined)
   assert.equal(run('finish','r',{hero:hero.id})[1].fields.finished,hero.id)
   assert.equal(run('finish','r',{hero:hero.id})[1].fields.brew.progress,3)
-  assert.equal(run('fund','',{owner:hero.id,funds:'7'})[0].fields.purse,7)
-  assert.throws(()=>run('fund','',{owner:hero.id,funds:'-1'}),/whole copper/)
   assert.equal(run('buy',club.id,{hero:hero.id,qty:'2',amount:'3'})[0].fields.purse,4)
   assert.throws(()=>run('buy',club.id,{hero:hero.id,qty:'1'}),/valid price/)
-  assert.equal(run('sell','gone',{owner:hero.id})[0].fields.purse,15)
-  assert.equal(run('sell','gone',{owner:hero.id},null),undefined)
-  assert.equal(run('move','gone',{owner:hero.id,other:other.id})[1].fields.pack[0].title,'Lost')
+  assert.equal(run('give',club.id,{hero:hero.id,qty:'2'})[0].fields.pack[1].qty,2)
 })
 
 test('favourites and recent creatures are read defensively',()=>{

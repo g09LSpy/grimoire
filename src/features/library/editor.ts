@@ -5,7 +5,7 @@ import type {Item} from './data.ts'
 import {openShelf} from './shelf.ts'
 import {arrange,chunk,kindRow,moreButton,moreCards,rememberView,rememberedView,wallView,type Order,type View} from './bestiary.ts'
 import {browseView,countText,filterItems,filterKeys,isNarrowed,pageSize,pictureOf,resultsView,type Search} from './browse.ts'
-import {besideView,readingView,rollable,sceneryView,type Plan} from './detail.ts'
+import {besideView,readingView,rollable,type Plan} from './detail.ts'
 import {copyText,editText,textDraft,textForm,textRecord,typePicker,type TextDraft} from './form.ts'
 import {copyDraft,editDraft,newDraft,recipeDraft,rescueDraft,typeOfGroup,type Draft} from './brew-draft.ts'
 import {mountBrewEditor} from './brew-editor.ts'
@@ -14,18 +14,19 @@ import {category} from './data.ts'
 import {craftDetails,newRecipe,recipeNote} from './recipes.ts'
 import {rollOnce,rollView,tableFinder} from './rolls.ts'
 import type {BrewType,Field} from '../../homebrew/schema.ts'
-import {inventoryView} from './inventory.ts'
-import {doneMessage,recordChanges} from './actions.ts'
+import {chosenStack,doneMessage,recordChanges} from './actions.ts'
+import {basesOf,versions,worthOf} from '../gear/worth.ts'
 import {countOf,fightNow,runningFight} from './combat-link.ts'
 import {estimateView} from './estimate-view.ts'
 import {bindKeys} from './keys.ts'
+import {price} from './ui.ts'
 import {pasteDraft,pasteView} from './paste-view.ts'
 import {pictureChange,readPicture} from './pictures.ts'
 import {makeRollable,rollInto,tray,trayView,type Mode,type Roll} from './stat-rolls.ts'
 
 export {lookup} from './lists.ts'
 
-type Place=Search&Plan&{offset:number,/** Monsters only: gallery or folio, the order, how many cards are drawn and where the wall was scrolled to. */
+type Place=Search&Plan&{offset:number,/** Where there is a wall: gallery or folio, the order, how many cards are drawn and where the wall was scrolled to. */
   view?:View,order?:Order,cards?:number,wall?:number,/** The button of the wall that was used, so that it keeps its place and the focus. */ held?:{op?:string,key?:string,top?:number},/** The entry that is open. */ shown?:string,
   /** A save draws the chapter again. A phone then stays on the entry instead of going back to the list. */ stay?:boolean}
 // Where the DM was in each library, so that a save or a visit to another chapter does not lose the place.
@@ -33,7 +34,14 @@ const places=new Map<string,Place>()
 const start=():Place=>({section:'',query:'',filters:{},offset:0})
 const wide=()=>matchMedia('(min-width:51.01rem)').matches
 
-export async function mount(ctx:Context){
+/** Which part of a library opens next, such as the recipes of Gear. */
+export function openSection(tab:string,section:string){
+  const place=places.get(tab)??start()
+  if(place.section!==section)Object.assign(place,start(),{section})
+  places.set(tab,Object.assign(place,{view:rememberedView(tab),shown:undefined,stay:false}))
+}
+export type Beside={/** Goes to a part of the chapter that is not in the library. */ part:(id:string)=>void}
+export async function mount(ctx:Context,beside?:Beside){
   const {root,focus,tab}=ctx
   const shelf=await openShelf(ctx)
   const {recipes,items,find}=shelf
@@ -47,20 +55,22 @@ export async function mount(ctx:Context){
     ctx.dirty(dirty=false)
     editorOp=()=>false
     root.oninput=root.onsubmit=null
-    if(!monster)root.onchange=null
+    if(!monster&&!gear)root.onchange=null
   }
   const shelfOf=()=>place.section==='recipes'?recipes:items
-  const {monster}=shelf
+  const {monster,gear}=shelf
+  /** Monsters and wares stand on a wall of cards. Recipes and rules are lists. */
+  const walled=()=>monster||gear&&place.section!=='recipes'
   const arranged=()=>arrange(shelf,place,place.order)
-  const matches=()=>monster?arranged().hits:filterItems(shelfOf(),place,shelf.favourites,shelf.used)
-  if(monster)place.view??=rememberedView()
-  const gallery=()=>monster&&place.view==='gallery'
+  const matches=()=>walled()?arranged().hits:filterItems(shelfOf(),place,shelf.favourites,shelf.used)
+  if(walled())place.view??=rememberedView(tab)
+  const gallery=()=>walled()&&place.view==='gallery'
   /** What lies open on a wide screen before anything is chosen. */
   function firstOpen(hits:Item[]){
     const known=find(place.shown??'')
     if(known&&shelfOf().includes(known))return known
     return hits.find(x=>shelf.favourites.includes(x.id))??hits.find(x=>shelf.used.includes(x.id))??
-      (shelf.monster?hits.find(x=>shelf.picture(x)||pictureOf(x)):undefined)??hits[0]
+      (monster?hits.find(x=>shelf.picture(x)||pictureOf(x)):undefined)??hits[0]
   }
   /** The wall of cards. More cards are added as the DM scrolls, so a large library opens as fast as a small one. */
   function wall(){
@@ -135,11 +145,11 @@ export async function mount(ctx:Context){
     if(open)row.focus({preventScroll:true})
   }
   /** An entry that covers its list is a step in the history of the browser, so Back closes it. */
-  const covers=()=>!wide()||monster&&rememberedView()==='gallery'
+  const covers=()=>!wide()||walled()&&rememberedView(tab)==='gallery'
   const follow=(x:Item)=>{if(covers())ctx.follow(x.id)}
   function toList(){
     if(root.querySelector('.gallery'))return
-    if(monster&&rememberedView()==='gallery'){
+    if(walled()&&rememberedView(tab)==='gallery'){
       Object.assign(place,{view:'gallery',held:{op:'view',key:place.shown}})
       browse()
     }else if(root.querySelector('.triptych'))turn(false)
@@ -148,22 +158,22 @@ export async function mount(ctx:Context){
   function update(){
     place.query=val('q')
     place.filters=Object.fromEntries(filterKeys.map(k=>[k,val(k)]).filter(([,v])=>v))
-    if(monster)place.order=val('sort') as Order
-    const {hits,counts}=monster?arranged():{hits:matches(),counts:undefined},on=Object.keys(place.filters).length
+    if(walled())place.order=val('sort') as Order
+    const {hits,counts}=walled()?arranged():{hits:matches(),counts:undefined},on=Object.keys(place.filters).length
     if(place.offset>=hits.length)place.offset=0
-    $('#count').textContent=gallery()?hits.length+(hits.length===1?' creature':' creatures'):countText(hits.length,place.offset)
+    $('#count').textContent=gallery()?hits.length+(gear?' item':' creature')+(hits.length===1?'':'s'):countText(hits.length,place.offset)
     $('#narrowed').hidden=!isNarrowed(place)
     const summary=root.querySelector('.filters summary span')
     if(summary)summary.textContent='Filters'+(on?' ('+on+')':'')
     if(gallery()){
-      $('#kinds').innerHTML=kindRow(counts!,place.filters.kind)
+      $('#kinds').innerHTML=kindRow(counts!,place.filters.kind,gear)
       $('#matches').innerHTML=wallView(shelf,hits,place.cards??=chunk,isNarrowed(place))
       return watch()
     }
     $('#matches').innerHTML=resultsView(shelf,place.section,hits,place.offset,place.shown)
   }
   function read(x:Item){
-    const own=besideView(shelf,x),beside=own||sceneryView(shelf)
+    const besideHtml=besideView(shelf,x)
     if(place.shown!==x.id){
       place.count=undefined
       // A critical hit belongs to the creature that rolled it.
@@ -174,9 +184,8 @@ export async function mount(ctx:Context){
     $('#reading').innerHTML=readingView(shelf,x,place)+(monster?'<div class="tray" id="tray">'+trayView(tray)+'</div>':'')
     if(monster)makeRollable($('#reading .creature'))
     $('#reading').scrollTop=0
-    $('.beside').innerHTML=beside
-    $('.triptych').classList.toggle('no-plate',!beside)
-    $('.triptych').classList.toggle('scenery',!own)
+    $('.beside').innerHTML=besideHtml
+    $('.triptych').classList.toggle('no-plate',!besideHtml)
   }
   // On a phone either the list or the entry is on the screen.
   function turn(toEntry:boolean){
@@ -312,11 +321,6 @@ export async function mount(ctx:Context){
     const result=rollOnce(rollable(shelf,x)!,tableFinder(ctx.records,tables))
     root.querySelector('#rolled')!.innerHTML=rollView(x.title,id=>find(id)?.title,result)
   }
-  function inventory(id?:string){
-    reset()
-    root.innerHTML=inventoryView(shelf,id)
-    root.onchange=ev=>{if((ev.target as HTMLSelectElement).name==='owner')inventory(val('owner'))}
-  }
   const report=(err:unknown)=>ctx.notify(err instanceof Error?err.message:String(err))
   let busy=false
   async function save(changes:Row[],message?:string,added:Asset[]=[]){
@@ -325,16 +329,16 @@ export async function mount(ctx:Context){
     ctx.dirty(false)
     const active=document.activeElement as HTMLElement|null
     if(gallery())place.wall=scroller().scrollTop
-    if(monster)Object.assign(place,{held:root.contains(active)?{op:active!.dataset.lib,key:active!.dataset.key,top:active!.getBoundingClientRect().top}:undefined})
+    if(monster||gear)Object.assign(place,{held:root.contains(active)?{op:active!.dataset.lib,key:active!.dataset.key,top:active!.getBoundingClientRect().top}:undefined})
     // Whatever is saved from the folio or the form leaves that creature open, on a phone as on a desk.
-    place.stay=monster?!root.querySelector('.gallery'):root.querySelector('.triptych')?.hasAttribute('data-reading')
+    place.stay=walled()?!root.querySelector('.gallery'):root.querySelector('.triptych')?.hasAttribute('data-reading')
     try{
       await ctx.save(changes,added)
       ctx.notify(message??'Saved')
     }catch(err){place.stay=false;ctx.dirty(dirty);throw err}
     finally{busy=root.inert=false}
   }
-  const form={val,confirm:(m:string)=>confirm(m),prompt:(m:string)=>prompt(m)}
+  const form={val,confirm:(m:string)=>confirm(m)}
   async function act(op:string,id:string){
     if(editorOp(op,id))return
     const x=find(id)
@@ -346,6 +350,12 @@ export async function mount(ctx:Context){
           if(from)show(from)
           else toList()
         }
+        break
+      case 'part':beside?.part(id);break
+      case 'wares':
+        ctx.follow()
+        openSection(tab,'')
+        browse()
         break
       case 'clear':case 'category':
         ctx.follow()
@@ -366,7 +376,7 @@ export async function mount(ctx:Context){
       case 'rescue':openEditor(rescueDraft(shelf.row(id)));break
       case 'copy':copy(x);break
       case 'show-as':
-        rememberView(place.view=id as View)
+        rememberView(place.view=id as View,tab)
         place.stay=false
         ctx.follow()
         browse()
@@ -391,7 +401,12 @@ export async function mount(ctx:Context){
       case 'dice-clear':tray.log=[];tray.critical=false;drawTray();break
       case 'recipe':recipe(x);break
       case 'roll':return roll(x)
-      case 'packs':inventory();break
+      case 'quick-stash':
+        // Which strength it is has to be said first.
+        if(versions(x).length<2&&basesOf(x,shelf.items.filter(i=>i.id.startsWith('equipment/'))).length<2)return save(recordChanges(shelf,op,id,form)!,x.title+' is in the party stash')
+        view(x)
+        ctx.notify('Choose which one, and give it to the stash.')
+        break
       case 'notes':ctx.open(id);break
       default:{
         const changes=recordChanges(shelf,op,id,form)
@@ -404,13 +419,18 @@ export async function mount(ctx:Context){
     const button=(ev.target as Element).closest<HTMLElement>('[data-lib]')
     if(button){ev.stopPropagation();void act(button.dataset.lib!,button.dataset.key??'').catch(report)}
   }
-  if(monster){
+  if(monster||gear){
     root.onchange=ev=>{
       const box=ev.target as HTMLInputElement
+      // Another strength, or another weapon to make it from, has another price.
+      if(gear&&['as','base'].includes(box.name)&&box.closest('.deed-box')){
+        const x=find(place.shown??''),s=chosenStack(shelf,x,val)
+        $<HTMLInputElement>('[name=amount]').value=price(s.worth??worthOf(x,s.as))
+      }
       if(box.closest('.combat')&&(box.name==='count'||box.name==='prep'))place[box.name]=box.value
       if(box.name==='picture')void setPicture(box).catch(report)
     }
-    bindKeys(root,{open:id=>view(find(id)),star:id=>{if(shelf.campaign)void act('star',id).catch(report)},shown:()=>place.shown,wide,
+    bindKeys(root,{open:id=>view(find(id)),star:id=>{if(shelf.campaign&&items.includes(find(id)))void act('star',id).catch(report)},shown:()=>place.shown,wide,
       close:()=>{if(ctx.entry())ctx.back()}})
   }
   // An entry opened from elsewhere is always in the list beside it.
@@ -433,7 +453,7 @@ export async function mount(ctx:Context){
   else{
     const back=place.stay?find(place.shown??''):find(ctx.entry()??''),{held}=place
     place.stay=false
-    if(monster&&!back)place.view=rememberedView()
+    if(walled()&&!back)place.view=rememberedView(tab)
     browse(back)
     // A save draws the chapter again. The button that was used keeps the focus.
     if(back&&held){

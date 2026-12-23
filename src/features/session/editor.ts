@@ -212,7 +212,7 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
     if(held)root.querySelector<HTMLElement>('[data-pick="session"]')?.focus({preventScroll:true})
   }
   async function add(group:P.Group,title:string){
-    const name=P.oneLine(title),kinds=P.groups[group],same=rows().find(r=>kinds.includes(r.kind)&&(group!=='fights'||P.isEncounter(r))&&!r.fields.done&&r.title.trim().toLowerCase()===name.toLowerCase())
+    const name=P.oneLine(title),kinds=P.groups[group],same=rows().find(r=>P.suits(r,group)&&!r.fields.done&&r.title.trim().toLowerCase()===name.toLowerCase())
     if(same&&links(scene().row).some(l=>l.id===same.id)){ctx.notify('“'+same.title+'” is part of this session already.');return}
     if(same)return save([own(r=>P.plan(r,same.id))])
     if(group==='rewards'){
