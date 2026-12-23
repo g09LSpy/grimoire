@@ -15,7 +15,7 @@ export function budget(party:string){
 }
 
 export function recap(events:string){
-  return events.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>'• '+s).join('\n')
+  return events.split('\n').map(s=>s.replace(/^\s*\[\d{1,2}:\d{2}\]/,'').trim()).filter(Boolean).map(s=>'• '+s).join('\n')
 }
 export type Link={role:string,id:string}
 export function links(r:Row):Link[]{

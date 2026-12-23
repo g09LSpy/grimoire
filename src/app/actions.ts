@@ -25,18 +25,18 @@ function blocked(){
 }
 
 // The open character sheet and the open fight save through these. A redraw would close them.
-bridge.saveRows=async changes=>{
+bridge.saveRows=async(changes,added=[])=>{
   if(state.busy)throw Error('Another change is being saved.')
   const opened=changes.map(({id})=>{
     const row=byId(id)
     if(!row)throw Error('Entry no longer available.')
     return row
   })
-  if(!changes.length)return state.vault.records
+  if(!changes.length&&!added.length)return state.vault.records
   state.busy=true
   try{
     // One save for all of them, so either everything is stored or nothing is.
-    await change(changes.map((c,i)=>c.change(opened[i])),{opened,minor:true})
+    await change([...changes.map((c,i)=>c.change(opened[i])),...added],{opened,minor:!added.length})
     return state.vault.records
   }finally{state.busy=false}
 }
@@ -91,6 +91,8 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'install':return confirmUpdate()
     case 'atlas':state.atlasId=id;state.current='Maps';closeDialog();break
     case 'fight':state.focus=id;state.current='Combat';state.page=0;closeDialog();window.scrollTo(0,0);break
+    // The planner of a session: "id" or "id|recap".
+    case 'session':state.focus=id;state.current='Sessions';state.page=0;closeDialog();window.scrollTo(0,0);break
     case 'underlay':return addPicture(r)
     case 'handout':closeDialog();return tools.openHandout(r,imageOf(r))
     case 'details':return edit(r.kind,r,true)

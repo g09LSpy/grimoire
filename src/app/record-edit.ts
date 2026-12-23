@@ -86,7 +86,7 @@ async function save(kind:string,r:Row,fields:string[],existing?:Row){
 /** `details` opens the entry form for kinds that have an editor of their own as well. */
 export function edit(kind:string,existing?:Row,details=false){
   if(chapterEdited.includes(kind)&&!(details&&existing))return openChapterEditor(kind,existing)
-  const r=existing||entry(kind,'')
+  const r=existing||entry(kind,'','',kind==='Sessions'?{dossier:{Stage:'Planning'}}:{})
   const type=typeOfRow(r),fields=formFields(kind,r.fields).filter(k=>!type||!isOlderName(type,k))
   modal(title(kind,existing),form(kind,r,fields),()=>save(kind,r,fields,existing))
   // Set values as properties: attributes would drop line breaks.

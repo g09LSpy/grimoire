@@ -15,7 +15,7 @@ function photo(id?:string){
 }
 
 const toolbar=(r:Row)=>`<div class="actions"><span class="badge">${e(r.kind)}</span>${btn('edit','Edit',r.id)}`+
-  (chapterEdited.includes(r.kind)?btn('details','Edit journal fields',r.id):'')+btn('handout','Player handout',r.id)+
+  (chapterEdited.includes(r.kind)?btn('details','Edit journal fields',r.id):'')+(r.kind==='Sessions'?btn('session','Open the planner',r.id):'')+btn('handout','Player handout',r.id)+
   btn('pin',state.side===r.id?'Unpin':'Pin beside page',state.side===r.id?'':r.id)+
   `${btn('export','Pack',r.id)}${btn('print','Print')}</div>`
 

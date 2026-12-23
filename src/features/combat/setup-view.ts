@@ -4,6 +4,7 @@ import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {emptyFor} from '../../ui/art.ts'
 import {emptyState,icon} from '../../ui/components.ts'
 import {foes as foesOf,budget} from '../campaign/engine.ts'
+import {secondLook,secondLookText} from '../campaign/difficulty.ts'
 import {fightState} from '../campaign/encounter.ts'
 import type {Item} from '../library/data.ts'
 import {combatant,everyone,hasLair,idOf,standing,summary,type Cast,type Fight,type State} from './model.ts'
@@ -37,16 +38,17 @@ const toughness:[string,string][]=[['','Hit points'],['weak','Lowest'],['average
 export function difficulty(s:State,cast:Cast){
   const xp=s.foes.reduce((n,f)=>n+(s.fight.lair&&cast.stats(f).xpLair||f.xp)*f.count,0)
   const heroes=s.fight.units.filter(u=>u.is==='hero').map(u=>({name:u.name,level:cast.heroes.get(idOf(u.key))?.level}))
-  const unknown=heroes.filter(h=>!h.level).map(h=>h.name),party=heroes.filter(h=>h.level).map(h=>h.level).join(', ')||s.fight.party
+  const unknown=heroes.filter(h=>!h.level).map(h=>h.name),party=heroes.filter(h=>h.level).map(h=>h.level).join(', ')||(heroes.length||!cast.heroes.size?s.fight.party:'')
   try{
     const steps=budget(party),names=['Low','Moderate','High'],at=steps.findIndex(n=>xp<=n)
-    return {xp,label:!xp?'':names[at]??'Above high',steps,unknown}
-  }catch{return {xp,label:'',steps:undefined,unknown}}
+    return {levels:party,xp,label:!xp?'':names[at]??'Above high',steps,unknown}
+  }catch{return {levels:party,xp,label:'',steps:undefined,unknown}}
 }
 function difficultyView(s:State,cast:Cast){
-  const {xp,label,steps,unknown}=difficulty(s,cast),full=(n:number)=>n.toLocaleString('en-GB')
+  const {xp,label,steps,unknown,levels}=difficulty(s,cast),second=secondLook(s.foes,levels),full=(n:number)=>n.toLocaleString('en-GB')
   return `<section class="panel difficulty"><h3>Difficulty</h3><p><b class="figure">${full(xp)}</b> XP${label?` · <strong>${label}</strong>`:''}</p>
     ${steps?`<p><small>For this party: low ${full(steps[0])}, moderate ${full(steps[1])}, high ${full(steps[2])}</small></p>`:''}
+    ${second?`<p class="second"${second.deadly?' data-deadly':''}><small>${e(secondLookText(s.foes,levels))}</small></p>`:''}
     ${unknown.length?`<p><small>Not counted, because no level is known: ${e(unknown.join(', '))}.</small></p>`:''}</section>`
 }
 export type Finder={query:string,hits:Item[],more:number}

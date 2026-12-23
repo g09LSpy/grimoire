@@ -3,6 +3,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 
 Adapted from [your5e's CC BY 4.0 transcription](https://github.com/your5e/5e-srd-markdown/tree/f1f5060fd975aa2ffc3e4b336560ded479934d80/dnd/521). Categories, identifiers, item summaries and metadata added. A missing initiative line was restored from the official document. No endorsement is implied.
 
+## Encounter benchmark and session outline
+The second look at encounters uses the encounter benchmark, and the steps of session preparation follow the outline, of the [Lazy GM's Resource Document](https://slyflourish.com/lazy_gm_resource_document.html) by Michael E. Shea of SlyFlourish.com, available under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/). Reworded and turned into a calculation. No endorsement is implied. The random tables that come with the app were written for Grimoire.
+
 ## Fonts, art and shell
 IM Fell, Libre Caslon Text, EB Garamond, Grenze Gotisch and Noto Sans Symbols 2 are bundled under the SIL OFL 1.1, with copyright notices and full license text in the fonts folder. The paintings come from these places:
 - [The Battle for Wesnoth](https://www.wesnoth.org) 1.18.4, by Emilien Rotival (LordBob), doofus-01, Kathrin Polikeit (Kitty) and others, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Only files that the project's own copyright list marks CC BY-SA 4.0 are used.

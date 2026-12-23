@@ -35,6 +35,8 @@ function legal(attribution:string){
     `</div><div>`+panel('Type, icons and shell',`<p>Fonts under the SIL Open Font License: ${fonts}.</p>
     <p>Creature type symbols by Lorc, Delapouite and Faithtoken of ${link('https://game-icons.net','game-icons.net')}, under
     ${link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')}, recoloured. The app shell is Tauri, under MIT or Apache 2.0.</p>
+    <p>The second look at encounters uses a benchmark, and the steps of session preparation follow an outline, from the Lazy GM’s Resource Document by Michael E. Shea of
+    ${link('https://slyflourish.com','SlyFlourish.com')}, under ${link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}, in our own words.</p>
     <p><a href="/LICENSES.md">Licenses</a> · <a href="/ASSETS.md">Asset credits</a></p>`,'star')+`</div></div>${pictures()}`
 }
 

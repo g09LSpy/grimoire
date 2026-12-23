@@ -30,6 +30,9 @@ function relinkFields(r:Row,copies:Copies){
   if(r.kind==='Atlas')relinkChart(fields.chart,copies)
   if(['Recipes','Homebrew'].includes(r.kind)&&usable(fields.brew))fields.brew=relink(fields.brew as Brew,id=>copies.get(id)??id)
   relinkFight(fields.fight,copies)
+  // Who is not at the table tonight.
+  const table=fields.table as {absent?:unknown}|undefined
+  if(r.kind==='Sessions'&&Array.isArray(table?.absent))table.absent=table.absent.map(target)
   return fields
 }
 
