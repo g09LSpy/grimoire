@@ -147,7 +147,7 @@ async function trackers(){
   assert.equal((await read('snapshots')).length,saved)
   // Another chapter only opens once the changes are saved, in one go.
   await go('NPCs')
-  await p.locator('#chapter-rows').waitFor()
+  await p.locator('.people-wall').waitFor()
   const row=await record('Ves Marrow')
   assert.deepEqual([row.fields.hero.current,row.fields.AP,row.fields.trackers.slots[0],row.history.length],['11','5',4,versions+1])
   assert.equal((await read('snapshots')).length,saved+1)
@@ -183,14 +183,21 @@ async function trackers(){
 
 async function lists(){
   await go('NPCs')
-  assert.equal(await p.locator('#chapter-rows [data-status]').count(),2)
-  await p.locator('#chapter-status').selectOption('DM secret')
-  assert.deepEqual(await titles(),['Captain Reed'])
-  await p.locator('#chapter-status').selectOption('')
-  await p.locator('[data-facet=Faction]').selectOption('Crows')
-  assert.deepEqual(await titles(),['Mother Teal'])
-  await fits('The chapter list')
-  await openEntry('Mother Teal')
+  const faces=()=>p.locator('#crowd .name').allTextContents()
+  const filter=async(name,value)=>{
+    const button=p.locator('.filters summary')
+    if(await button.isVisible()&&!await p.locator('.filters details').evaluate(d=>d.open))await button.click()
+    await p.locator('.filters select[name="'+name+'"]').selectOption(value)
+  }
+  assert.equal(await p.locator('#crowd [data-status]').count(),2)
+  await filter('status','DM secret')
+  assert.deepEqual(await faces(),['Captain Reed'])
+  await filter('status','')
+  await filter('facet:Faction','Crows')
+  assert.deepEqual(await faces(),['Mother Teal'])
+  await fits('The wall of people')
+  await p.locator('[data-npc=view]').click()
+  await p.locator('.page-end [data-action=open]').click()
   await p.locator('#set-status').selectOption('Discarded')
   await dialog().locator('#set-status').waitFor()
   await p.waitForFunction(()=>document.querySelector('#set-status')?.value==='Discarded')

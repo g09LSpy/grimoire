@@ -432,7 +432,8 @@ const steps={
       return text
     }
     await go('NPCs')
-    await p.locator('#page [data-action=open]').filter({hasText:'Teal'}).first().click()
+    await p.locator('[data-npc=view]').filter({hasText:'Teal'}).first().click()
+    await p.locator('.page-end [data-action=open]').click()
     const entryText=await onPaper()
     assert.match(entryText,/Teal[\s\S]*Sells nets to Gull Rock\./)
     assert.doesNotMatch(entryText,/DM secret|smugglers|ferryman|Status/i)
