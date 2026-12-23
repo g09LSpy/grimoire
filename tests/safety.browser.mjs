@@ -174,7 +174,7 @@ const steps={
     await fresh()
     await go('Gear');await go('Characters');await openSheet();await tap()
     await p.goBack();await p.locator('.banners').waitFor();await p.goBack();await onTab('Gear')
-    await p.locator('[data-lib=new]').click()
+    await p.locator('[data-lib=new]:visible').click()
     await p.locator('[name=title]').fill('Fog lamp')
     await wait()
     await p.locator('#brew-form button.primary').last().click()
@@ -246,7 +246,7 @@ const steps={
   async 'a link in the homebrew preview does not close the editor'(){
     await fresh()
     await go('Gear')
-    await p.locator('[data-lib=new]').click()
+    await p.locator('[data-lib=new]:visible').click()
     await p.locator('[name=title]').fill('Bog lamp')
     await p.locator('textarea[name=text]').first().fill('A long evening of writing. Made by [[Reed]].')
     await p.locator('#brew-preview [data-link]').click()

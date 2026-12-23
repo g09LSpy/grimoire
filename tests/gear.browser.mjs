@@ -138,6 +138,8 @@ async function wares(){
   await p.locator('input[name=title]').fill('Tide Glass')
   await p.getByRole('button',{name:'Save homebrew'}).first().click()
   await p.waitForFunction(()=>/Tide Glass/.test(document.querySelector('.reading h2')?.textContent??''))
+  // On a phone the page covers the list, and Back uncovers it.
+  if(isPhone()){await p.goBack();await p.locator('.gear-nav button').first().waitFor()}
 }
 async function shops(){
   await go('Gear')
@@ -313,6 +315,26 @@ async function treasure(){
   await gear('more-line','coins')
   await gear('new-treasure')
   await said('were not saved')
+  // A loose treasure survives handing out another one.
+  await gear('undo-roll')
+  await gear('save-hoard')
+  await dealt('Under the altar is saved')
+  await gear('new-treasure')
+  assert.equal(await p.getByText('were not saved').filter({visible:true}).count(),0)
+  await gear('add-line');await choose('lantern',lantern)
+  await gear('hoard')
+  await p.locator('.treasure h2').filter({hasText:'Under the altar'}).waitFor()
+  await press(salt,'give-line');await deal('who').selectOption({label:'Tomas Reed'});await agree()
+  await dealt('given to Tomas Reed')
+  // The way back is there after a look elsewhere, and does what it says.
+  await go('Combat')
+  await go('Gear')
+  await gear('undo')
+  await line(salt).waitFor()
+  assert.ok(!packOf(await stored('Tomas Reed')).some(x=>x.endsWith(salt)))
+  await gear('undo-roll')
+  await line(lantern).waitFor()
+  assert.equal(await line(salt).count(),0)
 }
 async function stash(){
   await go('Gear')

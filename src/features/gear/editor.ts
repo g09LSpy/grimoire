@@ -87,16 +87,23 @@ export async function mountGear(ctx:Context){
   }
   function say(text:string){
     memory.said=text
-    const box=$('.last-deal')
-    if(!box)return ctx.notify(text)
+    if(told())ctx.notify('')
+    else ctx.notify(text)
+  }
+  /** Writes the last deal at the bottom of the page. */
+  function told(){
+    const box=$('.last-deal'),text=memory.said
+    if(!box)return false
     box.innerHTML=`<span>${e(text)}</span>${memory.undo?button('undo','Undo'):''}${button('hush',icon('close'),'','square','Close this message')}`
     box.hidden=false
-    ctx.notify('')
+    return true
   }
   /** What an opened treasure had that is not saved, one step back. */
   function setAside(){
+    // Opening and editing put the fields of a line in another order.
+    const plain=(lines:Line[])=>JSON.stringify(lines.map(l=>Object.entries(l).filter(([,v])=>v!==undefined&&v!==false).sort(([a],[b])=>a<b?-1:1))),same=(a:Line[],b:Line[])=>plain(a)===plain(b)
     const t=memory.treasure,row=t?.from?store.row(t.from):undefined,saved=row&&hoardOf(row)
-    if(!t?.from||!saved||JSON.stringify([saved.lines,saved.place])===JSON.stringify([t.lines,t.place]))return
+    if(!t?.from||!saved||same(saved.lines,t.lines)&&saved.place===t.place)return
     past('treasure')
     ctx.notify('The changes to '+t.title+' were not saved. One step back brings them.')
   }
@@ -139,7 +146,7 @@ export async function mountGear(ctx:Context){
     root.className='gear'
     root.dataset.view=part==='shops'?(shownId?'shop':memory.making?'new-shop':'street'):part
     root.innerHTML=partsNav(part)+`<div class="gear-body">${body}</div><p class="last-deal" role="status" hidden></p>`
-    if(memory.undo&&memory.said)say(memory.said)
+    if(memory.undo&&memory.said)told()
     if(why)root.querySelector<HTMLDetailsElement>('.why')!.open=true
     if(!held)return
     // The page is new, but the keyboard stays where it was.
@@ -157,6 +164,8 @@ export async function mountGear(ctx:Context){
     const now=structuredClone(memory[what])
     if(now)memory.past={...memory.past,[what]:[...memory.past[what],now].slice(-40)}
   }
+  /** Takes the steps of one treasure away. Others that were set aside stay. */
+  function forget(draft?:string){memory.past={...memory.past,treasure:memory.past.treasure.filter(p=>p.draft!==draft)}}
   function step(change:()=>void){
     past(memory.part==='treasure'?'treasure':'shop')
     change()
@@ -186,7 +195,7 @@ export async function mountGear(ctx:Context){
     const v=k.person.values
     return {mode:'new',name:v.name,line:[[v.species,v.age.toLowerCase()].filter(Boolean).join(', '),v.look,v.voice].filter(Boolean).join('. ').replaceAll('..','.')}
   }
-  const firstTreasure=():TreasureDraft=>({title:'',place:'',size:'chest',fight:'',level:1,heads:4,own:false,generosity:100,source:'mixed',lines:[]})
+  const firstTreasure=():TreasureDraft=>({draft:crypto.randomUUID(),title:'',place:'',size:'chest',fight:'',level:1,heads:4,own:false,generosity:100,source:'mixed',lines:[]})
   const treasure=()=>memory.treasure!
   const lineOf=(key:string)=>treasure().lines.find(l=>l.key===key)!
 
@@ -259,7 +268,7 @@ export async function mountGear(ctx:Context){
     memory.part='treasure'
     if(memory.treasure?.from)setAside()
     else if(memory.treasure?.lines.length)past('treasure')
-    memory.treasure={...memory.treasure??firstTreasure(),title:r.title,place:h.place,lines:structuredClone(h.lines),from:id}
+    memory.treasure={...memory.treasure??firstTreasure(),draft:id,title:r.title,place:h.place,lines:structuredClone(h.lines),from:id}
     if(follows)ctx.follow(id)
     keep()
     draw()
@@ -311,11 +320,11 @@ export async function mountGear(ctx:Context){
     const names=lines.map(l=>l.kind==='coins'?price(l.worth):some(l.qty,store.name(l)))
     const words=(to.kind==='Campaign'?'The party found ':to.title+' got ')+names.join(', '),log=noted(words)
     changes.push(...log)
-    memory.treasure=done?{...d,lines:[],from:undefined,title:''}:{...d,lines:rest}
+    memory.treasure=done?{...d,draft:crypto.randomUUID(),lines:[],from:undefined,title:''}:{...d,lines:rest}
     if(done&&from)ctx.follow()
     try{await deal(text,changes)}catch(err){memory.treasure=before;if(from)ctx.follow(from);throw err}
     // One step back would bring back what is given away. Undo takes the whole deal back.
-    memory.past.treasure=[]
+    forget(d.draft)
     draw()
     if(memory.undo)Object.assign(memory.undo,{treasure:before},log.length?{noted:{id:log[0].id,text:oneLine(words)}}:{})
     keep()
@@ -349,6 +358,9 @@ export async function mountGear(ctx:Context){
         if(noted)changes.push({id:noted.id,change:r=>{const line=eventsOf(r).findLast(l=>l.text===noted.text);return line?cutLine(r,'Events',line):r}})
         await deal('Taken back: '+last.text,changes,[],false)
         if(!treasure)return
+        // What was made since then is one step back.
+        const made=memory.treasure
+        if(made?.lines.length&&(made.draft!==treasure.draft||memory.past.treasure.some(p=>p.draft===made.draft)))past('treasure')
         memory.treasure=treasure
         keep()
         if(treasure.from&&memory.part==='treasure')ctx.follow(treasure.from)
@@ -434,7 +446,7 @@ export async function mountGear(ctx:Context){
         const c=chance(shopOf(shopRow())!.source??'mixed')
         return deal('New stock is in. What was put there by hand is still there',[{id:shownId,change:r=>{
           const s=shopOf(r)!
-          return setShop(r,{stock:newStock(c,s,s.stock.filter(g=>g.kept)),till:Math.max(s.till,newTill(c,s.town))},{whole:true})
+          return setShop(r,{stock:newStock(c,s,s.stock.filter(g=>g.kept),4),till:Math.max(s.till,newTill(c,s.town))},{whole:true})
         }}])
       }
       case 'keeper':{
@@ -487,8 +499,8 @@ export async function mountGear(ctx:Context){
       case 'keep-hoard':return askTitle(async title=>{
         const row=entry('Notes',title,hoardText(t!.lines,store.value),{dossier:{Collection:'Treasure'},hoard:{lines:t!.lines,place:t!.place,text:hoardText(t!.lines,store.value)}})
         await deal(row.title+' is kept for later',[],[row],false)
+        forget(t!.draft)
         memory.treasure=firstTreasure()
-        memory.past.treasure=[]
         keep()
         draw()
         say(row.title+' is kept for later. You find it below, and in Notes.')
@@ -530,5 +542,4 @@ export async function mountGear(ctx:Context){
   if(memory.part==='wares'||memory.part==='recipes')return library()
   returns()
   draw()
-  if(memory.undo)memory.undo=undefined
 }

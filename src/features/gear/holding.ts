@@ -20,9 +20,9 @@ const text=(v:unknown)=>typeof v==='string'&&v?v:undefined
 /** Imported entries can hold anything. A stack that cannot be read is not shown, and stays in its entry. */
 export function stackIn(v:unknown):Stack|undefined{
   if(!isPlain(v)||typeof v.id!=='string')return
-  const {title,as,look,note,worth,qty,...rest}=v,n=Number(qty)
+  const {title,as,look,note,worth,qty,...rest}=v,n=Number(qty),none=worth===undefined||worth===null||worth==='',each=none?undefined:amountIn(worth)
   if(!Number.isSafeInteger(n)||n<1)return
-  return {...rest,...clean({id:v.id,title:text(title)??'Something without a name',qty:n,as:text(as),worth:Number.isSafeInteger(worth)&&Number(worth)>=0?Number(worth):undefined,note:text(note),look:text(look)})}
+  return {...rest,/* What it says is kept, even when it is no amount. */ ...!none&&each===undefined?{worthText:worth}:{},...clean({id:v.id,title:text(title)??'Something without a name',qty:n,as:text(as),worth:each,note:text(note),look:text(look)})}
 }
 
 /** Loot without an entry of its own has an id that no entry can have. */

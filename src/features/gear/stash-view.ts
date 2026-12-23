@@ -41,7 +41,7 @@ export function stashView(store:Store,/** Character cards that lie open. */ open
     return `<details class="carrier" data-owner="${e(r.id)}"${open.has(r.id)?' open':''}><summary><strong>${e(r.title)}</strong><span class="coin-of">${e(price(h.purse))}</span>
       <small>${count===1?'1 thing':count+' things'}${magic.length?' · '+magic.map(([t,n])=>`${n} ${t.toLowerCase()}`).join(', '):' · no magic'}</small></summary>
       <div class="toolbar">${act('purse',icon('gear-coins')+'Coins',r.id,'','Change the coins of '+r.title)}${act('add',icon('plus')+'Add something',r.id,'','Give '+r.title+' something new')}</div>
-      ${packList(store,r,rowButtons(store,true),'Nothing carried yet.')}</details>`
+      ${packList(store,r,rowButtons(store,heroes.length>1||!!campaign),'Nothing carried yet.')}</details>`
   }
   const carriers=`<section class="carriers"><h2>What each of them carries</h2>${heroes.map(hero).join('')||'<p class="empty">Add characters in Characters, and hand things out here.</p>'}</section>`
   if(!campaign)return none+(heroes.length?`<div class="stash">${carriers}</div>`:'')

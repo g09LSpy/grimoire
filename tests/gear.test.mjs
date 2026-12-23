@@ -234,7 +234,7 @@ test('two gems of different value stay two piles, and broken packs are read with
 test('damaged goods from elsewhere do not break a page, and stay in their entry',()=>{
   const odd=[{id:'a'},{id:'b',title:7,as:3,look:4,note:{},worth:'x',qty:'2'},{title:'no id',qty:1},'text',{id:'c',title:'C',qty:-1}]
   const hero=entry('Characters','M','',{pack:odd.map(x=>x.id==='a'?{...x,qty:1}:x),purse:'1,234'})
-  assert.deepEqual(holdingOf(hero),{pack:[{id:'a',title:'Something without a name',qty:1},{id:'b',title:'Something without a name',qty:2}],purse:1234})
+  assert.deepEqual(holdingOf(hero),{pack:[{id:'a',title:'Something without a name',qty:1},{id:'b',title:'Something without a name',qty:2,worthText:'x'}],purse:1234})
   const more=putIn('m',{id:'b',title:'x',qty:1},6).change(hero)
   assert.equal(more.fields.purse,1240)
   assert.deepEqual(more.fields.pack.slice(-3),odd.slice(2),'what cannot be read is not thrown away')
@@ -253,6 +253,14 @@ test('a keeper keeps the other ties to the shop, and new stock leaves what was p
   const mine={id:lantern.id,title:lantern.title,qty:1,price:40000,kept:true}
   assert.ok(newStock(chance(),{kind:'smithy',town:'village'},[mine]).some(g=>g.id===lantern.id))
   assert.equal(stocked([{...mine,note:'cracked'}],mine).length,2)
+  const many=Array.from({length:12},(_,i)=>({...mine,note:'no. '+i}))
+  assert.ok(newStock(chance(),{kind:'smithy',town:'village'},many,4).length>=16,'full shelves still get something new')
+})
+
+test('a worth written as words is read, and one that cannot be read is kept',()=>{
+  const pack=[{id:'loot:1',title:'Ruby',qty:1,worth:'2,500'},{id:'loot:2',title:'Pearl',qty:1,worth:'a lot'},{id:'loot:3',title:'Rock',qty:1,worth:''}]
+  const after=putIn('m',{id:'rope',title:'Rope',qty:1}).change(entry('Characters','M','',{pack})).fields.pack
+  assert.deepEqual(after.slice(0,3).map(s=>[s.worth,s.worthText]),[[2500,undefined],[undefined,'a lot'],[undefined,undefined]])
 })
 
 test('homebrew under a new name keeps its value, and a workbench entry its price in gold',()=>{
