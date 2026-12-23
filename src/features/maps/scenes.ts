@@ -1,6 +1,7 @@
 import {blank,migrateChart,levels,type Chart,type Shape,type Point} from './model.ts'
 import {generatePatch} from './workshop.ts'
 import {refineTactical} from './tacticalScenes.ts'
+import {illustrated} from './scenery.ts'
 import {valley} from './valley.ts'
 
 type Blueprint=[string,string,number,string,string,string?,number?]
@@ -97,7 +98,7 @@ export function compose(base:Chart,i:number,filled:boolean){
   if(!filled)return migrateChart(base)
   const [type,,level,,kind,theme,stories]=blueprints[i]
   if(Math.min(base.cols,base.rows)<16)throw Error('Use at least 16 cells on both sides for an example.')
-  if(kind==='Valley')return migrateChart(valley(base))
+  if(kind==='Valley')return migrateChart(illustrated(valley(base)))
   const parameters:Record<string,string>={landPct:type==='Archipelago'?'24':'48',continents:type==='Archipelago'?'8':level?'1':'3',
     roughness:type==='Coastal kingdom'?'78':'64',sea:'50',heat:'53',rain:'70',culture:'Human',states:'7',
     stories:String(stories??1),buildingType:theme??'House',dungeonTheme:theme??'Crypt',townLayout:theme??'City'}
@@ -106,5 +107,5 @@ export function compose(base:Chart,i:number,filled:boolean){
   chart=refineTactical(chart,type)
   chart.grid=base.grid
   if(base.background)chart.background=base.background
-  return migrateChart(chart)
+  return migrateChart(illustrated(chart))
 }

@@ -1,5 +1,6 @@
 import {isPicture} from './pictures.ts'
 import {saveFile} from '../../ui/save-file.ts'
+import {framePicture} from '../pictures/frame.ts'
 type Stamp={id:string,name:string,tags:string[],png:string}
 type Pack={format:'grimoire-stamps',version:1,items:Stamp[]}
 const maxBytes=24*1024*1024,perPage=12,smallest=256,largest=512
@@ -95,6 +96,11 @@ export async function compact(png:string){
 function tile(img:HTMLImageElement){
   const side=Math.min(img.naturalWidth,img.naturalHeight)
   return raster(img,[(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side])
+}
+/** Let the DM frame a picture first. Gives nothing when they think better of it. */
+export async function framed(file:File,title:string,shape:'whole'|'square'){
+  const kept=await framePicture(file,{title,shape,most:largest})
+  return kept&&new File([kept.blob],file.name,{type:kept.blob.type})
 }
 async function identity(png:string){
   const digest=await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(png.slice(prefix.length)),c=>c.charCodeAt(0)))

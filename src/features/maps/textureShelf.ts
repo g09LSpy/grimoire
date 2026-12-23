@@ -2,7 +2,7 @@ import {fillInk,textures} from './terrain.ts'
 import {natureBrushes} from './nature.ts'
 import {grounds} from './painted.ts'
 import {brand,branded,keep as keepPicture,sourceOf} from './pictures.ts'
-import {compact} from './packs.ts'
+import {compact,framed} from './packs.ts'
 
 const key='grimoire.studio.brushes.1'
 type Preset=Record<string,string>
@@ -102,7 +102,8 @@ export function textureShelf(root:HTMLElement,library:Shelf,say:(text:string)=>v
   picture.onchange=()=>{
     const file=picture.files?.[0]
     picture.value=''
-    if(file)library.addGround(file).then(learnOwn).then(value=>{
+    if(file)framed(file,'The square repeats across the map.','square').then(tile=>tile&&library.addGround(tile).then(learnOwn)).then(value=>{
+      if(!value)return
       query.value='';filter.value='My pictures'
       texture.value=value;texture.dispatchEvent(new Event('change',{bubbles:true}))
       say('Your picture is the texture now. Paint, fill or draw a room with it.')

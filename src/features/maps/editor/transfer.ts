@@ -1,3 +1,4 @@
+import {framed} from '../packs.ts'
 import {entry} from '../../../core/journal.ts'
 import {pack,unpack} from '../bundle.ts'
 import {download} from '../export.ts'
@@ -49,6 +50,8 @@ export function importHeights(ed:Session,file:File){
 export async function importSymbol(ed:Session,file:File){
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>24*1024*1024)
     throw Error('Choose a PNG, JPEG or WebP under 24 MB.')
-  await ed.library.take(file)
+  const picture=await framed(file,'A stamp for your maps','whole')
+  if(!picture)return
+  await ed.library.take(picture)
   ed.message('Tap to place your picture.')
 }

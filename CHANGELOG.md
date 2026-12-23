@@ -1,5 +1,17 @@
 # Grimoire
 
+## 0.16.0 · The mapmaker's desk
+
+Before you update, export a full pack in Vault. Every map you have opens as it is. 0.15.0 and older open maps from this version too, and show the older drawings in place of the painted stamps, grounds and brush tips. They show no stamp for a picture of your own.
+
+- **198 painted stamps** in 93 kinds: mountains, trees, buildings and ships for maps of the land, and furniture, storage, dungeon and camp pieces seen from above for battle maps. The 3,200 drawn stamps are still there, after the painted ones.
+- **Twelve brushes**: round, square, airbrush, rough edge, watercolour, ink pen, dry brush, chalk, spray, hatching, leaves and pebbles. Each button shows its own stroke, and the stroke is shown in its real shape while you draw. Land and erasers use the brushes that suit them.
+- **20 painted grounds**, from grass and snow to flagstones and lava, for brushes, fills, land and rooms.
+- **Your own pictures as stamp or as ground.** Frame a picture first, or add many at once under **My pictures**. A map carries a copy of the pictures it uses, so it looks the same on another device and after you remove the picture from your list. Your pictures are kept at up to 512 pixels instead of 256.
+- **New maps are painted too.** The world, realm, town, dungeon and tavern makers place the painted stamps, except in the pen and ink styles.
+- **The map comes first.** The editor fills the page in the colours of the app, without the separate studio screen. **Whole window** gives it all the room. On a phone the map is in view at once, stays in view while you scroll the tools, and tools and properties open under it.
+- Moved: New child, Map notes, Zoom to selection, Swap sides, Contrast, Larger controls, Fullscreen, Keys and Hide UI are under **More**. **Open studio** is now **Whole window**.
+
 ## 0.15.0 · Your own pictures
 
 Before you update, export a full pack in Vault. Everything you have opens as it is, and nothing is stored in another way. 0.14.0 and older keep the pictures you choose for chapters and paintings, but do not show them.

@@ -1,6 +1,6 @@
-# State of Grimoire, own pictures phase
+# State of Grimoire, Maps phase
 
-What works, how it was checked, and what is still open. This describes version 0.15.0.
+What works, how it was checked, and what is still open. This describes version 0.16.0.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -18,7 +18,7 @@ What works, how it was checked, and what is still open. This describes version 0
 | Own pictures | The DM's own picture on every chapter, entry, creature, item and shop, and in the place of any painting of the app, with a frame to cut it in. Vault, Pictures shows them all | Unit tests, and a browser test of every button at desktop and phone size, with a pack that is opened in a clean browser. Stored as before: in the entry itself, or in a hidden Homebrew entry for something of the app. Framing again starts from the saved cut, not from the original file. A painting of the app can be replaced, not cut. Pictures are added one at a time. Dropping, pasting and pinching were not tried by hand on a real device. |
 | Monsters | Card wall and folio, own pictures, dice in the stat block, Fight now, paste import, balance check | Unit and browser tests at desktop and phone sizes. The estimate was compared with all 330 SRD creatures: 71% exact, 98% within one step. It does not count control spells, lair actions or damage from reactions. 96 creatures have no picture, see docs/design/WANTED.md. |
 | Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. Two slips in the imported rules text remain: "In sight" for Insight in the Wizard skills, and +2 beside Wisdom 13 of the Ancient White Dragon. |
-| Maps | Unchanged in use, split into modules | Compared step by step with the previous build. Zooming a map with 5,000 marks is well below the smooth target. |
+| Maps | One canvas-first editor on desktop and phone, 198 painted stamps, twelve brush tips, 20 painted grounds, own pictures as stamp or ground | Unit and browser tests. MEASURE |
 | Vault | Format number with upgrade backup, quick saves, shared snapshots for small changes, packs | Large packs come back exactly in tests and in the browser; a data folder near 320 MiB was not tried on Windows. Vaults and packs of all ten released versions open in tests. A vault damaged by the import fault of 0.7.0 exports again. The folder code on Windows was tested through a stand-in for the native part. |
 | Packaging | Windows installer, portable program and a signed Android app from CI, preview updater | Windows: not installed or started in this phase. Android: see ANDROID.md for the emulator test. Never on a real phone. |
 

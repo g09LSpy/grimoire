@@ -1,3 +1,4 @@
+import {illustrate} from '../scenery.ts'
 import {interior,settlement} from '../../../data/settlement.ts'
 import {migrateChart,type Chart,type Point,type Shape,type Sheet} from '../model.ts'
 import {dress,withPictures} from '../pictures.ts'
@@ -66,6 +67,7 @@ export function visitFloor(ed:Session,floor:number){
 export function build(ed:Session,kind:string,seed:string,replace=false,heights?:number[]){
   if(layerClosed(ed))return ed.message('Choose a visible, unlocked layer.')
   const next=generatePatch(ed.chart,kind,seed,k=>ed.el(k).value,ed.active||undefined,replace,heights)
+  if(next.shapes)next.shapes=illustrate(next.shapes,ed.chart.styleId)
   migrateChart({...ed.chart,...next})
   ed.selected.clear();change(ed,next,'Generate '+kind)
 }
