@@ -1,9 +1,10 @@
-// From the bestiary into the fight tracker of Prep, in one step.
+// From the bestiary into an encounter of Prep, in one step.
 import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {fightOf,lineUp,rollMissing} from '../campaign/encounter.ts'
+import {fightOf,rollMissing,withRoster} from '../campaign/encounter.ts'
 import {foes,type Foe} from '../campaign/engine.ts'
 import {foe,type Item} from './data.ts'
+import type {Fight} from '../combat/model.ts'
 
 export const mostFoes=100
 export function countOf(text:string){
@@ -32,21 +33,22 @@ export function encounterName(x:Item,rows:Row[]){
 }
 
 const under=(r:Row)=>{
-  const units=(r.fields.fight as {units?:unknown}|undefined)?.units
-  return !r.fields.done&&Array.isArray(units)&&units.some(u=>u&&u.hp>0&&(u.placed||u.initiative))
+  const fight=r.fields.fight as Partial<Fight>|null|undefined
+  if(r.fields.done||!fight||fight.ended)return false
+  // Characters and guests roll early and stay on their feet, so only foes tell whether an encounter without a turn is being fought.
+  return !!fight.turn||Array.isArray(fight.units)&&fight.units.some(u=>u&&!u.is&&!u.gone&&u.hp>0&&(u.placed||u.initiative))
 }
-/** The encounter that is being fought: someone has an initiative and someone still stands. The one touched last wins. */
+/** The encounter that is being fought: it is somebody's turn, or a foe has an initiative and still stands. The one touched last wins. */
 export const runningFight=(prep:Row[])=>prep.filter(under).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0]
 
-/** Puts creatures into a fight and rolls for everyone who has no place yet. Those already fighting are not touched. */
+/** Puts creatures into a fight and rolls for every foe without a place. Those already fighting are not touched. */
 export function fightNow(x:Item,count:number,prep:Row|undefined,rows:Row[],rng:()=>number=Math.random):Row{
   const row=prep??entry('Prep',encounterName(x,rows))
   const list=withFoes(row.fields.foes,x,count)
   const next={...row,fields:{...row.fields,foes:list}}
-  const fight=fightOf(next,rows),kinds=foes(next)
-  const {units}=lineUp(kinds,fight.units)
-  rollMissing(units,kinds,rng)
-  // A resolved encounter that is fought again is open again.
-  const fields={...next.fields,...(row.fields.done?{done:false}:{}),fight:{...fight,units}}
+  // A resolved or ended encounter that is fought again is open again.
+  const kinds=foes(next),{ended:_ended,...fight}=withRoster(fightOf(next,rows),kinds)
+  rollMissing(fight.units,kinds,rng)
+  const fields={...next.fields,...(row.fields.done?{done:false}:{}),fight}
   return prep?revise(prep,{fields}):{...row,fields}
 }

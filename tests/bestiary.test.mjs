@@ -161,10 +161,10 @@ test('a size finds the creatures that may have it',()=>{
 
 test('fight now starts, joins and never disturbs a running fight',()=>{
   const rat=srd('rat'),wolf=srd('wolf')
-  const first=fightNow(wolf,3,undefined,[],dice(20,10,11,12))
+  const first=fightNow(wolf,3,undefined,[],dice(20,10))
   assert.equal(first.title,'Wolf encounter')
   assert.deepEqual(first.fields.fight.units.map(u=>[u.key,u.name,u.hp]),[1,2,3].map(n=>['monsters/wolf#'+n,'Wolf '+n,wolf.hp]))
-  assert.deepEqual(first.fields.fight.units.map(u=>u.initiative),[10,11,12].map(n=>n+wolf.initiative))
+  assert.deepEqual(first.fields.fight.units.map(u=>u.initiative),[10,10,10].map(n=>n+wolf.initiative))
   assert.equal(runningFight([entry('Prep','Plan','',{foes:first.fields.foes}),first]),first)
   // Half-way: wounded, one down, an own initiative of 0.
   const fight={...first.fields.fight,round:4}

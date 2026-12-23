@@ -113,7 +113,7 @@ test('untouched form text keeps its stored value',()=>{
 })
 
 test('chapter table order',()=>{
-  assert.deepEqual(Object.keys(tabs),['Campaign','Maps','Characters','Sessions','Story','Notes','World','NPCs','Gear','Monsters','Prep','Rules','Vault','Legal'])
+  assert.deepEqual(Object.keys(tabs),['Campaign','Combat','Maps','Characters','Sessions','Story','Notes','World','NPCs','Gear','Monsters','Prep','Rules','Vault','Legal'])
   assert.deepEqual(recordKinds.slice(0,8),['Campaign','Arcs','Quests','Scenes','Guide','Atlas','Places','Pins'])
 })
 

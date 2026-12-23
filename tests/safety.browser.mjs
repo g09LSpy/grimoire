@@ -335,15 +335,13 @@ const steps={
     await dialog().waitFor({state:'hidden'})
     await p.locator('#page [data-action=open]').filter({hasText:'Dock fight'}).first().click()
     await dialog().locator('[data-action=edit]').click()
-    await p.locator('#roll-initiative').click()
-    await p.locator('#new-round').click()
+    await p.locator('#roster input').first().fill('3')
     await p.keyboard.press('Escape')
     await question().getByRole('button',{name:'Keep editing'}).click()
-    assert.equal(await p.locator('#round').inputValue(),'2')
+    assert.equal(await p.locator('#roster input').first().inputValue(),'3')
     await saveForm()
-    const {fight}=(await row('e1')).fields
-    assert.equal(fight.round,2)
-    assert.ok(fight.units.every(u=>u.initiative))
+    const {fight,foes:saved}=(await row('e1')).fields
+    assert.deepEqual([saved[0].count,fight.units.length],[3,3])
   },
 
   async 'an import with older versions leaves every export working'(){

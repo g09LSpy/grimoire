@@ -41,7 +41,7 @@ main{min-width:0;display:flex;flex-direction:column;min-height:calc(100dvh - var
 [data-tab=maps] #page{padding-top:.9rem}
 
 .dock{display:none}
-@media(min-width:51.01rem) and (max-width:76rem){
+@media(min-width:51.01rem) and (max-width:89rem){
  .bar{flex-wrap:wrap;align-content:stretch;gap:0 1rem}
  .bar .tools{margin-left:auto}
  .bar nav{order:1;flex:1 0 100%;height:2.65rem;margin-inline:-.25rem}

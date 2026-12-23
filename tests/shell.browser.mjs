@@ -87,7 +87,7 @@ try{
   assert.equal(await p.locator('.dock button').count(),5)
   assert.ok(!await p.locator('#chapters').isVisible())
   await p.locator('.dock [data-shell=drawer]').click()
-  assert.equal(await p.locator('#chapters button:visible').count(),14)
+  assert.equal(await p.locator('#chapters button:visible').count(),15)
   await p.keyboard.press('Escape')
   assert.ok(!await p.locator('#chapters').isVisible())
   await p.locator('.dock [data-shell=drawer]').click()

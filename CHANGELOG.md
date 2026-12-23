@@ -1,5 +1,22 @@
 # Grimoire
 
+## 0.10.0 · Combat
+
+Before you update, export a full pack in Vault. Nothing about how your data is stored has changed, and running fights of older versions go on. **If you use Grimoire on two devices, update both before the next fight.** An older version that saves an encounter in Prep drops the characters and the turn from its fight.
+
+- Combat is a chapter of its own: the turn order, the fighter you chose and their stat block side by side, or one after the other on a phone. **Fight** in Monsters and in Prep leads there. The tracker in the Prep form is gone, and everything it did is here.
+- **The party joins by itself.** Hit points, conditions, Exhaustion and death saves are the ones on the character sheet. Tick who is here tonight, and the next fight remembers who was missing. Characters without a sheet and guests can fight too.
+- Making ready: more or fewer of a creature, its lowest, average, highest or rolled hit points, surprise, and the difficulty for the party that is here. Creatures of one kind share an initiative roll.
+- Each turn shows what is easy to forget: recharge rolls, regeneration, death saves, saves that end a condition, and legendary actions that are left.
+- Conditions open their rules text and can end by themselves, at the start or end of a turn or after a minute. Spells and conditions inside a stat block open where you read them. Damage asks for the concentration save with its DC.
+- **Damage many**: one roll with saving throws for the foes and half for those who succeed, or one pool that runs through a horde.
+- **In lair** gives the extra legendary actions, resistances and XP. The stat blocks of 2024 have no lair actions, so write your own and the lair gets a turn on initiative 20.
+- Change a fighter in the middle of the fight, add reinforcements, or let someone leave and return.
+- Undo and redo every step for as long as the app is open. Close the window, or let it crash, and the fight is where it was.
+- At the end: who fell, the XP, and what happened round by round. One button writes it to the encounter.
+- Keys: N for the next turn, U to undo, D for damage, arrows in the order.
+- On a phone, Combat took the place of Notes at the bottom. Notes is under All, and the Note button is where it was.
+
 ## 0.9.0 · The bestiary
 
 Before you update, export a full pack in Vault. Nothing about how your data is stored has changed.

@@ -1,6 +1,7 @@
 // Hands each chapter's editor its element and the callbacks it needs.
 // `stale` reports that a newer render has started, so a late import must not mount.
 import * as tools from '../features/campaign/editor.ts'
+import type {CombatHost} from '../features/combat/editor.ts'
 import type {Context} from '../core/context.ts'
 import type {VaultRecord as Row,Asset} from '../sync/vault.ts'
 import {act} from './actions.ts'
@@ -31,10 +32,7 @@ async function mountFeature(stale:()=>boolean){
     dirty:v=>{state.featureDirty=v},
     open:id=>{const r=byId(id);if(r)show(r);else notify('Entry unavailable')},
     fight:async id=>{
-      await act('go','Prep')
-      await act('edit',id)
-      // The entry form is long. The fight is what was asked for.
-      document.getElementById('round')?.closest('label')?.scrollIntoView({block:'start'})
+      await act('fight',id)
     },
     entry:openedEntry,follow:followEntry,onReturn,back:()=>history.back(),
     go:tab=>{act('go',tab).catch(error)},
@@ -65,6 +63,35 @@ async function mountCharacters(stale:()=>boolean){
   })
 }
 
+// One URL per attachment, kept for the life of the page: the URLs of dialog.ts end when a dialog closes.
+const pictures=new Map<string,string>()
+function picture(imageId?:string){
+  if(!imageId)return
+  let url=pictures.get(imageId)
+  if(!url){
+    const blob=imageOf({imageId} as Row)
+    if(blob)pictures.set(imageId,url=URL.createObjectURL(blob))
+  }
+  return url
+}
+
+async function mountCombat(stale:()=>boolean){
+  const {mount}=await import('../features/combat/editor.ts')
+  const {registerHomebrew}=await import('../features/characters/homebrew.ts')
+  await registerHomebrew(state.vault.records)
+  if(stale())return
+  const host:CombatHost={
+    root:$('#combat'),records:()=>state.vault.records,focus:state.focus,notify,picture,
+    open:id=>{const r=byId(id);if(r)show(r);else notify('Entry unavailable')},
+    go:tab=>{act('go',tab).catch(error)},
+    save:rows=>saveFeature(state.vault.records,rows,[]),
+    entry:openedEntry,follow:followEntry,onReturn,back:()=>history.back()
+  }
+  state.focus=''
+  onReturn(()=>true)
+  await mount(host)
+}
+
 async function saveAtlas(opened:Row[],rows:Row[],id:string){
   if(state.busy)throw Error(busy)
   state.busy=true
@@ -91,10 +118,11 @@ async function mountMaps(stale:()=>boolean){
   })
 }
 
-export const hasFeatureRoot=(tab:string)=>!['Vault','Legal','Characters','Maps'].includes(tab)
+export const hasFeatureRoot=(tab:string)=>!['Vault','Legal','Characters','Maps','Combat'].includes(tab)
 
 export async function mountEditor(stale:()=>boolean,feature:boolean){
   if(feature)await mountFeature(stale)
   if(state.current==='Characters')await mountCharacters(stale)
   if(state.current==='Maps')await mountMaps(stale)
+  if(state.current==='Combat')await mountCombat(stale)
 }

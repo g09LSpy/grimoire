@@ -49,7 +49,7 @@ test('header words read on any painting',()=>{
   for(const ink of ['ink','gold'])atLeast(4.5,rgb(veil['--veil-'+ink]),over(night,rgb('#ffffff')),ink+' on a veiled white painting')
 })
 test('every tab has its own accent, and it reads in both themes',()=>{
-  const tabs=['campaign','maps','characters','sessions','story','notes','world','npcs','gear','monsters','prep','rules','vault','legal']
+  const tabs=['campaign','combat','maps','characters','sessions','story','notes','world','npcs','gear','monsters','prep','rules','vault','legal']
   for(const [name,t] of Object.entries(themes)){
     const seen=new Set()
     for(const tab of tabs){

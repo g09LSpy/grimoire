@@ -24,17 +24,23 @@ function blocked(){
   if(state.atlasDirty)return 'Save or discard map edits first.'
 }
 
-// The open character sheet saves its trackers through this. A redraw would close the sheet.
-bridge.saveQuietly=async(id,tracked)=>{
+// The open character sheet and the open fight save through these. A redraw would close them.
+bridge.saveRows=async changes=>{
   if(state.busy)throw Error('Another change is being saved.')
-  const row=byId(id)
-  if(!row)throw Error('Entry no longer available.')
+  const opened=changes.map(({id})=>{
+    const row=byId(id)
+    if(!row)throw Error('Entry no longer available.')
+    return row
+  })
+  if(!changes.length)return state.vault.records
   state.busy=true
   try{
-    await change([tracked(row)],{opened:[row],minor:true})
+    // One save for all of them, so either everything is stored or nothing is.
+    await change(changes.map((c,i)=>c.change(opened[i])),{opened,minor:true})
     return state.vault.records
   }finally{state.busy=false}
 }
+bridge.saveQuietly=(id,tracked)=>bridge.saveRows([{id,change:tracked}])
 bridge.vault=storage.place
 bridge.notify=notify
 bridge.picture=id=>id?state.vault.assets.find(a=>a.id===id)?.blob:undefined
@@ -84,6 +90,7 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'check':return checkUpdates()
     case 'install':return confirmUpdate()
     case 'atlas':state.atlasId=id;state.current='Maps';closeDialog();break
+    case 'fight':state.focus=id;state.current='Combat';state.page=0;closeDialog();window.scrollTo(0,0);break
     case 'underlay':return addPicture(r)
     case 'handout':closeDialog();return tools.openHandout(r,imageOf(r))
     case 'details':return edit(r.kind,r,true)
