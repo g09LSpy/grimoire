@@ -421,7 +421,7 @@ async function speed(){
   // The middle of three, because other tests share the machine and one of them can stop it for a moment.
   const searched=await p.evaluate(()=>{const q=document.querySelector('[name=q]'),runs=[[],[],[]];for(let n=0;n<3;n++)['harb','lantern 3','salt'].forEach((w,i)=>{q.value=w;const t=performance.now();q.dispatchEvent(new Event('input',{bubbles:true}));void document.body.offsetHeight;runs[i].push(performance.now()-t)});return runs.map(r=>r.sort((a,b)=>a-b)[1])})
   await part('shops');await gear('new-shop')
-  const roll=op=>p.evaluate(op=>{const t=performance.now();document.querySelector('[data-gear='+op+']').click();void document.body.offsetHeight;return performance.now()-t},op)
+  const roll=op=>p.evaluate(op=>Array.from({length:3},()=>{const t=performance.now();document.querySelector('[data-gear='+op+']').click();void document.body.offsetHeight;return performance.now()-t}).sort((a,b)=>a-b)[1],op)
   const shop=await roll('roll-shop')
   await part('treasure')
   const loot=await roll('roll-treasure')
