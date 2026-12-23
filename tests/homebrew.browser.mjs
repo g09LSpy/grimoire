@@ -247,6 +247,8 @@ async function createMonster(){
 const set2=(id,value)=>p.locator('#'+id).fill(value)
 
 async function fightWith(){
+  // Fighters stand in turn order. With even dice the higher bonus always goes first.
+  await p.evaluate(()=>{Math.random=()=>.5})
   await go('Prep')
   await click('new','Prep')
   await set2('title','Reeds at dusk')
