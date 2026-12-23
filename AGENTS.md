@@ -18,7 +18,7 @@ Start-up under 2 s, search under 100 ms at 10,000 records, smooth maps at 5,000 
 ## Order of work
 1. Audit, research and art direction (done: Folio, with a vellum day theme).
 2. Foundation (done): upgrade tests, design system, homebrew schema, split files, performance, old workbench features moved over.
-3. One tab per phase. Monsters, Combat, Campaign, Sessions, Prep, NPCs, Characters and Gear are built. Stop after each phase with screenshots and what changed.
+3. One tab per phase. Monsters, Combat, Campaign, Sessions, Prep, NPCs, Characters, Gear and Maps are built. Stop after each phase with screenshots and what changed.
 4. Sync, packaging and a full review.
 
 Work on a branch in small commits with a changelog entry. The owner approves every merge to main. Each diff gets a read-only review by someone who did not write it. Agents working at the same time must not share files.

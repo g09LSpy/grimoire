@@ -189,7 +189,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Publish new version as a preview
+      - name: Publish new version as a release
         run: |
           set -euo pipefail
           version=$(gh api "repos/$GH_REPO/contents/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)
@@ -212,6 +212,6 @@ jobs:
             android="On Android, install Grimoire-Android-arm64.apk. It updates in place from 0.8.1 on. The debug app of 0.7.0 and earlier stays beside it with its own data. Do not remove that one before your campaign is in the new app."
           fi
           sha256sum *.exe "${apks[@]}" > SHA256SUMS.txt
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Grimoire $version preview" --notes "Install $setup on Windows x64. Open Vault to check for future previews. Export a full pack before upgrading. $android" *.exe "${apks[@]}" SHA256SUMS.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --latest --title "Grimoire $version" --notes "Install $setup on Windows x64. Open Vault to check for later versions. Export a full pack before upgrading. $android" *.exe "${apks[@]}" SHA256SUMS.txt
           digest=$(gh api "repos/$GH_REPO/releases/tags/$tag" | jq -r --arg name "$setup" '.assets[] | select(.name==$name) | .digest')
           test "$digest" = "sha256:$(sha256sum "$setup" | cut -d' ' -f1)"
