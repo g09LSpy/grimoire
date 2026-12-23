@@ -1,13 +1,7 @@
 import {render,publicShapes} from './render.ts'
 import type {Chart} from './model.ts'
+import {saveFile as save} from '../../ui/save-file.ts'
 
-function save(blob:Blob,name:string){
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(blob)
-  a.download=name
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-}
 
 async function raster(svg:Blob){
   const img=new Image()

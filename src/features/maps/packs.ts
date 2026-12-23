@@ -1,3 +1,4 @@
+import {saveFile} from '../../ui/save-file.ts'
 type Stamp={id:string,name:string,tags:string[],png:string}
 type Pack={format:'grimoire-stamps',version:1,items:Stamp[]}
 const maxBytes=24*1024*1024,perPage=12
@@ -192,8 +193,7 @@ export function packs(root:HTMLElement,choose:(png:string)=>void,message:(s:stri
     if(!items.length||items.length>512)return message('Filter the library to 1–512 stamps.')
     const blob=new Blob([JSON.stringify({format:'grimoire-stamps',version:1,items})],{type:'application/json'})
     if(blob.size>maxBytes)return message('Filter the library to export less than 24 MiB.')
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='grimoire-stamps.json';a.click()
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    saveFile(blob,'grimoire-stamps.json').then(said=>said&&message(said)).catch(fail)
   }
   save([]).catch(fail)
   return {

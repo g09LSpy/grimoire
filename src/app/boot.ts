@@ -1,6 +1,7 @@
 // The <dm-journal> element: global event wiring, first load and the offline worker.
 import {revise} from '../core/journal.ts'
 import {bridge} from '../features/characters/tracker-bridge.ts'
+import {allowEveryFile} from '../ui/save-file.ts'
 import {act} from './actions.ts'
 import {load,put,switchCampaign} from './changes.ts'
 import {askDiscard,changedDialog,closeDialog,dialog,error,notify} from './dialog.ts'
@@ -64,6 +65,7 @@ function registerOfflineWorker(){
 export class Journal extends HTMLElement {
   connectedCallback(){
     document.addEventListener('click',onClick)
+    document.addEventListener('click',allowEveryFile,true)
     document.addEventListener('keydown',onKey)
     this.onchange=onChange
     load().then(()=>{

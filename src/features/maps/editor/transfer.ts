@@ -4,23 +4,23 @@ import {download} from '../export.ts'
 import {floorScene} from '../floors.ts'
 import {publicShapes} from '../render.ts'
 import {heightImage} from '../workshop.ts'
+import {saveFile} from '../../../ui/save-file.ts'
 import {highlight} from './camera.ts'
 import {build} from './edits.ts'
 import {inZoom,type Session} from './session.ts'
 
-export function exportImage(ed:Session){
+const tell=(ed:Session,said?:string)=>{if(said)ed.message(said)}
+
+export async function exportImage(ed:Session){
   const {chart,el}=ed
   const shapes=publicShapes(chart.shapes,chart.sheets).filter(s=>inZoom(ed,s))
-  return download(floorScene({...chart,grid:chart.grid&&!el('omitGrid').checked,shapes},false),
-    el('format').value,+el('density').value,el('alphaPaper').checked,+el('pixelWidth').value)
+  tell(ed,await download(floorScene({...chart,grid:chart.grid&&!el('omitGrid').checked,shapes},false),
+    el('format').value,+el('density').value,el('alphaPaper').checked,+el('pixelWidth').value))
 }
 
 export async function exportBundle(ed:Session){
   const stamps=ed.el('includeStamps').checked?ed.library.selection():undefined
-  const url=URL.createObjectURL(await pack(ed.chart,stamps))
-  const link=document.createElement('a')
-  link.download='atlas.grimoiremap';link.href=url
-  link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+  tell(ed,await saveFile(await pack(ed.chart,stamps),'atlas.grimoiremap'))
 }
 
 export function importBundle(ed:Session,file:File){

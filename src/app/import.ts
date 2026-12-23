@@ -34,7 +34,8 @@ async function prepare(){
   const old=$<HTMLInputElement>('#old')?.checked
   const name=val('name').trim()
   if([file,old,val('paste').trim()].filter(Boolean).length!==1)throw Error('Choose exactly one source.')
-  if(file&&file.size>128*1024*1024)throw Error('File exceeds 128 MiB.')
+  // A pack has its own limit, and is read piece by piece.
+  if(file&&!/\.grimoirepack$/i.test(file.name)&&file.size>128*1024*1024)throw Error('File exceeds 128 MiB.')
   const {records,assets,legacy}=await readSource({file,old})
   if(!records.length)throw Error('No entries found.')
   if(name&&!campaign()&&!records.some(r=>r.kind==='Campaign'))records.unshift(entry('Campaign',name))

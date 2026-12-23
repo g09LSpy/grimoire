@@ -20,3 +20,6 @@ src-tauri/icons/
 *.grimoirepack
 *.keystore
 *.jks
+*.p12
+*.apk
+*android-key*

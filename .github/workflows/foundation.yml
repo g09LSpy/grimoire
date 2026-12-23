@@ -71,18 +71,29 @@ jobs:
           # The CLI template targets API 37, absent from this runner's stable SDK index.
           sed -i -E 's/(compileSdk|targetSdk) = 37/\1 = 36/g' src-tauri/gen/android/app/build.gradle.kts
       - run: npm run tauri -- icon seal512.png
-      - name: Build ARM64 debug APK and check its contents
+      - name: Build ARM64 APK and check its contents
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          npm run tauri -- android build --ci --debug --apk --target aarch64
-          apk=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*debug.apk' -print -quit)
+          scripts/android-build.sh --target aarch64
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*release-unsigned.apk' -print -quit)
           test -s "$apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-contents.txt"
           grep -E '^lib/arm64-v8a/libgrimoire_lib\.so$' "$RUNNER_TEMP/apk-contents.txt"
+          cp "$apk" "$RUNNER_TEMP/unsigned.apk"
+      - name: Sign the APK
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+        run: |
           mkdir artifacts
-          cp "$apk" artifacts/Grimoire-Android-arm64-debug.apk
+          if [ -n "$ANDROID_KEY" ]; then
+            scripts/sign-apk.sh "$RUNNER_TEMP/unsigned.apk" artifacts/Grimoire-Android-arm64.apk
+          else
+            echo '::warning::No ANDROID_KEY secret, so this build has no Android app. See docs/application/ANDROID.md.'
+            echo 'This build has no Android app, because the signing key is not set up. See docs/application/ANDROID.md.' > artifacts/NO-ANDROID-APP.txt
+          fi
       - name: Build Windows installer and standalone executable
         if: runner.os == 'Windows'
         shell: pwsh
@@ -98,9 +109,73 @@ jobs:
           Copy-Item -LiteralPath $setup[0].FullName -Destination artifacts/
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Grimoire-${{ runner.os == 'Windows' && 'Windows-x64' || 'Android-arm64-debug' }}
+          name: Grimoire-${{ runner.os == 'Windows' && 'Windows-x64' || 'Android-arm64' }}
           path: artifacts/
           if-no-files-found: error
+          retention-days: 7
+
+  # An emulator installs one version, brings in a campaign, saves a pack, updates in place and looks for the campaign.
+  android-update:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+      - run: rustup default stable
+      - name: Start the emulator
+        run: |
+          # The two tools look for virtual devices in different places unless this says where.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME" screenshots
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools "system-images;android-34;google_apis;x86_64" > /dev/null
+          sudo chmod 666 /dev/kvm
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n test -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > screenshots/emulator.log 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 screenshots/emulator.log; exit 1; }
+      - name: Build two versions for the emulator
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" > /dev/null
+          export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          npm run tauri -- android init --ci
+          sed -i -E 's/(compileSdk|targetSdk) = 37/\1 = 36/g' src-tauri/gen/android/app/build.gradle.kts
+          npm run tauri -- icon seal512.png
+          mkdir apks
+          for version in 0.9.1 0.9.2; do
+            scripts/android-build.sh --target x86_64 --features devtools --config "{\"version\":\"$version\"}"
+            cp "$(find src-tauri/gen/android/app/build/outputs/apk -name '*release-unsigned.apk' -print -quit)" "apks/$version.apk"
+          done
+          for name in one two; do
+            password=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/$name.p12" -storetype PKCS12 -storepass "$password" -alias grimoire -keyalg RSA -keysize 2048 -validity 30 -dname CN=Test
+            printf '%s:%s' "$password" "$(base64 -w0 "$RUNNER_TEMP/$name.p12")" > "$RUNNER_TEMP/$name.key"
+          done
+          export GRIMOIRE_TEST_KEY=1
+          ANDROID_KEY=$(cat "$RUNNER_TEMP/one.key") scripts/sign-apk.sh apks/0.9.1.apk apks/first.apk
+          ANDROID_KEY=$(cat "$RUNNER_TEMP/one.key") scripts/sign-apk.sh apks/0.9.2.apk apks/update.apk
+          ANDROID_KEY=$(cat "$RUNNER_TEMP/two.key") scripts/sign-apk.sh apks/0.9.2.apk apks/foreign.apk
+      - run: node tests/android.mjs apks
+        env:
+          GRIMOIRE_SHOTS: screenshots
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: Grimoire-android-test
+          path: screenshots/
+          if-no-files-found: ignore
           retention-days: 7
 
   preview:
@@ -125,11 +200,18 @@ jobs:
             exit 0
           fi
           gh run download "$GITHUB_RUN_ID" -n Grimoire-Windows-x64 -D files
-          gh run download "$GITHUB_RUN_ID" -n Grimoire-Android-arm64-debug -D files
+          gh run download "$GITHUB_RUN_ID" -n Grimoire-Android-arm64 -D files
           cd files
           setup="Grimoire_${version}_x64-setup.exe"
           test -s "$setup"
-          sha256sum *.exe *.apk > SHA256SUMS.txt
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Grimoire $version preview" --notes "Install $setup on Windows x64. Open Vault to check for future previews. Export a full pack before upgrading. Android is a debug build and may use a different signing key." *.exe *.apk SHA256SUMS.txt
+          # Without the fixed key there is no Android file: a phone could never update it.
+          shopt -s nullglob
+          apks=(*.apk)
+          android="Android is not part of this release."
+          if [ ${#apks[@]} -gt 0 ]; then
+            android="On Android, install Grimoire-Android-arm64.apk. It updates in place from 0.8.1 on. The debug app of 0.7.0 and earlier stays beside it with its own data. Do not remove that one before your campaign is in the new app."
+          fi
+          sha256sum *.exe "${apks[@]}" > SHA256SUMS.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Grimoire $version preview" --notes "Install $setup on Windows x64. Open Vault to check for future previews. Export a full pack before upgrading. $android" *.exe "${apks[@]}" SHA256SUMS.txt
           digest=$(gh api "repos/$GH_REPO/releases/tags/$tag" | jq -r --arg name "$setup" '.assets[] | select(.name==$name) | .digest')
           test "$digest" = "sha256:$(sha256sum "$setup" | cut -d' ' -f1)"
