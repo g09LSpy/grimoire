@@ -74,6 +74,8 @@ test('every painting of the app has a name, a group and a shape',()=>{
   }
   assert.equal(groups.reduce((n,[id])=>n+findPlates(id,'').length,0),plates.length)
   assert.ok(findPlates('creatures','hydra').length)
+  assert.deepEqual(findPlates('','dwarf-smith'),findPlates('','dwarf smith'))
+  assert.ok(findPlates('','dwarf-smith').length)
   assert.deepEqual(findPlates('','no such thing at all'),[])
 })
 test('a cut keeps its shape and stays within the picture',()=>{
