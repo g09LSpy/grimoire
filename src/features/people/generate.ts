@@ -124,7 +124,7 @@ function set(c:Chance,d:Draft,key:Key){
     case 'name':{
       // Two people of one name would make every link to them unclear.
       const taken=new Set(c.rows.map(r=>r.title.toLowerCase()))
-      for(let tries=0;tries<6;tries++){v.name=newName(c,v);if(!taken.has(v.name.toLowerCase()))break}
+      for(let tries=0;tries<30;tries++){v.name=newName(c,v);if(!taken.has(v.name.toLowerCase()))break}
       break
     }
     case 'stats':v.stats=newStats(c,d);break

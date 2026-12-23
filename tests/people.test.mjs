@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {entry} from '../src/core/journal.ts'
 import {gaps,fillDraft,giveFace,rebase,plateOf,save,valuesOf} from '../src/features/people/record.ts'
 import {addBond,faceOf,faces,follow,keys,lock,newPerson,ownFace,reroll,rerollBond,rollAll,suits} from '../src/features/people/generate.ts'
-import {linkedText} from '../src/features/people/bonds.ts'
+import {linkedText,same} from '../src/features/people/bonds.ts'
 import {wordTables} from '../src/features/people/words.ts'
 import {nameTables} from '../src/features/people/names.ts'
 import {tableLibrary} from '../src/features/tables/sources.ts'
@@ -91,6 +91,11 @@ test('a tie follows the words as they were typed',()=>{
   assert.equal(linkedText({text:'Hates Oda Brandt.'},rows),'Hates Oda Brandt.')
   assert.equal(linkedText({text:'Hates [[Oda Brand]].'},rows),'Hates [[Oda Brand]].')
   assert.equal(linkedText({text:'Pays $& to Oda Brand.'},rows),'Pays $& to [[Oda Brand]].')
+})
+test('the same sentence about somebody else is recognised, also with the name in it twice',()=>{
+  const line='Plays cards with @ every week, and knows that @ cheats.'
+  assert.ok(same(line.replaceAll('@','Reed'),line))
+  assert.ok(!same('Has a twin, Hild.',line))
 })
 test('filling the gaps writes only what was missing',()=>{
   const old=entry('NPCs','Oda Brand','Keeps the ferry.',{Race:'Dwarf',Motives:'Peace',Weather:'Fog',Relationships:'Sister of nobody.',dossier:{'Hand written':'yes',Secrets:'She sold the bell.'},relations:[{role:'Ally',id:'x'}]})

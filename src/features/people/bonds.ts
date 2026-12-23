@@ -79,7 +79,7 @@ export function newBond({rows,rng,stranger,self}:BondNeeds,taken:Bond[]=[]):Bond
   return {key:'b'+Math.floor(rng()*1e12).toString(36),role,text:text.replaceAll('@',()=>name),target:target?.id}
 }
 // The same sentence about somebody else.
-const same=(text:string,line:string)=>{const [a,b='']=line.split('@');return a.length>8&&text.startsWith(a)&&text.endsWith(b.split('@').at(-1)!)}
+export const same=(text:string,line:string)=>{const parts=line.split('@');return parts[0].length>8&&text.startsWith(parts[0])&&text.endsWith(parts.at(-1)!)}
 
 const word=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
 const names=(title:string)=>new RegExp(`(?<![\\p{L}\\p{N}])${word(title)}(?![\\p{L}\\p{N}])`,'u')
