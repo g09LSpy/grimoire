@@ -5,17 +5,21 @@ import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {custom} from '../library/data.ts'
 import {classFacts,type derive} from './engine.ts'
 import type {Hero} from './draft.ts'
+import {resourcesOf,type Resource} from './resources.ts'
 
 export type Reset='none'|'short'|'long'
-/** `field` is the workbench field the counter came from. `text` is a value that is not a number. */
-export type Counter={id:string,name:string,current:number,max:number|null,reset:Reset,field?:string,text?:string}
+/** `regain` comes back on a Short Rest when that does not bring back all. An id that starts with `res:` belongs to a class,
+ * species or feat, and its name and maximum follow the level.
+ * `field` is the workbench field the counter came from. `text` is a value that is not a number. */
+export type Counter={id:string,name:string,current:number,max:number|null,reset:Reset,regain?:number,field?:string,text?:string}
 export type Trackers={
   // null means full, as an empty "Current HP" always has.
   hp:number|null,temp:number,conditions:string,
   slots:number[],pact:number,dice:Record<string,number>,
   successes:number,failures:number,inspired:boolean,exhaustion:number,counters:Counter[]
 }
-export type Limits={hp:number,slots:number[],pact:number,pactLevel:number,dice:Record<string,number>}
+export type Limits={hp:number,slots:number[],pact:number,pactLevel:number,dice:Record<string,number>,resources?:Resource[],
+  /** A Ranger of level 10 loses a level of Exhaustion on a Short Rest too. */ tireless?:boolean}
 
 export const conditionNames=['Blinded','Charmed','Deafened','Frightened','Grappled','Incapacitated','Invisible','Paralyzed',
   'Petrified','Poisoned','Prone','Restrained','Stunned','Unconscious']
@@ -54,7 +58,8 @@ export function hitDice(levels:string[]){
 
 export function limits(hero:Hero,d:ReturnType<typeof derive>):Limits{
   const pact=/^(\d+) × level (\d+)/.exec(d.pact)
-  return {hp:d.hp,slots:d.slots,pact:Number(pact?.[1]||0),pactLevel:Number(pact?.[2]||0),dice:hitDice(hero.levels)}
+  return {hp:d.hp,slots:d.slots,pact:Number(pact?.[1]||0),pactLevel:Number(pact?.[2]||0),dice:hitDice(hero.levels),
+    resources:resourcesOf(hero,d),tireless:hero.levels.filter(l=>l==='Ranger').length>=10}
 }
 
 const pools=(max:Limits)=>Object.entries(max.dice).sort(([a],[b])=>+b.slice(1)-+a.slice(1))
@@ -86,6 +91,17 @@ function readCounter(raw:any):Counter|undefined{
     reset:['short','long'].includes(raw.reset)?raw.reset:'none',
     ...(typeof raw.field==='string'?{field:raw.field}:{}),...(typeof raw.text==='string'?{text:raw.text}:{})
   }
+}
+
+export const isResource=(c:Counter)=>c.id.startsWith('res:')
+/** The counters of the class first, then the DM's own. What was spent stays spent when the maximum changes. */
+function withResources(kept:Counter[],resources:Resource[]=[]):Counter[]{
+  const own=kept.filter(c=>!isResource(c)),taken=new Set(own.map(c=>c.name.trim().toLowerCase()))
+  // A counter the DM made by hand under the same name goes first.
+  return [...resources.filter(r=>!taken.has(r.name.toLowerCase())).map(r=>{
+    const before=kept.find(c=>c.id===r.id),spent=before?Math.max(0,(before.max??r.max)-before.current):0
+    return {id:r.id,name:r.name,max:r.max,reset:r.reset as Reset,current:Math.max(0,r.max-spent),...(r.regain?{regain:r.regain}:{})}
+  }),...own]
 }
 
 type Fields=Record<string,unknown>
@@ -120,7 +136,8 @@ export function readTrackers(row:Row|undefined,hero:Hero,max:Limits):Trackers{
     conditions:hero.conditions||(known?'':text(fields.Conditions)),
     slots:Array.from({length:9},(_,i)=>whole(s.slots?.[i],99)),pact:whole(s.pact,99),dice,
     successes:whole(s.successes,3),failures:whole(s.failures,3),inspired:s.inspired===true,
-    exhaustion:whole(s.exhaustion,6),counters:counters.slice(0,60).map(readCounter).filter(c=>c!==undefined)
+    exhaustion:whole(s.exhaustion,6),
+    counters:withResources(counters.slice(0,120).map(readCounter).filter(c=>c!==undefined),max.resources)
   }
 }
 
@@ -174,14 +191,16 @@ function describe(before:Trackers,after:Trackers,max:Limits){
   after.counters.forEach((c,i)=>say(c.name,before.counters[i].current,c.current))
   return out
 }
-const renew=(t:Trackers,resets:Reset[])=>
-  t.counters.map(c=>resets.includes(c.reset)?{...c,current:c.max??0}:c)
+const renew=(t:Trackers,resets:Reset[])=>t.counters.map(c=>resets.includes(c.reset)?{...c,current:c.max??0}:
+  // Rage, Channel Divinity and their like bring back one use on a Short Rest.
+  c.regain?{...c,current:Math.max(c.current,Math.min(c.max??0,c.current+c.regain))}:c)
 
 /** One hour. Hit Dice are spent by choice, `healed` is what they brought back. */
 export function shortRest(t:Trackers,max:Limits,spend:Record<string,number>={},healed=0):Rest{
   const dice={...t.dice}
   for(const [die,n] of pools(max))dice[die]=clamp((dice[die]||0)+whole(spend[die],20),0,Math.max(n,dice[die]||0))
-  const next={...heal(t,max,whole(healed)),dice,pact:0,counters:renew(t,['short'])}
+  const next={...heal(t,max,whole(healed)),dice,pact:0,counters:renew(t,['short']),
+    exhaustion:Math.max(0,t.exhaustion-(max.tireless?1:0))}
   return {kind:'short',next,changes:describe(t,next,max),problem:hitPoints(t,max)?'':awake}
 }
 

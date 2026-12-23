@@ -104,6 +104,7 @@ export function rebuild(r:Row,data:Catalog):Rebuilt{
   const spellNotes=spells(c,text('Cantrips and spells'),data,notes)
   c.features=[text('Features and traits'),labelled('Attacks',f['Attacks and damage']),labelled('Spells',spellNotes)]
     .filter(Boolean).join('\n\n')
+  c.settled=c.levels.length
   numbers(c,f)
   const story=text('Backstory')
   const body=story&&!r.body.includes(story)?[r.body,'## Backstory\n'+story].filter(s=>s.trim()).join('\n\n'):r.body

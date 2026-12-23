@@ -37,16 +37,3 @@ export function levels(b:Builder){
     '<p>Review class choices, prerequisites, feats, ability increases and spells after each level. '+
     'Add later increases to base scores.</p>'+gained(b)+lore(b.data,c,'classes',b.nextClass)
 }
-
-// A stored roll of 0 means the average.
-export function addLevel(c:Hero,name:string,hpMode:string){
-  if(c.levels.length>=20)return false
-  const die=classFacts(name)?.die??8
-  c.levels.push(name)
-  c.rolls.push(hpMode==='Roll'?1+Math.floor(Math.random()*die):0)
-  return true
-}
-
-export function removeLevel(c:Hero){
-  if(c.levels.length>1){c.levels.pop();c.rolls.pop()}
-}

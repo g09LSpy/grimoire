@@ -1,6 +1,8 @@
 // Rules applied while building a character. They change the hero they are given and nothing else.
-import {abilities as A,classFacts,cost,derive,roll} from './engine.ts'
+import {abilities as A,classFacts,cost,countLevels,derive,officialSubclasses,roll,subclassIn} from './engine.ts'
 import {origin} from './catalog.ts'
+import {chooseSubclass,forgetChoices,reconcile,setStart,startScores,suggest} from './growth.ts'
+import {openChoices} from './choices.ts'
 import {weaponAttack} from '../../homebrew/calc.ts'
 import {standard,type Hero} from './draft.ts'
 import {list,names,optionBrew,shared,type Catalog} from './lists.ts'
@@ -31,18 +33,19 @@ function castingFor(k:string,primary:string){
 }
 
 export function chooseClass(c:Hero,k:string){
-  c.levels[0]=k;c.subclass=''
+  const {[c.levels[0]]:_old,...paths}=c.paths
+  c.levels[0]=k;c.paths=c.levels.includes(Object.keys(paths)[0])?paths:{};c.subclass=Object.values(c.paths)[0]??''
   const primary=classFacts(k)?.primary??'STR'
   c.casting=castingFor(k,primary)
   c.weaponAbility=primary==='DEX'?'DEX':'STR'
   if(c.method!=='Standard array')return
   const order=[...new Set([primary,'CON','DEX',...A])].filter(a=>A.includes(a))
-  c.scores=A.map(a=>standard[order.indexOf(a)])
+  setStart(c,A.map(a=>standard[order.indexOf(a)]))
 }
 
 // A subclass can bring spellcasting to a class that has none.
 export function setSubclass(c:Hero,subclass:string,data:Catalog){
-  c.subclass=subclass
+  chooseSubclass(c,data,subclass)
   const own=optionBrew(data,c,'subclasses',subclass,'subclass')
   if(own?.casting?.ability&&!classFacts(own.parent??'')?.casting)c.casting=own.casting.ability
 }
@@ -69,7 +72,7 @@ export function setShield(c:Hero,on:boolean,own?:{title:string,bonus:number}){
 export type Dice={formula:string,low:number,high:number}
 export function rollScores(c:Hero,{formula,low,high}:Dice){
   const result=roll(formula,low,high||Infinity)
-  c.scores=result.scores;c.history=[...c.history,...result.history].slice(-150);c.method='Rolled'
+  setStart(c,result.scores);c.history=[...c.history,...result.history].slice(-150);c.method='Rolled'
 }
 
 function randomGear(c:Hero){
@@ -87,42 +90,52 @@ export function randomize(b:Quick){
     b.title=pick(['Eira','Tarn','Dara','Orrin','Yara','Bram','Vesper','Iven'])+' '+
       pick(['Reed','Blackthorn','of the Vale','Ashfall','Grey','Foxglove'])
   }
-  const old=c.scores.slice()
+  const old=startScores(c)
   if(!locks.has('Class')){
+    forgetChoices(c)
+    c.spells=[]
     b.nextClass=any('classes')
     chooseClass(c,b.nextClass)
   }
   if(!locks.has('Species'))c.species=any('species')
   if(!locks.has('Background'))setBackground(c,any('backgrounds'))
   if(!locks.has('Equipment'))randomGear(c)
-  if(locks.has('Scores'))c.scores=old
+  if(locks.has('Scores'))setStart(c,old)
   else rollScores(c,b)
+  reconcile(c,data)
+  suggest(c,data)
 }
 
 const hasLevels=(c:Hero,k:string,n:number)=>c.levels.filter(v=>v===k).length>=n
 
 export function warnings(c:Hero,title:string,data:Catalog):string[]{
-  const out:string[]=[],o=origin(c.background),points=cost(c.scores)
+  const out:string[]=[],o=origin(c.background),start=startScores(c),points=cost(start)
   if(!title.trim())out.push('Enter a name before saving.')
   if(c.method==='Point buy'&&points!==27)out.push(points>27?'Point buy exceeds 27 or a score is outside 8–15.':'Unspent points remain.')
-  if(c.method==='Standard array'&&[...c.scores].sort((a,b)=>b-a).join()!==standard.join()){
+  if(c.method==='Standard array'&&[...start].sort((a,b)=>b-a).join()!==standard.join()){
     out.push('Standard array requires 15, 14, 13, 12, 10 and 8.')
   }
   if(c.bonus.reduce((a,b)=>a+b,0)!==3||c.bonus.some((n,i)=>n<0||n>2||n&&!o.abilities.includes(A[i]))){
     out.push('Check background increases. Use +2 and +1 or three +1s from the listed abilities.')
   }
-  if(c.scores.some((n,i)=>n+c.bonus[i]>20||n+c.bonus[i]<1))out.push('Check scores outside 1–20.')
+  // Epic Boons go past 20, and so do the last levels of a Barbarian and a Monk.
+  const top=c.feats.some(f=>/^Boon /.test(f))?30:hasLevels(c,'Barbarian',20)||hasLevels(c,'Monk',20)?25:20
+  if(c.scores.some((n,i)=>n+c.bonus[i]>top||n+c.bonus[i]<1))out.push('Check scores outside 1–'+top+'.')
   if(c.expertise.some(s=>!c.proficient.includes(s)))out.push('Expertise selected without proficiency.')
   if(c.levels.some(k=>!classFacts(k)))out.push('Custom classes use d8 and manual overrides.')
-  if(c.levels.some(k=>hasLevels(c,k,3))&&!c.subclass)out.push('Choose a subclass for level 3.')
-  if(c.subclass&&!list(data,c,'subclasses').some(r=>r.title===c.subclass&&hasLevels(c,r.parent,3))){
+  const known=list(data,c,'subclasses'),chosen=[...new Set([...Object.values(c.paths),c.subclass])].filter(Boolean)
+  const bare=Object.entries(countLevels(c.levels)).filter(([k,n])=>n>=3&&!subclassIn(c,k)).map(([k])=>k)
+  if(bare.some(k=>Object.values(officialSubclasses).includes(k)||known.some(r=>r.parent===k)||!chosen.length))out.push('Choose a subclass for level 3.')
+  if(chosen.some(s=>!known.some(r=>r.title===s&&hasLevels(c,r.parent,3)))){
     out.push('Check subclass against class levels.')
   }
   if(c.current!==''&&(+c.current>derive(c).hp||+c.current<0))out.push('Current HP is outside the normal range.')
+  const open=openChoices(c,data).filter(x=>x.kind!=='subclass').map(x=>x.name)
+  if(open.length)out.push('Still to choose under Levels & choices: '+open.slice(0,3).join(', ')+(open.length>3?' and '+(open.length-3)+' more':'')+'.')
   return out
 }
 
 export function saveProblem(c:Hero,title:string):{tab:number,message:string}|undefined{
   if(!title.trim())return {tab:0,message:'Enter a character name.'}
-  if(c.method==='Point buy'&&cost(c.scores)>27)return {tab:2,message:'Use 27 points or less, or choose Manual.'}
+  if(c.method==='Point buy'&&cost(startScores(c))>27)return {tab:2,message:'Use 27 points or less, or choose Manual.'}
 }

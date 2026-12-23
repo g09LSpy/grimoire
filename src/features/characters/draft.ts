@@ -3,11 +3,15 @@ import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {derive} from './engine.ts'
 import {referencesFor,type Catalog} from './lists.ts'
+import type {ChoiceKind} from './choices.ts'
 import {limits,readTrackers,storedTrackers} from './trackers.ts'
 
 export const standard=[15,14,13,12,10,8]
 export const groups=['classes','subclasses','species','backgrounds','feats','spells','features']
 export type Brew={group:string,title:string,body:string,parent:string}
+
+/** One choice and what it gave. `raise` is what it added to the six scores, `had` what the sheet had already. */
+export type Growth={kind:ChoiceKind,picks:string[],raise?:number[],had?:string[]}
 
 export const blank=()=>({
   type:'PC',player:'',levels:['Fighter'],species:'Human',background:'Soldier',subclass:'',scores:standard.slice(),
@@ -15,7 +19,10 @@ export const blank=()=>({
   portrait:'',temporary:'',movement:'',hitDice:'',progress:'',attuned:'',defenses:'',goals:'',relationships:'',
   equipment:'',mastery:'',languages:'Common',conditions:'',resources:'',features:'',current:'',secrets:'',hooks:'',beats:'',
   proficient:[] as string[],expertise:[] as string[],feats:[] as string[],spells:[] as string[],history:[] as string[],
-  overrides:{} as Record<string,number>,rolls:[0],brew:[] as Brew[],method:'Standard array'
+  overrides:{} as Record<string,number>,rolls:[0],brew:[] as Brew[],method:'Standard array',
+  // Since 0.13.0. What a choice gives stands in the fields above, so an older version still counts right without these.
+  paths:{} as Record<string,string>,growth:{} as Record<string,Growth>,/** Levels whose choices were made by hand. */ settled:0,
+  wishes:'',spotlight:''
 })
 export type Hero=ReturnType<typeof blank>
 
@@ -33,6 +40,19 @@ function readList(key:string,v:unknown):unknown[]{
   return v.slice()
 }
 
+const reserved=(k:string)=>Object.hasOwn(Object.prototype,k)
+const own=(v:unknown)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.entries(v).filter(([k])=>!reserved(k)).slice(0,500):[]
+const kinds:ChoiceKind[]=['feat','skill','expertise','option','spell','language','subclass','mastery','raise']
+const texts=(v:unknown)=>Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,50) as string[]:[]
+function readGrowth(v:unknown):Record<string,Growth>{
+  return Object.fromEntries(own(v).flatMap(([id,g]):[string,Growth][]=>{
+    if(!kinds.includes(g?.kind)||!texts(g.picks).length)return []
+    const raise=Array.isArray(g.raise)&&g.raise.length===6&&g.raise.every((n:unknown)=>Number.isInteger(n)&&Math.abs(n as number)<=30)?g.raise.slice():undefined
+    const had=texts(g.had)
+    return [[id,{kind:g.kind,picks:texts(g.picks),...(raise?{raise}:{}),...(had.length?{had}:{})}]]
+  }))
+}
+
 // Accept only known keys with the expected types. Stored and imported heroes are untrusted.
 export function read(raw:any):Hero{
   const c:any=blank()
@@ -42,13 +62,16 @@ export function read(raw:any):Hero{
     if(v===undefined)continue
     if(Array.isArray(c[key]))c[key]=readList(key,v)
     else if(key==='overrides'){
-      c.overrides=Object.fromEntries(Object.entries(v).filter(([k,n])=>Number.isFinite(n)&&!Object.hasOwn(Object.prototype,k)))
-    }else if(typeof v===typeof c[key])c[key]=v
+      c.overrides=Object.fromEntries(Object.entries(v).filter(([k,n])=>Number.isFinite(n)&&!reserved(k)))
+    }else if(key==='paths')c.paths=Object.fromEntries(own(v).filter(([,n])=>typeof n==='string'))
+    else if(key==='growth')c.growth=readGrowth(v)
+    else if(typeof v===typeof c[key])c[key]=v
   }
-  const reserved=(k:string)=>Object.hasOwn(Object.prototype,k)
   if(c.scores.length!==6||c.bonus.length!==6||!c.levels.length||c.levels.length>20||c.levels.some(reserved)){
     throw Error('Invalid scores or levels.')
   }
+  // Before 0.13.0 nothing was remembered, so every level counts as done by hand.
+  c.settled=Number.isInteger(raw.settled)?Math.max(0,Math.min(c.levels.length,raw.settled)):c.levels.length
   return c
 }
 
