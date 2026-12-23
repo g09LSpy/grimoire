@@ -1,6 +1,7 @@
 // Every `data-action` button ends up here.
 import {escape as e,revise} from '../core/journal.ts'
 import * as tools from '../features/campaign/editor.ts'
+import {plateOf} from '../features/campaign/ui.ts'
 import {bridge} from '../features/characters/tracker-bridge.ts'
 import * as storage from '../sync/storage.ts'
 import type {VaultRecord as Row} from '../sync/vault.ts'
@@ -49,6 +50,15 @@ async function addPicture(r:Row){
   show(await put(await tools.addUnderlay(r,imageOf(r))))
 }
 
+async function handout(r:Row){
+  closeDialog()
+  const image=imageOf(r),face=plateOf(r)
+  if(image||!face)return tools.openHandout(r,image)
+  // The licences of these portraits ask that the painter is named wherever they are shown.
+  const picture=await fetch(face.file).then(x=>x.ok?x.blob():undefined).catch(()=>undefined)
+  tools.openHandout(r,picture,`${face.title}, ${face.artist}, ${face.licence}${face.licence.startsWith('CC BY')?', changed':''}`)
+}
+
 async function ledger(){
   const rows=state.vault.records,lookup=await tools.loadGoods(rows)
   modal('Gear & coin',tools.ledgerView(rows,lookup))
@@ -94,7 +104,7 @@ export async function act(action:string,id=''):Promise<unknown>{
     // The planner of a session: "id" or "id|recap".
     case 'session':state.focus=id;state.current='Sessions';state.page=0;closeDialog();window.scrollTo(0,0);break
     case 'underlay':return addPicture(r)
-    case 'handout':closeDialog();return tools.openHandout(r,imageOf(r))
+    case 'handout':return handout(r)
     case 'details':return edit(r.kind,r,true)
     case 'ledger':return ledger()
     case 'status':showStatus(id);state.page=0;break

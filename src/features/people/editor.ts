@@ -1,0 +1,446 @@
+// The NPCs chapter: the wall of everybody, the page of one person, and the page where somebody new is made up.
+import type {Context} from '../../core/context.ts'
+import {escape as e,revise} from '../../core/journal.ts'
+import type {Asset,VaultRecord as Row} from '../../sync/vault.ts'
+import {icon} from '../../ui/components.ts'
+import {pictureUrl} from '../../ui/picture.ts'
+import {mountChapter} from '../campaign/chapters.ts'
+import {duplicate} from '../campaign/duplicate.ts'
+import {dossier,links} from '../campaign/engine.ts'
+import {bridge} from '../characters/tracker-bridge.ts'
+import {category} from '../library/data.ts'
+import {neighbour} from '../library/keys.ts'
+import {draftOf,keepDraft,patiently} from '../session/note.ts'
+import {plan,stageOf,tonight} from '../session/plan.ts'
+import {tableLibrary} from '../tables/sources.ts'
+import {addBond,follow,lock,newPerson,ownId,reroll,rerollBond,rollAll,tradeOf,type Chance,type Draft,type Key} from './generate.ts'
+import {cards,chunk,galleryView,isPerson,match,more,narrowed,wall,type Search} from './gallery-view.ts'
+import {chooseFace} from './faces.ts'
+import {bondsView,faceView,meetView,other,setLock,speciesOptions} from './meet-view.ts'
+import {npc} from './parts.ts'
+import {pageView} from './page-view.ts'
+import {fillDraft,giveFace,save as record,tiesText,valuesOf} from './record.ts'
+
+type View='people'|'meet'|'tables'
+const start=():Search=>({query:'',filters:{},cards:chunk})
+// For as long as the app runs, so that a visit to another chapter loses nothing. The person that is being made up also
+// outlives a reload.
+const memory={vault:'',view:'' as View|'',search:start(),/** Nobody was known yet, so the generator opened by itself. */ unasked:false,draft:undefined as Draft|undefined,/** The person that waits while an entry is filled in. */ aside:undefined as Draft|undefined,past:[] as Draft[],future:[] as Draft[],
+  own:new Map<string,Asset>(),recent:new Map<string,string[]>(),scroll:0,/** Said after the page is drawn again. */ focus:''}
+const mostSteps=60
+let stop=()=>{}
+
+export function mountPeople(root:HTMLElement,ctx:Context){
+  stop()
+  if(memory.vault!==bridge.vault()){
+    Object.assign(memory,{vault:bridge.vault(),view:'',search:start(),draft:undefined,aside:undefined,past:[],future:[],scroll:0})
+    memory.own.clear()
+    try{memory.draft=JSON.parse(draftOf('person'))}catch{/* None was kept. */}
+    // A picture that was not saved ended with the window.
+    if(memory.draft&&ownId(memory.draft.values.face)&&!bridge.picture(ownId(memory.draft.values.face)))memory.draft.values.face=''
+  }
+  let rows=ctx.records,shownId='',busy=false,typing=''
+  const people=()=>rows.filter(isPerson),byId=(id:string)=>rows.find(r=>r.id===id)
+  const $=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)
+  const report=(err:unknown)=>ctx.notify(err instanceof Error?err.message:String(err))
+  const homebrew=()=>rows.filter(r=>r.kind==='Homebrew'&&(r.fields.brew as {type?:unknown}|undefined)?.type==='species').map(r=>r.title)
+  const chance=():Chance=>({library:tableLibrary(rows).library,rows:rows.filter(r=>r.id!==memory.draft?.from),homebrew:homebrew(),recent:memory.recent})
+  const own=(face:string)=>{const id=ownId(face);return id?pictureUrl(memory.own.get(id)?.blob??bridge.picture(id)):undefined}
+  const now=async()=>rows=await patiently(()=>bridge.saveRows([]))
+
+  root.addEventListener('focusout',()=>{typing=''})
+
+  // ---- The frame
+  const tab=(id:View,label:string)=>`<button type="button" data-npc="tab" data-key="${id}"${id===memory.view?' aria-current="true"':''}>${label}</button>`
+  function frame(body:string){
+    root.className='people'
+    root.dataset.view=shownId?'person':memory.view
+    root.innerHTML=`<nav class="tabs" aria-label="Parts of NPCs">${tab('people','Everybody')}${tab('meet','Meet somebody')}${tab('tables','Tables')}
+      <span class="makers"><button type="button" data-action="new" data-id="NPCs" aria-label="Write one yourself">${icon('plus')}<span>Write one yourself</span></button></span></nav><div class="people-body">${body}</div>`
+  }
+  function draw(){
+    root.oninput=root.onchange=root.onsubmit=null
+    watcher.disconnect()
+    typing=''
+    const person=shownId?byId(shownId):undefined
+    if(!person)shownId=''
+    if(person)drawPerson(person)
+    else if(memory.view==='meet')drawMeet()
+    else if(memory.view==='tables'){
+      frame('<p>Names and other lists to roll on. All tables, also those that make up the people here, are in Prep under Random tables. One of your own with the same name takes the place of a table that comes with the app.</p><div id="chapter"></div>')
+      mountChapter($('#chapter')!,'NPCs',['Tables'],rows)
+    }else drawWall()
+  }
+  function go(view:View){
+    if(memory.view==='people'&&!shownId)memory.scroll=window.scrollY
+    memory.view=view
+    if(shownId){shownId='';ctx.follow()}
+    draw()
+    window.scrollTo(0,view==='people'?memory.scroll:Math.min(window.scrollY,top()))
+  }
+  /** Where this chapter begins, below the painting. */
+  const top=()=>root.getBoundingClientRect().top+window.scrollY-(document.querySelector('.bar')?.getBoundingClientRect().height??0)
+
+  // ---- Everybody
+  const watcher=new IntersectionObserver(seen=>{if(seen.some(x=>x.isIntersecting))moreCards()},{rootMargin:'900px'})
+  function watch(){
+    watcher.disconnect()
+    const b=$('#more-people button')
+    if(b)watcher.observe(b)
+  }
+  function moreCards(){
+    const box=$('#more-people')
+    if(!box?.firstChild)return
+    const hits=match(people(),memory.search),from=memory.search.cards
+    $('#crowd>.beasts')!.insertAdjacentHTML('beforeend',cards(hits.slice(from,from+chunk)))
+    memory.search.cards=from+chunk
+    box.innerHTML=more(hits.length-from-chunk)
+    watch()
+  }
+  function drawWall(){
+    frame(galleryView(people(),memory.search))
+    if(!$('.people-wall'))return
+    const search=()=>{
+      memory.search={query:$<HTMLInputElement>('[name=q]')!.value,cards:chunk,
+        filters:Object.fromEntries([...root.querySelectorAll<HTMLSelectElement>('.choices select')].map(s=>[s.name,s.value]).filter(([,v])=>v))}
+      drawCrowd()
+    }
+    root.oninput=ev=>{if((ev.target as Element).closest('.filters'))search()}
+    root.onsubmit=ev=>{
+      ev.preventDefault()
+      const [first]=match(people(),memory.search)
+      if(first)view(first.id)
+    }
+    drawCrowd()
+  }
+  function drawCrowd(){
+    const hits=match(people(),memory.search),on=Object.keys(memory.search.filters).filter(k=>k!=='sort').length
+    $('#crowd')!.innerHTML=wall(hits,memory.search.cards)
+    $('#count')!.textContent=hits.length===1?'1 person':hits.length+' people'
+    $('#narrowed')!.hidden=!narrowed(memory.search)
+    $('.filters summary span')!.textContent='Filters'+(on?' ('+on+')':'')
+    watch()
+  }
+
+  // ---- One person
+  let stats:{id:string,title:string}[]|undefined
+  const noteKey=(id:string)=>'person-note/'+id
+  function drawPerson(r:Row){
+    const evening=tonight(rows),name=valuesOf(r).stats.trim().toLowerCase()
+    const known=name?rows.find(x=>x.kind==='Monsters'&&x.title.toLowerCase()===name)??stats?.find(x=>x.title.toLowerCase()===name):undefined
+    frame(pageView(r,{rows,stats:known,note:draftOf(noteKey(r.id)),
+      evening:evening?{title:evening.title+(stageOf(evening)==='Planning'?' (being planned)':''),has:links(evening).some(l=>l.id===r.id)}:undefined}))
+    root.oninput=ev=>{const box=ev.target as HTMLTextAreaElement;if(box.name==='note')keepDraft(noteKey(r.id),box.value)}
+    root.onchange=ev=>{
+      const box=ev.target as HTMLSelectElement,key=box.dataset.standing
+      if(key)void change(r.id,x=>revise(x,{fields:{...x.fields,dossier:{...dossier(x),[key]:box.value}}}),'').catch(err=>{report(err);draw()})
+    }
+    root.onsubmit=ev=>{ev.preventDefault();void note(r.id).catch(report)}
+    if(name&&!stats)category('monsters').then(list=>{
+      stats=list.map(x=>({id:x.id,title:x.title}))
+      // Only when nothing is being typed there: the page is drawn again for one button.
+      if(root.isConnected&&shownId===r.id&&!known&&!root.contains(document.activeElement))draw()
+    }).catch(()=>{/* The name of the stat block stays plain text. */})
+  }
+  /** Changes one entry without a redraw of the app. */
+  async function change(id:string,edit:(r:Row)=>Row,message:string){
+    rows=await patiently(()=>bridge.saveRows([{id,change:edit}]))
+    if(message)ctx.notify(message)
+  }
+  async function note(id:string){
+    const box=$<HTMLTextAreaElement>('[name=note]')!,text=box.value.trim()
+    if(!text||busy)return
+    busy=true
+    try{
+      await change(id,r=>revise(r,{notes:[{text,at:new Date().toISOString(),pinned:false},...r.notes]}),'Note kept')
+      // More may have been typed while it was saved.
+      const later=box.value.trim()===text?'':box.value
+      keepDraft(noteKey(id),later)
+      if(shownId!==id||!root.isConnected)return
+      draw()
+      $<HTMLTextAreaElement>('[name=note]')!.focus({preventScroll:true})
+    }finally{busy=false}
+  }
+  function view(id:string,follows=true){
+    if(!byId(id))return
+    if(!shownId&&memory.view==='people')memory.scroll=window.scrollY
+    shownId=id
+    if(follows)ctx.follow(id)
+    draw()
+    window.scrollTo(0,top())
+    $('.person-page h2')?.focus({preventScroll:true})
+  }
+  function leave(){
+    const id=shownId
+    shownId=''
+    if(memory.view!=='people')memory.view='people'
+    draw()
+    window.scrollTo(0,memory.scroll)
+    $(`[data-npc=view][data-key="${CSS.escape(id)}"]`)?.focus({preventScroll:true})
+  }
+
+  // ---- Somebody new
+  function put(next:Draft,step=true){
+    if(step)memory.unasked=false
+    if(step&&memory.draft){
+      memory.past=[...memory.past,memory.draft].slice(-mostSteps)
+      memory.future=[]
+    }
+    memory.draft=next
+    keepDraft('person',JSON.stringify(next))
+  }
+  function drawMeet(){
+    if(memory.draft?.from&&!byId(memory.draft.from))memory.draft=undefined
+    if(!memory.draft)put(newPerson(chance()),false)
+    const d=memory.draft!,filled=d.from?byId(d.from):undefined
+    frame(meetView(d,{homebrew:homebrew(),own,filling:filled?.title,ties:filled?tiesText(filled).replace(/\[\[([^\]]+)\]\]/g,'$1'):undefined,back:!!memory.past.length,forward:!!memory.future.length}))
+    root.oninput=onType
+    root.onchange=onPick
+  }
+  /** Brings what is on the page in step with the draft. Fields stay, so the cursor and a click that is under way do too. */
+  function sync(before?:Draft){
+    const d=memory.draft!
+    if(before&&(before.bonds.length!==d.bonds.length||before.bonds.some((b,i)=>b.key!==d.bonds[i].key)))$('#bonds')!.innerHTML=bondsView(d)
+    for(const box of root.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('[data-person]')){
+      const key=box.dataset.person!,value=d.bonds.find(b=>b.key===key)?.text??d.values[key as Key]??''
+      if(box instanceof HTMLSelectElement&&![...box.options].some(o=>o.value===value)){
+        const option=new Option(value,value)
+        box.add(option,0)
+      }
+      if(box.value!==value)box.value=value
+    }
+    for(const b of root.querySelectorAll<HTMLElement>('[data-npc=lock]')){
+      const key=b.dataset.key!,on=d.locks.includes(key as Key)||!!d.bonds.find(x=>x.key===key)?.locked
+      if((b.getAttribute('aria-pressed')==='true')!==on)setLock(b,on)
+    }
+    if(!before||before.values.face!==d.values.face||before.values.species!==d.values.species)$('#sitter')!.innerHTML=faceView(d,own)
+    const where=$<HTMLSelectElement>('[name=where]')
+    if(where)where.value=d.where
+    $<HTMLButtonElement>('[data-npc=undo]')!.disabled=!memory.past.length
+    $<HTMLButtonElement>('[data-npc=redo]')!.disabled=!memory.future.length
+  }
+  function apply(next:Draft){
+    const before=memory.draft
+    typing=''
+    put(next)
+    sync(before)
+  }
+  function step(from:Draft[],to:Draft[]){
+    const next=from.pop(),before=memory.draft
+    if(!next)return
+    to.push(before!)
+    typing=''
+    put(next,false)
+    sync(before)
+  }
+  function onType(ev:Event){
+    const box=ev.target as HTMLInputElement,key=box.dataset.person,d=memory.draft!
+    if(!key||box instanceof HTMLSelectElement)return
+    const next=lock(d,key,true),bond=next.bonds.find(b=>b.key===key)
+    if(bond)bond.text=box.value
+    else next.values[key as Key]=box.value
+    // One step back for everything typed in a field in one go.
+    put(next,typing!==key)
+    typing=key
+    sync(d)
+  }
+  function onPick(ev:Event){
+    const box=ev.target as HTMLSelectElement,d=memory.draft!
+    if(!(box instanceof HTMLSelectElement))return
+    if(box.name==='where'){
+      const next={...d,where:box.value}
+      // The place decides what they do there, unless that is kept.
+      apply(d.locks.includes('calling')||!box.value||box.value===d.trade?next:reroll(chance(),next,'calling'))
+      return
+    }
+    const key=box.dataset.person as Key
+    if(!key)return
+    if(key==='species'&&box.value===other)return ownSpecies(box)
+    const next=lock(d,key,true)
+    next.values[key]=box.value
+    apply(follow(chance(),next,key))
+  }
+  /** Something that is on no list, such as a talking fox. */
+  function ownSpecies(box:HTMLSelectElement){
+    const input=document.createElement('input')
+    Object.assign(input,{maxLength:200,placeholder:'A talking fox',value:''})
+    input.dataset.person='species'
+    box.replaceWith(input)
+    input.focus()
+    input.onchange=()=>{const d=memory.draft!;if(d.values.species.trim())apply(follow(chance(),d,'species'))}
+    input.onblur=()=>{
+      if(input.value.trim()||!input.isConnected)return
+      const value=memory.draft!.values.species
+      box.innerHTML=speciesOptions(homebrew(),value).map(x=>`<option value="${e(x)}">${x===other?'Something else':e(x)}</option>`).join('')
+      box.value=value
+      input.replaceWith(box)
+    }
+  }
+  async function keep(another:boolean){
+    if(busy)return
+    const error=$('.keep-bar .error')!
+    error.textContent=''
+    const d=memory.draft!,was={...memory}
+    busy=true
+    try{
+      await now()
+      const row=record(d,rows),asset=memory.own.get(row.imageId??''),added=asset&&!bridge.picture(asset.id)?[asset]:[]
+      // The save draws the page again, so what comes next has to be ready by then.
+      memory.past=[]
+      memory.future=[]
+      memory.draft=undefined
+      if(d.from)memory.draft=memory.aside
+      if(d.from)memory.aside=undefined
+      keepDraft('person',memory.draft?JSON.stringify(memory.draft):'')
+      if(another){
+        const bare:Draft={...d,locks:[],from:undefined}
+        put(newPerson({...chance(),rows:[...rows,row]},bare.where),false)
+        memory.focus='[data-npc=save-next]'
+      }else{
+        memory.view='people'
+        memory.search=start()
+        memory.focus='.person-page h2'
+        ctx.follow(row.id)
+      }
+      try{await ctx.save([row],added)}catch(err){
+        Object.assign(memory,{view:was.view,draft:d,aside:was.aside,past:was.past,future:was.future,search:was.search,focus:''})
+        keepDraft('person',JSON.stringify(d))
+        if(!another)ctx.follow()
+        throw err
+      }
+      ctx.notify(row.title+' is saved')
+    }catch(err){error.textContent=err instanceof Error?err.message:String(err)}
+    finally{busy=false}
+  }
+  function fill(r:Row){
+    const d=fillDraft(r)
+    d.trade=tradeOf(chance().library,d.values.calling)
+    if(memory.draft&&!memory.draft.from)memory.aside=memory.draft
+    memory.draft=undefined
+    memory.past=[]
+    memory.future=[]
+    put(rollAll({...chance(),rows:rows.filter(x=>x.id!==r.id)},d),false)
+    go('meet')
+  }
+  async function portraitOf(r:Row){
+    chooseFace(fillDraft(r),r.title,(face,asset)=>void (async()=>{
+      if(asset){
+        await now()
+        await ctx.save([giveFace(byId(r.id)!,face)],[asset])
+      }else await change(r.id,x=>giveFace(x,face),'')
+      ctx.notify('The portrait of '+r.title+' is changed')
+      if(root.isConnected&&shownId===r.id)draw()
+    })().catch(report))
+  }
+
+  // ---- Everything that is pressed
+  async function act(op:string,key:string){
+    const d=memory.draft
+    switch(op){
+      case 'tab':return go(key as View)
+      case 'meet':return go('meet')
+      case 'view':return view(key)
+      case 'back':if(ctx.entry())ctx.back();else leave();return
+      case 'more':return moreCards()
+      case 'clear':memory.search=start();return draw()
+      case 'star':{
+        await change(key,r=>{const {starred:_,...fields}=r.fields;return revise(r,{fields:r.fields.starred?fields:{...fields,starred:true}})},'')
+        const on=String(!!byId(key)?.fields.starred)
+        // Only this button changes. The wall is not drawn again under the pointer.
+        root.querySelectorAll(`[data-npc=star][data-key="${CSS.escape(key)}"]`).forEach(b=>b.setAttribute('aria-pressed',on))
+        return
+      }
+      case 'copy':{
+        const copy=duplicate(byId(key)!)
+        memory.focus='.person-page h2'
+        ctx.follow(copy.id)
+        await ctx.save([copy])
+        ctx.notify('This is the copy')
+        return
+      }
+      case 'tonight':{
+        await now()
+        const evening=tonight(rows)
+        if(!evening)return
+        await change(evening.id,r=>plan(r,key),byId(key)!.title+' is in '+evening.title)
+        return draw()
+      }
+      case 'fill':return fill(byId(key)!)
+      case 'faces':
+        if(shownId)return portraitOf(byId(shownId)!)
+        return chooseFace(d!,d!.values.name,(face,asset)=>{
+          if(asset)memory.own.set(asset.id,asset)
+          const next=lock(memory.draft!,'face',true)
+          next.values.face=face
+          apply(next)
+        })
+      case 'roll-all':return apply(rollAll(chance(),d!))
+      case 'reroll':return apply(reroll(chance(),d!,key as Key))
+      case 'reroll-bond':return apply(rerollBond(chance(),d!,key))
+      case 'add-bond':return apply(addBond(chance(),d!))
+      case 'drop-bond':apply({...d!,bonds:d!.bonds.filter(b=>b.key!==key)});return $('[data-npc=add-bond]')?.focus()
+      case 'lock':return apply(lock(d!,key,!(d!.locks.includes(key as Key)||d!.bonds.find(b=>b.key===key)?.locked)))
+      case 'undo':return step(memory.past,memory.future)
+      case 'redo':return step(memory.future,memory.past)
+      case 'save':return keep(false)
+      case 'save-next':return keep(true)
+      case 'leave':{
+        const id=d!.from!
+        Object.assign(memory,{draft:memory.aside,aside:undefined,past:[],future:[],view:'people'})
+        keepDraft('person',memory.draft?JSON.stringify(memory.draft):'')
+        return view(id)
+      }
+    }
+  }
+  root.onclick=ev=>{
+    const b=(ev.target as Element).closest<HTMLElement>('[data-npc]')
+    if(!b)return
+    ev.stopPropagation()
+    void act(b.dataset.npc!,b.dataset.key??'').catch(report)
+  }
+  const writing=(el:Element|null)=>!!el?.closest('textarea,select,input:not([type=checkbox],[type=radio])')
+  function onKey(ev:KeyboardEvent){
+    if(!root.isConnected){stop();return}
+    const active=document.activeElement as HTMLElement|null
+    if(ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return
+    const search=$<HTMLInputElement>('[name=q]')
+    if(active===search&&ev.key==='ArrowDown'){const first=$('#crowd .beast-open');if(first){ev.preventDefault();first.focus()}return}
+    if(writing(active))return
+    const letter=ev.key.toLowerCase()
+    if(/^(Arrow|Home$|End$)/.test(ev.key)){
+      const all=[...root.querySelectorAll<HTMLElement>('#crowd .beast-open')],at=active?all.indexOf(active):-1
+      if(at<0)return
+      ev.preventDefault()
+      const next=all[neighbour(all.map(x=>x.getBoundingClientRect()),at,ev.key)]
+      next.focus()
+      next.scrollIntoView({block:'nearest'})
+    }else if(ev.key==='Escape'&&shownId)void act('back','')
+    else if(ev.key==='/'&&search){ev.preventDefault();search.focus();search.select()}
+    else if(letter==='r'&&memory.view==='meet'&&!shownId&&!ev.repeat){ev.preventDefault();void act('roll-all','')}
+    else if(letter==='f'&&!ev.repeat){
+      const id=active?.closest('.person')?.querySelector<HTMLElement>('.beast-open')?.dataset.key??shownId
+      if(id){ev.preventDefault();void act('star',id).catch(report)}
+    }
+  }
+  document.addEventListener('keydown',onKey)
+  stop=()=>{document.removeEventListener('keydown',onKey);watcher.disconnect();stop=()=>{}}
+
+  ctx.onReturn(id=>{
+    if(!root.isConnected)return true
+    if(id&&byId(id))view(id,false)
+    else if(shownId)leave()
+    return true
+  })
+  const asked=ctx.focus==='meet',open=ctx.focus&&byId(ctx.focus)?ctx.focus:ctx.entry()
+  if(asked)memory.view='meet'
+  if(memory.unasked&&people().length&&memory.view==='meet')memory.view=''
+  memory.unasked=false
+  // The first visit shows who there is. Without anybody it goes straight to meeting somebody.
+  if(!memory.view){memory.view=people().length?'people':'meet';memory.unasked=memory.view==='meet'}
+  if(!asked&&open&&byId(open)&&isPerson(byId(open)!)){
+    shownId=open
+    if(ctx.focus)ctx.follow(open)
+  }
+  draw()
+  if(memory.focus){$(memory.focus)?.focus({preventScroll:true});if(shownId)window.scrollTo(0,top());memory.focus=''}
+}

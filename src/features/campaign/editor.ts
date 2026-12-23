@@ -1,12 +1,11 @@
 // Entry point of the campaign tabs. The entry dialog in app.ts also uses the extras exported here.
 import type {Context} from '../../core/context.ts'
-import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {entry} from '../../core/journal.ts'
-import {dossier} from './engine.ts'
 import {sections} from './schema.ts'
 import {dashboard} from './dashboard.ts'
 import {mountChapter} from './chapters.ts'
 import {mountEvening} from '../session/editor.ts'
+import {duplicate} from './duplicate.ts'
+import {mountPeople} from '../people/editor.ts'
 import {mountTables} from '../tables/shelf.ts'
 import {tabs} from '../../ui/components.ts'
 import {q} from './ui.ts'
@@ -18,18 +17,7 @@ export {openHandout} from './handout.ts'
 export {statusBadge,statusOf,statusSelect,statusesIn,withStatus} from './status.ts'
 export {bindLedger,ledgerView,loadGoods} from './ledger.ts'
 
-// A copy starts unplayed: no fight state, pin or completion.
-export function duplicate(source:Row){
-  const fields=structuredClone(source.fields)
-  delete fields.fight
-  delete fields.spotlight
-  delete fields.done
-  if(source.kind==='Prep')fields.dossier={...dossier(source),Outcome:''}
-  const copy=entry(source.kind,source.title+' (copy)',source.body,fields)
-  copy.tags=[...source.tags]
-  copy.imageId=source.imageId
-  return copy
-}
+export {duplicate}
 
 export function mount(ctx:Context){
   const {root,tab,records}=ctx
@@ -57,6 +45,7 @@ export function mount(ctx:Context){
     mountEvening(q('planner'),ctx,'Sessions')
     return
   }
+  if(tab==='NPCs')return mountPeople(root,ctx)
   if(tab==='Prep')return mountPrep(root,ctx,kinds)
   mountChapter(root,tab,kinds,records)
 }

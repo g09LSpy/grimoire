@@ -27,6 +27,9 @@
  <symbol id="back" viewBox="0 0 24 24"><path d="M10 5 3 12l7 7M3 12h18"/></symbol>
  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.4 4.7L18.3 22 12 17.8 5.7 22l1.7-7.7L2 9.6 9 9Z"/></symbol>
  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C2 14 1 9 3 6c3-4 8-2 9 2 1-4 6-6 9-2 2 3 1 8-9 15Z"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><path d="M5 10h14v11H5Zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+ <symbol id="unlock" viewBox="0 0 24 24"><path d="M5 10h14v11H5Zm3 0V7a4 4 0 0 1 7.6-1.7M12 14v3"/></symbol>
+ <symbol id="forward" viewBox="0 0 24 24"><path d="m14 5 7 7-7 7m7-7H3"/></symbol>
  <symbol id="dice" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 5 5 8H7Zm0-5v5M3 7l4 8m14-8-4 8m-5 7v-7"/></symbol>
  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2q5 3 9 2v7q0 7-9 11-9-4-9-11V4q4 1 9-2Zm0 0v20M3 11h18"/></symbol>
  <!-- Creature types: game-icons.net, CC BY 3.0. Authors are listed in ASSETS.md. -->

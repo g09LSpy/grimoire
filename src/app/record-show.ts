@@ -1,11 +1,13 @@
 // Reading one record: its details, private notes and version history.
 import {escape as e,revise} from '../core/journal.ts'
 import * as tools from '../features/campaign/editor.ts'
+import {plateOf} from '../features/campaign/ui.ts'
 import type {Asset,VaultRecord as Row} from '../sync/vault.ts'
 import {put} from './changes.ts'
 import {error,modal,objectUrl} from './dialog.ts'
 import {chapterEdited,imageTypes,isLong,isLongField,maxImageBytes,viewFields} from './fields.ts'
 import {onRebuiltSheet} from '../features/characters/rebuilt-fields.ts'
+import {plateFigure} from '../ui/components.ts'
 import {$,area,btn,prose,val} from './markup.ts'
 import {state} from './state.ts'
 
@@ -47,7 +49,8 @@ function view(r:Row){
     (kept.length?`<details><summary>Original workbench sheet · ${kept.length} fields</summary>${kept.map(detail).join('')}</details>`:'')
   const review=r.review.length?'<p>2024 review needed · '+e(r.review.join(', '))+'</p>':''
   // Photos of the entry are created before those of its notes.
-  const content=`${photo(r.imageId)}${details}${prose(r.body)}${tools.showExtras(r,state.vault.records)}`
+  const face=plateOf(r)
+  const content=`${photo(r.imageId)}${face?`<div class="chosen-face">${plateFigure(face)}</div>`:''}${details}${prose(r.body)}${tools.showExtras(r,state.vault.records)}`
   return `${toolbar(r)}
     ${tools.statusSelect('set-status',r.tags)}
     ${review}
