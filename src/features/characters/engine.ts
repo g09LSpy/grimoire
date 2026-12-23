@@ -22,6 +22,21 @@ export const classes:Record<string,{die:number,saves:string[],primary:string}>={
   Wizard:{die:6,saves:['INT','WIS'],primary:'INT'}
 }
 
+export type Casting={progression?:string,ability?:string}
+export type ClassFacts={die:number,saves:string[],primary:string,casting?:Casting}
+/** What the campaign's homebrew adds to the tables in this file. Every lookup is by title, as a character stores it. */
+export type Homebrew={
+  classOf:(name:string)=>ClassFacts|undefined
+  subclassOf:(name:string)=>{parent:string,casting?:Casting}|undefined
+  /** `ac` includes the magic bonus. No `cap` means the full Dexterity modifier counts. */
+  armorOf:(name:string)=>{ac:number,cap?:number}|undefined
+  weaponBonus:(name:string)=>number
+}
+const none:Homebrew={classOf:()=>undefined,subclassOf:()=>undefined,armorOf:()=>undefined,weaponBonus:()=>0}
+let homebrew=none
+/** Official names always win, so homebrew can never change an SRD class or armor. */
+export const useHomebrew=(source:Homebrew=none)=>{homebrew=source}
+
 const prices=[0,1,2,3,4,5,7,9]
 export function cost(scores:number[]):number{
   if(scores.length!==6)return Infinity
@@ -68,7 +83,36 @@ const armorTable=new Map<string,[number,number]>([
   ['hide',[12,2]],['chain shirt',[13,2]],['scale mail',[14,2]],['breastplate',[14,2]],
   ['half plate',[15,2]],['ring mail',[14,0]],['chain mail',[16,0]],['splint',[17,0]],['plate',[18,0]]
 ])
-const classData=(name:string)=>Object.hasOwn(classes,name)?classes[name]:{die:8,saves:[],primary:'STR'}
+/** Facts of an SRD or homebrew class, or undefined for a name nobody described. */
+export const classFacts=(name:string):ClassFacts|undefined=>
+  Object.hasOwn(classes,name)?classes[name]:homebrew.classOf(name)
+const classData=(name:string):ClassFacts=>classFacts(name)??{die:8,saves:[],primary:'STR'}
+export const officialArmor=(name:string)=>armorTable.get(name.trim().toLowerCase().replace(/ armor$/,''))
+function armorFacts(name:string):[number,number]|undefined{
+  const official=officialArmor(name)
+  if(official||!name||name==='Unarmored')return official
+  const own=homebrew.armorOf(name)
+  return own&&[own.ac,own.cap??Infinity]
+}
+
+const fullCasters=['Bard','Cleric','Druid','Sorcerer','Wizard'],halfCasters=['Paladin','Ranger']
+/** Levels that count for spell slots. A homebrew subclass casts only when its class does not. */
+function casterLevels(counts:Record<string,number>,subclass:string){
+  let full=0,half=0,third=0,pact=0
+  const own=homebrew.subclassOf(subclass)
+  for(const [name,n] of Object.entries(counts)){
+    const facts=Object.hasOwn(classes,name)?undefined:homebrew.classOf(name)
+    const progression=fullCasters.includes(name)?'Full':halfCasters.includes(name)?'Half':name==='Warlock'?'Pact':
+      facts?.casting?.progression??(own?.parent===name&&n>=3?own.casting?.progression:undefined)
+    if(progression==='Full')full+=n
+    if(progression==='Half')half+=n
+    if(progression==='Third')third+=n
+    if(progression==='Pact')pact+=n
+  }
+  // On its own a one-third caster rounds up. Combined with other casters it rounds down.
+  const thirds=full||half?Math.floor(third/3):third>=3?Math.ceil(third/3):0
+  return {level:full+Math.ceil(half/2)+thirds,pact}
+}
 const number=(value:unknown,fallback=0):number=>typeof value==='number'&&Number.isFinite(value)?value:fallback
 export function derive(c:any){
   const levels:string[]=Array.isArray(c.levels)&&c.levels.length?c.levels.slice(0,20):['']
@@ -101,18 +145,17 @@ export function derive(c:any){
   if(draconic)maximum+=counts.Sorcerer
   if(c.species==='Dwarf')maximum+=level
   if(has('feats','Tough'))maximum+=2*level
-  const armor=armorTable.get(String(c.armor||'').trim().toLowerCase().replace(/ armor$/,''))
+  const armor=armorFacts(String(c.armor||''))
   // Alternative AC formulas never stack. A shield disables Monk defense.
   const unarmored=10+mods.DEX+Math.max(0,counts.Barbarian?mods.CON:0,
     counts.Monk&&!c.shield?mods.WIS:0,draconic?mods.CHA:0)
   const base=armor?armor[0]+(armor[1]?Math.min(armor[1],mods.DEX):0)+(has('feats','Defense')?1:0):unarmored
-  const full=['Bard','Cleric','Druid','Sorcerer','Wizard'].reduce((sum,name)=>sum+(counts[name]||0),0)
-  const caster=full+Math.ceil(((counts.Paladin||0)+(counts.Ranger||0))/2)
+  const {level:caster,pact:w}=casterLevels(counts,String(c.subclass||''))
   const slots=Array.from({length:9},(_,i)=>value('slot:'+(i+1),Number(spellSlots[caster][i]||0)))
-  const w=counts.Warlock
   const pact=w?(w>=17?4:w>=11?3:w>=2?2:1)+' × level '+Math.min(5,Math.ceil(w/2)):''
+  const weapon=homebrew.weaponBonus(String(c.weapon||''))
   const modifier=(key:string)=>number(mods[key],mods[first.primary])
-  return {level,pb,mods,hp:value('hp',maximum),ac:value('ac',base+(c.shield?2:0)),saves,skills:checks,
-    passive:value('passive',10+checks.Perception),attack:value('attack',pb+modifier(c.weaponAbility)),
+  return {level,pb,mods,hp:value('hp',maximum),ac:value('ac',base+(c.shield?value('shield',2):0)),saves,skills:checks,
+    passive:value('passive',10+checks.Perception),attack:value('attack',pb+modifier(c.weaponAbility)+weapon),
     dc:value('dc',8+pb+modifier(c.casting)),slots,pact,initiative:value('initiative',mods.DEX+(has('feats','Alert')?pb:0))}
 }

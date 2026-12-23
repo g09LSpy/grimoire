@@ -1,9 +1,9 @@
 // How form input and builder buttons change the open character. No DOM.
 import type {Builder} from './state.ts'
-import {chooseClass,randomize,rollScores,setBackground} from './build.ts'
+import {chooseClass,randomize,rollScores,setBackground,setShield,setSubclass,setWeapon} from './build.ts'
 import {setStartingLevel} from './steps/identity.ts'
 import {setMethod,swapScore} from './steps/abilities.ts'
-import {appendKit} from './steps/equipment.ts'
+import {appendKit,shieldBonus} from './steps/equipment.ts'
 import {toggle} from './steps/training.ts'
 import {addLevel,removeLevel} from './steps/levels.ts'
 import {addRule,setOverride} from './steps/homebrew.ts'
@@ -42,7 +42,9 @@ export function applyInput(b:Builder,key:string,v:string,checked:boolean):Effect
     case 'class':chooseClass(c,v);b.nextClass=v;break
     case 'background':setBackground(c,v);break
     case 'method':setMethod(c,v);break
-    case 'shield':c.shield=checked;break
+    case 'shield':setShield(c,checked);break
+    case 'subclass':setSubclass(c,v,b.data);break
+    case 'weapon':setWeapon(c,v,b.data);break
     case 'feats':case 'proficient':case 'expertise':toggle(c,k,arg,checked);break
     default:if(Object.hasOwn(c,k))(c as any)[k]=v
   }
@@ -57,6 +59,7 @@ export function applyAction(b:Builder,op:string,arg:string,field:(key:string)=>s
     case 'reroll':randomize(b);return true
     case 'roll':rollScores(c,b);return true
     case 'swap':swapScore(c,+arg);return true
+    case 'shield':setShield(c,true,shieldBonus(b,arg));return true
     case 'kit':appendKit(c);return true
     case 'level':return addLevel(c,b.nextClass,b.hpMode)
     case 'undo':removeLevel(c);return true

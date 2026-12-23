@@ -8,6 +8,13 @@ import {addCampaignOptions,list,loadCatalog,referencesFor} from '../src/features
 import {chooseClass,randomize,saveProblem,warnings} from '../src/features/characters/build.ts'
 import {newBuilder} from '../src/features/characters/state.ts'
 import {applyAction,applyInput} from '../src/features/characters/changes.ts'
+import {derive,useHomebrew} from '../src/features/characters/engine.ts'
+import {homebrewSource} from '../src/features/characters/homebrew.ts'
+import {spellData} from '../src/features/characters/lists.ts'
+import {steps} from '../src/features/characters/steps/index.ts'
+import {weaponLine} from '../src/features/characters/steps/equipment.ts'
+import {store} from '../src/homebrew/convert.ts'
+import {samples} from './homebrew-samples.mjs'
 
 const reference=async path=>new Response(await readFile(new URL('../src/data'+path,import.meta.url)))
 
@@ -130,4 +137,97 @@ test('quick rolls respect locked choices',async t=>{
   assert.equal(b.title,'Kept')
   assert.equal(b.hero.species,'Own species')
   assert.deepEqual(b.hero.scores,[3,3,3,3,3,3])
+})
+
+const homebrew=(type,brew={},title=samples[type].title)=>{
+  const saved=store(undefined,title,{...samples[type].brew,...brew})
+  return entry(saved.kind,title,saved.body,saved.fields)
+}
+const armor=(title,part,more={})=>homebrew('item',{category:'Armor',base:undefined,rarity:undefined,bonus:undefined,weapon:undefined,armor:part,...more},title)
+const count=(c,rows)=>{useHomebrew(homebrewSource(rows,[]));try{return derive(c)}finally{useHomebrew()}}
+
+test('homebrew classes bring their hit die, saves, slots and casting ability',async t=>{
+  await builder(t)
+  const tide=homebrew('class'),third=homebrew('subclass',{parent:'Fighter'})
+  const c={levels:Array(5).fill('Tidecaller'),scores:[10,10,14,10,16,10],casting:'WIS'}
+  const d=count(c,[tide])
+  assert.equal(d.hp,8+2+4*(5+2))
+  assert.deepEqual([d.saves.CON,d.saves.WIS,d.saves.DEX,d.dc],[5,6,0,14])
+  // Half caster of level 5: the slots of a level 3 full caster.
+  assert.deepEqual(d.slots.slice(0,3),[4,2,0])
+  assert.deepEqual(count({...c,levels:[...c.levels,'Wizard','Paladin']},[tide]).slots.slice(0,3),[4,3,0])
+  const fighter={...c,levels:Array(7).fill('Fighter'),subclass:third.title}
+  assert.deepEqual(count(fighter,[third]).slots.slice(0,3),[4,2,0])
+  assert.deepEqual(count({...fighter,levels:['Fighter','Fighter']},[third]).slots[0],0)
+  assert.deepEqual(count({...fighter,levels:[...fighter.levels,'Wizard']},[third]).slots.slice(0,2),[4,2])
+  assert.match(count(c,[homebrew('class',{casting:{progression:'Pact',ability:'CHA'}})]).pact,/^2 × level 3$/)
+  // Without the entry the class counts as an unknown one.
+  assert.equal(derive(c).slots[0],0)
+})
+
+test('homebrew armor, shields and weapons give the right numbers',async t=>{
+  t.mock.method(globalThis,'fetch',reference)
+  const rows=[armor('Reed Mail',{category:'Medium',ac:14,dexCap:2},{bonus:1}),armor('Ferry Board',{category:'Shield',ac:2},{bonus:1}),
+    armor('Silt Coat',{category:'Light',ac:11}),armor('Oathplate',undefined,{base:'Plate Armor',bonus:2}),
+    homebrew('item'),homebrew('item',{base:undefined,weapon:{category:'Martial',kind:'Ranged',damage:[{dice:'1d10',type:'Piercing'}]}},'Harpoon Bow'),
+    armor('Plate',{category:'Light',ac:30}),homebrew('item',{category:'Potion',weapon:undefined,base:undefined},'Silt Tonic')]
+  const b=newBuilder(rows)
+  b.data=await loadCatalog(rows)
+  t.after(()=>useHomebrew())
+  b.hero.scores=[16,18,10,10,10,10];b.hero.bonus=[0,0,0,0,0,0]
+  const wear=(name,ac)=>{applyInput(b,'armor',name,false);assert.equal(derive(b.hero).ac,ac,name)}
+  wear('Reed Mail',17);wear('Silt Coat',15);wear('Oathplate',20)
+  const titles=list(b.data,b.hero,'equipment').map(x=>x.title)
+  // The engine reads "Plate" as the SRD armor, so homebrew of that name is not offered.
+  assert.equal(titles.includes('Plate'),false)
+  assert.equal(titles.includes('Silt Tonic'),false)
+  const board=rows[1].id
+  applyAction(b,'shield',board,()=>'')
+  assert.equal(derive(b.hero).ac,23)
+  applyInput(b,'shield','',false)
+  assert.equal(derive(b.hero).ac,20)
+  applyInput(b,'shield','',true)
+  assert.equal(derive(b.hero).ac,22)
+  applyInput(b,'weapon',"Ferrywoman's Gaff",false)
+  assert.equal(b.hero.weaponAbility,'STR')
+  assert.equal(derive(b.hero).attack,2+3+1)
+  assert.match(weaponLine(b),/^\+6 to hit · 1d6 \+ 4 Piercing · 1d8 \+ 4 in two hands · Range 20\/60 ft\./)
+  applyInput(b,'weapon','Harpoon Bow',false)
+  assert.equal(b.hero.weaponAbility,'DEX')
+  assert.equal(derive(b.hero).attack,2+4+1)
+  applyInput(b,'weapon','Dagger',false)
+  assert.match(weaponLine(b),/^\+6 to hit · 1d4 \+ 4 Piercing/)
+})
+
+test('every homebrew option type can be chosen and is explained in its step',async t=>{
+  t.mock.method(globalThis,'fetch',reference)
+  const rows=['species','class','subclass','background','feat','spell','item'].map(type=>homebrew(type))
+  const b=newBuilder(rows)
+  b.data=await loadCatalog(rows)
+  t.after(()=>useHomebrew())
+  applyInput(b,'class','Tidecaller',false)
+  assert.equal(b.hero.casting,'WIS')
+  applyInput(b,'startLevel','7',false)
+  applyInput(b,'subclass','Path of the Ebb',false)
+  assert.equal(b.hero.casting,'WIS')
+  applyInput(b,'species','Reedling',false)
+  applyInput(b,'background','Ferry Hand',false)
+  applyInput(b,'feats:Rope Dancer','',true)
+  b.hero.spells.push('Lantern of Moths')
+  assert.deepEqual(b.hero.bonus,[2,0,1,0,0,0])
+  assert.ok(['Athletics','Survival'].every(k=>b.hero.proficient.includes(k)))
+  assert.deepEqual(b.hero.feats,['Alert','Rope Dancer'])
+  const warned=warnings(b.hero,'Ada',b.data).join()
+  assert.doesNotMatch(warned,/Custom classes|subclass|increases/)
+  const html=Object.fromEntries(steps.map(([name,view])=>[name,view(b)]))
+  assert.match(html.Training,/Choose 2 skills: Athletics, Nature, Survival/)
+  assert.match(html.Levels,/Tidecaller 7[\s\S]*Tides 3[\s\S]*Level 3 · Tidecaller Subclass/)
+  assert.match(html.Levels,/Path of the Ebb 7[\s\S]*Level 7 · Slack Tide/)
+  const moths=spellData(b.data,b.hero).spells.find(s=>s.title==='Lantern of Moths')
+  assert.deepEqual([moths.level,moths.school,moths.ritual,moths.concentration],[2,'Conjuration',true,true])
+  // The class borrows the Druid list, so its name filters those spells too.
+  assert.deepEqual(moths.classes,['Druid','Wizard','Tidecaller'])
+  const used=referencesFor(b.data,b.hero).map(x=>x.id)
+  for(const r of rows.slice(0,6))assert.ok(used.includes(r.id),r.title)
+  assert.equal(read(heroRecord({...b,title:'Ada'}).fields.hero).species,'Reedling')
 })

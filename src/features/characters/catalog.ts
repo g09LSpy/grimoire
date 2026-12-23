@@ -1,9 +1,12 @@
-import {escape as e} from '../../core/journal.ts'
+import {escape as e,markdown} from '../../core/journal.ts'
+import type {Brew} from '../../homebrew/schema.ts'
+import {subclassesOf} from '../library/data.ts'
 
-type Rule = {
+export type Rule = {
   id?:string, title:string, body:string, group?:string, stats?:Record<string,string>,
   abilities?:string[], feat?:string, skills?:string[], equipment?:string,
-  classes?:string[], level?:number, school?:string, ritual?:boolean, concentration?:boolean
+  classes?:string[], level?:number, school?:string, ritual?:boolean, concentration?:boolean,
+  /** Structured data of a campaign entry. */ brew?:Brew
 }
 
 async function load(){
@@ -13,10 +16,7 @@ async function load(){
       if(!response.ok)throw Error('Could not open '+name+' in the local reference library.')
       return await response.json() as Rule[]
     }))
-  const subclasses=classes.flatMap(c=>{
-    const heading=/^### .+? Subclass: (.+)$/m.exec(c.body)
-    return heading?[{title:heading[1].trim(),parent:c.title,body:c.body.slice(heading.index+heading[0].length).trim()}]:[]
-  })
+  const subclasses=subclassesOf(classes)
   return {classes,species,backgrounds,feats,spells,equipment,subclasses}
 }
 let source:ReturnType<typeof load>|undefined
@@ -80,7 +80,7 @@ export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalo
     const current=matches.slice(page*size,(page+1)*size)
     list.innerHTML=current.map(s=>{
       const info=[s.level===0?'Cantrip':s.level!=null?'Level '+s.level:'',s.school,s.ritual?'Ritual':'',s.concentration?'Concentration':''].filter(Boolean).join(' · ')
-      return `<div class="row"><div><details><summary>${e(s.title)}</summary><div class="writing">${e(s.body)}</div></details><small>${e(info)}</small></div>
+      return `<div class="row"><div><details><summary>${e(s.title)}</summary><div class="writing">${markdown(s.body)}</div></details><small>${e(info)}</small></div>
         <label><input type="checkbox" aria-label="Select ${e(s.title)}" ${selected.includes(s.title)?'checked':''}> In book</label></div>`
     }).join('')
     list.querySelectorAll('input').forEach((box,i)=>{

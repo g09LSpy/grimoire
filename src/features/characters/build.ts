@@ -1,8 +1,9 @@
 // Rules applied while building a character. They change the hero they are given and nothing else.
-import {abilities as A,classes,cost,derive,roll} from './engine.ts'
+import {abilities as A,classFacts,cost,derive,roll} from './engine.ts'
 import {origin} from './catalog.ts'
+import {weaponAttack} from '../../homebrew/calc.ts'
 import {standard,type Hero} from './draft.ts'
-import {list,names,shared,type Catalog} from './lists.ts'
+import {list,names,optionBrew,shared,type Catalog} from './lists.ts'
 
 const pick=<T,>(a:T[])=>a[Math.floor(Math.random()*a.length)]
 
@@ -22,6 +23,8 @@ export function setBackground(c:Hero,background:string){
 }
 
 function castingFor(k:string,primary:string){
+  const own=classFacts(k)?.casting?.ability
+  if(own)return own
   if(['INT','WIS','CHA'].includes(primary))return primary
   if(['Paladin','Warlock','Bard','Sorcerer'].includes(k))return 'CHA'
   return ['Ranger','Druid','Cleric'].includes(k)?'WIS':'INT'
@@ -29,12 +32,36 @@ function castingFor(k:string,primary:string){
 
 export function chooseClass(c:Hero,k:string){
   c.levels[0]=k;c.subclass=''
-  const primary=Object.hasOwn(classes,k)?classes[k].primary:'STR'
+  const primary=classFacts(k)?.primary??'STR'
   c.casting=castingFor(k,primary)
   c.weaponAbility=primary==='DEX'?'DEX':'STR'
   if(c.method!=='Standard array')return
   const order=[...new Set([primary,'CON','DEX',...A])].filter(a=>A.includes(a))
   c.scores=A.map(a=>standard[order.indexOf(a)])
+}
+
+// A subclass can bring spellcasting to a class that has none.
+export function setSubclass(c:Hero,subclass:string,data:Catalog){
+  c.subclass=subclass
+  const own=optionBrew(data,c,'subclasses',subclass,'subclass')
+  if(own?.casting?.ability&&!classFacts(own.parent??'')?.casting)c.casting=own.casting.ability
+}
+
+// The ability the weapon asks for. Monks may use Dexterity for the simple weapons they train with.
+export function setWeapon(c:Hero,weapon:string,data:Catalog){
+  c.weapon=weapon
+  const item=optionBrew(data,c,'equipment',weapon,'item')
+  if(!item?.weapon)return
+  const {mods}=derive(c)
+  const monk=c.levels.includes('Monk')&&item.weapon.category==='Simple'&&item.weapon.kind==='Melee'
+  c.weaponAbility=monk?(mods.DEX>mods.STR?'DEX':'STR'):weaponAttack(item,mods)!.ability
+}
+
+/** Homebrew shields bring their own bonus. An SRD shield, or none, clears it. */
+export function setShield(c:Hero,on:boolean,bonus?:number){
+  c.shield=on
+  if(on&&bonus!==undefined)c.overrides.shield=bonus
+  else delete c.overrides.shield
 }
 
 export type Dice={formula:string,low:number,high:number}
@@ -84,7 +111,7 @@ export function warnings(c:Hero,title:string,data:Catalog):string[]{
   }
   if(c.scores.some((n,i)=>n+c.bonus[i]>20||n+c.bonus[i]<1))out.push('Check scores outside 1–20.')
   if(c.expertise.some(s=>!c.proficient.includes(s)))out.push('Expertise selected without proficiency.')
-  if(c.levels.some(k=>!Object.hasOwn(classes,k)))out.push('Custom classes use d8 and manual overrides.')
+  if(c.levels.some(k=>!classFacts(k)))out.push('Custom classes use d8 and manual overrides.')
   if(c.levels.some(k=>hasLevels(c,k,3))&&!c.subclass)out.push('Choose a subclass for level 3.')
   if(c.subclass&&!list(data,c,'subclasses').some(r=>r.title===c.subclass&&hasLevels(c,r.parent,3))){
     out.push('Check subclass against class levels.')

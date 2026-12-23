@@ -16,7 +16,7 @@ const rules=(c:Hero)=>c.brew.map((r,i)=>'<details><summary>'+e(r.title+' · '+r.
   area('rule:'+i,'Description',r.body)+button('remove:'+i,'Remove rule')+'</details>').join('')
 
 function adjustments(c:Hero){
-  const keys=['hp','ac','pb','initiative','passive','attack','dc',...A.map(a=>'save:'+a),
+  const keys=['hp','ac','shield','pb','initiative','passive','attack','dc',...A.map(a=>'save:'+a),
     ...Object.keys(skills).map(k=>'skill:'+k),...derive(c).slots.map((_,i)=>'slot:'+(i+1))]
   return '<h3>Manual adjustments</h3><p>Enter the final value. Leave blank for automatic calculation. '+
     'Custom effects require manual adjustments.</p><div class="hero-form">'+

@@ -39,6 +39,8 @@ async function mountFeature(stale:()=>boolean){
 
 async function mountCharacters(stale:()=>boolean){
   const {mount}=await import('../features/characters/editor.ts')
+  const {registerHomebrew}=await import('../features/characters/homebrew.ts')
+  await registerHomebrew(state.vault.records)
   if(stale())return
   mount($('#company'),state.vault.records,{
     show,notify,download,
