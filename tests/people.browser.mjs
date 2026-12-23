@@ -122,7 +122,7 @@ async function meeting(){
   assert.deepEqual(await values(),later)
   // Typing keeps the cursor, locks the field, and is one step back.
   await field('look').click()
-  await p.keyboard.press('End')
+  await p.keyboard.press('Control+End')
   await p.keyboard.type(' And a red scarf')
   assert.equal((await values()).look,later.look+' And a red scarf')
   // A press on the lock right after it means: keep this.
@@ -275,7 +275,7 @@ async function careful(){
   await npc('undo')
   assert.equal(await field('secret').inputValue(),'Never left the harbour. Ever.')
   await field('secret').click()
-  await p.keyboard.press('End')
+  await p.keyboard.press('Control+End')
   await p.keyboard.type(' Or so they say.')
   await npc('save')
   await view('person')
