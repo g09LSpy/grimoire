@@ -4,7 +4,11 @@ Slots left empty because nothing good with a licence we can check was found. `sr
 | Slot | Work wanted |
 |---|---|
 | 96 of 330 rule-book creatures | Listed below. Each type has one painting of its mood, `forKind`, shown in its place |
-| Dwarf, halfling, gnome, orc, goliath, tiefling and dragonborn portraits | Wesnoth has dwarves and orcs, but only under the GPL |
+| Tiefling portraits | None. Nothing with horns and a human face was found under a licence we can check |
+| Dwarf, orc and gnome women | None. Every dwarf and orc we have is a man, except `portrait-orc-hunter`, which could be either, and the only gnome is an old man |
+| Goliath, dragonborn and gnome portraits | Few. Two grey-skinned people stand for goliaths, one painting in two colours is both dragonborn, and one little old man is the gnome |
+| Ordinary people with dark skin | Six new ones. More women, and any old people, are wanted |
+| Old women | Three in all: a wise woman, a grandmother and an elf priestess |
 | Items | No item pictures yet. Flare's icons are 64 pixels wide |
 | Unicorn | A calm one. Dürer's shows an abduction, so it was dropped |
 
@@ -26,5 +30,11 @@ Slots left empty because nothing good with a licence we can check was found. `sr
 - `creature-bugbear` shows a hairy brute that its maker calls a knave, `creature-couatl` has bat wings instead of feathers, and `creature-stirge` is a giant biting insect.
 - `creature-wight` also stands for the ghoul and the ghast.
 - The ten dragons share two painted figures, recoloured per kind. All ages of a kind share one picture. Some fiends are still tinted old prints.
+
+- `portrait-dwarf-smith` and `portrait-dwarf-lord` are marked as dwarf or human: they look like dwarves, but their painter does not say so.
+- `portrait-dragonborn-gold` and `portrait-dragonborn-red` come from a small original and have wings.
+
+## Where to look next
+The Metropolitan Museum has the best tronies and tavern folk in the public domain (Hals, Sweerts, Borgianni, Ceruti, Stom). Its records could be read on 23 December 2026, but its pictures come from images2.metmuseum.org, which this workspace may not reach.
 
 To add a picture, add an entry to `docs/design/art.json`, then run `python3 scripts/art.py fetch <work folder>` and `build <work folder>`.

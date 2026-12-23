@@ -71,6 +71,26 @@ test('portraits put the best match first and a class has its own',()=>{
   assert.equal(classPortrait('Wizard 5').id,'portrait-wizard')
   assert.equal(classPortrait('Lamplighter'),undefined)
 })
+test('every portrait says who could have sat for it',()=>{
+  const trades=['craft','inn','market','farm','water','road','court','temple','guard','scholar','underworld','wild'],
+    species=['human','elf','dwarf','halfling','gnome','orc','goliath','tiefling','dragonborn','goblin'],
+    sitters=plates.filter(p=>p.roles.includes('portrait'))
+  assert.equal(sitters.length,plates.filter(p=>p.sitter).length)
+  for(const {id,sitter:s,people} of sitters){
+    assert.ok(s&&people?.length,id)
+    assert.ok(['she','he','any'].includes(s.who)&&['young','grown','old'].includes(s.age),id)
+    assert.ok(s.species.length&&s.species.every(x=>species.includes(x)),id)
+    assert.ok(s.trades.length&&s.trades.every(x=>trades.includes(x)),id)
+    if('child' in s)assert.ok(s.child===true&&s.age==='young',id)
+  }
+  const count=pick=>sitters.filter(p=>!p.sitter.child&&pick(p.sitter)).length
+  for(const kind of ['dwarf','orc','elf','halfling','goliath','dragonborn','goblin'])assert.ok(count(s=>s.species.includes(kind))>=2,kind)
+  for(const trade of trades)for(const who of ['she','he'])assert.ok(count(s=>s.who===who&&s.trades.includes(trade))>=2,who+' '+trade)
+  assert.ok(count(s=>s.who==='she')>=35&&count(s=>s.age==='old')>=8)
+})
+test('portraits stay small and share one shape',()=>{
+  for(const p of plates.filter(p=>p.roles[0]==='portrait'))assert.ok(p.width<=480&&Math.abs(p.height-p.width*1.25)<1.5&&size(p)<=38_000,p.id)
+})
 test('scenes are found by their words',()=>{
   assert.ok(sceneFor('Storm off the coast'))
   assert.equal(sceneFor('The old forests'),sceneFor('forest'))

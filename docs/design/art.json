@@ -1797,7 +1797,8 @@
    "source": "flare2:images/portraits/goblin.png",
    "roles": [
     "creature",
-    "plate"
+    "plate",
+    "portrait"
    ],
    "alt": "A green goblin with a crooked grin",
    "ground": "SAAM-1983.40_1",
@@ -1817,7 +1818,22 @@
    "fit": [
     1,
     0.8
-   ]
+   ],
+   "people": [
+    "goblin"
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "goblin"
+    ],
+    "trades": [
+     "underworld",
+     "wild",
+     "market"
+    ]
+   }
   },
   {
    "id": "creature-troll",
@@ -2885,7 +2901,19 @@
    ],
    "creatures": [
     "berserker"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "wild",
+     "guard",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-bard",
@@ -2915,7 +2943,19 @@
    "people": [
     "bard",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "inn",
+     "road",
+     "underworld"
+    ]
+   }
   },
   {
    "id": "portrait-cleric",
@@ -2945,7 +2985,19 @@
    "people": [
     "cleric",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "temple",
+     "road",
+     "scholar"
+    ]
+   }
   },
   {
    "id": "portrait-druid",
@@ -2980,7 +3032,18 @@
    ],
    "creatures": [
     "druid"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "wild",
+     "temple"
+    ]
+   }
   },
   {
    "id": "portrait-fighter",
@@ -3010,7 +3073,18 @@
    "people": [
     "fighter",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "court"
+    ]
+   }
   },
   {
    "id": "portrait-monk",
@@ -3040,7 +3114,19 @@
    "people": [
     "monk",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "temple",
+     "scholar",
+     "market"
+    ]
+   }
   },
   {
    "id": "portrait-paladin",
@@ -3070,7 +3156,19 @@
    "people": [
     "paladin",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "temple",
+     "court"
+    ]
+   }
   },
   {
    "id": "portrait-ranger",
@@ -3100,7 +3198,19 @@
    "people": [
     "ranger",
     "elf"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "wild",
+     "road",
+     "guard"
+    ]
+   }
   },
   {
    "id": "portrait-rogue",
@@ -3135,7 +3245,18 @@
    ],
    "creatures": [
     "assassin"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "underworld",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-sorcerer",
@@ -3170,7 +3291,18 @@
    ],
    "creatures": [
     "mage"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "scholar",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-warlock",
@@ -3205,7 +3337,18 @@
    ],
    "creatures": [
     "cultist-fanatic"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "temple",
+     "wild"
+    ]
+   }
   },
   {
    "id": "portrait-wizard",
@@ -3240,7 +3383,19 @@
    ],
    "creatures": [
     "archmage"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "scholar",
+     "court",
+     "wild"
+    ]
+   }
   },
   {
    "id": "portrait-knight",
@@ -3276,7 +3431,18 @@
    "creatures": [
     "knight",
     "guard-captain"
-   ]
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "court"
+    ]
+   }
   },
   {
    "id": "portrait-veteran",
@@ -3310,7 +3476,18 @@
    ],
    "creatures": [
     "warrior-veteran"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-scout",
@@ -3344,7 +3521,18 @@
    ],
    "creatures": [
     "scout"
-   ]
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "wild",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-spy",
@@ -3378,7 +3566,19 @@
    ],
    "creatures": [
     "spy"
-   ]
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "human",
+     "elf"
+    ],
+    "trades": [
+     "underworld",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-captain",
@@ -3413,7 +3613,18 @@
    ],
    "creatures": [
     "pirate-captain"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "court"
+    ]
+   }
   },
   {
    "id": "portrait-raider",
@@ -3447,7 +3658,19 @@
    ],
    "creatures": [
     "bandit-captain"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "guard",
+     "road",
+     "underworld"
+    ]
+   }
   },
   {
    "id": "portrait-gladiator",
@@ -3482,7 +3705,17 @@
    ],
    "creatures": [
     "gladiator"
-   ]
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "guard"
+    ]
+   }
   },
   {
    "id": "portrait-soldier",
@@ -3517,7 +3750,17 @@
    ],
    "creatures": [
     "warrior-infantry"
-   ]
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "guard"
+    ]
+   }
   },
   {
    "id": "portrait-priest",
@@ -3552,7 +3795,19 @@
    ],
    "creatures": [
     "priest"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "old",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "temple",
+     "wild",
+     "scholar"
+    ]
+   }
   },
   {
    "id": "portrait-acolyte",
@@ -3587,7 +3842,18 @@
    ],
    "creatures": [
     "priest-acolyte"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "temple",
+     "craft"
+    ]
+   }
   },
   {
    "id": "portrait-guide",
@@ -3617,7 +3883,18 @@
    "people": [
     "ranger",
     "elf"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "road",
+     "wild"
+    ]
+   }
   },
   {
    "id": "portrait-archer",
@@ -3647,7 +3924,19 @@
    "people": [
     "ranger",
     "elf"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "wild",
+     "guard",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-cultist",
@@ -3683,7 +3972,19 @@
    ],
    "creatures": [
     "cultist"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "temple",
+     "underworld",
+     "scholar"
+    ]
+   }
   },
   {
    "id": "portrait-bandit",
@@ -3718,7 +4019,19 @@
    ],
    "creatures": [
     "bandit"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "underworld",
+     "road",
+     "guard"
+    ]
+   }
   },
   {
    "id": "portrait-pirate",
@@ -3753,7 +4066,19 @@
    ],
    "creatures": [
     "pirate"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "water",
+     "underworld",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-noble",
@@ -3788,7 +4113,18 @@
    ],
    "creatures": [
     "noble"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court",
+     "market"
+    ]
+   }
   },
   {
    "id": "portrait-commoner",
@@ -3823,7 +4159,20 @@
    ],
    "creatures": [
     "commoner"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "farm",
+     "inn",
+     "craft",
+     "market"
+    ]
+   }
   },
   {
    "id": "portrait-guard",
@@ -3858,7 +4207,17 @@
    ],
    "creatures": [
     "guard"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard"
+    ]
+   }
   },
   {
    "id": "portrait-tough",
@@ -3893,7 +4252,19 @@
    ],
    "creatures": [
     "tough"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "underworld",
+     "road"
+    ]
+   }
   },
   {
    "id": "portrait-tough-boss",
@@ -3928,7 +4299,18 @@
    ],
    "creatures": [
     "tough-boss"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "underworld",
+     "guard"
+    ]
+   }
   },
   {
    "id": "creature-polar-bear",
@@ -5579,7 +5961,19 @@
    ],
    "people": [
     "elf"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "court",
+     "craft",
+     "market"
+    ]
+   }
   },
   {
    "id": "portrait-elf-elder",
@@ -5608,7 +6002,19 @@
    ],
    "people": [
     "elf"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "wild",
+     "temple",
+     "scholar"
+    ]
+   }
   },
   {
    "id": "portrait-sage",
@@ -5638,7 +6044,19 @@
    "people": [
     "wizard",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "scholar",
+     "court",
+     "craft"
+    ]
+   }
   },
   {
    "id": "portrait-oracle",
@@ -5669,7 +6087,18 @@
     "sorcerer",
     "wizard",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "temple",
+     "scholar"
+    ]
+   }
   },
   {
    "id": "portrait-captain-woman",
@@ -5700,7 +6129,18 @@
     "paladin",
     "fighter",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "court"
+    ]
+   }
   },
   {
    "id": "portrait-princess",
@@ -5731,7 +6171,18 @@
     "paladin",
     "noble",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court",
+     "guard"
+    ]
+   }
   },
   {
    "id": "portrait-rider",
@@ -5761,7 +6212,18 @@
    "people": [
     "ranger",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "road",
+     "guard"
+    ]
+   }
   },
   {
    "id": "portrait-elder",
@@ -5770,7 +6232,7 @@
    "roles": [
     "portrait"
    ],
-   "alt": "An old man with long fair hair and a beard",
+   "alt": "A man with long fair hair and a long beard",
    "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
    "ground_crop": [
     0.0,
@@ -5791,7 +6253,19 @@
    "people": [
     "commoner",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "farm",
+     "craft",
+     "temple"
+    ]
+   }
   },
   {
    "id": "portrait-traveller",
@@ -5821,7 +6295,19 @@
    "people": [
     "ranger",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "road",
+     "wild",
+     "farm"
+    ]
+   }
   },
   {
    "id": "portrait-brawler",
@@ -5851,7 +6337,19 @@
    "people": [
     "monk",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "underworld",
+     "craft",
+     "water"
+    ]
+   }
   },
   {
    "id": "portrait-northerner",
@@ -5881,7 +6379,19 @@
    "people": [
     "commoner",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "wild",
+     "farm"
+    ],
+    "child": true
+   }
   },
   {
    "id": "portrait-smiler",
@@ -5911,7 +6421,19 @@
    "people": [
     "bard",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "inn",
+     "market",
+     "farm"
+    ]
+   }
   },
   {
    "id": "portrait-templar",
@@ -5941,7 +6463,2611 @@
    "people": [
     "paladin",
     "human"
-   ]
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "temple"
+    ]
+   }
+  },
+  {
+   "id": "portrait-dwarf-raider",
+   "make": "stage",
+   "source": "arcmage:WT/Barbarian Dwarf/Barbarian Dwarf.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A red-faced dwarf in a horned helmet raising an axe",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp",
+   "ground_crop": [
+    0.0,
+    0.1,
+    0.42,
+    0.48
+   ],
+   "light": "#8fc8e0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    1
+   ],
+   "x": 0.3752,
+   "crop": [
+    0,
+    0.256,
+    1,
+    0.674
+   ],
+   "people": [
+    "dwarf",
+    "barbarian",
+    "fighter"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "dwarf"
+    ],
+    "trades": [
+     "wild",
+     "guard",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-dwarf-smith",
+   "make": "stage",
+   "source": "arcmage:WT/Smith/Smith.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A smith with a braided red beard in the light of his forge",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_02.webp",
+   "ground_crop": [
+    0,
+    0.2,
+    0.5,
+    0.75
+   ],
+   "light": "#ff8a3c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    1
+   ],
+   "x": 0.3179,
+   "crop": [
+    0,
+    0.18,
+    1,
+    0.79
+   ],
+   "people": [
+    "dwarf",
+    "artisan"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "dwarf",
+     "human"
+    ],
+    "trades": [
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-dwarf-lord",
+   "make": "stage",
+   "source": "arcmage:WT/Uneasy Pact/Uneasy Pact.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A stout lord with a yellow beard signing a treaty",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": 0.8158,
+   "crop": [
+    0,
+    0.28,
+    1,
+    0.46
+   ],
+   "people": [
+    "dwarf",
+    "noble"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "dwarf",
+     "human"
+    ],
+    "trades": [
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "portrait-dwarf-shield",
+   "make": "stage",
+   "source": "arcmage:WT/First Strike/First Strike.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A bearded dwarf behind a splintered shield",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.95
+   ],
+   "x": 0.0082,
+   "crop": [
+    0,
+    0.35,
+    1,
+    0.5
+   ],
+   "people": [
+    "dwarf",
+    "fighter",
+    "soldier"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "dwarf"
+    ],
+    "trades": [
+     "guard",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-orc-thinker",
+   "make": "stage",
+   "source": "arcmage:WT/Confused Orc/Confused Orc.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A worried orc chewing his thumb",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#ff8a3c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    1
+   ],
+   "x": 0.6479,
+   "crop": [
+    0,
+    0.05,
+    1,
+    0.82
+   ],
+   "people": [
+    "orc",
+    "fighter",
+    "barbarian"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "orc"
+    ],
+    "trades": [
+     "wild",
+     "guard",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-orc-porter",
+   "make": "stage",
+   "source": "arcmage:WT/Heavy Load/Heavy Load.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A sweating orc porter with a crate",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.9
+   ],
+   "x": 0.0858,
+   "crop": [
+    0,
+    0.1,
+    1,
+    0.58
+   ],
+   "people": [
+    "orc",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "orc"
+    ],
+    "trades": [
+     "craft",
+     "water",
+     "market",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-orc-deserter",
+   "make": "stage",
+   "source": "arcmage:WT/Identity Crisis/Identity Crisis.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A sad young orc in a dented helmet",
+   "ground": "aic-60755",
+   "ground_crop": [
+    0.25,
+    0.05,
+    0.6,
+    0.85
+   ],
+   "light": "#8fc8e0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": 0.2009,
+   "crop": [
+    0,
+    0.05,
+    1,
+    0.57
+   ],
+   "people": [
+    "orc",
+    "soldier"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "orc"
+    ],
+    "trades": [
+     "guard",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-orc-hunter",
+   "make": "stage",
+   "source": "badmoon:images/portraits/hrala.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A long-haired orc hunter with a spear",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#ffe2a0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.93
+   ],
+   "x": 0.6264,
+   "crop": [
+    0,
+    0,
+    1,
+    0.7
+   ],
+   "people": [
+    "orc",
+    "ranger"
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "orc"
+    ],
+    "trades": [
+     "wild",
+     "road",
+     "farm"
+    ]
+   }
+  },
+  {
+   "id": "portrait-goblin-carter",
+   "make": "stage",
+   "source": "arcmage:WT/Goblin Scrap Gatherer/Goblin Scrap Gatherer.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A balding goblin pushing a scrap cart",
+   "ground": "aic-28146",
+   "ground_crop": [
+    0,
+    0.3,
+    1,
+    0.6
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.9
+   ],
+   "x": 0.85,
+   "crop": [
+    0,
+    0.0,
+    1,
+    0.5
+   ],
+   "people": [
+    "goblin",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "goblin"
+    ],
+    "trades": [
+     "market",
+     "road",
+     "underworld",
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-goblin-elder",
+   "make": "stage",
+   "source": "arcmage:WT/Goblin Sacred Place/Goblin Sacred Place.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "An old goblin priest with a white beard",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
+   "ground_crop": [
+    0.7,
+    0,
+    0.3,
+    1
+   ],
+   "light": "#b07cff",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.95
+   ],
+   "x": 0.6429,
+   "crop": [
+    0,
+    0.1,
+    1,
+    0.355
+   ],
+   "only": [
+    [
+     0.36,
+     0.2
+    ],
+    [
+     0.44,
+     0.05
+    ],
+    [
+     0.576,
+     0.05
+    ],
+    [
+     0.576,
+     0.245
+    ],
+    [
+     0.6,
+     0.262
+    ],
+    [
+     0.64,
+     0.3
+    ],
+    [
+     0.65,
+     0.5
+    ],
+    [
+     0.35,
+     0.5
+    ],
+    [
+     0.35,
+     0.3
+    ]
+   ],
+   "people": [
+    "goblin",
+    "cleric"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "goblin"
+    ],
+    "trades": [
+     "temple",
+     "wild"
+    ]
+   }
+  },
+  {
+   "id": "portrait-goliath-man",
+   "make": "stage",
+   "source": "archaic:images/portraits/slowfoot.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A broad grey-skinned man with bare shoulders",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#ffe2a0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.9
+   ],
+   "x": 0.4806,
+   "crop": [
+    0,
+    0.03,
+    1,
+    0.47
+   ],
+   "colour": 0.5,
+   "people": [
+    "goliath",
+    "barbarian",
+    "fighter"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "goliath"
+    ],
+    "trades": [
+     "wild",
+     "guard",
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-goliath-woman",
+   "make": "stage",
+   "source": "archaic:images/portraits/protector.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A tall grey-skinned woman in gilded armour",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#ffe2a0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.93
+   ],
+   "x": 0.9543,
+   "crop": [
+    0,
+    0,
+    1,
+    0.62
+   ],
+   "colour": 0.8,
+   "people": [
+    "goliath",
+    "fighter",
+    "paladin"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "goliath"
+    ],
+    "trades": [
+     "guard",
+     "wild",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-dragonborn-gold",
+   "make": "stage",
+   "source": "beast:media/artwork/Golden_Wyrm_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A golden dragonborn in white plate with a great axe",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_02.webp",
+   "ground_crop": [
+    0,
+    0.2,
+    0.5,
+    0.75
+   ],
+   "light": "#ff8a3c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    1.02,
+    1.02
+   ],
+   "crop": [
+    0.37,
+    0.2,
+    0.245,
+    0.382
+   ],
+   "people": [
+    "dragonborn",
+    "fighter",
+    "paladin"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "dragonborn"
+    ],
+    "trades": [
+     "guard",
+     "road",
+     "temple"
+    ]
+   }
+  },
+  {
+   "id": "portrait-dragonborn-red",
+   "make": "stage",
+   "source": "beast:media/artwork/Golden_Wyrm_by_Katarzyna_Zalecka_and_Ashirox.jpg",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A red dragonborn with a great axe",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_02.webp",
+   "ground_crop": [
+    0,
+    0.2,
+    0.5,
+    0.75
+   ],
+   "light": "#ff8a3c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    1.02,
+    1.02
+   ],
+   "crop": [
+    0.37,
+    0.2,
+    0.245,
+    0.382
+   ],
+   "mirror": true,
+   "scales": [
+    "#3a0d12",
+    "#8c1f1c",
+    "#e0683a",
+    "#ffd9a0"
+   ],
+   "people": [
+    "dragonborn",
+    "sorcerer",
+    "barbarian",
+    "fighter"
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "grown",
+    "species": [
+     "dragonborn"
+    ],
+    "trades": [
+     "guard",
+     "wild",
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "portrait-tinkerer",
+   "make": "stage",
+   "source": "arcmage:WT/Follow The Ball/Follow The Ball.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A little old man in a big green cap",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": -0.4847,
+   "crop": [
+    0,
+    0.13,
+    1,
+    0.53
+   ],
+   "only": [
+    [
+     0.0,
+     0.1
+    ],
+    [
+     0.257,
+     0.1
+    ],
+    [
+     0.257,
+     0.27
+    ],
+    [
+     0.275,
+     0.335
+    ],
+    [
+     0.4,
+     0.4
+    ],
+    [
+     0.4,
+     0.8
+    ],
+    [
+     0.0,
+     0.8
+    ]
+   ],
+   "people": [
+    "gnome",
+    "artisan"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "gnome",
+     "halfling",
+     "human"
+    ],
+    "trades": [
+     "craft",
+     "market",
+     "inn"
+    ]
+   }
+  },
+  {
+   "id": "portrait-host",
+   "make": "stage",
+   "source": "arcmage:WT/Roll Of The Dice/Roll Of The Dice.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A round bald man laughing with his eyes shut",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.9
+   ],
+   "x": 0.2879,
+   "crop": [
+    0,
+    0.0,
+    1,
+    0.36
+   ],
+   "people": [
+    "human",
+    "halfling",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human",
+     "halfling"
+    ],
+    "trades": [
+     "inn",
+     "market"
+    ]
+   }
+  },
+  {
+   "id": "portrait-innkeeper",
+   "make": "stage",
+   "source": "arcmage:WT/Innkeeper/Innkeeper.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A cheerful red-haired innkeeper with two foaming mugs",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": 0.5153,
+   "crop": [
+    0,
+    0.1,
+    1,
+    0.82
+   ],
+   "people": [
+    "human",
+    "halfling",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human",
+     "halfling",
+     "dwarf"
+    ],
+    "trades": [
+     "inn"
+    ]
+   }
+  },
+  {
+   "id": "portrait-alchemist",
+   "make": "stage",
+   "source": "arcmage:WT/Potion Making/Potion Making.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A red-haired alchemist holding up a green flask",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp",
+   "ground_crop": [
+    0.7,
+    0,
+    0.3,
+    1
+   ],
+   "light": "#b07cff",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    1
+   ],
+   "x": 0.2442,
+   "crop": [
+    0,
+    0.07,
+    1,
+    0.73
+   ],
+   "people": [
+    "human",
+    "wizard",
+    "artisan"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "scholar",
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-painter",
+   "make": "stage",
+   "source": "arcmage:WT/The Painter/The Painter.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A painter with a black beard and an eyeglass",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": 0.0095,
+   "crop": [
+    0,
+    0.1,
+    1,
+    0.7
+   ],
+   "people": [
+    "human",
+    "bard",
+    "artisan"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "craft",
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "portrait-king",
+   "make": "stage",
+   "source": "arcmage:WT/Moving Piece/Moving Piece.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A brooding king in blue and white fur",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": 0.2588,
+   "crop": [
+    0,
+    0.1,
+    1,
+    0.7
+   ],
+   "people": [
+    "human",
+    "noble"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "portrait-trickster",
+   "make": "stage",
+   "source": "arcmage:WT/Follow The Ball/Follow The Ball.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A sly young man in red leaning over a table",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    1
+   ],
+   "x": 0.4802,
+   "crop": [
+    0,
+    0.12,
+    1,
+    0.48
+   ],
+   "people": [
+    "human",
+    "rogue",
+    "charlatan",
+    "criminal"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "market",
+     "underworld",
+     "inn"
+    ]
+   }
+  },
+  {
+   "id": "portrait-gambler",
+   "make": "stage",
+   "source": "arcmage:WT/Roll Of The Dice/Roll Of The Dice.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A grinning gambler in a red cap with a feather",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.94
+   ],
+   "x": 0.7736,
+   "crop": [
+    0,
+    0.02,
+    1,
+    0.48
+   ],
+   "people": [
+    "human",
+    "halfling",
+    "bard",
+    "rogue",
+    "entertainer"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human",
+     "halfling"
+    ],
+    "trades": [
+     "inn",
+     "underworld"
+    ]
+   }
+  },
+  {
+   "id": "portrait-swordswoman",
+   "make": "stage",
+   "source": "arcmage:WT/Human Female Fighter/Human Female Fighter.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A watchful woman in mail and a green cloak",
+   "ground": "SAAM-1911.4.1_2-000001",
+   "ground_crop": [
+    0.1,
+    0,
+    0.5,
+    0.7
+   ],
+   "light": "#4fc6b0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": 0.0869,
+   "crop": [
+    0,
+    0.03,
+    1,
+    0.65
+   ],
+   "people": [
+    "human",
+    "fighter",
+    "ranger"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-elf-child",
+   "make": "stage",
+   "source": "arcmage:WT/Elf Child/Elf Child.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "An elf child with a dirty face",
+   "ground": "aic-28146",
+   "ground_crop": [
+    0,
+    0.3,
+    1,
+    0.6
+   ],
+   "light": "#a4d86a",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.9
+   ],
+   "x": 0.014,
+   "crop": [
+    0,
+    0.1,
+    1,
+    0.65
+   ],
+   "people": [
+    "elf"
+   ],
+   "sitter": {
+    "who": "any",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "wild",
+     "road"
+    ],
+    "child": true
+   }
+  },
+  {
+   "id": "portrait-elf-maid",
+   "make": "stage",
+   "source": "arcmage:WT/Nightingale/Nightingale.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A fair-haired elf in blue with a nightingale on her finger",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_01.webp",
+   "ground_crop": [
+    0.1,
+    0,
+    0.42,
+    0.6
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": 0.83,
+   "crop": [
+    0,
+    0.04,
+    1,
+    0.81
+   ],
+   "people": [
+    "elf",
+    "druid"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "wild",
+     "farm",
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "portrait-elf-drover",
+   "make": "stage",
+   "source": "wesnoth:data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/tauroch_rider.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A dark-skinned elf drover in a wide straw hat",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#ff8a3c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": -0.0026,
+   "crop": [
+    0,
+    0,
+    1,
+    0.4
+   ],
+   "people": [
+    "elf"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "elf"
+    ],
+    "trades": [
+     "farm",
+     "road",
+     "wild"
+    ]
+   }
+  },
+  {
+   "id": "portrait-merchant",
+   "make": "stage",
+   "source": "badmoon:images/portraits/merchant-female.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A brown-skinned trader with a bright sash",
+   "ground": "SAAM-1928.7.1_2",
+   "ground_crop": [
+    0.45,
+    0.1,
+    0.4,
+    0.85
+   ],
+   "light": "#ff8a3c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.95
+   ],
+   "x": 0.463,
+   "crop": [
+    0,
+    0,
+    1,
+    0.68
+   ],
+   "people": [
+    "human",
+    "merchant"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "market",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-barkeep",
+   "make": "stage",
+   "source": "badmoon:images/portraits/carson.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A dark-haired barkeep with a paring knife",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.93
+   ],
+   "x": 1.0465,
+   "crop": [
+    0,
+    0,
+    1,
+    0.8
+   ],
+   "people": [
+    "human",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "inn",
+     "craft",
+     "underworld"
+    ]
+   }
+  },
+  {
+   "id": "portrait-farm-boy",
+   "make": "stage",
+   "source": "badmoon:images/portraits/civilian-young.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A fair-haired farm boy in a red scarf",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_01.webp",
+   "ground_crop": [
+    0.1,
+    0,
+    0.42,
+    0.6
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.9
+   ],
+   "x": 0.5935,
+   "crop": [
+    0,
+    0.1,
+    1,
+    0.85
+   ],
+   "people": [
+    "human",
+    "farmer"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "farm",
+     "road"
+    ],
+    "child": true
+   }
+  },
+  {
+   "id": "portrait-dockhand",
+   "make": "stage",
+   "source": "archaic:images/portraits/shoreman.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A dark-skinned dockhand with a coil of rope",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_05.webp",
+   "ground_crop": [
+    0,
+    0.25,
+    0.45,
+    0.75
+   ],
+   "light": "#4fc6b0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.92
+   ],
+   "x": -3.3047,
+   "crop": [
+    0,
+    0.03,
+    1,
+    0.77
+   ],
+   "people": [
+    "human",
+    "sailor"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "water",
+     "guard",
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-ferryman",
+   "make": "stage",
+   "source": "archaic:images/portraits/seaman.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A dark-skinned ferryman with an oar",
+   "ground": "SAAM-1911.4.1_2-000001",
+   "ground_crop": [
+    0.1,
+    0,
+    0.5,
+    0.7
+   ],
+   "light": "#8fc8e0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.9
+   ],
+   "x": -0.3123,
+   "crop": [
+    0,
+    0.2,
+    1,
+    0.75
+   ],
+   "people": [
+    "human",
+    "sailor"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "water",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-healer",
+   "make": "stage",
+   "source": "archaic:images/portraits/caster.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A dark-skinned healer in green",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.93
+   ],
+   "x": -0.9578,
+   "crop": [
+    0,
+    0,
+    1,
+    0.65
+   ],
+   "people": [
+    "human",
+    "cleric"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "temple",
+     "craft",
+     "scholar"
+    ]
+   }
+  },
+  {
+   "id": "portrait-wise-woman",
+   "make": "stage",
+   "source": "archaic:images/portraits/green-witch.webp",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A white-haired wise woman in a fur collar",
+   "ground": "aic-28146",
+   "ground_crop": [
+    0,
+    0.3,
+    1,
+    0.6
+   ],
+   "light": "#a4d86a",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.93
+   ],
+   "x": 0.0684,
+   "crop": [
+    0,
+    0.04,
+    1,
+    0.76
+   ],
+   "people": [
+    "human",
+    "druid"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "old",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "wild",
+     "temple",
+     "scholar"
+    ]
+   }
+  },
+  {
+   "id": "portrait-clerk",
+   "make": "stage",
+   "source": "flare:images/portraits/male12.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A heavy bald clerk in glasses",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_07.webp",
+   "ground_crop": [
+    0,
+    0,
+    0.24,
+    0.5
+   ],
+   "light": "#e8b45c",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.88
+   ],
+   "x": 0.5302,
+   "people": [
+    "human",
+    "merchant"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court",
+     "market",
+     "scholar"
+    ]
+   }
+  },
+  {
+   "id": "portrait-citizen",
+   "make": "stage",
+   "source": "flare:images/portraits/male02.png",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A dark-skinned man in a blue cloak",
+   "ground": "wesnoth:data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_15-A_New_Land.webp",
+   "ground_crop": [
+    0.55,
+    0,
+    0.45,
+    0.68
+   ],
+   "light": "#8fc8e0",
+   "size": [
+    480,
+    600
+   ],
+   "pose": "bust",
+   "fit": [
+    9,
+    0.88
+   ],
+   "x": 0.5,
+   "people": [
+    "human",
+    "fighter",
+    "soldier"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "guard",
+     "court",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-white-cap",
+   "make": "cut",
+   "source": "aic-109487",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A pale woman in a white linen cap",
+   "crop": [
+    0.05,
+    0.01,
+    0.78,
+    0.73
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "farm",
+     "market",
+     "inn"
+    ]
+   }
+  },
+  {
+   "id": "portrait-grandmother",
+   "make": "cut",
+   "source": "aic-8606",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "An old woman in a white cap",
+   "crop": [
+    0.265,
+    0.24,
+    0.285,
+    0.3766
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "farmer",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "old",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "farm",
+     "craft",
+     "inn"
+    ]
+   }
+  },
+  {
+   "id": "portrait-head-cloth",
+   "make": "cut",
+   "source": "aic-28876",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A smiling woman with a cloth over her dark hair",
+   "crop": [
+    0.1,
+    0.05,
+    0.78,
+    0.7303
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "market",
+     "inn",
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-goose-wing-cap",
+   "make": "cut",
+   "source": "aic-81562",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A woman in a tall winged white cap with her sewing",
+   "crop": [
+    0.02,
+    0.0,
+    0.96,
+    0.8629
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "commoner",
+    "artisan"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "farm",
+     "craft",
+     "temple"
+    ]
+   }
+  },
+  {
+   "id": "portrait-field-hand",
+   "make": "cut",
+   "source": "aic-94841",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A young field worker at sunrise",
+   "crop": [
+    0.33,
+    0.1,
+    0.36,
+    0.3471
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "farmer"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "farm",
+     "road"
+    ]
+   }
+  },
+  {
+   "id": "portrait-serving-maid",
+   "make": "cut",
+   "source": "aic-94840",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A young serving woman with a red necklace",
+   "crop": [
+    0.2,
+    0.12,
+    0.62,
+    0.6469
+   ],
+   "width": 480,
+   "lift": [
+    1.45,
+    1.1,
+    0.8
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "halfling",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human",
+     "halfling"
+    ],
+    "trades": [
+     "inn",
+     "court",
+     "market"
+    ]
+   }
+  },
+  {
+   "id": "portrait-cherry-seller",
+   "make": "cut",
+   "source": "aic-36678",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A fruit seller in a frilled cap",
+   "crop": [
+    0.1,
+    0.02,
+    0.86,
+    0.9131
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "merchant"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "market",
+     "inn",
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-lace-veil",
+   "make": "cut",
+   "source": "SAAM-1967.40_1",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A dark-haired woman in a lace veil with a fan",
+   "crop": [
+    0.06,
+    0.04,
+    0.86,
+    0.8199
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "bard",
+    "noble",
+    "entertainer"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court",
+     "inn"
+    ]
+   }
+  },
+  {
+   "id": "portrait-ruff",
+   "make": "cut",
+   "source": "SAAM-1971.453_1",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A rich woman in a wide ruff",
+   "crop": [
+    0.1,
+    0.08,
+    0.8,
+    0.8227
+   ],
+   "width": 480,
+   "lift": [
+    1.2,
+    1.1,
+    0.8
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "noble",
+    "merchant"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court",
+     "market"
+    ]
+   }
+  },
+  {
+   "id": "portrait-red-hood",
+   "make": "cut",
+   "source": "SAAM-1952.13.66_1",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A woman in a red hood leaning on a doorpost",
+   "crop": [
+    0.05,
+    0.04,
+    0.9,
+    0.933
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "cleric"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "temple",
+     "road",
+     "underworld"
+    ]
+   }
+  },
+  {
+   "id": "portrait-white-coif",
+   "make": "cut",
+   "source": "SAAM-1987.32_2",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A young woman in a white coif and red ribbon",
+   "crop": [
+    0.17,
+    0.04,
+    0.64,
+    0.664
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "acolyte"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "temple",
+     "craft",
+     "scholar"
+    ]
+   }
+  },
+  {
+   "id": "portrait-basket-girl",
+   "make": "cut",
+   "source": "SAAM-1952.13.33_1",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A fisher girl with a basket on a stormy shore",
+   "crop": [
+    0.02,
+    0.02,
+    0.8,
+    0.8193
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "sailor"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "water",
+     "market",
+     "farm"
+    ],
+    "child": true
+   }
+  },
+  {
+   "id": "portrait-young-heiress",
+   "make": "cut",
+   "source": "aic-20887",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A solemn girl in a lace collar",
+   "crop": [
+    0.06,
+    0.05,
+    0.84,
+    0.8684
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "noble"
+   ],
+   "sitter": {
+    "who": "she",
+    "age": "young",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court"
+    ],
+    "child": true
+   }
+  },
+  {
+   "id": "portrait-shepherd-boy",
+   "make": "cut",
+   "source": "SAAM-1952.13.77_1",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A shepherd boy in a sheepskin coat and a wide hat",
+   "crop": [
+    0.06,
+    0.02,
+    0.9,
+    0.8149
+   ],
+   "width": 480,
+   "lift": [
+    1.2,
+    1.1,
+    0.8
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "halfling",
+    "farmer"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human",
+     "halfling"
+    ],
+    "trades": [
+     "farm",
+     "wild",
+     "road"
+    ],
+    "child": true
+   }
+  },
+  {
+   "id": "portrait-old-smoker",
+   "make": "cut",
+   "source": "aic-70118",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "An old man in shirtsleeves lighting a long pipe",
+   "crop": [
+    0.12,
+    0.02,
+    0.8,
+    0.8969
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "commoner",
+    "sailor"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "inn",
+     "water",
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-old-pipe",
+   "make": "cut",
+   "source": "SAAM-1952.13.97_1",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A white-haired old man with a short pipe",
+   "crop": [
+    0.08,
+    0.08,
+    0.86,
+    0.8396
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "sailor"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "water",
+     "inn",
+     "farm"
+    ]
+   }
+  },
+  {
+   "id": "portrait-beggar",
+   "make": "cut",
+   "source": "aic-95183",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "An old beggar in a red cap and a patched cloak",
+   "crop": [
+    0.22,
+    0.06,
+    0.54,
+    0.3961
+   ],
+   "width": 480,
+   "lift": [
+    1.4,
+    1.1,
+    0.75
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "hermit",
+    "wayfarer"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "road",
+     "underworld",
+     "market"
+    ]
+   }
+  },
+  {
+   "id": "portrait-scullion",
+   "make": "cut",
+   "source": "aic-27819",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A smiling kitchen hand in a white cap",
+   "crop": [
+    0.2,
+    0.02,
+    0.6,
+    0.4243
+   ],
+   "width": 480,
+   "lift": [
+    1.3,
+    1.1,
+    0.8
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "halfling",
+    "commoner"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "young",
+    "species": [
+     "human",
+     "halfling"
+    ],
+    "trades": [
+     "inn",
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "portrait-blacksmith",
+   "make": "cut",
+   "source": "SAAM-1910.9.2_1",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "An old blacksmith in a leather apron",
+   "crop": [
+    0.06,
+    0.12,
+    0.84,
+    0.6461
+   ],
+   "width": 480,
+   "lift": [
+    1.2,
+    0.8,
+    0.8
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "artisan"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "craft"
+    ]
+   }
+  },
+  {
+   "id": "portrait-magistrate",
+   "make": "cut",
+   "source": "aic-75988",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "A red-bearded magistrate in a spotted fur",
+   "crop": [
+    0.2,
+    0.02,
+    0.64,
+    0.6454
+   ],
+   "width": 480,
+   "lift": [
+    1.2,
+    1.1,
+    0.8
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "noble"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "grown",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "court",
+     "market"
+    ]
+   }
+  },
+  {
+   "id": "portrait-philosopher",
+   "make": "cut",
+   "source": "aic-90024",
+   "roles": [
+    "portrait"
+   ],
+   "alt": "An old scholar with a long white beard",
+   "crop": [
+    0.0,
+    0.03,
+    0.94,
+    0.9096
+   ],
+   "width": 480,
+   "lift": [
+    1.15,
+    1.05,
+    0.85
+   ],
+   "dusk": "#ffd9a0",
+   "people": [
+    "human",
+    "sage",
+    "scribe",
+    "wizard"
+   ],
+   "sitter": {
+    "who": "he",
+    "age": "old",
+    "species": [
+     "human"
+    ],
+    "trades": [
+     "scholar",
+     "temple"
+    ]
+   }
   },
   {
    "id": "ornament-border",
@@ -6219,6 +9345,22 @@
    },
    "checked": "2026-12-23"
   },
+  "SAAM-1910.9.2_1": {
+   "licence": "CC0 1.0",
+   "title": "The Blacksmith",
+   "artist": "Carroll Beckwith",
+   "names": "Artist: Carroll Beckwith, born Hannibal, MO 1852-died New York City 1917",
+   "date": "1909",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of William T. Evans",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=1708",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1910.9.2_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
   "SAAM-1911.4.1_2-000001": {
    "licence": "CC0 1.0",
    "title": "Aurora Borealis",
@@ -6325,6 +9467,102 @@
    "credit": "Smithsonian American Art Museum, Gift of Laura Dreyfus Barney and Natalie Clifford Barney in memory of their mother, Alice Pike Barney",
    "record": "https://americanart.si.edu/collections/search/artwork/?id=1266",
    "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1951.14.64_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
+  "SAAM-1952.13.33_1": {
+   "licence": "CC0 1.0",
+   "title": "Girl with Basket",
+   "artist": "Alice Pike Barney",
+   "names": "Artist: Alice Pike Barney, born Cincinnati, OH 1857-died Los Angeles, CA 1931; Sitter: unidentified",
+   "date": "ca. 1888",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of Laura Dreyfus Barney and Natalie Clifford Barney in memory of their mother, Alice Pike Barney",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=1192",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1952.13.33_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
+  "SAAM-1952.13.66_1": {
+   "title": "Woman with Red Hood",
+   "artist": "Alice Pike Barney",
+   "names": "Artist: Alice Pike Barney, born Cincinnati, OH 1857-died Los Angeles, CA 1931",
+   "date": "n.d.",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of Laura Dreyfus Barney and Natalie Clifford Barney in memory of their mother, Alice Pike Barney",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=1379",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1952.13.66_1.jpg",
+   "licence": "CC0 1.0",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
+  "SAAM-1952.13.77_1": {
+   "licence": "CC0 1.0",
+   "title": "Italian Boy in Sheepskin Jacket",
+   "artist": "Pierre-Louis-Joseph de Coninck",
+   "names": "Artist: Pierre-Louis-Joseph de Coninck, French, born Meteren, France 1828-died Meteren, France 1910; Sitter: unidentified",
+   "date": "ca. 1855",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of Laura Dreyfus Barney and Natalie Clifford Barney in memory of their mother, Alice Pike Barney",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=5223",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1952.13.77_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
+  "SAAM-1952.13.97_1": {
+   "licence": "CC0 1.0",
+   "title": "Old Man with Pipe",
+   "artist": "Ottilie Wilhelmina Roederstein",
+   "names": "Artist: Ottilie Wilhelmina Roederstein, Swiss, born Zurich, Switzerland 1859-died 1938; Sitter: unidentified; Sitter: unidentified",
+   "date": "n.d.",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of Laura Dreyfus Barney and Natalie Clifford Barney in memory of their mother, Alice Pike Barney",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=21131",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1952.13.97_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
+  "SAAM-1967.40_1": {
+   "licence": "CC0 1.0",
+   "title": "Spanish Dancer Wearing a Lace Mantilla",
+   "artist": "Mary Cassatt",
+   "names": "Artist: Mary Cassatt, born Allegheny City, PA 1844-died Mesnil-Theribus, France 1926; Sitter: unidentified",
+   "date": "1873",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of Victoria Dreyfus",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=3835",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1967.40_1.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
+  "SAAM-1971.453_1": {
+   "licence": "CC0 1.0",
+   "title": "Portrait of a Lady",
+   "artist": "Paulus Moreelse",
+   "names": "Attributed to: Paulus Moreelse, Dutch, born Utrecht, Netherlands 1571-died Utrecht, Netherlands 1638; Sitter: unidentified",
+   "date": "n.d.",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Bequest of Ruth Felton Sowers",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=17891",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1971.453_1.jpg",
    "check": {
     "usage.access": "CC0",
     "metadata_usage": "CC0"
@@ -6443,6 +9681,22 @@
    },
    "checked": "2026-12-23"
   },
+  "SAAM-1987.32_2": {
+   "licence": "CC0 1.0",
+   "title": "Young Moravian Girl",
+   "artist": "John Valentine Haidt",
+   "names": "Artist: John Valentine Haidt, born Danzig, Germany 1700-died Bethlehem, PA 1780; Sitter: unidentified",
+   "date": "ca. 1755-1760",
+   "museum": "Smithsonian American Art Museum",
+   "credit": "Smithsonian American Art Museum, Gift of the American Art Forum",
+   "record": "https://americanart.si.edu/collections/search/artwork/?id=9824",
+   "image": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/saam/SAAM-1987.32_2.jpg",
+   "check": {
+    "usage.access": "CC0",
+    "metadata_usage": "CC0"
+   },
+   "checked": "2026-12-23"
+  },
   "SAAM-1988.49.1_1": {
    "licence": "CC0 1.0",
    "title": "Rainbow over the Grand Canyon of the Yellowstone",
@@ -6507,6 +9761,22 @@
    },
    "checked": "2026-12-23"
   },
+  "aic-109487": {
+   "licence": "CC0 1.0",
+   "title": "Portrait of a Young Woman",
+   "artist": "Joachim Beuckelaer",
+   "names": "Joachim Beuckelaer (Netherlandish, c. 1535-c. 1574)",
+   "date": "1562",
+   "museum": "Art Institute of Chicago, 1989.100",
+   "credit": "Purchased with funds provided by Mrs. George B. Young in memory of her husband; estate of Arma S. Wyler; Alexander A. McKay, Arma S. Wyler and European Painting Purchase funds",
+   "record": "https://www.artic.edu/artworks/109487",
+   "image": "https://www.artic.edu/iiif/2/11d1c6e6-f051-0a5e-5c7b-57f935b6d181/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
   "aic-146701": {
    "licence": "CC0 1.0",
    "title": "Mountain Brook",
@@ -6555,6 +9825,22 @@
    },
    "checked": "2026-12-23"
   },
+  "aic-20887": {
+   "licence": "CC0 1.0",
+   "title": "Portrait of a Young Girl",
+   "artist": "Pieter Dubordieu",
+   "names": "Attributed to Pieter Dubordieu (Dutch, c. 1609–after 1678)",
+   "date": "1633–35",
+   "museum": "Art Institute of Chicago, 1934.386",
+   "credit": "Wilson L. Mead Fund",
+   "record": "https://www.artic.edu/artworks/20887",
+   "image": "https://www.artic.edu/iiif/2/5372920d-7536-64ec-bf48-264e084635f8/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
   "aic-273331": {
    "licence": "CC0 1.0",
    "title": "Lane Scene at Night",
@@ -6571,6 +9857,22 @@
    },
    "checked": "2026-12-23"
   },
+  "aic-27819": {
+   "licence": "CC0 1.0",
+   "title": "The Scullion",
+   "artist": "Augustin Théodule Ribot",
+   "names": "Théodule Ribot (French, 1823–1891)",
+   "date": "c. 1865",
+   "museum": "Art Institute of Chicago, 1938.1297",
+   "credit": "Mr. and Mrs. Lewis Larned Coburn Memorial Collection",
+   "record": "https://www.artic.edu/artworks/27819",
+   "image": "https://www.artic.edu/iiif/2/efb0a0e1-9129-cac6-231a-b1e9ebff3766/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
   "aic-28146": {
    "licence": "CC0 1.0",
    "title": "Alpine Scene",
@@ -6581,6 +9883,38 @@
    "credit": "Gift of Julius H. Weitzner, Inc.",
    "record": "https://www.artic.edu/artworks/28146",
    "image": "https://www.artic.edu/iiif/2/07bdc94a-7d44-fde8-c0e1-f19fefce359d/full/1504,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-28876": {
+   "licence": "CC0 1.0",
+   "title": "Portrait of a Girl",
+   "artist": "Francesco Solimena",
+   "names": "Attributed to Francesco Solimena (Italian, 1657–1747)",
+   "date": "c. 1700",
+   "museum": "Art Institute of Chicago, 1968.97",
+   "credit": "Bequest of Dr. John J. Ireland",
+   "record": "https://www.artic.edu/artworks/28876",
+   "image": "https://www.artic.edu/iiif/2/e6a3f16b-321a-2d47-bfea-fbc1c6f584c0/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-36678": {
+   "licence": "CC0 1.0",
+   "title": "Girl with Cherries",
+   "artist": "Eva Gonzalès",
+   "names": "Eva Gonzalès (French, 1849–1883)",
+   "date": "c. 1870",
+   "museum": "Art Institute of Chicago, 1940.32",
+   "credit": "Mr. and Mrs. Lewis Larned Coburn Memorial Collection",
+   "record": "https://www.artic.edu/artworks/36678",
+   "image": "https://www.artic.edu/iiif/2/ec4367a5-52b8-79a5-7e7d-dbaff46d4f4e/full/1686,/0/default.jpg",
    "check": {
     "is_public_domain": true,
     "copyright_notice": null
@@ -6635,6 +9969,38 @@
    },
    "checked": "2026-12-23"
   },
+  "aic-70118": {
+   "licence": "CC0 1.0",
+   "title": "Old Man Lighting a Pipe",
+   "artist": "Johann Carl Loth",
+   "names": "Johann Carl Loth (German, 1623–1698)",
+   "date": "c. 1660",
+   "museum": "Art Institute of Chicago, 1987.258",
+   "credit": "Purchased with funds provided by The Old Masters Society",
+   "record": "https://www.artic.edu/artworks/70118",
+   "image": "https://www.artic.edu/iiif/2/ec7c2bc7-7e9e-eb36-6edf-b5198533da10/full/1200,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-75988": {
+   "licence": "CC0 1.0",
+   "title": "Portrait of a Gentleman",
+   "artist": "Pietro Marescalchi",
+   "names": "Pietro de Marescalchi (Italian, 1522-1589)",
+   "date": "c. 1545",
+   "museum": "Art Institute of Chicago, 1951.318",
+   "credit": "Gift of Mrs. Lillian S. Timken (Mrs. William S. Timken)",
+   "record": "https://www.artic.edu/artworks/75988",
+   "image": "https://www.artic.edu/iiif/2/ba00552f-6717-7a61-a948-fe98f1752940/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
   "aic-77005": {
    "licence": "CC0 1.0",
    "title": "Text Leaf from a Book of Hours",
@@ -6645,6 +10011,22 @@
    "credit": "Field Museum of Natural History Exchange",
    "record": "https://www.artic.edu/artworks/77005",
    "image": "https://www.artic.edu/iiif/2/91c1e492-51a5-812b-9ee6-e1bc5a248b22/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-81562": {
+   "licence": "CC0 1.0",
+   "title": "Woman from Brittany",
+   "artist": "Pascal-Adolphe-Jean Dagnan-Bouveret",
+   "names": "Pascal-Adolphe-Jean Dagnan-Bouveret (French, 1852–1929)",
+   "date": "1886",
+   "museum": "Art Institute of Chicago, 1922.442",
+   "credit": "Potter Palmer Collection",
+   "record": "https://www.artic.edu/artworks/81562",
+   "image": "https://www.artic.edu/iiif/2/4872e681-f833-1533-0bc2-dbc8241cfdb8/full/1618,/0/default.jpg",
    "check": {
     "is_public_domain": true,
     "copyright_notice": null
@@ -6667,6 +10049,22 @@
    },
    "checked": "2026-12-23"
   },
+  "aic-8606": {
+   "licence": "CC0 1.0",
+   "title": "Peasant Family at a Well",
+   "artist": "The Master of the Children's Caps",
+   "names": "Master of the Children's Caps (Le Maître aux Béguins; French, 17th century)",
+   "date": "1650/60",
+   "museum": "Art Institute of Chicago, 1923.415",
+   "credit": "Robert A. Waller Fund",
+   "record": "https://www.artic.edu/artworks/8606",
+   "image": "https://www.artic.edu/iiif/2/8b728f79-4937-4a98-5552-a3419cd6358f/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
   "aic-884": {
    "licence": "CC0 1.0",
    "title": "Tiger Resting",
@@ -6677,6 +10075,22 @@
    "credit": "Henry Field Memorial Collection",
    "record": "https://www.artic.edu/artworks/884",
    "image": "https://www.artic.edu/iiif/2/1bc44619-6b1d-5398-cf41-f4af38f6e17f/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-90024": {
+   "licence": "CC0 1.0",
+   "title": "Head of a Philosopher",
+   "artist": "Giovanni Domenico Tiepolo",
+   "names": "Giovanni Domenico Tiepolo (Italian, 1727–1804)",
+   "date": "1758–64",
+   "museum": "Art Institute of Chicago, 1945.175",
+   "credit": "Gift of Mrs. Richard E. Danielson and Mrs. Chauncey McCormick",
+   "record": "https://www.artic.edu/artworks/90024",
+   "image": "https://www.artic.edu/iiif/2/cef08eac-d4dc-b09c-b6d6-7f10517687a4/full/1686,/0/default.jpg",
    "check": {
     "is_public_domain": true,
     "copyright_notice": null
@@ -6696,6 +10110,72 @@
    "check": {
     "is_public_domain": true,
     "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-94840": {
+   "licence": "CC0 1.0",
+   "title": "Young Woman at an Open Half-Door",
+   "artist": "Workshop of Rembrandt van Rijn",
+   "names": "Rembrandt van Rijn (Dutch, 1606–1669) Workshop of Rembrandt van Rijn (Dutch, 1606–1669)",
+   "date": "1645",
+   "museum": "Art Institute of Chicago, 1894.1022",
+   "credit": "Mr. and Mrs. Martin A. Ryerson Collection",
+   "record": "https://www.artic.edu/artworks/94840",
+   "image": "https://www.artic.edu/iiif/2/91c51644-871f-cda9-82bb-94f4973ae339/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-94841": {
+   "licence": "CC0 1.0",
+   "title": "The Song of the Lark",
+   "artist": "Jules Breton",
+   "names": "Jules Breton (French, 1827–1906)",
+   "date": "1884",
+   "museum": "Art Institute of Chicago, 1894.1033",
+   "credit": "Henry Field Memorial Collection",
+   "record": "https://www.artic.edu/artworks/94841",
+   "image": "https://www.artic.edu/iiif/2/48b2de88-ba73-8e19-f448-d1cef4a1c847/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "aic-95183": {
+   "licence": "CC0 1.0",
+   "title": "Beggar with a Duffle Coat (Philosopher)",
+   "artist": "Édouard Manet",
+   "names": "Édouard Manet (French, 1832-1883)",
+   "date": "1865–67",
+   "museum": "Art Institute of Chicago, 1910.304",
+   "credit": "A. A. Munger Collection",
+   "record": "https://www.artic.edu/artworks/95183",
+   "image": "https://www.artic.edu/iiif/2/1a087ef7-8455-e5d0-0b2b-9738cd33058c/full/1686,/0/default.jpg",
+   "check": {
+    "is_public_domain": true,
+    "copyright_notice": null
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/caster.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Caster",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/caster.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/caster.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "871664793b706243a6f158519c5a501d"
    },
    "checked": "2026-12-23"
   },
@@ -6750,6 +10230,24 @@
     "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
     "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
     "MD5": "0e1c506b5a863efc0a8342667fc3ac52"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/green-witch.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Green witch",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/green-witch.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/green-witch.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "cb7297cc76ca985e9882b9f7752e3cea"
    },
    "checked": "2026-12-23"
   },
@@ -6825,6 +10323,78 @@
    },
    "checked": "2026-12-23"
   },
+  "archaic:images/portraits/protector.webp": {
+   "title": "Protector",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/protector.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/protector.webp",
+   "licence": "CC BY-SA 4.0",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "3fa3db6aab491b59d74d8afb4e86b36b"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/seaman.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Seaman",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/seaman.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/seaman.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "c834464a45258291722c66ca2e723213"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/shoreman.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Shoreman",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/shoreman.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/shoreman.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "083b4b345428500206f66f8581185727"
+   },
+   "checked": "2026-12-23"
+  },
+  "archaic:images/portraits/slowfoot.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Slowfoot",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 726a3bb",
+   "museum": "Archaic Era, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/slowfoot.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Archaic_Era/tree/726a3bbd353730fd1f59749085dc556e5a024db6",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Archaic_Era/726a3bbd353730fd1f59749085dc556e5a024db6/images/portraits/slowfoot.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\" and \"units\" are original work under the CC BY-SA v4 license",
+    "commit": "726a3bbd353730fd1f59749085dc556e5a024db6",
+    "MD5": "cdfe2048a5fffe11d527fd153b124a41"
+   },
+   "checked": "2026-12-23"
+  },
   "archaic:images/portraits/statue-old.webp": {
    "licence": "CC BY-SA 4.0",
    "title": "Statue old",
@@ -6897,6 +10467,24 @@
    },
    "checked": "2026-12-23"
   },
+  "arcmage:WT/Barbarian Dwarf/Barbarian Dwarf.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Barbarian Dwarf",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Barbarian Dwarf/Barbarian Dwarf.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Barbarian%20Dwarf/Barbarian%20Dwarf.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "48567daf7ff03044bda04d33a27c51a2"
+   },
+   "checked": "2026-12-23"
+  },
   "arcmage:WT/Castastrophic Wave/Castastrophic Wave.png": {
    "licence": "CC BY-SA 4.0",
    "title": "Castastrophic Wave",
@@ -6951,6 +10539,24 @@
    },
    "checked": "2026-12-23"
   },
+  "arcmage:WT/Confused Orc/Confused Orc.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Confused Orc",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Confused Orc/Confused Orc.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Confused%20Orc/Confused%20Orc.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "6390af1a7a04045c7d8b29266b1daf79"
+   },
+   "checked": "2026-12-23"
+  },
   "arcmage:WT/Cyclops/Cyclops.png": {
    "licence": "CC BY-SA 4.0",
    "title": "Cyclops",
@@ -6987,6 +10593,24 @@
    },
    "checked": "2026-12-23"
   },
+  "arcmage:WT/Elf Child/Elf Child.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Elf Child",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Elf Child/Elf Child.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Elf%20Child/Elf%20Child.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "92ce0c1120ed06d9691e258183cfa8a1"
+   },
+   "checked": "2026-12-23"
+  },
   "arcmage:WT/Erode/Erode.png": {
    "licence": "CC BY-SA 4.0",
    "title": "Erode",
@@ -7002,6 +10626,42 @@
     "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
     "commit": "04d860676567986882adc94675da4e2e0a31feb8",
     "MD5": "cff2ef8f4dd40730b4a02ac416270225"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/First Strike/First Strike.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "First Strike",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/First Strike/First Strike.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/First%20Strike/First%20Strike.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "4b9cab5ad187f31bd49532921b193ca0"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Follow The Ball/Follow The Ball.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Follow The Ball",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Follow The Ball/Follow The Ball.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Follow%20The%20Ball/Follow%20The%20Ball.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "b598ab0f342d5a71896f9e908cb356a1"
    },
    "checked": "2026-12-23"
   },
@@ -7023,6 +10683,42 @@
    },
    "checked": "2026-12-23"
   },
+  "arcmage:WT/Goblin Sacred Place/Goblin Sacred Place.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Goblin Sacred Place",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Goblin Sacred Place/Goblin Sacred Place.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Goblin%20Sacred%20Place/Goblin%20Sacred%20Place.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "6ea39cf0038183874baa7163b37e1eb1"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Goblin Scrap Gatherer/Goblin Scrap Gatherer.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Goblin Scrap Gatherer",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Goblin Scrap Gatherer/Goblin Scrap Gatherer.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Goblin%20Scrap%20Gatherer/Goblin%20Scrap%20Gatherer.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "2b6e821c5b3b53d07de152234ede408b"
+   },
+   "checked": "2026-12-23"
+  },
   "arcmage:WT/Guardians Fall/Guardians Fall.png": {
    "licence": "CC BY-SA 4.0",
    "title": "Guardians Fall",
@@ -7041,6 +10737,42 @@
    },
    "checked": "2026-12-23"
   },
+  "arcmage:WT/Heavy Load/Heavy Load.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Heavy Load",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Heavy Load/Heavy Load.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Heavy%20Load/Heavy%20Load.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "e5b3f6420b33d0c476395576605ae286"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Human Female Fighter/Human Female Fighter.png": {
+   "title": "Human Female Fighter",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Human Female Fighter/Human Female Fighter.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Human%20Female%20Fighter/Human%20Female%20Fighter.png",
+   "licence": "CC BY-SA 4.0",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "ffae10ed8ecfd1f324ad6c09c998bd55"
+   },
+   "checked": "2026-12-23"
+  },
   "arcmage:WT/Hydra/Hydra.png": {
    "licence": "CC BY-SA 4.0",
    "title": "Hydra",
@@ -7056,6 +10788,42 @@
     "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
     "commit": "04d860676567986882adc94675da4e2e0a31feb8",
     "MD5": "ebe20f41f9d6f8e9b11cfdce880be0a8"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Identity Crisis/Identity Crisis.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Identity Crisis",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Identity Crisis/Identity Crisis.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Identity%20Crisis/Identity%20Crisis.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "b265e5cf6db6ff9e89757ec44a199d12"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Innkeeper/Innkeeper.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Innkeeper",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Innkeeper/Innkeeper.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Innkeeper/Innkeeper.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "3708db7b4c0eab880b2d4fbdc12633ee"
    },
    "checked": "2026-12-23"
   },
@@ -7095,6 +10863,78 @@
    },
    "checked": "2026-12-23"
   },
+  "arcmage:WT/Moving Piece/Moving Piece.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Moving Piece",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Moving Piece/Moving Piece.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Moving%20Piece/Moving%20Piece.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "440e6c5b3a6286eb15a5761f51a6e798"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Nightingale/Nightingale.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Nightingale",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Nightingale/Nightingale.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Nightingale/Nightingale.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "bcf1e593a687b080c879c68879146a86"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Potion Making/Potion Making.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Potion Making",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Potion Making/Potion Making.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Potion%20Making/Potion%20Making.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "1ceaa4cea5fd7fa1011c153381b8a6fe"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Roll Of The Dice/Roll Of The Dice.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Roll Of The Dice",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Roll Of The Dice/Roll Of The Dice.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Roll%20Of%20The%20Dice/Roll%20Of%20The%20Dice.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "c5e643584b45e15656a0e6627f496fc9"
+   },
+   "checked": "2026-12-23"
+  },
   "arcmage:WT/Satyr/Satyr.png": {
    "licence": "CC BY-SA 4.0",
    "title": "Satyr",
@@ -7114,6 +10954,7 @@
    "checked": "2026-12-23"
   },
   "arcmage:WT/Siege/Siege.png": {
+   "licence": "CC BY-SA 4.0",
    "title": "Siege",
    "artist": "Santiago Iborra",
    "names": "Santiago Iborra (as named in the repository)",
@@ -7123,11 +10964,28 @@
    "path": "WT/Siege/Siege.png",
    "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
    "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Siege/Siege.png",
-   "licence": "CC BY-SA 4.0",
    "check": {
     "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
     "commit": "04d860676567986882adc94675da4e2e0a31feb8",
     "MD5": "2f8844d781b9c4e77a2599a9710674ab"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Smith/Smith.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Smith",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Smith/Smith.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Smith/Smith.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "9788c85b3888721b29edf95ced7ac585"
    },
    "checked": "2026-12-23"
   },
@@ -7185,6 +11043,42 @@
    },
    "checked": "2026-12-23"
   },
+  "arcmage:WT/The Painter/The Painter.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "The Painter",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/The Painter/The Painter.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/The%20Painter/The%20Painter.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "1d90440ca19ff897daf6d6274f41f8db"
+   },
+   "checked": "2026-12-23"
+  },
+  "arcmage:WT/Uneasy Pact/Uneasy Pact.png": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Uneasy Pact",
+   "artist": "Santiago Iborra",
+   "names": "Santiago Iborra (as named in the repository)",
+   "date": "in commit 04d8606",
+   "museum": "Arcmage (WTactics) art collection",
+   "credit": "",
+   "path": "WT/Uneasy Pact/Uneasy Pact.png",
+   "record": "https://github.com/wtactics/art/tree/04d860676567986882adc94675da4e2e0a31feb8",
+   "image": "https://raw.githubusercontent.com/wtactics/art/04d860676567986882adc94675da4e2e0a31feb8/WT/Uneasy%20Pact/Uneasy%20Pact.png",
+   "check": {
+    "README.MD": "The art is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License",
+    "commit": "04d860676567986882adc94675da4e2e0a31feb8",
+    "MD5": "dccd23aada1c419f636e6ce43f05885f"
+   },
+   "checked": "2026-12-23"
+  },
   "arcmage:WT/Whirlwind/Whirlwind.png": {
    "licence": "CC BY-SA 4.0",
    "title": "Whirlwind",
@@ -7221,6 +11115,42 @@
    },
    "checked": "2026-12-23"
   },
+  "badmoon:images/portraits/carson.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Carson",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 92dbd34",
+   "museum": "Bad Moon Rising, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/carson.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Bad_Moon_Rising/tree/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Bad_Moon_Rising/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7/images/portraits/carson.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\", \"units\", and \"terrain\" are original work under the CC BY-SA v4 license",
+    "commit": "92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+    "MD5": "3c7777240fdb8da56fc23c16a30364a0"
+   },
+   "checked": "2026-12-23"
+  },
+  "badmoon:images/portraits/civilian-young.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Civilian young",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 92dbd34",
+   "museum": "Bad Moon Rising, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/civilian-young.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Bad_Moon_Rising/tree/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Bad_Moon_Rising/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7/images/portraits/civilian-young.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\", \"units\", and \"terrain\" are original work under the CC BY-SA v4 license",
+    "commit": "92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+    "MD5": "b35e153814acf16861ea57125d342f3a"
+   },
+   "checked": "2026-12-23"
+  },
   "badmoon:images/portraits/eris.webp": {
    "licence": "CC BY-SA 4.0",
    "title": "Eris",
@@ -7236,6 +11166,42 @@
     "ART_LICENSE": "All art images in the \"portraits\", \"units\", and \"terrain\" are original work under the CC BY-SA v4 license",
     "commit": "92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
     "MD5": "f27c9b54ddb470c9e9b56233fc37fba8"
+   },
+   "checked": "2026-12-23"
+  },
+  "badmoon:images/portraits/hrala.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Hrala",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 92dbd34",
+   "museum": "Bad Moon Rising, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/hrala.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Bad_Moon_Rising/tree/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Bad_Moon_Rising/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7/images/portraits/hrala.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\", \"units\", and \"terrain\" are original work under the CC BY-SA v4 license",
+    "commit": "92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+    "MD5": "d5b175f025ed2e35c3a47e85cbd544f9"
+   },
+   "checked": "2026-12-23"
+  },
+  "badmoon:images/portraits/merchant-female.webp": {
+   "licence": "CC BY-SA 4.0",
+   "title": "Merchant female",
+   "artist": "doofus-01",
+   "names": "doofus-01 (as named in the repository)",
+   "date": "in commit 92dbd34",
+   "museum": "Bad Moon Rising, an add-on for Battle for Wesnoth",
+   "credit": "",
+   "path": "images/portraits/merchant-female.webp",
+   "record": "https://github.com/doofus-01/wesnoth-Bad_Moon_Rising/tree/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+   "image": "https://raw.githubusercontent.com/doofus-01/wesnoth-Bad_Moon_Rising/92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7/images/portraits/merchant-female.webp",
+   "check": {
+    "ART_LICENSE": "All art images in the \"portraits\", \"units\", and \"terrain\" are original work under the CC BY-SA v4 license",
+    "commit": "92dbd34d52aec7ceba9dbbdb27c261b2b7dd6df7",
+    "MD5": "13ab4c4df07cca4666d7a0f9f8b254e3"
    },
    "checked": "2026-12-23"
   },
@@ -8009,6 +11975,23 @@
    },
    "checked": "2026-12-23"
   },
+  "flare:images/portraits/male02.png": {
+   "title": "Male02",
+   "artist": "Clint Bellanger, Justin Nichol and the Flare artists",
+   "names": "Clint Bellanger and Justin Nichol (lead artists), Blarumyrran, Jessica Cox, Sarah Benalene, Scrittl, Stefan Beller",
+   "date": "in release 1.14",
+   "museum": "Flare: Empyrean Campaign 1.14",
+   "credit": "",
+   "path": "mods/fantasycore/images/portraits/male02.png",
+   "record": "https://flarerpg.org/",
+   "image": "http://archive.ubuntu.com/ubuntu/pool/universe/f/flare-game/flare-game_1.14-1_all.deb",
+   "licence": "CC BY-SA 3.0",
+   "check": {
+    "debian/copyright, Files: *": "CC-BY-SA-3.0+",
+    "MD5": "6d9f97ff9682cd2c99f160003bd5cd8e"
+   },
+   "checked": "2026-12-23"
+  },
   "flare:images/portraits/male03.png": {
    "title": "Male03",
    "artist": "Clint Bellanger, Justin Nichol and the Flare artists",
@@ -8108,6 +12091,23 @@
    "check": {
     "debian/copyright, Files: *": "CC-BY-SA-3.0+",
     "MD5": "9f3c28ec304f46f62afc3e8408cf5db2"
+   },
+   "checked": "2026-12-23"
+  },
+  "flare:images/portraits/male12.png": {
+   "title": "Male12",
+   "artist": "Clint Bellanger, Justin Nichol and the Flare artists",
+   "names": "Clint Bellanger and Justin Nichol (lead artists), Blarumyrran, Jessica Cox, Sarah Benalene, Scrittl, Stefan Beller",
+   "date": "in release 1.14",
+   "museum": "Flare: Empyrean Campaign 1.14",
+   "credit": "",
+   "path": "mods/fantasycore/images/portraits/male12.png",
+   "record": "https://flarerpg.org/",
+   "image": "http://archive.ubuntu.com/ubuntu/pool/universe/f/flare-game/flare-game_1.14-1_all.deb",
+   "licence": "CC BY-SA 3.0",
+   "check": {
+    "debian/copyright, Files: *": "CC-BY-SA-3.0+",
+    "MD5": "43b0505bfd41d900cb546b0e111501fa"
    },
    "checked": "2026-12-23"
   },
@@ -8821,6 +12821,24 @@
     "copyrights.csv licence": "CC BY-SA 4.0",
     "copyrights.csv author": "Emilien Rotival(LordBob)",
     "MD5": "75e43e41854f1520b1a978700646628e"
+   },
+   "checked": "2026-12-23"
+  },
+  "wesnoth:data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/tauroch_rider.webp": {
+   "title": "Tauroch rider",
+   "artist": "Emilien Rotival (LordBob)",
+   "names": "Emilien Rotival (LordBob) (as named in the release)",
+   "date": "in release 1.18.4",
+   "museum": "Battle for Wesnoth 1.18.4",
+   "credit": "",
+   "path": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/tauroch_rider.webp",
+   "record": "https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2",
+   "image": "https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2",
+   "licence": "CC BY-SA 4.0",
+   "check": {
+    "copyrights.csv licence": "CC BY-SA 4.0",
+    "copyrights.csv author": "Emilien Rotival(LordBob)",
+    "MD5": "993620cacc615eb5910af0983c8a0fed"
    },
    "checked": "2026-12-23"
   },
