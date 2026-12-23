@@ -34,7 +34,14 @@
 .triptych .beside .credit{position:absolute;z-index:1;inset:auto 1.4rem .8rem;color:var(--ink)}
 .triptych.no-plate{grid-template-columns:minmax(19rem,24rem) minmax(0,1fr)}
 .triptych .return,.no-plate .beside{display:none}
-@media(max-width:82rem){
+/* A smaller window keeps the painting in a slimmer column, and lets go of plain scenery first. */
+@media(max-width:82rem) and (min-width:64.01rem){
+ .triptych:not(.no-plate,.scenery){grid-template-columns:20rem 12rem minmax(0,1fr)}
+ .triptych .index{padding-right:1rem}
+ .triptych.scenery{grid-template-columns:minmax(17rem,22rem) minmax(0,1fr)}
+ .triptych.scenery .beside{display:none}
+}
+@media(max-width:64rem){
  .triptych{grid-template-columns:minmax(17rem,22rem) minmax(0,1fr)}
  .triptych .beside{display:none}
 }
