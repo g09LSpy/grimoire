@@ -23,6 +23,7 @@ async function openBrowser(){
 const click=(action,id)=>p.locator('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).first().click()
 // On a phone the chapters are behind the All button of the dock.
 const go=async tab=>{
+  await p.locator('body[data-tab] .bar').first().waitFor()
   const all=p.locator('.dock [data-shell=drawer]')
   if(await all.isVisible())await all.click()
   await p.locator('nav [data-action=go][data-id="'+tab+'"]:visible').first().click()
