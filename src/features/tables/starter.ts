@@ -1,6 +1,8 @@
 // Tables that come with the app, so that there is something to roll on the first evening. All of it was written for
 // Grimoire. A table of your own with the same name takes the place of one of these, also inside the others.
 import type {Source} from './roll.ts'
+import {nameTables} from '../people/names.ts'
+import {wordTables} from '../people/words.ts'
 
 type Starter=[title:string,about:string,lines:string,/** Only a part of other tables. */ part?:true]
 const tables:Starter[]=[
@@ -376,10 +378,12 @@ They forgive an old debt. That is how people know to be afraid.
 They hire the party's last enemy.
 They hold a feast, and one chair stays empty.
 They find what the party is looking for, and do not know what it is.
-They split in two. Both halves keep the name.`]
+They split in two. Both halves keep the name.`],
+...wordTables,...nameTables
 ]
+const idOf=(title:string)=>'starter/'+title.toLowerCase().replace(/[^a-z0-9]+/g,'-')
 export const starters:Source[]=tables.map(([title,about,lines])=>({
-  id:'starter/'+title.toLowerCase().replaceAll(' ','-'),title,about,origin:'Starter',body:lines.trim()
+  id:idOf(title),title,about,origin:'Starter',body:lines.trim()
 }))
 /** Tables that are only there to be a part of others stand at the end. */
-export const parts=new Set(tables.filter(t=>t[3]).map(t=>'starter/'+t[0].toLowerCase().replaceAll(' ','-')))
+export const parts=new Set(tables.filter(t=>t[3]).map(t=>idOf(t[0])))
