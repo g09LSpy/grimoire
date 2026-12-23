@@ -1,9 +1,9 @@
 # Wanted pictures
-Slots left empty because nothing good with a licence we can check was found. `src/ui/art.ts` returns `undefined` for them, and pages show a type symbol or leave the space out. No creature borrows the picture of another kind.
+Slots left empty because nothing good with a licence we can check was found. `src/ui/art.ts` returns `undefined` for them, and pages show a painting of where the kind lives with its symbol, a symbol alone, or leave the space out. No creature borrows the picture of another kind, except the ones named at the end.
 
 | Slot | Work wanted |
 |---|---|
-| 96 of 330 rule-book creatures | Listed below. Each type has one painting of its mood, `forKind`, to show instead |
+| 96 of 330 rule-book creatures | Listed below. Each type has one painting of its mood, `forKind`, shown in its place |
 | Dwarf, halfling, gnome, orc, goliath, tiefling and dragonborn portraits | Wesnoth has dwarves and orcs, but only under the GPL |
 | Items | No item pictures yet. Flare's icons are 64 pixels wide |
 | Unicorn | A calm one. Dürer's shows an abduction, so it was dropped |

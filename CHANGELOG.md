@@ -8,10 +8,11 @@ Before you update, export a full pack in Vault. Nothing about how your data is s
 - 234 of the 330 creatures in the rule book have a picture, up from 181. All ten dragon families have a new painting. A creature without a picture shows a place its kind haunts, and says so.
 - Give any creature your own picture, also one from the rule book. It travels with your packs and backups.
 - Roll from the stat block: attacks, damage, saves, checks, skills, initiative, hit points and recharge, with advantage, disadvantage and critical hits.
-- **Fight now** puts as many creatures as you choose in an encounter, rolls their initiative and opens the tracker. A fight that is under way keeps its hit points and order. Add to encounter is still there for planning.
+- **Fight now** puts as many creatures as you choose in an encounter, rolls their initiative and opens the tracker, with the fighters in turn order. A fight that is under way keeps its hit points and order. Add to encounter is still there for planning.
 - **Paste a stat block** from a document or a page, in the 2024 or 2014 layout, and check it in the form before you save. Lines that found no place are shown and kept.
 - The monster form has a balance check: an estimated Challenge Rating with every step that led to it. It compares with the creatures of the SRD, because the free rules hold no table for this. It names a range, not a verdict.
-- Keys: / to search, arrows to move, Enter to open, F for a favourite.
+- Keys: / to search, arrows to move, Enter to open, Escape to go back, F for a favourite.
+- The Back button of the browser or the phone closes an open entry first, and only then leaves the chapter.
 
 ## 0.8.1 · Safe backups and updates
 
