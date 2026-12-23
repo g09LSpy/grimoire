@@ -394,8 +394,10 @@ async function wall(){
   if(isPhone())await p.locator('.filters summary').click()
   await p.locator('.choices [name=sort]').selectOption('name')
   assert.deepEqual(await names(),[...await names()].sort((a,b)=>a.localeCompare(b)))
+  // The first one may be a favourite already. Either way the star turns over.
+  const star=await p.locator('.beast-star').first().getAttribute('aria-pressed')
   await p.locator('.beast-star').first().click()
-  await p.waitForFunction(()=>document.querySelector('.beast-star').getAttribute('aria-pressed')==='true')
+  await p.waitForFunction(was=>document.querySelector('.beast-star').getAttribute('aria-pressed')!==was,star)
   if(!isPhone()){
     await p.locator('#crowd .beast-open').first().focus()
     await p.keyboard.press('ArrowRight')
