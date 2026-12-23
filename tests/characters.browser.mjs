@@ -210,6 +210,14 @@ async function quickFingers(){
   assert.equal((await stored('Tarn Reed')).fields.hero.secrets,'Owes the guild.')
 }
 
+/** Two picks from two lists straight after the app opened. */
+async function atOnce(){
+  await p.reload();await hero('guided')
+  await p.locator('[data-h="class"]').selectOption('Wizard');await p.locator('[data-h="startLevel"]').selectOption('4')
+  assert.equal(await p.locator('[data-h="class"]').inputValue(),'Wizard');assert.equal(await p.locator('[data-h="startLevel"]').inputValue(),'4')
+  p.once('dialog',d=>d.accept());await hero('back')
+}
+
 async function address(){
   await p.reload();await page()
   await p.goBack();await p.locator('.company-tabs').waitFor()
@@ -254,6 +262,7 @@ try{
     await hooks('Doran Ashvale');await fits('The page with hooks')
     await address()
     await quickFingers()
+    await atOnce()
     await hero('view:ledger')
     assert.equal(await p.locator('.hero-card').count(),3)
     await fits('The ledger')

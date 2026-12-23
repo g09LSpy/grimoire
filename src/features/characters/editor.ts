@@ -508,7 +508,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   // Someone who types "Ro" in a list means Rogue. A redraw after the R would make the o a search of its own, so typing
   // in a list counts once it pauses, or when the DM goes on to something else. Never between pressing and releasing the
   // pointer: a redraw there takes the button away before it is clicked.
-  let keyed=0,pressed=false,waiting:{el:HTMLInputElement,run:()=>void,timer:number}|undefined
+  let keyed=-Infinity,pressed=false,waiting:{el:HTMLInputElement,run:()=>void,timer:number}|undefined
   const due=()=>{if(!pressed)settle()}
   function wait(el:HTMLInputElement,run:()=>void,ms:number){
     if(waiting&&waiting.el!==el)settle()
