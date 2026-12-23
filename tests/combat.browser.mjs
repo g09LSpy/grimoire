@@ -596,16 +596,63 @@ async function neighbours(){
 }
 
 async function windows(){
-  for(const width of [830,1024,1280,1920]){
-    await p.setViewportSize({width,height:900})
+  await pick('Troll')
+  const apart=async where=>{
+    const [text,tray]=await p.evaluate(()=>['.war-text','#war-tray'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return {width:r.width,height:r.height}}))
+    assert.ok(text.width>280&&text.height>200&&tray.width>280,'no room for the stat block '+where)
+  }
+  for(const [width,height] of [[830,900],[1024,768],[844,390],[1280,900],[1920,900]]){
+    await p.setViewportSize({width,height})
     await fits('fight at '+width)
-    assert.ok(await at('next').isVisible())
+    await p.locator('.war-page').scrollIntoViewIfNeeded()
+    const next=await at('next').boundingBox()
+    assert.ok(next&&next.y>=0&&next.y+next.height<=height,'the next turn is out of sight at '+width)
+    await apart('at '+width)
+    await shot('fight-'+width)
   }
   await p.setViewportSize({width:1440,height:900})
-  await pick('Troll')
   await p.locator('[data-action=theme]').first().click()
   await shot('light-desk')
   await p.locator('[data-action=theme]').first().click()
+  // A note beside the page takes room, and the stat block stays readable.
+  await go('Prep')
+  await p.locator('.row [data-action=open]').filter({hasText:'Bridge of Cinders'}).first().click()
+  await p.locator('#modal [data-action=pin]').click()
+  await p.locator('.columns.pinned').waitFor()
+  await go('Combat')
+  await view('fight')
+  await apart('beside a note')
+  await shot('pinned-desk')
+  await p.locator('[data-action=pin][data-id=""]').first().click()
+  await p.locator('.columns.pinned').waitFor({state:'detached'})
+  await view('fight')
+  // On paper: the order with everyone's numbers.
+  await p.emulateMedia({media:'print'})
+  assert.ok(await p.locator('.fighter').first().isVisible(),'the turn order is not printed')
+  await p.emulateMedia({media:'screen'})
+}
+
+/** The same fight in two windows, and a choice after both changed it. */
+async function twice(){
+  await pick('Troll')
+  await go('Monsters');await go('Combat');await view('fight');await pick('Troll')
+  const first=p,start=Number((await hp()).split(' / ')[0])
+  await page()
+  await go('Combat');await view('fight');await pick('Troll')
+  await hit(1)
+  await go('Monsters')
+  await p.close()
+  p=first
+  await hit(5)
+  await war('fights')
+  await told('changed in another tab')
+  await p.reload()
+  await view('fight')
+  await p.locator('.recovered').waitFor()
+  await war('note-use')
+  await p.locator('.recovered').waitFor({state:'detached'})
+  await pick('Troll')
+  assert.equal(Number((await hp()).split(' / ')[0]),start-5)
 }
 
 async function speed(){
@@ -657,7 +704,7 @@ try{
     await survives(where)
     await dragon(where)
     await neighbours()
-    if(where==='desk')await windows()
+    if(where==='desk'){await windows();await twice()}
     await p.context().close()
   }
   await open(false)
