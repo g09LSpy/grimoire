@@ -67,7 +67,13 @@ export function visitFloor(ed:Session,floor:number){
 export function build(ed:Session,kind:string,seed:string,replace=false,heights?:number[]){
   if(layerClosed(ed))return ed.message('Choose a visible, unlocked layer.')
   const next=generatePatch(ed.chart,kind,seed,k=>ed.el(k).value,ed.active||undefined,replace,heights)
-  if(next.shapes)next.shapes=illustrate(next.shapes,ed.chart.styleId)
+  if(next.shapes){
+    // Only what is new. The marks of the DM stay as they are.
+    const before=new Set(ed.chart.shapes.map(s=>s.id))
+    const fresh=illustrate(next.shapes.filter(s=>!before.has(s.id)),ed.chart.styleId)
+    let n=0
+    next.shapes=next.shapes.map(s=>before.has(s.id)?s:fresh[n++])
+  }
   migrateChart({...ed.chart,...next})
   ed.selected.clear();change(ed,next,'Generate '+kind)
 }

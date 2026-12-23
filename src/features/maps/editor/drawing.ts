@@ -48,7 +48,7 @@ const retouch:Finish=(ed,{kind,ev})=>{
   if(!id)return ed.message('Choose a painted area, land polygon or room.')
   const finish=brushFinish(ed)
   ed.selected.clear();ed.selected.add(id)
-  edit(ed,s=>kind==='fill'?{...s,...finish}:soften(s))
+  edit(ed,s=>kind==='fill'?{...s,...finish,tip:s.tip}:soften(s))
 }
 
 const plant:Finish=(ed,{kind,trace})=>{
@@ -149,7 +149,7 @@ export function addMark(ed:Session,{kind,p,q,trace}:Drawn){
   s.opacity=num('alpha',1,100)/100
   if(brushes.includes(kind)){
     const finish=brushFinish(ed),{pressure}=ed.stroke
-    return add(ed,[{...s,points:simplify(trace,.025/ed.zoom),square:el('squareBrush').checked,
+    return add(ed,[{...s,points:simplify(trace,.025/ed.zoom),square:el('squareBrush').checked||el('tip').value==='square',
       weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:finish.opacity*pressure}])
   }
   describe(ed,s,points)

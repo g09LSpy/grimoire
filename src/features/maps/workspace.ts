@@ -31,7 +31,13 @@ export function enhanceWorkspace(root:HTMLElement,{point,selected,dirty,library,
   more.className='studio-more'
   more.innerHTML='<summary>More</summary>'
   more.append(menu)
-  menu.addEventListener('click',ev=>{if((ev.target as Element).closest('button'))more.open=false})
+  menu.addEventListener('click',ev=>{
+    if(!(ev.target as Element).closest('button'))return
+    const inside=menu.contains(document.activeElement)
+    more.open=false
+    if(inside)more.querySelector('summary')!.focus()
+  })
+  more.addEventListener('focusout',ev=>{if(ev.relatedTarget&&!more.contains(ev.relatedTarget as Node))more.open=false})
   root.addEventListener('pointerdown',ev=>{if(!more.contains(ev.target as Node))more.open=false},true)
   more.addEventListener('keydown',ev=>{
     if(ev.key!=='Escape'||!more.open)return

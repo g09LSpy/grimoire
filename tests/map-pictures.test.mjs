@@ -1,3 +1,6 @@
+import {childFromSelection} from '../src/features/maps/detail.ts'
+import {pack,unpack} from '../src/features/maps/bundle.ts'
+import {legendArt} from '../src/features/maps/table.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {blank,migrateChart,serializeChart} from '../src/features/maps/model.ts'
@@ -75,4 +78,35 @@ test('every tip draws lines and taps inside its box, the same way each time',()=
   assert.equal(tipFor('wash','erase'),undefined)
   assert.equal(tipFor('rough','cutout'),'rough')
   assert.equal(tipFor('nonsense','paint'),undefined)
+})
+
+test('a child map and an archive take the own pictures along',async()=>{
+  const id=keep(dot),shapes=[{id:'b',kind:'biome',points:[[1,1],[20,1],[20,20],[1,20]],texture:'Plain',skin:id}]
+  const parent=withPictures({...blank(),shapes})
+  const child=childFromSelection(parent,[parent.shapes[0]],'Continent','p')
+  assert.deepEqual(child.pictures,{[id]:dot})
+  // A map that lost its copy gets it back from what is known while the app runs.
+  assert.deepEqual((await unpack(await pack({...blank(),shapes}))).pictures,{[id]:dot})
+})
+test('a map cannot replace the art of the app or a picture that is in use',()=>{
+  const id=keep(dot),other=dot.replace('AAAAC0','AAAAD0')
+  migrateChart({...blank(),pictures:{[id]:other,'oak-1':dot}})
+  assert.equal(picture(id),dot)
+  assert.equal(picture('oak-1'),undefined)
+})
+test('the key names painted stamps by kind and keeps names given before',()=>{
+  const shapes=[1,2].map(n=>({id:'o'+n,kind:'motif',asset:'plate-old-oak',art:'oak-'+n,points:[[n*4,4]]}))
+  const text=svg=>[...svg.matchAll(/<text[^>]*>([^<]*)/g)].map(m=>m[1])
+  assert.ok(text(legendArt({...blank(),legend:true,shapes})).filter(t=>t==='Oak').length===1)
+  assert.ok(text(legendArt({...blank(),legend:true,shapes,legendNames:{'plate-old-oak':'Old forest'}})).includes('Old forest'))
+})
+test('hundreds of heavy strokes stay light',()=>{
+  const line=Array.from({length:20},(_,i)=>[1+i,5+Math.sin(i)])
+  for(const tip of ['spray','leaves','pebbles','bristle','nib']){
+    const s=stroke({tip,points:line}),first=brush(s,new Map(),false)
+    assert.ok(first.length<60_000,tip+' '+first.length)
+    const start=performance.now()
+    for(let i=0;i<2000;i++)brush(s,new Map(),false)
+    assert.ok(performance.now()-start<200,tip)
+  }
 })

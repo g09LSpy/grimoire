@@ -1,7 +1,7 @@
 import {blank,migrateChart,type Chart,type Shape,type Point} from './model.ts'
 import {worldPoints} from './geometry.ts'
 import {publicShapes,render} from './render.ts'
-import {ready} from './pictures.ts'
+import {ready,withPictures} from './pictures.ts'
 import {catalogue} from './catalogue.ts'
 
 type Box=[number,number,number,number]
@@ -102,7 +102,7 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
       scene.shapes.push({...art,id:crypto.randomUUID(),detail,dm:!allowed.has(id),points:run.map(project),layer:layers.get(layer??'')})
     }
   }
-  return migrateChart(scene)
+  return migrateChart(withPictures({...scene,pictures:chart.pictures}))
 }
 
 const major=new Set(['city','castle','tower','temple','region','label'])

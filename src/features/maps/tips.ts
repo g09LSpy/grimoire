@@ -98,6 +98,19 @@ function chalkPattern(id:string,ink:string,w:number){
 
 /** The stroke in its own tip. `ink` is a colour or a texture; `cut` marks an eraser, which has no shading. */
 export function tipStroke(s:Shape,ink:string,w:number,defs:Map<string,string>,cut=false):string{
+  const key=ink+'|'+w+'|'+cut
+  let known=drawn.get(s)
+  if(known?.key!==key){
+    const own=new Map<string,string>()
+    known={key,art:leave(s,ink,w,own,cut),own}
+    drawn.set(s,known)
+  }
+  for(const [id,def] of known.own)defs.set(id,def)
+  return known.art
+}
+// Every tile of the canvas asks for the strokes it shows. A mark is replaced when it changes, so it can carry its drawing.
+const drawn=new WeakMap<Shape,{key:string,art:string,own:Map<string,string>}>()
+function leave(s:Shape,ink:string,w:number,defs:Map<string,string>,cut:boolean):string{
   const p=s.points,rand=dice(s.id),seedKey=ink.replace(/[^a-z0-9]/gi,'')
   const path=(d:string,extra:string)=>`<path d="${d}" ${extra}/>`
   const stroke=(paint:string,width:number,extra='')=>path(line(p),`fill="none" stroke="${paint}" stroke-width="${f(width)}" ${extra}`)
@@ -153,7 +166,7 @@ export function tipStroke(s:Shape,ink:string,w:number,defs:Map<string,string>,cu
         stroke(`url(#${id})`,w*.7)
     }
     case 'spray':{
-      const steps=walk(p,w*.22,260),per=Math.max(5,Math.min(46,Math.round(3400/steps.length))),sizes=['','','']
+      const steps=walk(p,w*.22,160),per=Math.max(4,Math.min(40,Math.round(1100/steps.length))),sizes=['','','']
       for(const q of steps)for(let i=0;i<per;i++){
         const t=rand()*Math.PI*2,r=w*.54*Math.pow(rand(),.8)
         sizes[i%3]+=`M${f(q.x+Math.cos(t)*r)} ${f(q.y+Math.sin(t)*r)}h0`
@@ -166,7 +179,7 @@ export function tipStroke(s:Shape,ink:string,w:number,defs:Map<string,string>,cu
       return path(outline(p,w*.96,rand,.16,w*.2),`fill="url(#${id})"`)+stroke(`url(#${id})`,w*.72)
     }
     case 'leaves':case 'pebbles':{
-      const leaf=s.tip==='leaves',steps=walk(p,w*.3,160),per=Math.max(3,Math.min(leaf?16:12,Math.round(900/steps.length)))
+      const leaf=s.tip==='leaves',steps=walk(p,w*.3,90),per=Math.max(2,Math.min(leaf?15:11,Math.round(280/steps.length)))
       const shades=['','',''],under:string[]=[]
       for(const q of steps)for(let i=0;i<per;i++){
         const t=rand()*Math.PI*2,r=w*.47*Math.sqrt(rand()),x=q.x+Math.cos(t)*r,y=q.y+Math.sin(t)*r

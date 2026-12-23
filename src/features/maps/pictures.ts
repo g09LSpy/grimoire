@@ -28,7 +28,7 @@ export const sourceOf=(id:string)=>loaded.get(id)??fileOf(id)
 
 async function load(id:string){
   const response=await fetch(fileOf(id))
-  if(!response.ok)throw Error('Missing picture '+id)
+  if(!response.ok||!response.headers.get('content-type')?.startsWith('image/'))throw Error('Missing picture '+id)
   const bytes=new Uint8Array(await response.arrayBuffer())
   let raw=''
   for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192))
@@ -64,7 +64,8 @@ export function keep(data:string){
   return id
 }
 export function learn(chart:Pick<Chart,'pictures'>){
-  for(const [id,data] of Object.entries(chart.pictures??{}))loaded.set(id,data)
+  // A map may not replace the art of the app, or a picture that another map uses.
+  for(const [id,data] of Object.entries(chart.pictures??{}))if(isOwn(id)&&!loaded.has(id))loaded.set(id,data)
 }
 /** The chart with exactly the own pictures that its marks use, so that it can travel and be saved. */
 export function withPictures(chart:Chart):Chart{

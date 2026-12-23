@@ -1,3 +1,4 @@
+import {keyOf} from '../table.ts'
 import {entry,revise} from '../../../core/journal.ts'
 import type {VaultRecord as Row} from '../../../sync/vault.ts'
 import {duplicateTree} from '../hierarchy.ts'
@@ -98,7 +99,7 @@ function saveSwatches(ed:Session){
 function renameKey(ed:Session){
   const mark=chosen(ed)[0]
   if(!mark)return ed.message('Select a symbol first.')
-  change(ed,{legend:true,legendNames:{...ed.chart.legendNames,[mark.asset??mark.kind]:ed.el('legendName').value}})
+  change(ed,{legend:true,legendNames:{...ed.chart.legendNames,[keyOf(mark)]:ed.el('legendName').value}})
 }
 function travelLeg(ed:Session){
   const {pace,factor}=travel(ed),note=ed.el('eventLog')

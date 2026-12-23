@@ -1,3 +1,4 @@
+import {withPictures} from './pictures.ts'
 import {readPack} from './packs.ts'
 import {migrateChart,type Chart} from './model.ts'
 
@@ -86,7 +87,7 @@ async function unzip(blob:Blob){
 }
 
 export async function pack(chart:Chart,custom?:string):Promise<Blob>{
-  const scene=migrateChart(chart)
+  const scene=migrateChart(withPictures(chart))
   const assets=new Map<string,Uint8Array>(),names=new Map<string,string>()
   let total=0,expanded=0
   for(const shape of scene.shapes){

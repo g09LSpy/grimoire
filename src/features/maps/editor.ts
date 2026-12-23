@@ -44,7 +44,7 @@ function connectRecords(ed:Session){
     chart:()=>ed.chart,chosen:()=>state.chosen(ed),edit:fn=>edit(ed,fn),add:items=>add(ed,items),center:()=>[ed.cx,ed.cy],
     show:r=>ed.dirty?ed.message('Save the map before opening a record.'):ed.host.show(r),message:ed.message
   })
-  if(chart.parent&&parent)parentLocator(ed.el('locator'),parent,row.id)
+  if(chart.parent&&parent)parentLocator(ed.el('locator'),parent,row.id).catch(ed.fail)
 }
 
 // Select a mark from a list and bring it into view.

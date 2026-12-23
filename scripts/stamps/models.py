@@ -342,6 +342,7 @@ def dead_tree(b, x=0, y=0, s=1., flat=False, tone=None):
         if depth:
             for _ in range(b.r.choice((2, 3))):
                 e = d + b.n.normal(size=3) * .62 + np.array((0, 0, .0 if flat else .18))
+                e[2] = e[2] if flat else max(e[2], .12)
                 limb(q, e / np.linalg.norm(e), length * b.r.uniform(.58, .8), r * .6, depth - 1)
     if flat:
         for i in range(6):
@@ -959,7 +960,8 @@ def pinetop(b):
                 sh += [(.38 + .75 * u) * b.r.uniform(.75, 1.2)] * 4
     snow = b.seed % 3 == 2
     b.mesh(v, f, leaf(*(('#eef4f8', '#a9c0c4') if snow else DEEP)), shade=np.array(sh))
-    b.lathe((0, 0, .1), [(.6, 0), (.02, 1.75)], mat('noise', *DEEP), sides=12)
+    b.lathe((0, 0, .1), [(.6, 0), (.05, 1.6)], mat('noise', *DEEP), sides=12)
+    b.foliage([(0, 0, 1.72, .07)], leaf(*(('#eef4f8', '#a9c0c4') if snow else DEEP)), .05, 60)
 
 
 @stamp('deadtop', 'Dead tree from above', 'Outdoors', 'top', 2.5, 2, 'bare haunted top battle', crease=.9)

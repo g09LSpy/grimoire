@@ -3,6 +3,7 @@ import {simplify,worldPoints} from '../geometry.ts'
 import type {Point} from '../model.ts'
 import {brushes} from '../studio.ts'
 import {brush} from '../terrain.ts'
+import {dress,ready as picturesReady} from '../pictures.ts'
 import {dragCamera,highlight,magnify,pickAt,rawPoint} from './camera.ts'
 import {addMark,isPrimitive,outline} from './drawing.ts'
 import {adjust,brushFinish} from './pens.ts'
@@ -85,12 +86,13 @@ function startBrushPreview(ed:Session){
       pending=false
       if(!target.isConnected)return
       const defs=new Map<string,string>()
-      const art=brush({...finish,id:'trace',kind,square:ed.el('squareBrush').checked,points:simplify(stroke.trace,.025/ed.zoom),weight:width*stroke.pressure},defs,cut)
+      const art=brush(dress({...finish,id:'trace',kind,square:ed.el('squareBrush').checked,points:simplify(stroke.trace,.025/ed.zoom),weight:width*stroke.pressure}),defs,cut)
       // The names of patterns must not meet those of the brush samples beside the map.
       target.innerHTML=('<defs>'+[...defs.values()].join('')+'</defs>'+art).replace(/(id="|url\(#)/g,'$1live-')
     })
   }
   update()
+  picturesReady([dress({id:'',kind,points:[],...finish})])?.then(update)
   return update
 }
 

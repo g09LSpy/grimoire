@@ -204,7 +204,10 @@ export function packs(root:HTMLElement,choose:(png:string)=>void,message:(s:stri
   field('upload').onchange=()=>{
     const files=Array.from(field('upload').files??[])
     field('upload').value=''
-    files.reduce((queue,file)=>queue.then(()=>upload(file,files.length===1&&!/\.json$/i.test(file.name))),Promise.resolve()).catch(fail)
+    if(files.length===1)return void upload(files[0],!/\.json$/i.test(files[0].name)).catch(fail)
+    const failed:string[]=[]
+    files.reduce((queue,file)=>queue.then(()=>upload(file)).catch(()=>{failed.push(file.name)}),Promise.resolve())
+      .then(()=>{if(failed.length)message('Added '+(files.length-failed.length)+' of '+files.length+'. These could not be read: '+failed.join(', '))})
   }
   field('query').oninput=()=>{page=0;draw()}
   field('prev').onclick=()=>{page--;draw()}

@@ -1,7 +1,7 @@
 import type {Chart,Shape} from './model.ts'
 import {sight} from './dungeon.ts'
 import {publicShapes} from './render.ts'
-import {picture} from './pictures.ts'
+import {picture,familyOf,isOwn} from './pictures.ts'
 import {escape} from '../../core/journal.ts'
 import {safeInk} from './terrain.ts'
 import {symbol} from '../../assets/symbols.ts'
@@ -51,7 +51,8 @@ export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
 }
 
 const omit=new Set(['erase','cutout','room','label','corridor','sphere','cone','cube','custom'])
-const keyOf=(s:Shape)=>s.art??s.asset??s.kind
+// All variants of a painted stamp share one line.
+export const keyOf=(s:Shape)=>familyOf(s.art)?.name??s.art??s.asset??s.kind
 function sample(s:Shape){
   const painting=s.points.length===1&&picture(s.art)
   if(painting)return `<image href="${painting}" x="-.55" y="-.55" width="1.1" height="1.1"/>`
@@ -78,7 +79,7 @@ export function legendArt(chart:Chart):string{
   const [a,b]=chart.legendPoint??[chart.cols-(w+1)*unit,chart.rows-(h+1)*unit]
   const x=Math.max(0,Math.min(chart.cols-w*unit,a)),y=Math.max(0,Math.min(chart.rows-h*unit,b))
   const rows=list.map(([key,s],i)=>{
-    const raw=chart.legendNames?.[key]??key.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase())
+    const raw=chart.legendNames?.[key]??chart.legendNames?.[s.asset??s.kind]??familyOf(s.art)?.title??(isOwn(s.art)?'Picture':key.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase()))
     const label=String(raw).replace(/[\u0000-\u001f\ufffe\uffff]/g,' ').slice(0,28)
     return `<g transform="translate(.85 ${1.94+i*1.1})">${sample(s)}<text text-anchor="start" fill="#40291e" x=".77" y=".16" font-size="${Math.min(.6,9/Math.max(1,label.length))}">${escape(label)}</text></g>`
   }).join('')
