@@ -4,7 +4,9 @@ import { FORMAT, NewerFormatError, checkFormat } from './format.ts'
 
 export type Snapshot = {records:Frame<VaultRecord>, assets:Frame<Asset>}
 export type Label = {id:string, label:string, at:number}
-export type Head = {version:number, records:string[], assets:string[], history:Label[]}
+/** `minor` marks a snapshot made by a small change. `until` is the last small change that joined it. */
+export type Point = Label & {minor?:true, until?:number}
+export type Head = {version:number, records:string[], assets:string[], history:Point[]}
 export const stores = ['meta','records','assets','snapshots','raw']
 
 export function request<T>(req:IDBRequest<T>): Promise<T> {

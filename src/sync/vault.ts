@@ -2,7 +2,7 @@ import type { Asset, MigratedRecord } from '../core/migrate.ts'
 import { changes, rewind } from './history.ts'
 import { FORMAT, NewerFormatError } from './format.ts'
 import { head, label, readFormat, request, stampFormat, stores, transaction } from './database.ts'
-import type { Head, Label, Snapshot } from './database.ts'
+import type { Head, Label, Point, Snapshot } from './database.ts'
 import { fingerprint, isUntouched, trackRow } from './rows.ts'
 import { converter, listBackups, openBackup, upgradeVault } from './upgrade.ts'
 
@@ -12,6 +12,9 @@ export type Note = {text:string, at:string, pinned:boolean, imageId?:string}
 export type VaultRecord = Omit<MigratedRecord,'notes'> & {campaignId?:string, notes:Note[], history?:unknown[]}
 export type Vault = {records:VaultRecord[], assets:Asset[], version:number}
 const keep = 20
+/** Small changes within this time of the first one share its snapshot. */
+export const minorMinutes = 10
+export type SaveOptions = {minor?:boolean}
 const knownBlobs = new WeakMap<Blob,{id:string,version:number}>()
 // What a caller's records array looked like when it was last on disk. `writeVault` trusts this, never the caller.
 type Saved = {version:number, entry:string, records:VaultRecord[], assets:Asset[]}
@@ -27,7 +30,9 @@ async function active(tx:IDBTransaction, h:Head):Promise<Vault> {
 }
 
 /** Tells two histories with the same revision number apart, for example after browser data was cleared. */
-const entryOf = (h:Head) => h.history[0] ? h.history[0].id+' '+h.history[0].at : ''
+function entryOf({history:[last]}:Head) {
+  return last ? [last.id,last.at,last.until].join(' ') : ''
+}
 
 function remember(key:VaultRecord[], saved:Saved) {
   for (const {id,blob} of saved.assets) knownBlobs.set(blob,{id,version:saved.version})
@@ -57,7 +62,31 @@ export async function readVault():Promise<Vault> {
   return vault
 }
 
-function commit(tx:IDBTransaction,h:Head,old:Vault,next:Vault) {
+type Edits = {records:ReturnType<typeof changes<VaultRecord>>, assets:ReturnType<typeof changes<Asset>>}
+const sameOrder = (a:string[],b:string[]) => a.length===b.length && a.every((id,i)=>id===b[i])
+
+/** Small means: entries that were there already got new contents, and nothing else happened. */
+function isSmall({records,assets}:Edits,next:Vault) {
+  return !assets.put.length && sameOrder(records.frame.order,next.records.map(r=>r.id)) &&
+    sameOrder(assets.frame.order,next.assets.map(a=>a.id))
+}
+
+/** Lets a small change join the newest snapshot, if every change since that snapshot was small too.
+ * The frame keeps the oldest value of each entry, so it still rewinds to just before the first change. */
+async function joinSnapshot(tx:IDBTransaction,h:Head,replaced:VaultRecord[]):Promise<Point|undefined> {
+  const last = h.history[0], now = Date.now()
+  if (!last?.minor || now<last.at || now-last.at>=minorMinutes*60000) return
+  const store = tx.objectStore('snapshots')
+  const frame:Snapshot|undefined = await request(store.get(last.id))
+  if (!frame) return
+  const kept = new Set(frame.records.replaced.map(r=>r.id))
+  const added = replaced.filter(r=>!kept.has(r.id))
+  if (added.length) store.put({...frame,records:{...frame.records,replaced:[...frame.records.replaced,...added]}},last.id)
+  const text = last.label.replace(/^Before changes? (\d+)( to \d+)?/,'Before changes $1 to '+(h.version+1))
+  return {...last,label:text,until:now}
+}
+
+async function commit(tx:IDBTransaction,h:Head,old:Vault,next:Vault,minor=false) {
   const ids = new Set(next.assets.map(a=>a.id))
   for (const asset of next.assets) if (!(asset.blob instanceof Blob)) throw Error('Invalid attachment')
   for (const row of next.records) {
@@ -71,10 +100,16 @@ function commit(tx:IDBTransaction,h:Head,old:Vault,next:Vault) {
     const known = knownBlobs.get(b.blob)
     return a.blob===b.blob || (known?.id===b.id && known.version===h.version)
   })
-  const entry = label('snapshot:'+h.version, 'Before change '+(h.version+1)+' · '+old.records.length+' entries')
-  const history = [entry,...h.history]
+  const small = minor && isSmall({records,assets},next)
+  const joined = small ? await joinSnapshot(tx,h,records.frame.replaced) : undefined
   const snapshots = tx.objectStore('snapshots')
-  snapshots.add({records:records.frame,assets:assets.frame},entry.id)
+  const history = h.history.slice()
+  if (joined) history[0] = joined
+  else {
+    const entry = label('snapshot:'+h.version, 'Before change '+(h.version+1)+' · '+old.records.length+' entries')
+    history.unshift(small ? {...entry,minor:true} : entry)
+    snapshots.add({records:records.frame,assets:assets.frame},entry.id)
+  }
   while (history.length > keep) snapshots.delete(history.pop()!.id)
   for (const [name,edit] of [['records',records],['assets',assets]] as const) {
     const store = tx.objectStore(name)
@@ -123,8 +158,10 @@ function differing<T extends {id:string}>(before:T[],after:T[],same:(a:T,b:T)=>b
  * With `previous`, the vault that was last read or saved, only rows that are other objects than before
  * are cloned, compared and written. So replace a row to change it (see `revise`). Changing a saved row
  * in place is noticed for its own keys, its fields and the length of its lists, but not any deeper:
- * leave `previous` out, or use `freezeSaved` in tests to find such code. */
-export async function writeVault(input:Vault,previous?:Vault):Promise<number> {
+ * leave `previous` out, or use `freezeSaved` in tests to find such code.
+ * `minor` is for small, frequent changes such as ticking a task: they share one recovery snapshot. A save
+ * that adds, removes or moves an entry, or touches a picture, gets its own snapshot whatever `minor` says. */
+export async function writeVault(input:Vault,previous?:Vault,{minor}:SaveOptions={}):Promise<number> {
   // Capture before the first await. Blobs are immutable, their wrappers are not.
   const known = previous && savedVaults.get(previous.records)
   const base = known?.version===input.version ? known : undefined
@@ -140,13 +177,13 @@ export async function writeVault(input:Vault,previous?:Vault):Promise<number> {
     await readFormat(tx)
     const h = await head(tx)
     checkVersion(next.version,h.version)
-    if (!base) return commit(tx,h,await active(tx,h),next)
+    if (!base) return commit(tx,h,await active(tx,h),next,minor)
     if (base.entry!==entryOf(h)) throw Error(conflict)
     const [records,assets] = await Promise.all([
       rowsBefore(tx,'records',h.records,base.records,differing(base.records,next.records,(a,b)=>a===b)),
       rowsBefore(tx,'assets',h.assets,base.assets,differing(base.assets,next.assets,(a,b)=>a.blob===b.blob))
     ])
-    return commit(tx,h,{version:h.version,records,assets},next)
+    return commit(tx,h,{version:h.version,records,assets},next,minor)
   })
   own.forEach((row,i)=>{ if (prints[i]) trackRow(row,prints[i]) })
   remember(input.records,{version,entry,records:own,assets:next.assets})
@@ -178,7 +215,7 @@ export async function restore(id:string,expectedVersion?:number):Promise<void> {
     const convert = backup && converter(backup.format)
     if (convert) records = records.map(convert)
     // Saving a restore creates a new undo frame even at the retention limit.
-    commit(tx,h,old,{version:h.version,records,assets})
+    await commit(tx,h,old,{version:h.version,records,assets})
   })
 }
 

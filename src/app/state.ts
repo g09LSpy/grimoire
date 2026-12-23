@@ -2,7 +2,7 @@
 import {merge,project} from '../core/scope.ts'
 import {buildIndex} from '../core/journal.ts'
 import * as storage from '../sync/storage.ts'
-import type {Vault,VaultRecord as Row,Asset} from '../sync/vault.ts'
+import type {SaveOptions,Vault,VaultRecord as Row,Asset} from '../sync/vault.ts'
 
 export const state = {
   // `full` holds every campaign; `vault` is the view of the active one.
@@ -36,8 +36,8 @@ export function selectVault(value:Vault,id:string){
   localStorage.setItem('campaign-id',state.active)
 }
 
-export async function persist(rows:Row[],assets:Asset[]){
+export async function persist(rows:Row[],assets:Asset[],options?:SaveOptions){
   const next=merge(state.full,state.active,rows,assets)
-  next.version=await storage.write(next,state.full)
+  next.version=await storage.write(next,state.full,options)
   selectVault(next,state.active)
 }

@@ -1,6 +1,7 @@
 import * as db from './vault.ts'
-import type {Vault} from './vault.ts'
+import type {SaveOptions,Vault} from './vault.ts'
 import {NewerFormatError} from './format.ts'
+import {version as release} from '../core/version.ts'
 import {exportPack,importPack} from '../packs/pack.ts'
 
 const windows=location.hostname==='tauri.localhost'&&navigator.userAgent.includes('Windows NT')
@@ -51,11 +52,12 @@ export async function read(){
     throw err
   }
 }
-// `previous`, the vault last read or saved, makes a save in IndexedDB quick. A folder revision is always a whole pack.
-export async function write(v:Vault,previous?:Vault){
+// `previous`, the vault last read or saved, makes a save in IndexedDB quick, and `minor` lets small changes share a
+// snapshot there. A folder revision is always a whole pack, and each one stays a restore point of its own.
+export async function write(v:Vault,previous?:Vault,options?:SaveOptions){
   if(!folder){
     if(windows)await call('check')
-    return db.writeVault(v,previous)
+    return db.writeVault(v,previous,options)
   }
   const info=await call('write',{stamp,data:await encode(v),version:v.version})
   stamp=info.stamp
@@ -72,7 +74,7 @@ export async function restore(id:string,version:number){
 }
 export function panel(button:(a:string,label:string)=>string,e:(v:unknown)=>string,v:Vault){
   const bytes=new Blob([JSON.stringify(v.records)]).size+v.assets.reduce((n,a)=>n+a.blob.size,0)
-  return '<section class="panel"><h3>Storage · Grimoire 0.7.0</h3><p>'+e(folder||'Default storage · IndexedDB')+' · '+(bytes/1048576).toFixed(2)+' MiB of data</p><div class="actions">'+
+  return '<section class="panel"><h3>Storage · Grimoire '+release+'</h3><p>'+e(folder||'Default storage · IndexedDB')+' · '+(bytes/1048576).toFixed(2)+' MiB of data</p><div class="actions">'+
     (windows?button('folder',folder?'Change or open folder':'Choose or open data folder'):'')+
     (folder?button('explore','Open data folder')+button('default','Use default storage'):'')+
     button('backup','Create backup')+button('integrity','Check integrity')+'</div></section>'
