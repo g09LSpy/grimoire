@@ -1,21 +1,49 @@
-# Grimoire 0.7.0 preview
+# State of Grimoire, foundation phase
 
-| Feature | Change from 0.6.0 | Verification and remaining work |
+What works, how it was checked, and what is still open. The heading in the changelog is 0.8.0. The packages still say 0.7.0 until the release steps below are done.
+
+"Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
+
+| Feature | Now | Checked, and what remains |
 |---|---|---|
-| Campaign | Single dashboard now supports separate campaigns and scoped search, links and exports | Browser switch and isolation passed. Legacy unassigned records belong to the first campaign. |
-| Records | Extended shared journal with dossiers, typed relationships, citations, NPC duplication, story, world and sessions | Browser rename, backlink and event recap passed. Timeline dates are manual. Markdown supports a subset. Note draft recovery is session-only. |
-| Prep | Encounter roster, XP budgets, tracker and templates alongside tasks | Browser budget, round and defeated creature passed. Creature tracking only. |
-| Characters | Extended creator with starting level, portrait, inventory and trackers | Browser creation and advancement passed. DM input needed for resources, overrides, multiclass decisions and other advanced choices. |
-| Library | Structured browsing and homebrew based on 1,633 pinned SRD entries | Parser and browser tests passed. No commercial additions. Habitat unavailable. Crafting estimates need DM review and materials are tracked manually. |
-| Vault | Folder authority, validated import, recovery, scoped campaign and full vault packs | IndexedDB and simulated bridge tests passed. Native picker and physical drive tests outstanding. |
-| Shell | Responsive rail, keyboard navigation and global search | Browser checks at desktop and phone sizes. Physical Android testing outstanding. |
-| Packaging | Existing Windows and Android push jobs, preview updater | Windows linker unavailable locally. Check push run for package and release status. |
+| Look | Two painted themes, chapter bar, phone dock, address per chapter | Browser tests at desktop and phone sizes, contrast tests. No physical phone. |
+| Campaign | Separate campaigns, dashboard, scoped search, links and exports | Browser tests. Unassigned records belong to the first campaign. |
+| Records | Dossiers, relationships, citations, status and other filters, handouts | Browser tests. Timeline dates are manual. Markdown supports a subset. A handout prints in the browser, no real printer was tried. |
+| Prep | Encounter roster, XP budgets, fight tracker, print totals | Browser tests. The tracker follows creatures only. |
+| Characters | Builder, sheet with trackers and rests, inventory, rebuilt workbench sheets | Unit and browser tests. Species traits and feat effects are text, apart from a few. Multiclass choices need the DM. |
+| Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. No challenge rating estimate. |
+| Maps | Unchanged in use, split into modules | Compared step by step with the previous build. Zooming a map with 5,000 marks is well below the smooth target. |
+| Vault | Format number with upgrade backup, quick saves, shared snapshots for small changes, packs | Vaults and packs of all ten released versions open in tests. The folder code on Windows was tested through a stand-in for the native part. |
+| Packaging | Windows installer, portable program and Android debug package from CI, preview updater | Not installed or started in this phase. |
+
+## Still open
+
+Ordered by how much it can hurt.
+
+1. **Large maps can block backups.** A pack holds at most 32 MiB of records, 128 MiB in all, 20,000 records and 4,095 pictures. Pictures inside a map count as record text, and every kept version of the map repeats them. One map with a large background picture can pass the limit after a few edits. Export, the integrity check and moving to a data folder then fail. A vault in a data folder refuses the save itself, and the last good revision stays. The browser vault keeps saving but cannot be exported. There is no warning in advance. Fix: store map pictures as attachments, keep fewer map versions, warn before the limit.
+2. **Android has no fixed signing key.** Each build may be signed with another key. Android then refuses the update, and removing the app removes its vault. Export a full pack before every update. Fix: one key, kept outside the repository, and a decision about the application ID before the first real release.
+3. **A data folder with a foreign file does not open.** A file such as `2 (1).grimoirepack`, which cloud drives like to make, in Grimoire.v1 stops the vault from opening. Remove the file by hand. Fix: ignore and report unknown names.
+4. **A missing data folder stops the start.** If the drive is away, the app shows an error and no way to choose another folder. Reconnect the drive at the same path and restart. Fix: a recovery page with retry, other folder and default storage.
+5. **No sync between devices.** Merging per record exists as tested code, but nothing uses it. Move data with packs. Do not open one data folder from two devices at once.
+6. **Closing a dialog drops what was typed in it**, a running fight included, unless it was saved. Note text keeps a draft for the session.
+7. **Importing a pack while other campaigns exist** can place a new entry in the wrong campaign when its own campaign is skipped. Check the campaign after such an import.
+8. **The browser may clear storage** when the disk is full. The app does not ask for permanent storage yet.
+9. Pictures of deleted entries, original imports and the upgrade backup stay in the vault. There is no clean-up button.
+10. The Windows installer is not signed. The updater checks the file against the number GitHub publishes, not against a signature.
+
+## Release steps
+
+1. Set the version in package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock and src/core/version.ts. `npm test` fails while they differ.
+2. Run the tests on Node 24, then `npm run build` and the browser tests.
+3. Try the Windows package with a copy of a real vault: upgrade, data folder, unplugged folder, restore. Try the Android package on a device.
+4. The owner approves the merge. A successful build of main publishes a version that does not exist yet as a preview.
 
 ## Storage and recovery
 
-Back up with **Vault → Export full pack** before switching. On Windows choose **Vault → Choose or open data folder**. Select a local directory. Confirm a new copy or open an existing vault. Cancel and choose another folder to keep both. The old source stays intact. **Use default storage** explicitly reopens the prior IndexedDB journal without copying changes back.
+Back up with **Vault → Export full pack** before switching. On Windows choose **Vault → Choose or open data folder**. Select a local directory. Confirm a new copy or open an existing vault. Cancel and choose another folder to keep both. The old source stays intact. **Use default storage** reopens the earlier IndexedDB journal without copying changes back.
 
-The selected directory contains a dedicated Grimoire.v1 directory. Keep other files out of it. Each numbered .grimoirepack is a full revision using the validated ZIP32 manifest v1 format. Optional retained IDs preserve unlinked attachments. The highest revision is authoritative. Temporary files are ignored. Writes lock the directory, check the prior digest and revision, verify a staged copy, publish without replacement and rotate the previous 20 revisions. Recovery creates a new revision. For longer retention keep separate full exports. Limits are 128 MiB per revision, 32 MiB for the manifest, 20,000 records and 4,095 assets. Large vaults need extra RAM and disk space.
+**Snapshots in default storage.** The last 20 changes can be restored. A change marked as small joins the newest snapshot when that one was made by a small change too, less than ten minutes ago. The snapshot keeps the oldest value of every entry it covers, so restoring it goes back to just before the first of those changes. Adding, removing or moving an entry, or changing a picture, always makes a snapshot of its own. The entry's own version history, up to twelve versions, may still hold steps in between. Tracker changes within ten minutes share one version there too.
 
-The device-local selected-v1.json pointer lives in app local data. Preferences, legacy raw import originals and earlier IndexedDB snapshots stay device-local. The legacy workbench remains separate. If the drive goes offline, reconnect it at the original path and restart. If validation fails, review the offered earlier revision. Preserve a separate copy before manual recovery. Never edit numbered files in place. A missing or unreadable folder blocks startup. Use one instance during relocation. No remote storage or synchronization.
+**Data folder.** The selected directory contains a dedicated Grimoire.v1 directory. Keep other files out of it. Each numbered .grimoirepack is a full revision. Optional retained IDs preserve unlinked attachments. The highest revision counts. Temporary files are ignored. Writes lock the directory, check the prior digest and revision, verify a staged copy, publish without replacement and rotate the previous 20 revisions. Small changes do not share a revision here. Recovery creates a new revision. For longer retention keep separate full exports. Large vaults need extra RAM and disk space.
 
+**On this device only.** The selected-v1.json pointer lives in app local data. Preferences, original imports and earlier IndexedDB snapshots also stay on the device. The original workbench has its own journal. If validation of the latest revision fails, review the earlier one that is offered. Keep a separate copy before any manual recovery, and never edit numbered files in place. Use one instance while moving a vault.

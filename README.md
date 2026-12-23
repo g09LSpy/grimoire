@@ -1,22 +1,57 @@
 # Grimoire
 
-A private, offline-first campaign journal for one DM. The new dashboard uses TypeScript, Web Components, Vite and IndexedDB. No analytics, accounts or AI generation. Windows and Android share the same bundle through Tauri 2. The native packages are development builds.
+A private, offline-first campaign journal for one DM running D&D 2024. TypeScript, Web Components, Vite and IndexedDB. No accounts, analytics or AI generation. Windows and Android share the same bundle through Tauri 2. The native packages are development builds. What is tested and what is still open is listed in [docs/application/COMPLETION.md](docs/application/COMPLETION.md).
 
-## Build
+## What is inside
 
-Use Node 24. Run `npm install`, `npm test` and `npm run build` before starting the host. For a dependency-free local preview, run `node scripts/build.mjs --offline` instead. Both builds create dist. Without a build the host opens the original workbench. Restart the host after rebuilding.
+- **Two looks.** Moonlight with crimson and gold, or vellum by day, with a painting for every chapter. The chapters are in a bar along the top. On a phone, four are at the bottom and the rest are under **All**. Switch themes and the drifting embers in **Vault**.
+- **Campaign journal.** People, places, quests, scenes, sessions and preparation, linked to each other. Status and other filters, private notes, version history, player handouts with a preview.
+- **Library.** Monsters, equipment, magic items, spells and rules from SRD 5.2.1, offline.
+- **Homebrew.** A guided form for monsters, spells, items, recipes, species, classes, subclasses, backgrounds, feats, conditions and tables. Your entries work in search, encounters, maps, character sheets, crafting and packs. **Duplicate and modify** starts from an existing entry.
+- **Characters.** Guided, quick or manual creation. At the table the sheet tracks Hit Points, spell slots, Hit Dice, death saves, conditions, counters and rests. **Gear & coin** totals who carries what.
+- **Maps.** Worlds, towns, dungeons and battle maps. See the [map guide](docs/maps/USER-GUIDE.md).
+
+## Build and test
+
+Use Node 24.
+
+```
+npm ci
+npm test                                 unit and storage tests, a few seconds
+npm run build                            creates dist
+npm run test:browser                     needs a build, runs every browser test
+npm run test:browser -- maps vault       only the tests with these words in their name
+npm run build:offline                    builds without installed dependencies
+node tests/benchmark-vault.mjs           loading, searching and saving 10,000 entries
+```
+
+For the browser tests run `npx playwright install chromium` once, or set `CHROMIUM` to the path of an installed one. `GRIMOIRE_TEST_BASE` sets the first port and `GRIMOIRE_TEST_JOBS` how many run at the same time. Restart the host after rebuilding. Without a build the host opens the original workbench.
+
+CI runs the tests and browser tests on every push, then builds Windows and Android on main and tags.
 
 ## First use
 
-Open the dashboard once online and let the offline cache finish. Start a campaign or choose **Import notes or journal**. Select a journal.json, a version 1 export, a pack, or a Markdown or text file. You can also paste notes with headings such as `NPC: Keeper`, `Location: Old gate` or `Session 2: Night watch`. Review the titles and categories before adding entries. Check the flagged character choices. Import is additive. Reimporting legacy data can create duplicates.
+Open the dashboard once online and let the offline copy finish. Start a campaign, or choose **Bring in a campaign** and select a journal.json, a version 1 export, a pack, or a Markdown or text file. You can also paste notes with headings such as `NPC: Keeper`, `Location: Old gate` or `Session 2: Night watch`. Review the titles and types before adding them, and check the character choices that carry a review mark.
 
-Use Ctrl/Cmd+K for private search. Open any entry for notes, tags, attachments, version history and pinning. In Vault export a complete .grimoirepack to separate storage. Packs are unencrypted and include DM secrets and version history. Local snapshots cover the last 20 changes. Original imports are kept in the same browser profile. Clearing site data removes these copies too. Each origin, browser and native installation has its own vault.
+Importing only adds. When you bring in the same workbench journal again, entries you already have are recognised and start unticked, so only new ones are added. An entry is not recognised if its title was changed during the first import. For a pack with entries you already have, choose between keeping yours and importing separate copies.
 
-**Compatibility** · Vault opens the original workbench for cartography, equipment, sheets and printing. It has separate storage. Transfer its changes via JSON. The new vault does not send anything to the old sync endpoint. Per-record merge code is in development. Pairing, signed updates and production distribution are pending.
+Ctrl/Cmd+K searches everything, private notes included.
 
-See [licenses](LICENSES.md), [credits](ASSETS.md), [rules pipeline](src/data/README.md) and [pack format](src/packs/README.md). CI runs tests on push, then builds Windows and Android on main and tags. For the browser test use `npx playwright install chromium` and `node tests/browser.mjs` after a production build.
+## Backups
 
-## Run
+- **Vault → Export full pack** writes one .grimoirepack with all campaigns. Keep it on another drive. Packs are not encrypted and contain DM secrets and version history.
+- **Vault → Recovery** lists the last 20 changes. Small ones, such as ticking tasks or tracking damage, share one line for ten minutes. Restoring goes back to just before that line, for all campaigns, and can itself be undone.
+- The first start of a version with a new storage format makes a full copy of the vault, also listed under Recovery. It stays there.
+- Imported originals are kept in the same browser profile. Clearing site data removes everything named here except your exported packs. Every browser, address and installed app has its own vault.
+- A vault with very large map pictures can become too big to export. Read [what is still open](docs/application/COMPLETION.md) before you rely on it.
+
+## Original workbench
+
+**Vault → Open workbench** still opens the old page, with its own separate journal. Its trackers, character sheets, totals, handouts and map pictures now exist in the new app. To move over, export its JSON and bring it in. An imported character offers **Rebuild as a full sheet**, and every original field stays on the entry. The new vault sends nothing to the old sync address. Syncing the new vault between devices does not exist yet.
+
+See [licenses](LICENSES.md), [credits](ASSETS.md), [rules pipeline](src/data/README.md) and [pack format](src/packs/README.md).
+
+## Run the host
 
 Use Python 3.10+ as an unprivileged user in a writable private folder. On Windows PowerShell, run these commands from the repository directory.
 
@@ -35,15 +70,15 @@ python3 Grimoire.py
 
 Open http://127.0.0.1:8787 and log in as dm. Use the same password when restarting. For access from other devices, configure a private authenticated HTTPS reverse proxy on the same host, forwarding the whole origin to localhost port 8787 with Authorization preserved. Keep private, never expose the development server directly. Use the browser install menu. The first visit requires a connection. Each device has its own local data.
 
-## Original workbench data
+## Original workbench: sync and data
 
-Enable Sync now on your main device first, then connect a second device. Sync uses one entire journal, no automatic merging. Back up before replacing/importing a journal. Export JSON before switching hosts, import on the new host and then enable sync. Keep journal.json and exports private. Avoid large images as local storage is limited. The Python server accepts up to 25 MB per write. Never serve this directory as a static public folder.
+This section and the next two are about the old page only. Enable Sync now on your main device first, then connect a second device. Sync uses one entire journal, no automatic merging. Back up before replacing/importing a journal. Export JSON before switching hosts, import on the new host and then enable sync. Keep journal.json and exports private. Avoid large images as local storage is limited. The Python server accepts up to 25 MB per write. Never serve this directory as a static public folder.
 
-## Smoke tests
+## Original workbench: smoke tests
 
-Run node test.cjs with Node 22+ for simulated DOM and storage tests. Verify device installation, printing and sync separately.
+`node test.cjs` runs simulated DOM and storage tests, and is part of `npm test`. Verify device installation, printing and sync separately.
 
-## 0.5 · Working with the editors
+## Original workbench: working with the editors
 
 - Map → + Map. Choose World, Region, Town, Dungeon, Battle or Parchment and assign a parent. Dimensions represent one inch per cell at print size. A 14 by 20 dungeon fits four 7 by 10 A4 tiles. Print portrait at actual size, test the first square with a ruler, and disable headers and footers.
 - Trace a shore with Land. Drag Mountain or Forest for a chain of symbols. Street places houses on both sides. Room and Corridor merge their interiors. Select size before placing, then use Move, Erase and Undo. Only the Pin tool allows drag scrolling on the canvas. Pins are private. Everything visible on the canvas including labels appears in PNG and tile output. Check visible layers before sharing.

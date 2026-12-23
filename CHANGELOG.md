@@ -1,5 +1,39 @@
 # Grimoire
 
+## 0.8.0 · Foundation
+
+Before you update, export a full pack in Vault. The first start makes a full copy of your vault as well, listed under Recovery.
+
+**A new look**
+- Two themes built on paintings: moonlight with crimson and gold, or vellum by day. Every chapter has its own painting and accent colour, and a red wyrm watches over your campaign. All twelve classes have a portrait.
+- 181 creatures from the rule book have a picture. The others show the symbol of their type.
+- The chapters are in a bar along the top. On a phone, four are at the bottom and the rest are under All. Reload keeps your place, and Back goes to the chapter before.
+- Turn the drifting embers off with the flame button or in Vault. The theme choice starts again at dark once.
+- Many paintings come from Battle for Wesnoth and Flare under CC BY-SA. Every artist is named in Legal.
+
+**Homebrew**
+- Guided forms for monsters, spells, items, recipes, species, classes, subclasses, backgrounds, feats, conditions and tables, with a live preview and a message beside a field that needs attention.
+- Homebrew works in search, encounters, maps, characters, inventory, crafting and packs. Duplicate and modify starts from almost any library entry. Older homebrew opens in the new forms with its original text beside it.
+- A homebrew class brings its hit die, saves and spell slots to the sheet, and armor, shields and weapons bring their numbers. A shield is kept by name.
+- Tables roll, also through linked tables. An encounter keeps its own copy of a creature and tells you when the library entry has changed.
+
+**At the table, moved from the old workbench**
+- The character sheet tracks Hit Points, spell slots, Pact Magic, Hit Dice, death saves, Inspiration, Exhaustion, conditions and your own counters. Short and Long Rest show what will change before you apply it, and there is an Undo.
+- Rebuild an imported workbench character as a full sheet. The original fields stay on the entry.
+- Filter chapters by status, place, faction and more. Gear & coin adds up what everyone carries. Prep adds up print time and cost. Any entry can become a player handout, with a preview first.
+- An old map picture lies under the converted map as a private layer.
+- Bringing in the same journal again no longer adds everything twice: known entries start unticked.
+
+**Your data**
+- Saving one change in a large vault is about 15 times faster.
+- Small changes, such as ticking a task or tracking damage, share one recovery snapshot for ten minutes. They no longer push the restore point you need out of the last twenty. In a Windows data folder every save is still a revision of its own.
+- Vaults and packs carry a format number. Data from a newer Grimoire is refused instead of misread. 0.7.0 still opens vaults and packs from this version.
+- Imported separate copies keep their links to each other, running fights and map tokens included.
+- Encounters send the right creatures to a map.
+
+**Known limits**
+- A vault with large map pictures and many versions can still become too big to export, and a data folder then refuses to save. Android updates still need a fixed signing key. There is no sync between devices yet. See docs/application/COMPLETION.md.
+
 ## 0.7.0 · Campaign journal preview
 
 - Switch campaigns on the dashboard. Link people, places, quests, preparation and session records. Search the offline SRD alongside your journal with Ctrl K.

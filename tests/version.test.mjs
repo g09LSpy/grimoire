@@ -9,6 +9,7 @@ test('the app, the packages and the native shell carry one version',()=>{
   assert.equal(json('package.json').version,version)
   assert.deepEqual([lock.version,lock.packages[''].version],[version,version])
   assert.equal(/^version = "(.+)"$/m.exec(fs.readFileSync('src-tauri/Cargo.toml','utf8'))[1],version)
+  assert.equal(/^name = "grimoire"\nversion = "(.+)"$/m.exec(fs.readFileSync('src-tauri/Cargo.lock','utf8'))[1],version)
   assert.equal(json('src-tauri/tauri.conf.json').version??version,version)
   // Nobody writes the number into a page by hand.
   assert.doesNotMatch(fs.readFileSync('src/sync/storage.ts','utf8'),/Grimoire \d/)
