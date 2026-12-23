@@ -5,18 +5,23 @@ import type {Hero} from './draft.ts'
 import type {Builder} from './state.ts'
 import {button,lore,plus,portrait,stats,strip,summary} from './ui.ts'
 import {gearLedger} from './inventory.ts'
+import type {VaultRecord as Row} from '../../sync/vault.ts'
+import {limits,readDice,readTrackers} from './trackers.ts'
+import {trackerLines,trackerPanel} from './tracker-panel.ts'
 
 type Derived=ReturnType<typeof derive>
 const paragraph=(text:unknown)=>'<p>'+e(text)+'</p>'
 
-export function resources(h:Hero,d:Derived){
-  const slots=d.slots.map((n,i)=>n?'L'+(i+1)+' × '+n:'').filter(Boolean)
+export function resources(h:Hero,d:Derived,row?:Row){
+  const max=limits(h,d),trackers=readTrackers(row,h,max)
+  // Text such as "two from the ring" is a remark, not a count.
+  const remark=h.hitDice.trim()&&!readDice(h.hitDice,max)?'Hit Dice · '+h.hitDice:''
   const overridden=Object.keys(h.overrides)
   return paragraph('Saves · '+A.map(a=>a+' '+plus(d.saves[a])).join('  '))+
-    [h.temporary&&'Temporary HP '+h.temporary,h.movement&&'Movement '+h.movement,h.hitDice&&'Hit Dice '+h.hitDice,
+    [...trackerLines(trackers,max),remark,h.movement&&'Movement '+h.movement,
      h.defenses,h.progress,h.attuned&&'Attuned · '+h.attuned,h.goals,h.relationships,
      overridden.length?'Manual overrides · '+overridden.join(', '):'',
-     h.languages,slots.join(' · '),d.pact&&'Pact '+d.pact,h.resources,h.conditions].filter(Boolean).map(paragraph).join('')
+     h.languages,h.resources].filter(Boolean).map(paragraph).join('')
 }
 
 const actions=()=>'<div class="actions">'+button('print','Print / PDF')+button('export','Export private JSON')+'</div>'
@@ -46,6 +51,7 @@ const spells=(c:Hero)=>'<h3>Spells</h3>'+paragraph(c.spells.join(', ')||'None')
 
 export function sheetView(b:Builder){
   const c=b.hero,d=derive(c)
-  return actions()+'<section class="hero-sheet">'+heading(c,b.title)+strip(c,d)+abilityScores(c,d)+resources(c,d)+
+  return actions()+trackerPanel(b,b.panel)+'<section class="hero-sheet">'+heading(c,b.title)+
+    '<div id="sheet-strip">'+strip(c,d)+'</div>'+abilityScores(c,d)+'<div id="sheet-resources">'+resources(c,d,b.existing)+'</div>'+
     skillList(d)+equipment(b)+features(c)+spells(c)+'</section>'
 }

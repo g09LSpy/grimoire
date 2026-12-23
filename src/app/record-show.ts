@@ -3,8 +3,9 @@ import {escape as e,revise} from '../core/journal.ts'
 import * as tools from '../features/campaign/editor.ts'
 import type {VaultRecord as Row} from '../sync/vault.ts'
 import {put} from './changes.ts'
-import {modal,objectUrl} from './dialog.ts'
-import {imageTypes,maxImageBytes,viewFields} from './fields.ts'
+import {error,modal,objectUrl} from './dialog.ts'
+import {chapterEdited,imageTypes,isLong,isLongField,maxImageBytes,viewFields} from './fields.ts'
+import {onRebuiltSheet} from '../features/characters/rebuilt-fields.ts'
 import {$,area,btn,prose,val} from './markup.ts'
 import {state} from './state.ts'
 
@@ -14,6 +15,7 @@ function photo(id?:string){
 }
 
 const toolbar=(r:Row)=>`<div class="actions"><span class="badge">${e(r.kind)}</span>${btn('edit','Edit',r.id)}`+
+  (chapterEdited.includes(r.kind)?btn('details','Edit journal fields',r.id):'')+btn('handout','Player handout',r.id)+
   btn('pin',state.side===r.id?'Unpin':'Pin beside page',state.side===r.id?'':r.id)+
   `${btn('export','Pack',r.id)}${btn('print','Print')}</div>`
 
@@ -34,15 +36,23 @@ function versions(r:Row){
   }).join('')
 }
 
+const detail=([k,v]:[string,unknown])=>isLongField(k)||isLong(v)?
+  `<section class="long-field"><h3>${e(k)}</h3>${prose(String(v))}</section>`:
+  `<div class="row"><strong>${e(k)}</strong><div>${e(v)}</div></div>`
+
 function view(r:Row){
-  const details=viewFields(r.fields).map(([k,v])=>`<div class="row"><strong>${e(k)}</strong><div>${e(v)}</div></div>`).join('')
+  const rebuilt=!!r.fields.hero&&!!r.fields.originalCharacter
+  const fields=viewFields(r.fields),kept=fields.filter(([k])=>rebuilt&&onRebuiltSheet(k))
+  const details=fields.filter(f=>!kept.includes(f)).map(detail).join('')+
+    (kept.length?`<details><summary>Original workbench sheet · ${kept.length} fields</summary>${kept.map(detail).join('')}</details>`:'')
   const review=r.review.length?'<p>2024 review needed · '+e(r.review.join(', '))+'</p>':''
   // Photos of the entry are created before those of its notes.
   const content=`${photo(r.imageId)}${details}${prose(r.body)}${tools.showExtras(r,state.vault.records)}`
   return `${toolbar(r)}
+    ${tools.statusSelect('set-status',r.tags)}
     ${review}
     ${content}
-    ${r.kind==='Atlas'?btn('atlas','Open map',r.id)+btn('classic','Original tools'):''}
+    ${r.kind==='Atlas'?btn('atlas','Open map',r.id)+(tools.missesPicture(r)?btn('underlay','Put the old picture under the map',r.id):'')+btn('classic','Original tools'):''}
     <section class="private stack"><h3>Private DM notes</h3>
     ${notes(r)}
     ${area('append','Quick append · Markdown and [[links]]')}
@@ -68,6 +78,19 @@ async function appendNote(r:Row){
   show(updated)
 }
 
+export const imageOf=(r:Row)=>state.vault.assets.find(a=>a.id===r.imageId)?.blob
+
 export function show(r:Row){
   modal(r.title,view(r),()=>appendNote(r),'Append private note')
+  const status=$<HTMLSelectElement>('#set-status')
+  status.onchange=()=>{
+    // An unsaved note would be lost when the entry is drawn again.
+    if(val('append').trim()||state.busy){
+      status.value=tools.statusOf(r.tags)
+      return error('Append the note first.')
+    }
+    state.busy=true
+    const updated=revise(r,{tags:tools.withStatus(r.tags,status.value)})
+    put(updated).then(()=>show(updated)).catch(error).finally(()=>{state.busy=false})
+  }
 }

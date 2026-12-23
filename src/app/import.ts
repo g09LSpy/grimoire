@@ -7,8 +7,9 @@ import {$,area,input,options,val} from './markup.ts'
 import {assignCampaigns,importRows,type Choice} from './remap.ts'
 import {state,campaign} from './state.ts'
 import {recordKinds} from './tabs.ts'
+import {alreadyImported} from '../core/migrate.ts'
 
-type Draft={records:Row[], assets:Asset[]}
+type Draft={records:Row[], assets:Asset[], legacy?:boolean}
 type Source={file?:File, old?:boolean}
 
 async function readSource({file,old}:Source):Promise<Draft>{
@@ -21,7 +22,7 @@ async function readSource({file,old}:Source):Promise<Draft>{
     :val('paste')
   if(old||file?.name.toLowerCase().endsWith('.json')||/^\s*(?:\{\s*"|\[\s*\[\s*")/.test(raw)){
     const {migrate}=await import('../core/migrate.ts')
-    return migrate(raw,backupRaw)
+    return {...await migrate(raw,backupRaw),legacy:true}
   }
   if(!raw.trim())throw Error('Empty source.')
   await backupRaw(raw)
@@ -34,17 +35,17 @@ async function prepare(){
   const name=val('name').trim()
   if([file,old,val('paste').trim()].filter(Boolean).length!==1)throw Error('Choose exactly one source.')
   if(file&&file.size>128*1024*1024)throw Error('File exceeds 128 MiB.')
-  const {records,assets}=await readSource({file,old})
+  const {records,assets,legacy}=await readSource({file,old})
   if(!records.length)throw Error('No entries found.')
   if(name&&!campaign()&&!records.some(r=>r.kind==='Campaign'))records.unshift(entry('Campaign',name))
-  review({records,assets})
+  review({records,assets,legacy})
 }
 
-export function wizard(){
+export function wizard(old=false){
   const file='<label>Journal, pack or notes<input id="source" type="file" accept=".json,.md,.txt,.grimoirepack"></label>'
   const placeholder='placeholder="Session 1: Arrival&#10;NPC: The ferryman&#10;Location: River gate"'
   const device=localStorage.getItem('grimoire01')
-    ?'<label><input type="checkbox" id="old">Use the original journal on this device</label>':''
+    ?`<label><input type="checkbox" id="old" ${old?'checked':''}>Use the original journal on this device</label>`:''
   modal('Bring in your campaign',
     input('name','Campaign name, if new',campaign()?.title)+
     file+
@@ -54,12 +55,12 @@ export function wizard(){
     prepare,'Review entries')
 }
 
-function reviewRow(r:Row,i:number){
+function reviewRow(r:Row,i:number,known=''){
   return `<div class="review">
-    <input type="checkbox" aria-label="Include entry ${i+1}" id="use${i}" checked>
+    <input type="checkbox" aria-label="Include entry ${i+1}" id="use${i}" ${known?'':'checked'}>
     <input aria-label="Title ${i+1}" id="name${i}" value="${e(r.title)}">
     <select aria-label="Type ${i+1}" id="kind${i}">${options([...new Set([r.kind,...recordKinds])],r.kind)}</select></div>
-    ${r.body?'<small>'+e(r.body.slice(0,135))+'</small>':''}`
+    ${known?`<span class="badge">${known}</span>`:''}${r.body?'<small>'+e(r.body.slice(0,135))+'</small>':''}`
 }
 
 const chosen=(i:number):Choice=>{
@@ -71,7 +72,7 @@ async function addSelected({records:draft,assets:pending}:Draft,existing:Set<str
   const conflicts=$('#conflicts')?val('conflicts'):''
   const choices=draft.map((_,i)=>chosen(i))
   const {rows,assets}=importRows({draft,choices,existing,conflicts},pending)
-  if(!rows.length)throw Error('No new entries selected.')
+  if(!rows.length)throw Error('No new entries selected. Tick the ones you want to add.')
   state.current='Campaign'
   const imported=assignCampaigns(rows,state.active)
   await commit([...state.vault.records,...rows],[...state.vault.assets,...assets])
@@ -81,13 +82,17 @@ async function addSelected({records:draft,assets:pending}:Draft,existing:Set<str
 
 export function review(draft:Draft){
   const {records}=draft
+  // Workbench entries have no lasting ID, so they are recognised by what they say.
+  const known=draft.legacy?alreadyImported(records,state.full.records):records.map(()=>'')
+  const count=known.filter(Boolean).length
   const existing=new Set(state.full.records.map(r=>r.id))
   const collisions=records.filter(r=>existing.has(r.id)).length
   const choice='<select id="conflicts"><option value="skip">Keep existing entries</option>'+
     '<option value="copy">Import separate copies</option></select>'
   modal('Review '+records.length+' entries',
     `<p>Uncheck entries to leave them out. Existing records stay intact.</p>
+    ${count?`<p id="already">${count} of ${records.length} are already in your grimoire and start unticked. Only new ones are added.</p>`:''}
     ${collisions?`<label>${collisions} matching IDs${choice}</label>`:''}
-    <div class="preview">${records.map(reviewRow).join('')}</div>`,
+    <div class="preview">${records.map((r,i)=>reviewRow(r,i,known[i])).join('')}</div>`,
     ()=>addSelected(draft,existing),'Add selected entries')
 }

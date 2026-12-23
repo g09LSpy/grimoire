@@ -3,6 +3,7 @@ import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {derive} from './engine.ts'
 import {referencesFor,type Catalog} from './lists.ts'
+import {limits,readTrackers,storedTrackers} from './trackers.ts'
 
 export const standard=[15,14,13,12,10,8]
 export const groups=['classes','subclasses','species','backgrounds','feats','spells','features']
@@ -57,8 +58,11 @@ export type Draft={hero:Hero,title:string,body:string,existing?:Row,data:Catalog
 export function heroRecord({hero:c,title,body,existing,data}:Draft):Row{
   const d=derive(c),kind=c.type==='NPC'?'NPCs':'Characters'
   const converted=existing&&!existing.fields.hero
+  // From here on the trackers are the sheet's own, whatever the original fields say.
+  const trackers=converted?storedTrackers(readTrackers(existing,c,limits(c,d))):existing?.fields.trackers
   const fields={
-    ...existing?.fields,references:referencesFor(data,c),...(converted?{originalCharacter:existing.fields}:{}),
+    ...existing?.fields,references:referencesFor(data,c),...(converted?{originalCharacter:existing.fields,...(existing.body===body?{}:{originalBody:existing.body})}:{}),
+    ...(trackers?{trackers}:{}),
     hero:read(c),Player:c.player,Species:c.species,Background:c.background,
     'Class and levels':c.levels.join(', '),AC:d.ac,'Current HP':c.current||d.hp,'Max HP':d.hp,'Weapon mastery':c.mastery
   }

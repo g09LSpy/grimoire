@@ -3,12 +3,17 @@ import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {blank,exportJson,heroRecord,importJson,read} from './draft.ts'
 import {heroFromEntry} from './convert.ts'
+import {isWorkbenchSheet,rebuild} from './rebuild.ts'
 import {loadCatalog} from './lists.ts'
 import {randomize,saveProblem,warnings} from './build.ts'
 import {newBuilder} from './state.ts'
 import {applyAction,applyInput} from './changes.ts'
 import {button,strip} from './ui.ts'
-import {rosterView} from './roster.ts'
+import {bindRoster,rosterView} from './roster.ts'
+import {bindTable} from './table.ts'
+import {bridge} from './tracker-bridge.ts'
+import {closedPanel} from './tracker-panel.ts'
+import {recoverTrackers} from './tracker-session.ts'
 import {steps,tabs} from './steps/index.ts'
 import {totals} from './steps/abilities.ts'
 import {bindSpells} from './steps/spells.ts'
@@ -25,10 +30,14 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   let dirty=false,saving=false
   const change=()=>{dirty=true;host.dirty(true)}
   const byId=(id:string)=>rows.find(r=>r.id===id)
+  // Tracker changes save without a redraw, so this copy of the entries has to follow.
+  const update=(next:Row[])=>{rows=b.rows=next}
+  const table=bindTable(root,b,{update,notify:host.notify})
 
   function party(){
     b.existing=undefined;b.mode='';dirty=false;host.dirty(false)
     root.innerHTML=rosterView(rows)
+    bindRoster(root,rows)
     const file=root.querySelector<HTMLInputElement>('#hero-file')!
     file.onchange=async()=>{
       try{
@@ -47,7 +56,10 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       if(!root.isConnected)return
       b.existing=r;b.title=r?.title||imported?.title||'';b.body=r?.body||String(imported?.body||'')
       b.hero=imported?.hero||(r?.fields.hero?read(r.fields.hero):blank())
-      if(!r?.fields.hero&&!imported)b.hero=heroFromEntry(r)
+      b.notes=[];b.panel=closedPanel()
+      if(!r?.fields.hero&&!imported)await fromEntry(r)
+      if(!root.isConnected)return
+      table.open()
       b.locks.clear();b.mode=which;b.tab=which==='open'&&r?.fields.hero?tabs.sheet:tabs.identity
       b.nextClass=b.hero.levels.at(-1)!
       b.formula='4d6dl1';b.low=b.high=0
@@ -56,6 +68,19 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       draw()
     }finally{root.inert=false}
   }
+
+  async function fromEntry(r?:Row){
+    if(!r||!isWorkbenchSheet(r)){b.hero=heroFromEntry(r);return}
+    const made=rebuild(r,b.data)
+    b.hero=made.hero;b.body=made.body;b.notes=made.notes
+    const picture=bridge.picture(r.imageId)
+    // A picture the browser cannot read stays on the entry as it is.
+    if(picture)b.hero.portrait=await shrinkPortrait(picture as File).catch(()=>'')
+  }
+
+  const rebuilt=()=>b.notes.length&&!b.existing?.fields.hero?'<section class="hero-note" id="rebuilt"><h3>Rebuilt from the workbench</h3>'+
+    '<p>Every original field stays on the entry. Check these points, then save the character.</p><ul>'+
+    b.notes.map(n=>'<li>'+e(n)+'</li>').join('')+'</ul></section>':''
 
   function refresh(){
     root.querySelector('#numbers')!.innerHTML=strip(b.hero)
@@ -78,7 +103,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
 
   function draw(){
     const [name,view]=steps[b.tab]
-    root.innerHTML=banner()+tabBar()+'<section class="panel stack"><h3>'+e(name)+'</h3>'+view(b)+
+    root.innerHTML=banner()+rebuilt()+tabBar()+'<section class="panel stack"><h3>'+e(name)+'</h3>'+view(b)+
       '<div role="status" id="warnings"></div>'+pager()+'</section>'
     refresh()
     bindPortrait()
@@ -116,11 +141,12 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   const field=(k:string)=>root.querySelector<HTMLInputElement>('[data-h="'+k+'"]')?.value.trim()||''
 
   async function act(key:string){
-    const [op,arg]=key.split(':')
     if(saving)return
+    if(key.startsWith('track:'))return table.act(key.slice(6))
+    const [op,arg]=key.split(':')
     switch(op){
       case 'guided':case 'quick':case 'advanced':return start(op)
-      case 'open':case 'edit':return start(op,byId(arg))
+      case 'open':case 'edit':case 'rebuild':return start(op,byId(arg))
       case 'notes':return host.show(byId(arg)!)
       case 'import':return root.querySelector<HTMLInputElement>('#hero-file')!.click()
       case 'back':if(!dirty||confirm('Discard unsaved character changes?'))party();return
@@ -137,7 +163,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
 
   root.oninput=ev=>{
     const el=ev.target as HTMLInputElement,key=el.dataset.h
-    if(!key||saving)return
+    if(table.input(el)||!key||saving)return
     const {changed,redraw}=applyInput(b,key,el.value,el.checked)
     if(changed)change()
     if(key==='name')root.querySelector('h2')!.textContent=b.title||'New character'
@@ -149,4 +175,9 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
     if(key)act(key).catch(err=>host.notify(err instanceof Error?err.message:String(err)))
   }
   party()
+  recoverTrackers(rows).then(saved=>{
+    if(!saved||!root.isConnected)return
+    update(saved)
+    if(!b.mode)party()
+  }).catch(err=>host.notify(String(err)))
 }
