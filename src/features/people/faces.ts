@@ -1,7 +1,7 @@
 // Choosing a portrait: those that suit first, then everybody, or a picture of the DM's own.
 import {escape as e} from '../../core/journal.ts'
 import {shown,type Plate} from '../../ui/art.ts'
-import {framePicture} from '../pictures/frame.ts'
+import {framePicture,takePictures} from '../pictures/frame.ts'
 import {ownFace} from '../pictures/own.ts'
 import type {Asset} from '../../sync/vault.ts'
 import {faces,suits,type Draft} from './generate.ts'
@@ -28,14 +28,21 @@ export function chooseFace(d:Draft,name:string,chosen:(face:string,own?:Asset)=>
   draw()
   const done=(id:string,own?:Asset)=>{box.close();chosen(id,own)}
   box.querySelector('select')!.onchange=ev=>draw((ev.target as HTMLSelectElement).value)
-  box.querySelector<HTMLInputElement>('[name=own]')!.onchange=async ev=>{
-    const input=ev.target as HTMLInputElement,file=input.files?.[0]
-    if(!file)return
+  let busy=false
+  async function take(file:File){
+    if(busy)return
+    busy=true
     try{
-      const asset=await framePicture(file,{title:'A portrait for '+(name||'somebody'),shape:'tall',most:1400})
-      if(asset&&box.open)done(ownFace(asset.id),asset)
+      const asset=await framePicture(file,{title:'A portrait for '+(name||'somebody'),shape:'tall',most:1400,wanted:()=>box.open})
+      if(asset)done(ownFace(asset.id),asset)
     }catch(err){box.querySelector('.error')!.textContent=err instanceof Error?err.message:String(err)}
-    finally{input.value=''}
+    finally{busy=false}
+  }
+  takePictures(box,file=>void take(file))
+  box.querySelector<HTMLInputElement>('[name=own]')!.onchange=ev=>{
+    const input=ev.target as HTMLInputElement,file=input.files?.[0]
+    input.value=''
+    if(file)void take(file)
   }
   box.onclick=ev=>{
     const b=(ev.target as Element).closest('button')

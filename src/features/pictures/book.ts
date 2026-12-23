@@ -14,8 +14,8 @@ const plateTile=(p:Plate)=>tile(artKey(p.id),plateName(p),shown(p).file,groupOf(
 
 function results(rows:Row[]){
   const words=place.query.trim().toLowerCase()
-  if(place.group!=='yours')return findPlates(place.group,words).map(plateTile)
-  return chosenPictures(rows).filter(k=>k.title.toLowerCase().includes(words)).map(k=>{
+  if(place.group!=='yours')return findPlates(place.group,words).map(p=>()=>plateTile(p))
+  return chosenPictures(rows).filter(k=>k.title.toLowerCase().includes(words)).map(k=>()=>{
     const id=artId(k.key),p=id?findPlates('','').find(x=>x.id===id):undefined
     return p?plateTile(p):tile(k.key,k.title,pictureOf(k.row),k.key.startsWith('monsters/')?'creatures':'yours',true)
   })
@@ -34,7 +34,7 @@ export function mountBook(root:HTMLElement,rows:Row[]){
   if(!book)return
   const draw=()=>{
     const all=results(rows),left=all.length-place.shown
-    book.innerHTML=all.length?`<ul class="tiles">${all.slice(0,place.shown).join('')}</ul>${left>0?`<div class="actions"><button type="button" data-book="more">Show more (${left} left)</button></div>`:''}`:
+    book.innerHTML=all.length?`<ul class="tiles">${all.slice(0,place.shown).map(tile=>tile()).join('')}</ul>${left>0?`<div class="actions"><button type="button" data-book="more">Show more (${left} left)</button></div>`:''}`:
       `<p class="empty">${place.group==='yours'&&!place.query?'You have not changed a picture yet.':'No picture of the app by that name. Something without a picture gets one on its own page.'}</p>`
   }
   draw()

@@ -19,7 +19,7 @@ export function openStore(rows:Row[],official:Item[],equipment:Item[],image:(id?
   const pictures=pictureRows(rows.filter(isPicture))
   const item=(id:string)=>byId.get(id)
   /** The DM's own picture, or the painting of the app that was chosen for it. */
-  const pictureOf=(x?:Item)=>{const r=x&&(x.custom?rowsById:pictures).get(x.id);return r&&(image(r.imageId)??plateOf(r)?.file)}
+  const pictureOf=(x?:Item)=>{const r=x&&(x.custom?rowsById:pictures).get(x.id);return r&&(image(r.imageId)??plateOf(r))}
   /** Homebrew that has another name by now goes by that name everywhere. */
   const live=<T extends Named>(s:T):T=>{
     const now=item(s.id)?.title

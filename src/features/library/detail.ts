@@ -103,7 +103,7 @@ export function besideView(shelf:Shelf,x:Item){
   if(shelf.gear){
     // A recipe shows what it makes.
     const made=isRecipe(shelf,x)?shelf.find(x.item):x
-    return made?itemFigure(made,shelf.picture(made)):''
+    return made?itemFigure(made,shelf.plateFor(made)??shelf.picture(made)):''
   }
   const own=shelf.picture(x)
   if(own)return '<figure class="plate-block"><div class="plate tall"><img src="'+e(own)+'" alt="'+e(x.title)+'"></div></figure>'

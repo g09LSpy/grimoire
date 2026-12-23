@@ -2,6 +2,7 @@
 import type {VaultRecord as Row} from '../sync/vault.ts'
 import {forCreature,forItem,classPortrait,isReplaced,original,plate,type Plate} from '../ui/art.ts'
 import {pictureUrl} from '../ui/picture.ts'
+import {bridge} from '../features/characters/tracker-bridge.ts'
 import {pictureOf,plateOf} from '../features/campaign/ui.ts'
 import {isShop} from '../features/gear/shop.ts'
 import {category} from '../features/library/data.ts'
@@ -13,7 +14,7 @@ import {dialog,notify} from './dialog.ts'
 import {show} from './record-show.ts'
 import {state,byId} from './state.ts'
 
-const blobOf=(r?:Row)=>r?.imageId?state.vault.assets.find(a=>a.id===r.imageId)?.blob:undefined
+const blobOf=(r?:Row)=>bridge.picture(r?.imageId)
 
 /** The DM's own picture that stands in the place of one of the app. */
 export const ownBlob=(p:Plate)=>blobOf(pictureRows(state.vault.records).get(artKey(p.id)))
@@ -60,13 +61,14 @@ export async function changePicture(key:string){
   const target=await find(key)
   if(!target)throw Error('This has no picture to change.')
   const reading=dialog().open,top=window.scrollY
-  const picked=await choosePicture({note:'It is shown wherever this entry has a picture.',...target,yours:yours()})
+  const picked=await choosePicture({note:'It is shown wherever this entry has a picture.',...target,yours:yours()},async({face,asset})=>{
+    if(state.busy)throw Error('Another change is being saved. Try again in a moment.')
+    const rows=pictureChanges(state.vault.records,key,target.name,face)
+    if(!rows.length)return
+    state.busy=true
+    try{await commitChanges(rows,{added:asset?[asset]:[]})}finally{state.busy=false}
+  })
   if(!picked)return
-  if(state.busy)throw Error('Another change is being saved. Try again in a moment.')
-  const rows=pictureChanges(state.vault.records,key,target.name,picked.face)
-  if(!rows.length)return
-  state.busy=true
-  try{await commitChanges(rows,{added:picked.asset?[picked.asset]:[]})}finally{state.busy=false}
   notify(picked.face?'The picture is changed':'The first picture is back')
   // The page was drawn again. The DM stays where the button was.
   if(reading&&byId(key))show(byId(key)!)

@@ -27,6 +27,7 @@ import {hookFields,hooksView,isHook,setHook,today,type HookKey} from './hooks-vi
 import {award,memberOf,partyRows,rested,restFor,rollFor,setParty,unrested,withParty,type Slept} from './overview.ts'
 import {numbers as numbersOf,pageView} from './page-view.ts'
 import {changeList,gainText,levelView,raised,riseFrom,setRoll,typedProblem,type Rise} from './level-view.ts'
+import {faceIn,ownFace} from '../pictures/own.ts'
 import {chooseFace} from '../people/faces.ts'
 import {giveFace} from '../people/record.ts'
 import type {Draft as Person} from '../people/generate.ts'
@@ -406,8 +407,10 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   }
 
   function portrait(){
-    const r=b.existing!,h=b.hero,now=(r.fields.face as {plate?:unknown}|undefined)?.plate
-    const who={values:{species:h.species,who:'',age:'',face:typeof now==='string'?now:''},trade:''} as unknown as Person
+    const r=b.existing!,h=b.hero
+    // The small portrait inside a sheet has no name, but it can be taken away too.
+    const now=faceIn(r)||((r.fields.hero as {portrait?:string}).portrait?ownFace('sheet'):'')
+    const who={values:{species:h.species,who:'',age:'',face:now},trade:''} as unknown as Person
     chooseFace(who,r.title,(face,own)=>{
       const paint=(row:Row)=>{const next=giveFace(row,face);return {...next,fields:{...next.fields,hero:{...next.fields.hero as object,portrait:''}}}}
       const id=r.id

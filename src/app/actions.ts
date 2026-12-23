@@ -4,7 +4,7 @@ import * as tools from '../features/campaign/editor.ts'
 import {plateOf} from '../features/campaign/ui.ts'
 import {bridge} from '../features/characters/tracker-bridge.ts'
 import * as storage from '../sync/storage.ts'
-import type {VaultRecord as Row} from '../sync/vault.ts'
+import type {Asset,VaultRecord as Row} from '../sync/vault.ts'
 import {change,commit,put} from './changes.ts'
 import {showStatus} from './chapter.ts'
 import {askDiscard,changedDialog,closeDialog,dialog,error,modal,notify,requestClose} from './dialog.ts'
@@ -46,7 +46,13 @@ bridge.saveRows=async(changes,added=[])=>{
 bridge.saveQuietly=(id,tracked)=>bridge.saveRows([{id,change:tracked}])
 bridge.vault=storage.place
 bridge.notify=notify
-bridge.picture=id=>id?state.vault.assets.find(a=>a.id===id)?.blob:undefined
+// Lists ask for hundreds of pictures at a time, so they are looked up in a map that lasts until the next save.
+let held:{assets?:Asset[],blobs:Map<string,Blob>}={blobs:new Map()}
+bridge.picture=id=>{
+  const {assets}=state.vault
+  if(held.assets!==assets)held={assets,blobs:new Map(assets.map(a=>[a.id,a.blob]))}
+  return id?held.blobs.get(id):undefined
+}
 
 async function addPicture(r:Row){
   show(await put(await tools.addUnderlay(r,imageOf(r))))

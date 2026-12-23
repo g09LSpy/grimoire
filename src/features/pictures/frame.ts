@@ -4,7 +4,8 @@ import {escape as e} from '../../core/journal.ts'
 import {icon} from '../../ui/components.ts'
 import {cut,fitted,shapes,type Look,type Shape} from './own.ts'
 
-export type Framing={title:string,shape:Shape,/** The longest side that is kept, in pixels. */ most:number,/** The chapter shows a banner as a narrow strip on a wide screen. */ strip?:boolean}
+export type Framing={title:string,shape:Shape,/** The longest side that is kept, in pixels. */ most:number,/** The chapter shows a banner as a narrow strip on a wide screen. */ strip?:boolean,
+  /** False once the window that asked is closed. */ wanted?:()=>boolean}
 const largest=60*1024*1024
 /** Working on more than this costs memory and shows nothing extra. */
 const workSide=4000
@@ -21,6 +22,8 @@ export function openWindow(html:string,label:string,cls=''){
   box.innerHTML=html
   // Keys and changes belong to this window, not to the chapter behind it.
   for(const type of ['keydown','change','input'])box.addEventListener(type,ev=>ev.stopPropagation())
+  // A browser would open a file that is dropped here, and leave the app.
+  for(const type of ['dragover','drop'])box.addEventListener(type,ev=>ev.preventDefault())
   box.addEventListener('close',()=>{box.remove();if(from?.isConnected)from.focus({preventScroll:true})})
   document.body.append(box)
   box.showModal()
@@ -29,8 +32,9 @@ export function openWindow(html:string,label:string,cls=''){
 
 const tool=(op:string,glyph:string,label:string)=>`<button type="button" data-frame="${op}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`
 /** Gives the finished picture, or nothing when the DM thinks better of it. */
-export async function framePicture(file:Blob,{title,shape,most,strip}:Framing):Promise<Asset|undefined>{
+export async function framePicture(file:Blob,{title,shape,most,strip,wanted}:Framing):Promise<Asset|undefined>{
   const bitmap=await decode(file)
+  if(wanted&&!wanted()){bitmap.close();return}
   const box=openWindow(`<h2 id="frame-title">Frame the picture</h2><p class="muted">${e(title)}</p>
     <div class="stage" tabindex="0" role="img" aria-label="Preview. Drag to move the picture, or use the arrow keys. Plus and minus zoom."><canvas></canvas>
       <div class="seen" hidden>${strip?'<span class="strip-part"><small>On a wide screen</small></span>':'<span class="phone-part"><small>On a phone</small></span>'}</div></div>

@@ -22,5 +22,6 @@ export const pictureOf=(r:Row)=>
 /** The picture over a scene or a place: the entry's own, or one of the app that suits the words. */
 export const sceneOf=(r:Row|undefined,words:string)=>{
   const src=r&&pictureOf(r)
-  return src?ownPlate(src,r.title):sceneFor(words)
+  // A painting of the app keeps its painter.
+  return !src?sceneFor(words):src===plateOf(r)?.file?plateOf(r):ownPlate(src,r.title)
 }

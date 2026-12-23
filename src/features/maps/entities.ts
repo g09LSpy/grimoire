@@ -1,3 +1,4 @@
+import {isPicture} from '../library/pictures.ts'
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {category,type Item} from '../library/data.ts'
@@ -81,7 +82,7 @@ export function tokens(rows:Row[],chart:Chart,center:Point,override=''):Shape[]{
 const button=(key:string,name:string)=>`<button type="button" data-entity="${key}">${name}</button>`
 export function entities(root:HTMLElement,records:Row[],api:API):()=>void{
   const byId=new Map(records.map(r=>[r.id,r]))
-  const catalogue=records.filter(r=>r.kind!=='Atlas').sort((a,b)=>a.title.localeCompare(b.title))
+  const catalogue=records.filter(r=>r.kind!=='Atlas'&&!isPicture(r)).sort((a,b)=>a.title.localeCompare(b.title))
   const one=()=>{const picked=api.chosen();return picked.length===1?picked[0]:undefined}
   let sort='name',reverse=false
   root.innerHTML=`<label>Find a record<input type="search" placeholder="Name or chapter"></label>

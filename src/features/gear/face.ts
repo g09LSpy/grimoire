@@ -26,8 +26,8 @@ export function kindPlate(kind:string,name:string):Plate|undefined{
   return list.length?list[spread(name)%list.length]:undefined
 }
 export type Face={src?:string,plate?:Plate,/** Not the thing itself. */ kind?:string}
-export function faceOf(x:Item,own?:string):Face{
-  if(own)return {src:own}
+export function faceOf(x:Item,own?:string|Plate):Face{
+  if(own)return typeof own==='string'?{src:own}:own.own?{src:own.file}:{plate:own}
   const plate=exactPlate(x)
   if(plate)return {plate}
   const kind=gearKind(x)
@@ -36,14 +36,14 @@ export function faceOf(x:Item,own?:string):Face{
 export const picture=({src,plate}:Face,alt='')=>src?`<img src="${e(src)}" alt="${e(alt)}" loading="lazy" decoding="async">`:
   plate?`<img src="${e(plate.file)}"${plate.own?'':` width="${plate.width}" height="${plate.height}"`} alt="${e(alt)}" loading="lazy" decoding="async" style="--focus-at:${e(plate.focus)}">`:''
 export const kindIcon=(kind:string)=>icon('gear-'+kind)
-export const itemFigure=(x:Item,own?:string)=>{
+export const itemFigure=(x:Item,own?:string|Plate)=>{
   const f=faceOf(x,own)
   if(f.src)return `<figure class="plate-block"><div class="plate tall">${picture(f,x.title)}</div></figure>`
   const said=f.kind?`<span class="no-picture">No picture of this very item yet.${f.plate?' This is one like it.':''}</span>`:''
   return `<figure class="plate-block"><div class="plate tall${f.plate?'':' blank-kind'}">${f.plate?picture(f,f.plate.alt):`<span class="sigil">${kindIcon(f.kind!)}</span>`}</div><figcaption class="credit">${said}${f.plate?credit(f.plate):''}</figcaption></figure>`
 }
 /** The small square beside a line of a list. */
-export function thumb(s:Pick<Stack,'title'|'look'>,x?:Item,own?:string){
+export function thumb(s:Pick<Stack,'title'|'look'>,x?:Item,own?:string|Plate){
   const kind=x?gearKind(x):s.look??'chest',f=x?faceOf(x,own):{plate:s.look?kindPlate(s.look,s.title):undefined}
   return `<span class="thumb">${f.src||f.plate?picture(f):kindIcon(kind)}</span>`
 }

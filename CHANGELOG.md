@@ -6,7 +6,7 @@ Before you update, export a full pack in Vault. Everything you have opens as it 
 
 - **Your own picture in every place that shows one**: chapters, scenes, places, notes, quests, people, characters, creatures, items, shops, and the entries of the rule book such as classes, species and spells. Press the button with the picture on it, or **Change picture** on a page.
 - **Frame it first**: choose a shape, zoom, move, turn and mirror. The window shows what will be seen, also on a phone. Choose a file, drop one on the window, or paste a picture you copied.
-- **Or take one that is here already**: a painting of the app or a picture you added before.
+- **Or take one that is here already**: a painting of the app or a picture you added before. For people and characters, **Change the portrait** offers the portraits of the app and your own file.
 - **The first picture always comes back** with one button.
 - **Vault, Pictures** shows all paintings of the app by group, with search, and everything you changed. Replace one there and it changes wherever the app uses it, also the border and the painted initial.
 - Your pictures belong to the campaign and go along in packs, backups and recovery snapshots. Another campaign keeps the pictures of the app.

@@ -1,13 +1,12 @@
 // Reading one record: its details, private notes and version history.
 import {escape as e,revise} from '../core/journal.ts'
 import * as tools from '../features/campaign/editor.ts'
-import {plateOf} from '../features/campaign/ui.ts'
+import {pictureOf,plateOf} from '../features/campaign/ui.ts'
 import type {Asset,VaultRecord as Row} from '../sync/vault.ts'
 import {put} from './changes.ts'
 import {error,modal,objectUrl} from './dialog.ts'
 import {chapterEdited,imageTypes,isLong,isLongField,maxImageBytes,viewFields} from './fields.ts'
 import {onRebuiltSheet} from '../features/characters/rebuilt-fields.ts'
-import {hasPicture} from '../features/library/pictures.ts'
 import {plateFigure} from '../ui/components.ts'
 import {$,area,btn,prose,val} from './markup.ts'
 import {state} from './state.ts'
@@ -18,7 +17,7 @@ function photo(id?:string){
 }
 
 const toolbar=(r:Row)=>`<div class="actions"><span class="badge">${e(r.kind)}</span>${btn('edit','Edit',r.id)}`+
-  (chapterEdited.includes(r.kind)?btn('details','Edit journal fields',r.id):'')+(r.kind==='Sessions'?btn('session','Open the planner',r.id):'')+(tools.inGear(r)?btn('trade',r.kind==='Places'?'Open the shop':'Open the treasure',r.id):'')+(r.kind==='Atlas'?'':btn('picture',hasPicture(r)?'Change picture':'Add a picture',r.id))+btn('handout','Player handout',r.id)+
+  (chapterEdited.includes(r.kind)?btn('details','Edit journal fields',r.id):'')+(r.kind==='Sessions'?btn('session','Open the planner',r.id):'')+(tools.inGear(r)?btn('trade',r.kind==='Places'?'Open the shop':'Open the treasure',r.id):'')+(r.kind==='Atlas'?'':btn('picture',pictureOf(r)?'Change picture':'Add a picture',r.id))+btn('handout','Player handout',r.id)+
   btn('pin',state.side===r.id?'Unpin':'Pin beside page',state.side===r.id?'':r.id)+
   `${btn('export','Pack',r.id)}${btn('print','Print')}</div>`
 

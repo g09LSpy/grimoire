@@ -252,6 +252,39 @@ async function gear(){
   await p.locator('.street .face img[src^="blob:"]').waitFor()
 }
 
+/** What went wrong once: a slow picture, a save that fails, and a painter who was no longer named. */
+async function careful(){
+  await go('Notes')
+  await p.evaluate(()=>{const real=createImageBitmap;window.createImageBitmap=async(...a)=>{await new Promise(done=>setTimeout(done,500));window.createImageBitmap=real;return real(...a)}})
+  await p.locator('.change-picture').click()
+  await box().locator('[name=own]').setInputFiles(await file())
+  await box().locator('[data-pic=close]').click()
+  await p.waitForTimeout(900)
+  assert.equal(await p.locator('.picture-window').count(),0,'a frame opens after its window was closed')
+  // A full disk. The framed picture waits for another try.
+  await p.locator('.change-picture').click()
+  await choose()
+  await p.evaluate(()=>{const real=IDBObjectStore.prototype.put;window.mend=()=>{IDBObjectStore.prototype.put=real};IDBObjectStore.prototype.put=()=>{throw new Error('Disk full.')}})
+  await p.locator('[data-frame=keep]').click()
+  await box().locator('.error').filter({hasText:'not saved yet'}).waitFor()
+  await p.evaluate(()=>window.mend())
+  await quiet()
+  await box().locator('[data-pic=retry]').click()
+  await gone()
+  await told('The picture is changed')
+  await p.locator('.folio-head .plate.own img[src^="blob:"]').waitFor()
+  // A shop with another painting of the app names its painter.
+  await go('Gear')
+  await p.locator('[data-key=shops]').filter({visible:true}).first().click()
+  await p.locator('.shopfront').first().click()
+  await p.locator('.shop [data-action=picture]').click()
+  await box().locator('[name=group]').selectOption('places')
+  await box().locator('.picture-found button').first().click()
+  await gone()
+  await p.locator('.shop .shop-scene img[src^="/art/"]').waitFor()
+  assert.match(await p.locator('.shop .credit').innerText(),/\w+, /)
+}
+
 /** The page with all pictures. */
 async function book(){
   await go('Vault')
@@ -349,6 +382,7 @@ try{
     await chapters()
     await entries()
     await gear()
+    await careful()
     await book()
     await carried(phone)
     await p.context().close()
