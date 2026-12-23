@@ -36,11 +36,16 @@ test('conditions written in the tracker are found by name',()=>{
   assert.deepEqual(names(''),[])
 })
 
-test('only fighters without an initiative are rolled, and a 0 that was typed or rolled stays',()=>{
+test('only foes without an initiative are rolled, identical ones together, and a 0 that was typed or rolled stays',()=>{
   const unit=(key,initiative,more={})=>({key,name:key,hp:1,temp:0,initiative,conditions:'',...more})
   const units=[unit('rat#1',0),unit('rat#2',0,{placed:true}),unit('ox#1',7),unit('ox#2',0)]
   rollMissing(units,[{id:'rat',initiative:-3},{id:'ox'}],()=>.1)
   assert.deepEqual(units.map(u=>u.initiative),[0,0,7,3])
   rollMissing(units,[],()=>.9)
   assert.deepEqual(units.map(u=>u.initiative),[0,0,7,3])
+  const crowd=[unit('rat#1',0),unit('rat#2',0),unit('ox#1',0),unit('rat#3',9),unit('h1#1',0,{is:'hero'}),unit('guest-a#1',0,{is:'guest'})]
+  const dice=[.5,.1]
+  rollMissing(crowd,[{id:'rat',initiative:2},{id:'ox'}],()=>dice.shift())
+  assert.deepEqual(crowd.map(u=>u.initiative),[13,13,3,9,0,0])
+  assert.deepEqual([crowd[4].placed,crowd[5].placed,dice.length],[undefined,undefined,0])
 })

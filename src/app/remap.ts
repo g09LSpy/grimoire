@@ -33,13 +33,20 @@ function relinkFields(r:Row,copies:Copies){
   return fields
 }
 
-// Each fighter is known by its creature's id and a number, so a copied encounter keeps its running fight.
+// Each fighter is known by the id of its creature or character and a number, so a copied encounter keeps its running fight.
+// Guests and the lair belong to no record, and their keys stay.
 function relinkFight(fight:unknown,copies:Copies){
-  const units=fight&&typeof fight==='object'&&'units' in fight?fight.units:undefined
-  if(!Array.isArray(units))return
-  for(const u of units)if(u&&typeof u.key==='string'){
-    const cut=u.key.lastIndexOf('#'),id=copies.get(u.key.slice(0,cut))
-    if(id)u.key=id+u.key.slice(cut)
+  if(!fight||typeof fight!=='object')return
+  const f=fight as Record<string,unknown>
+  const target=(key:unknown)=>{
+    const cut=typeof key==='string'?key.lastIndexOf('#'):-1,id=cut>0?copies.get((key as string).slice(0,cut)):undefined
+    return id?id+(key as string).slice(cut):key
+  }
+  if('turn' in f)f.turn=target(f.turn)
+  if(Array.isArray(f.absent))f.absent=f.absent.map(id=>copies.get(id)??id)
+  if(Array.isArray(f.units))for(const u of f.units)if(u&&typeof u==='object'){
+    if('key' in u)u.key=target(u.key)
+    if(Array.isArray(u.timers))for(const t of u.timers)if(t&&typeof t==='object'&&'who' in t)t.who=target(t.who)
   }
 }
 
