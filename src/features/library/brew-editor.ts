@@ -29,10 +29,11 @@ function editorView(draft:Draft,{titles,guidance}:EditorHost){
   const recipe=brew.type==='recipe'
   const submit='Save '+(recipe?'recipe':'homebrew')
   return '<section class="panel stack"><div class="split"><h3>'+(recipe?'Crafting recipe':(original?'Edit ':'New ')+e(label.toLowerCase()))+
-    '</h3><div class="actions">'+btn('back','Back')+btn('preview','See preview')+'</div></div>'+
+    '</h3><div class="actions">'+btn('back','Back')+btn('preview','See preview')+
+    '<button class="primary" form="brew-form">Save</button></div></div>'+
     notes.map(n=>'<p role="note">'+e(n)+'</p>').join('')+guidance+
     (source?'<details><summary>Original text</summary><div class="writing">'+markdown(source)+'</div></details>':'')+
-    '<div class="columns"><div><form class="stack" novalidate>'+
+    '<div class="columns"><div><form class="stack" id="brew-form" novalidate>'+
     '<div>'+input('title','Name *',title,false,'maxlength="180" autocomplete="off"')+
     '<small class="error" role="status" data-issues="title"></small></div>'+
     sectionsView(brew,titles)+

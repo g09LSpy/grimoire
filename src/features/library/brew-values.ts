@@ -88,6 +88,7 @@ export function placeFor(path:string,places:Set<string>):string{
   return at
 }
 
-/** Issues to show now: everything after an attempt to save, before that only what the DM has already touched. */
+const inside=(path:string,around:string)=>path===around||path.startsWith(around+'.')||path.startsWith(around+'[')
+/** Issues to show now: everything after an attempt to save, before that only around what the DM has already touched. */
 export const visibleIssues=(issues:Issue[],touched:Set<string>,all:boolean)=>
-  all?issues:issues.filter(x=>[...touched].some(t=>x.path===t||x.path.startsWith(t+'.')||x.path.startsWith(t+'[')))
+  all?issues:issues.filter(x=>[...touched].some(t=>inside(x.path,t)||x.path!==''&&inside(t,x.path)))

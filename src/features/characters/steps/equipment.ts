@@ -6,6 +6,7 @@ import type {Builder} from '../state.ts'
 import {armorClass} from '../../../homebrew/calc.ts'
 import {list,names,optionBrew} from '../lists.ts'
 import {area,button,check,input,lore,plus,select} from '../ui.ts'
+import {setShield} from '../build.ts'
 import {gearLedger} from '../inventory.ts'
 
 function choices(b:Builder){
@@ -19,9 +20,16 @@ function choices(b:Builder){
 }
 
 const ownShields=(b:Builder)=>list(b.data,b.hero,'equipment').filter(r=>r.group==='Shield'&&r.brew)
-export function shieldBonus(b:Builder,id:string){
+function shieldBonus(b:Builder,id:string){
   const brew=ownShields(b).find(r=>r.id===id)?.brew
   return brew?.type==='item'?armorClass(brew):undefined
+}
+// The sheet only stores that a shield is carried, so its name goes into the equipment notes.
+export function carryShield(b:Builder,id:string){
+  const c=b.hero,title=ownShields(b).find(r=>r.id===id)?.title
+  if(!title)return
+  setShield(c,true,shieldBonus(b,id))
+  if(!c.equipment.split('\n').includes(title))c.equipment=[c.equipment,title].filter(Boolean).join('\n')
 }
 const shields=(b:Builder)=>{
   const own=ownShields(b)
