@@ -6,6 +6,7 @@ A private, offline-first campaign journal for one DM running D&D 2024. TypeScrip
 
 - **Two looks.** Moonlight with crimson and gold, or vellum by day, with a painting for every chapter. The chapters are in a bar along the top. On a phone, four are at the bottom and the rest are under **All**. Switch themes and the drifting embers in **Vault**.
 - **Campaign journal.** People, places, quests, scenes, sessions and preparation, linked to each other. Status and other filters, private notes, version history, player handouts with a preview.
+- **Combat.** The party and the monsters in turn order, with hit points, conditions and their rules, death saves, dice and undo. A fight survives a restart.
 - **Library.** Monsters, equipment, magic items, spells and rules from SRD 5.2.1, offline.
 - **Homebrew.** A guided form for monsters, spells, items, recipes, species, classes, subclasses, backgrounds, feats, conditions and tables. Your entries work in search, encounters, maps, character sheets, crafting and packs. **Duplicate and modify** starts from an existing entry.
 - **Characters.** Guided, quick or manual creation. At the table the sheet tracks Hit Points, spell slots, Hit Dice, death saves, conditions, counters and rests. **Gear & coin** totals who carries what.
