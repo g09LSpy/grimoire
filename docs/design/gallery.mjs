@@ -38,17 +38,17 @@ const filters=ui.filterBar({placeholder:'Search names and text',count:'330 creat
   {name:'cr',label:'CR',value:'',options:[['','Any'],['1','1'],['8','8']]},{name:'type',label:'Type',value:'',options:[['','Any'],['Dragon','Dragon'],['Undead','Undead']]}]})
 
 const scene=(key,title,place,text)=>`<li class="scene">${ui.plateFigure(art.sceneFor(key),'framed',false)}<h3>${title}</h3><p class="place">${place}</p><p>${text}</p></li>`
-const hero=(name,kind,hp,ac,pp,who)=>`<li><div class="portrait"><img src="${art.forCreature(who).file}" alt=""></div><div><h3>${name}</h3><p class="kind">${kind}</p>${ui.statLine([['HP',hp],['AC',ac],['PP',pp,'Passive Perception']],true)}</div></li>`
-const dashboard=ui.pageHeader({title:'The Drowned Bell',eyebrow:'Session 14 · Harrowmere, the Low Quay · 9th of Thaw',lede:'The Tithe of Saint Orrin',plate:art.headerFor('campaign'),
+const hero=(name,kind,hp,ac,pp,who)=>`<li><div class="portrait"><img src="${art.classPortrait(who).file}" alt=""></div><div><h3>${name}</h3><p class="kind">${kind}</p>${ui.statLine([['HP',hp],['AC',ac],['PP',pp,'Passive Perception']],true)}</div></li>`
+const dashboard=ui.pageHeader({title:'The Drowned Bell',eyebrow:'Session 14 · Harrowmere, the Low Quay · 9th of Thaw',lede:'The Tithe of Saint Orrin',plate:art.headerFor('campaign'),embers:true,
   asideHtml:'<h2>Last time</h2><p>The tide went out on the eighth and did not come back. The party walked the harbour floor by lantern, and learned that someone had filed the saint’s name from the seventh bell.</p><p>Tamsin rang it once. Every lamp in Harrowmere went dark.</p>'})+
   `<div id="page"><div class="spread"><section>${ui.sectionHead('Next scenes','Three ready')}<ol class="scenes">
-  ${scene('ships at sea','The empty harbour','Low Quay, dusk','Ships lie on their sides, and something moves in the last deep pool.')}
-  ${scene('bridge','The tithe stair','Under Saint Orrin’s','Nine drawbridges, one winch. The bell rope runs down into black water.')}
-  ${scene('study','The keeper’s bargain','Saltmarsh Light','Hesper trades the lamp key for a true account of what Tamsin heard.')}</ol></section>
+  ${scene('harbour','The empty harbour','Low Quay, dusk','Ships lie on their sides, and something moves in the last deep pool.')}
+  ${scene('caverns','The tithe stair','Under Saint Orrin’s','Nine drawbridges, one winch. The bell rope runs down into black water.')}
+  ${scene('storm','The keeper’s bargain','Saltmarsh Light','Hesper trades the lamp key for a true account of what Tamsin heard.')}</ol></section>
   <aside><section>${ui.sectionHead('Open threads')}${ui.list([{title:'Who filed the name from the bell?',about:'Three clues found'},{title:'Brannoc’s tithe falls due',about:'In two days'},{title:'Return the clapper, or sell it?',about:'Nimmet has not told the others'}])}</section>
   <form class="capture">${ui.sectionHead('Quick capture')}<label><span class="sr">What just happened?</span><textarea placeholder="What just happened?"></textarea></label>
   <div class="split">${ui.pills('kind-THEME',[['note','Note'],['npc','NPC'],['place','Place']],'note','Keep it as')}${button('Keep','primary')}</div></form></aside></div>
-  <ul class="party" aria-label="The party">${hero('Ysolde Fenn','Human Ranger 7','52/61',16,17,'commoner')}${hero('Brannoc Tull','Dwarf Cleric 7','58/58',18,16,'priest')}${hero('Odrick Vane','Human Paladin 7','60/67',20,12,'knight')}${hero('Nimmet Sparrow','Halfling Rogue 7','38/45',16,18,'satyr')}</ul></div>`
+  <ul class="party" aria-label="The party">${hero('Ysolde Fenn','Human Ranger 7','52/61',16,17,'ranger')}${hero('Brannoc Tull','Dwarf Cleric 7','58/58',18,16,'cleric')}${hero('Odrick Vane','Human Paladin 7','60/67',20,12,'paladin')}${hero('Nimmet Sparrow','Halfling Rogue 7','38/45',16,18,'rogue')}</ul></div>`
 const monsters=`<div class="triptych"><section class="index"><h1>Monsters</h1>${filters}<br>${ui.sectionHead('For tonight')}${ui.list(beasts.map(beast))}</section>
   <div class="beside">${ui.plateFigure(art.plateFor('hydra'),'tall')}</div><section class="reading">${button(ui.icon('back')+'Back to the list','quiet return')}${ui.statBlock(hydra)}</section></div>`
 

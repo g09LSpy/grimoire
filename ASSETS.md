@@ -14,8 +14,10 @@ All are self-hosted under the SIL Open Font License 1.1, with the licence text b
 - [Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch), The Grenze Gotisch Project Authors. `gotisch*.woff2`, Grenze-Gotisch-OFL.txt.
 - [Noto Sans Symbols 2](https://github.com/notofonts/symbols), The Noto Project Authors. `symbols.woff2`, a subset with boxes, stars and dice cut by Grimoire. Noto-Symbols-OFL.txt.
 
-## Prints and paintings
-Every work is CC0. scripts/art.py read each licence in the museum's own record on the date given, and stops when a record does not say CC0 or public domain. The plates in public/art are crops, turned to grey and levelled, except the two painted ornaments, which keep their colour. Nothing was redrawn and no image is AI-generated. Crops and records: docs/design/art.json.
+## Paintings
+Every picture in public/art is made from openly licensed work: paintings from The Battle for Wesnoth (CC BY-SA 4.0) and Flare (CC BY-SA 3.0), and museum works under CC0. scripts/art.py read each licence on the date given, in the release's own copyright list or the museum's own record, and stops when it does not match. Wesnoth files must also match the checksum in that list. Files that Wesnoth releases only under the GPL are not used.
+
+The pictures were cropped, recoloured or combined by scripts/art_paint.py. No image is AI-generated. A picture with a ShareAlike part is itself under that licence, the newest where two meet. Recipes and records: docs/design/art.json.
 <!-- art:start -->
 ### Works under Creative Commons Attribution-ShareAlike
 - **A Harrowing Escape**. Emilien Rotival (LordBob) (as named in the release). in release 1.18.4. File `data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp` in [Battle for Wesnoth 1.18.4](https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.4/wesnoth-1.18.4.tar.bz2)

@@ -1,14 +1,11 @@
-# Wanted plates
-Slots left empty because nothing good and verifiably CC0 was found. `src/ui/art.ts` returns `undefined` for them and pages leave the space out.
+# Wanted pictures
+Slots left empty because nothing good with a licence we can check was found. `src/ui/art.ts` returns `undefined` for them, and pages show a type symbol or leave the space out. No creature borrows the picture of another kind.
 
-| Slot | Work wanted | Where |
-|---|---|---|
-| `emptyFor('Legal')` | None needed. The page always has content | |
-| Unicorn | A calm unicorn, for example from the Unicorn Tapestries. Dürer's shows an abduction, so it was dropped | Met, The Cloisters |
-| Snakes other than constrictors | An adder or viper from a natural history. The one we had carries a human head | Biodiversity Heritage Library |
-| Giants, elementals, oozes, constructs, plants, most aberrations | Bestiary or grotesque prints. They show a type symbol for now | Aberdeen Bestiary, Commons |
-| Dragons by colour | Only red, blue, black and green have their own print. The rest share one study | Harley MS 3244, Commons |
-| Large plates beside stat blocks | Only the hydra has one | Met, Commons |
+| Slot | Work wanted |
+|---|---|
+| 149 of 330 rule-book creatures | Mostly oozes, constructs, giants, fiends, aberrations and swarms |
+| Dwarf, halfling, gnome, orc, goliath, tiefling and dragonborn portraits | Wesnoth has dwarves and orcs, but only under the GPL |
+| Items | No item pictures yet. Flare's icons are 64 pixels wide |
+| Unicorn | A calm one. Dürer's shows an abduction, so it was dropped |
 
-The Met's image host and Wikimedia's upload host were not reachable when the library was built, and Commons answered 429.
-To add a plate, add an entry to `docs/design/art.json` and run `scripts/art.py fetch`, then `build`.
+To add a picture, add an entry to `docs/design/art.json`, then run `python3 scripts/art.py fetch <work folder>` and `build <work folder>`.

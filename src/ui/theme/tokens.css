@@ -100,3 +100,5 @@
 [data-theme=light][data-tab=vault]{--accent:#17606a;--glow:#17606a1a}
 [data-theme=light][data-tab=legal]{--accent:#2f5a72;--glow:#2f5a721a}
 @media(max-width:51rem){:root{--dock:calc(4.1rem + env(safe-area-inset-bottom));--bar:3rem}}
+/* Between a phone and a wide window the chapters take a row of their own. */
+@media(min-width:51.01rem) and (max-width:76rem){:root{--bar:5.9rem}}
