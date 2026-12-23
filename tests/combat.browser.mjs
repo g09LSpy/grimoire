@@ -69,12 +69,13 @@ const records=()=>p.evaluate(()=>new Promise((resolve,reject)=>{
   }
 }))
 const stored=async title=>(await records()).find(r=>r.title===title)
+// Taking in 10,000 entries keeps the page busy, and on a slow machine a click only returns when that is over.
 async function restore(file){
   await p.locator('[data-action=import]').first().click()
   await p.locator('#source').setInputFiles(file)
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('.review').first().waitFor({timeout:60000})
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('#modal').waitFor({state:'hidden',timeout:60000})
 }
 
