@@ -1,6 +1,6 @@
-# State of Grimoire, Characters phase
+# State of Grimoire, Gear phase
 
-What works, how it was checked, and what is still open. This describes version 0.13.0.
+What works, how it was checked, and what is still open. This describes version 0.14.0.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -14,6 +14,7 @@ What works, how it was checked, and what is still open. This describes version 0
 | Prep | Encounter roster, XP budgets with a second look, print totals, random tables that lead to each other. The fight itself is in Combat | Unit and browser tests. The second look is a rule of thumb, not a rule of the game. |
 | Combat | Turn order with party, foes and guests, turn reminders, conditions with rules, concentration, death saves, legendary and lair actions, dice, damage for many, undo, recovery after a crash | Unit tests, and a browser test that plays a whole fight at desktop and phone size, kills the window in the middle, and uses two windows at once. With 10,000 records: start 1.2 s, creature search 4 ms, a turn 20 ms. Resistances are shown beside the damage buttons, not applied. Undo is gone after the app is closed; the fight is not. |
 | Characters | Party overview with rests and XP for all, a page for each character, a level on one screen, multiclassing, class resources, hooks and the spotlight, builder and import | Unit tests check levels 1 to 20 of all twelve classes against the tables in the SRD text, and multiclass spell slots. A browser test clicks and types through the chapter at desktop and phone size. With 10,000 records: start 0.4 s, the chapter 0.14 s, a character 0.05 s, a level 0.1 s. Many effects of features and feats are text to read, not numbers that change by themselves. Import does not bring used resources, and does not warn about a character of the same name. No tiefling portrait and few orcs, so two characters may share a face. |
+| Gear | Illustrated cards and folio, shops with stock, keeper and haggling, treasure by level, party stash with a purse and undo. Homebrew items work in all four | Unit tests, and a browser test of every part at desktop and phone size. With 10,000 records: start 0.74 s, the chapter 0.42 s, search 4 to 11 ms, a shop 0.13 s, a treasure 17 ms. 254 pictures; other items borrow one of their kind and say so, and 48 show a symbol. See docs/design/WANTED.md. The price of the plain item is not added to a magic one that is always made from it, which is under 1% off. |
 | Monsters | Card wall and folio, own pictures, dice in the stat block, Fight now, paste import, balance check | Unit and browser tests at desktop and phone sizes. The estimate was compared with all 330 SRD creatures: 71% exact, 98% within one step. It does not count control spells, lair actions or damage from reactions. 96 creatures have no picture, see docs/design/WANTED.md. |
 | Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. Two slips in the imported rules text remain: "In sight" for Insight in the Wizard skills, and +2 beside Wisdom 13 of the Ancient White Dragon. |
 | Maps | Unchanged in use, split into modules | Compared step by step with the previous build. Zooming a map with 5,000 marks is well below the smooth target. |
@@ -40,7 +41,9 @@ Ordered by how much it can hurt.
 13. **Very large letters on a phone.** With the text size of the browser at 200%, the bars at the bottom take most of a small screen, in every chapter.
 14. **An older version forgets the choices of a character.** 0.12.0 and earlier drop what was chosen at which level when they save a sheet. The numbers stay, and choices already made are not asked again. The same goes for changing the class of a sheet made before 0.13.0: choices of the new class are made by hand.
 15. Links go by name. A link to a deleted entry still looks like a link and opens the search. Two people of one name are warned about when the second is made in NPCs.
-16. Small ones: if a window crashes and is opened again within a minute on a browser without Web Locks, its unsaved tracker values are offered only after that minute. After two failed saves in a row the message may blame another window. Text typed in a player handout preview is dropped without a question.
+16. **An older version does not show the stash, shops and treasure.** 0.13.0 has no page for them. Update every device.
+17. On a screen of 320 pixels wide the bar at the top is a little too wide, in every chapter.
+18. Small ones: if a window crashes and is opened again within a minute on a browser without Web Locks, its unsaved tracker values are offered only after that minute. After two failed saves in a row the message may blame another window. Text typed in a player handout preview is dropped without a question.
 
 ## Release steps
 

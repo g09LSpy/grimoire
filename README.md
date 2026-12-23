@@ -9,11 +9,12 @@ A private, offline-first campaign journal for one DM running D&D 2024. TypeScrip
 - **Combat.** The party and the monsters in turn order, with hit points, conditions and their rules, death saves, dice and undo. A fight survives a restart.
 - **Sessions.** Prepare an evening, play it from one page on Campaign with the party, scenes, secrets and a quick note (J), and turn the log into a recap.
 - **Characters.** The party at a glance, a page for each character, and levels 1 to 20 with multiclassing and class resources.
+- **Gear.** Illustrated item cards, shops with a keeper and prices, a treasure generator and the party stash. Your homebrew items are in all of them.
 - **NPCs.** Make up a person with a face, a voice, a secret and ties to your campaign. Lock what you like and roll the rest.
 - **Random tables.** Your own, ready-made ones and those of the rule book. A line can roll on another table.
 - **Library.** Monsters, equipment, magic items, spells and rules from SRD 5.2.1, offline.
 - **Homebrew.** A guided form for monsters, spells, items, recipes, species, classes, subclasses, backgrounds, feats, conditions and tables. Your entries work in search, encounters, maps, character sheets, crafting and packs. **Duplicate and modify** starts from an existing entry.
-- **Characters.** Guided, quick or manual creation. At the table the sheet tracks Hit Points, spell slots, Hit Dice, death saves, conditions, counters and rests. **Gear & coin** totals who carries what.
+- **Characters.** Guided, quick or manual creation. At the table the sheet tracks Hit Points, spell slots, Hit Dice, death saves, conditions, counters and rests. **Party stash** in Gear shows who carries what.
 - **Maps.** Worlds, towns, dungeons and battle maps. See the [map guide](docs/maps/USER-GUIDE.md).
 
 ## Build and test

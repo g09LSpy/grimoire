@@ -185,14 +185,18 @@ export const finish=(row:Row,now=new Date()):Row=>
 
 // ---- What is planned
 export const groups={
-  scenes:['Scenes'],places:['Places'],people:['NPCs','Factions'],fights:['Prep'],rewards:['Gear'],threads:['Quests','Threads','Clues']
+  scenes:['Scenes'],places:['Places'],people:['NPCs','Factions'],fights:['Prep'],rewards:['Gear','Notes'],threads:['Quests','Threads','Clues']
 }
 export type Group=keyof typeof groups
 export const isEncounter=(r:Row)=>r.kind==='Prep'&&(Array.isArray(r.fields.foes)||isPlain(r.fields.fight))
+/** A treasure of the Gear chapter that waits to be found. */
+export const isTreasure=(r:Row)=>r.kind==='Notes'&&isPlain(r.fields.hoard)
+/** Whether an entry can stand in this group of a session. */
+export const suits=(r:Row,group:Group)=>groups[group].includes(r.kind)&&(group!=='fights'||isEncounter(r))&&(r.kind!=='Notes'||isTreasure(r))
 /** The linked entries of a group, in the order of the links. */
 export function planned(r:Row,rows:Row[],group:Group):Row[]{
   const known=new Map(rows.map(x=>[x.id,x])),ids=new Set(links(r).map(l=>l.id))
-  return [...ids].map(id=>known.get(id)).filter(x=>x!==undefined).filter(x=>groups[group].includes(x.kind)&&(group!=='fights'||isEncounter(x)))
+  return [...ids].map(id=>known.get(id)).filter(x=>x!==undefined).filter(x=>suits(x,group))
 }
 const relate=(r:Row,relations:{role:string,id:string}[])=>record(r,{relations})
 export const plan=(r:Row,id:string)=>links(r).some(l=>l.id===id)?r:relate(r,[...links(r),{role:'Planned',id}])
@@ -245,7 +249,8 @@ export function compose(r:Row,rows:Row[]):string{
   const list=(items:string[])=>items.map(s=>'- '+s).join('\n')
   const scenes=planned(r,rows,'scenes').filter(x=>x.fields.done).map(x=>x.title),told=secretsOf(r).filter(s=>s.told).map(s=>s.text)
   const fights=fought(r,rows).map(foughtText),items=Array.isArray(r.fields.citations)?r.fields.citations.filter(c=>/^(equipment|magic-items)\//.test(String(c?.id))).map(c=>String(c.title)):[]
-  const rewards=[...planned(r,rows,'rewards').map(x=>x.title),...items,...field(r,'Rewards').split(/\r?\n/).map(oneLine).filter(Boolean)].join(', ')
+  // Treasure that nobody found is no reward yet.
+  const rewards=[...planned(r,rows,'rewards').filter(x=>!isTreasure(x)||(x.fields.hoard as Fields).given).map(x=>x.title),...items,...field(r,'Rewards').split(/\r?\n/).map(oneLine).filter(Boolean)].join(', ')
   return [
     list(eventsOf(r).map(x=>x.text.replace(/^[-*•]\s+/,''))),
     scenes.length?'**Scenes:** '+scenes.join(', '):'',

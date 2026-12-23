@@ -187,6 +187,7 @@ async function createAll(){
   await fillForm({title:names.shield,category:'Armor','armor.category':'Shield','armor.ac':2,bonus:1})
   await save(names.shield)
 
+  await p.locator('[data-lib=category][data-key=recipes]').click()
   await p.locator('[data-lib=new-type][data-key=recipe]').click()
   await set('title',names.recipe)
   await choose('output',names.armor+' · Homebrew')
@@ -367,17 +368,20 @@ async function rollAndCraft(){
   assert.match(result,/Something glitters[\s\S]*Sunken Treasure · [1-4][\s\S]*A silver hook/)
   await find(names.recipe)
   p.once('dialog',d=>d.accept())
+  await p.locator('[name=hero]').selectOption({label:'Mira Reedwalker'})
   await lib('finish')
   await told(names.armor+' delivered to Mira Reedwalker')
   await find(names.weapon)
   await p.locator('input[name=amount]').fill('0')
+  await p.locator('[name=hero]').selectOption({label:'Mira Reedwalker'})
   await lib('buy')
-  await told('Mira Reedwalker bought 1 × '+names.weapon)
+  await told('Mira Reedwalker: '+names.weapon+' bought')
   const pack=(await record('Mira Reedwalker')).fields.pack
   assert.deepEqual(pack.map(x=>[x.title,x.qty]),[[names.armor,1],[names.weapon,1]])
   assert.equal((await record(names.recipe)).fields.brew.progress,3)
-  await lib('packs')
-  await p.getByText(names.armor+' × 1').waitFor()
+  await p.locator('[data-lib=part][data-key=stash]').click()
+  await p.locator('.carrier summary').filter({hasText:'Mira Reedwalker'}).click()
+  await p.locator('.carrier .goods').filter({hasText:names.armor}).waitFor()
 }
 
 async function findAll(){
