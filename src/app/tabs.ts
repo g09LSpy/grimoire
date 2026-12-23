@@ -11,6 +11,7 @@ export type Tab = {
 
 export const tabs:Record<string,Tab> = {
   Campaign:{icon:'campaign',kinds:['Campaign','Arcs','Quests','Scenes','Guide']},
+  Combat:{icon:'combat',lede:'Steel drawn, dice cast, every wound counted',kinds:[]},
   Maps:{icon:'maps',lede:'Every coast, keep and cellar you have drawn',kinds:['Atlas','Places','Pins'],workbench:true},
   Characters:{icon:'characters',lede:'The company and those who march with it',kinds:['Characters'],workbench:true},
   Sessions:{icon:'sessions',lede:'What was said and done at the table',kinds:['Sessions']},

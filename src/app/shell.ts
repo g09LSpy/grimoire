@@ -15,7 +15,7 @@ export type Frame = {
 
 const themeKey='look-v3', motionKey='motion'
 const chapters:Chapter[]=Object.entries(tabs).map(([id,tab])=>({id,label:id,icon:tab.icon,attrs:{'data-action':'go','data-id':id}}))
-const firstChapters=['Campaign','Monsters','Characters','Notes']
+const firstChapters=['Campaign','Combat','Monsters','Characters']
 let barObserver:ResizeObserver|undefined, heroObserver:IntersectionObserver|undefined
 let shown=''
 

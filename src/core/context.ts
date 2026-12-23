@@ -7,7 +7,7 @@ export interface Context {
   assets:Asset[]
   save:(changed:VaultRecord[],added?:Asset[])=>Promise<void>
   open:(id:string)=>void
-  /** Opens the fight tracker of an encounter in Prep. */
+  /** Opens the fight of an encounter in Combat. */
   fight:(id:string)=>Promise<void>
   notify:(msg:string)=>void
   go:(tab:string)=>void

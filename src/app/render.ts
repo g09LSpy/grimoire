@@ -17,6 +17,7 @@ async function pageBody(current:string){
   if(current==='Vault')return vaultPage()
   if(current==='Legal')return legalPage()
   if(current==='Characters')return '<div id="company"></div>'
+  if(current==='Combat')return '<div id="combat"></div>'
   return '<div id="atlas"></div>'+chapter()
 }
 

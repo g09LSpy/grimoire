@@ -72,6 +72,7 @@
 }
 /* Each chapter takes its colour from its own painting. */
 [data-theme=dark][data-tab=campaign]{--accent:#ff9a6b;--glow:#ff9a6b1f}
+[data-theme=dark][data-tab=combat]{--accent:#ff7f45;--glow:#ff7f451f}
 [data-theme=dark][data-tab=maps]{--accent:#f2c25c;--glow:#f2c25c1f}
 [data-theme=dark][data-tab=characters]{--accent:#5ed8c8;--glow:#5ed8c81f}
 [data-theme=dark][data-tab=sessions]{--accent:#ffb35c;--glow:#ffb35c1f}
@@ -86,6 +87,7 @@
 [data-theme=dark][data-tab=vault]{--accent:#8fdce2;--glow:#8fdce21f}
 [data-theme=dark][data-tab=legal]{--accent:#a5cbe0;--glow:#a5cbe01f}
 [data-theme=light][data-tab=campaign]{--accent:#9c2b17;--glow:#9c2b171a}
+[data-theme=light][data-tab=combat]{--accent:#8c3410;--glow:#8c34101a}
 [data-theme=light][data-tab=maps]{--accent:#7a5000;--glow:#7a50001a}
 [data-theme=light][data-tab=characters]{--accent:#0c6058;--glow:#0c60581a}
 [data-theme=light][data-tab=sessions]{--accent:#8a4a00;--glow:#8a4a001a}
@@ -101,4 +103,4 @@
 [data-theme=light][data-tab=legal]{--accent:#2f5a72;--glow:#2f5a721a}
 @media(max-width:51rem){:root{--dock:calc(4.1rem + env(safe-area-inset-bottom));--bar:3rem}}
 /* Between a phone and a wide window the chapters take a row of their own. */
-@media(min-width:51.01rem) and (max-width:76rem){:root{--bar:5.9rem}}
+@media(min-width:51.01rem) and (max-width:89rem){:root{--bar:5.9rem}}
