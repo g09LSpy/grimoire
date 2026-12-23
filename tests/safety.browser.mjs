@@ -99,6 +99,8 @@ const steps={
     await go('Characters');await openSheet()
     assert.equal(await maxHp(),full)
     await tap()
+    // The first step back leaves the page of the character, the second one the chapter.
+    await p.goBack();await p.locator('.banners').waitFor()
     await p.goBack();await onTab('Maps')
     assert.equal(await hp(),after(1))
     await p.locator('#mapTitle').fill('Isle of Bells')
@@ -123,14 +125,15 @@ const steps={
         await p.locator('#append').waitFor()
         await p.locator('#modal [data-action=close]').click()
       },
-      'the theme button':async()=>{await p.locator('.bar [data-action=theme]').click();await p.locator('.trackers').waitFor({state:'detached'})},
+      'the theme button':async()=>{const was=await p.locator('html').getAttribute('data-theme');await p.locator('.bar [data-action=theme]').click();await p.waitForFunction(old=>document.documentElement.dataset.theme!==old,was);await p.locator('.trackers').waitFor()},
       'the ledger':async()=>{await p.locator('[data-hero=back]').click();await p.locator('.trackers').waitFor({state:'detached'})}
     }
     let taps=0
     for(const [name,leave] of Object.entries(ways)){
-      if(name==='Forward'){await go('Notes');await p.goBack();await onTab('Characters')}
-      else await go('Characters')
-      await openSheet();await tap('hp:-1');taps++
+      // Back from another chapter leads to the page that was open.
+      if(name==='Forward'){await go('Characters');await openSheet();await go('Notes');await p.goBack();await p.locator('.trackers').waitFor()}
+      else{await go('Characters');await openSheet()}
+      await tap('hp:-1');taps++
       await leave()
       assert.equal(await hp(),String(full-taps),name)
       assert.equal(await notes(),0,name)
@@ -157,11 +160,11 @@ const steps={
   async 'newer taps are never replaced by those of an older sheet'(){
     await fresh()
     await go('Monsters');await go('Characters');await openSheet();await tap()
-    await p.goBack();await onTab('Monsters')
+    await p.goBack();await p.locator('.banners').waitFor();await p.goBack();await onTab('Monsters')
     await p.goForward();await onTab('Characters')
     await openSheet();await tap();await tap()
     await p.locator('[data-hero=back]').click()
-    await p.locator('.hero-card').first().waitFor()
+    await p.locator('.hero-banner-card').first().waitFor()
     assert.equal(await hp(),after(3))
     await wait()
     assert.equal(await hp(),after(3))
@@ -170,7 +173,7 @@ const steps={
   async 'a form that was open during a tracker save can still be saved'(){
     await fresh()
     await go('Gear');await go('Characters');await openSheet();await tap()
-    await p.goBack();await onTab('Gear')
+    await p.goBack();await p.locator('.banners').waitFor();await p.goBack();await onTab('Gear')
     await p.locator('[data-lib=new]').click()
     await p.locator('[name=title]').fill('Fog lamp')
     await wait()
@@ -209,7 +212,7 @@ const steps={
     assert.equal(await notes(),1)
     await p.reload();await onTab('Notes')
     await go('Characters')
-    await p.locator('.hero-card').filter({hasText:after(1)+' / '+full}).waitFor()
+    await p.locator('.hero-banner-card').filter({hasText:after(1)+' / '+full}).waitFor()
     assert.deepEqual([await hp(),await notes()],[after(1),0])
   },
 
@@ -218,13 +221,13 @@ const steps={
     await go('Characters');await openSheet();await tap()
     const other=await newPage()
     await other.goto(home+'#/characters');await onTab('Characters',other)
-    await other.locator('.hero-card').first().waitFor()
+    await other.locator('.hero-banner-card').first().waitFor()
     await other.waitForTimeout(600)
     assert.deepEqual([await hp(),await notes()],['',1],'the open sheet keeps its note')
     await openSheet(other);await tap('hp:-1',other)
     assert.equal(await notes(),2)
     await other.locator('[data-hero=back]').click()
-    await other.locator('.hero-card').first().waitFor()
+    await other.locator('.hero-banner-card').first().waitFor()
     assert.equal(await hp(),String(full-1))
     await other.close()
     await tap()

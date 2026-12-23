@@ -342,13 +342,13 @@ async function buildHero(){
   await book.getByLabel('Ritual').check()
   await book.getByLabel('Select '+names.spell,{exact:true}).check()
   await hero('tab:6')
-  await p.getByText(names.class+' 5 · features so far').click()
-  await p.getByText('Level 1 · Undertow').waitFor()
+  await p.getByText('Features so far').click()
+  await p.locator('.rule').filter({hasText:'Undertow'}).filter({hasText:names.class+' 1'}).waitFor()
   await hero('tab:9')
   await checkSheet()
   await shot('sheet')
   await hero('save')
-  await p.locator('[data-hero^="open:"]').first().waitFor()
+  await p.locator('.hero-page').waitFor()
 }
 async function checkSheet(){
   const sheet=await p.locator('.hero-sheet').innerText()
@@ -402,7 +402,7 @@ try{
   await findAll()
   await go('Characters')
   // The roster counts with homebrew before any sheet is opened.
-  await p.locator('.hero-card .hero-stats').filter({hasText:'38 / 38'}).filter({hasText:'20'}).waitFor()
+  await p.locator('.hero-banner-card').filter({hasText:'38 / 38'}).filter({hasText:'20'}).waitFor()
 
   await p.setViewportSize({width:390,height:844})
   await find(names.monster)

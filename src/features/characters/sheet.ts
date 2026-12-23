@@ -1,5 +1,8 @@
 // The finished character sheet. One function per printed section.
 import {escape as e} from '../../core/journal.ts'
+import {choices,made} from './choices.ts'
+import {featuresOf} from './features.ts'
+import {alwaysReady} from './spell-plan.ts'
 import {abilities as A,derive} from './engine.ts'
 import type {Hero} from './draft.ts'
 import type {Builder} from './state.ts'
@@ -43,16 +46,19 @@ function equipment(b:Builder){
     lore(b.data,c,'equipment',c.weapon)
 }
 
-function features(c:Hero){
+function features({hero:c,data}:Builder){
+  const gained=[...new Set(c.levels)].flatMap(k=>featuresOf(c,data,k).map(f=>f.name)),picks=choices(c,data).filter(x=>x.kind==='option').flatMap(x=>made(c,x))
   const own=c.brew.filter(r=>r.group==='features').map(r=>r.title+' — '+r.body)
-  return '<h3>Features</h3>'+paragraph([...c.feats,c.features,...own].filter(Boolean).join(' · '))
+  return '<h3>Features</h3>'+paragraph([...new Set([...gained,...picks]),...c.feats,c.features,...own].filter(Boolean).join(' · '))
 }
 
-const spells=(c:Hero)=>'<h3>Spells</h3>'+paragraph(c.spells.join(', ')||'None')
+const spells=({hero:c,data}:Builder)=>'<h3>Spells</h3>'+paragraph([...new Set([...alwaysReady(c,data).map(x=>x.spell),...c.spells])].join(', ')||'None')
 
-export function sheetView(b:Builder){
+/** The sheet on paper. */
+export function sheetPaper(b:Builder,cls=' on-paper'){
   const c=b.hero,d=derive(c)
-  return actions()+trackerPanel(b,b.panel)+'<section class="hero-sheet">'+heading(c,b.title)+
+  return '<section class="hero-sheet'+cls+'">'+heading(c,b.title)+
     '<div id="sheet-strip">'+strip(c,d)+'</div>'+abilityScores(c,d)+'<div id="sheet-resources">'+resources(c,d,b.existing)+'</div>'+
-    skillList(d)+equipment(b)+features(c)+spells(c)+'</section>'
+    skillList(d)+equipment(b)+features(b)+spells(b)+'</section>'
 }
+export const sheetView=(b:Builder)=>actions()+trackerPanel(b,b.panel)+sheetPaper(b,'')

@@ -53,7 +53,7 @@ function deathSaves(t:T.Trackers){
     marks('successes','Successes','Death save success','✓')+marks('failures','Failures','Death save failure','✕'))
 }
 
-const exhaustionText=(n:number)=>!n?'None':n>=6?'Level 6 · the character dies':
+export const exhaustionText=(n:number)=>!n?'None':n>=6?'Level 6 · the character dies':
   'Level '+n+' · D20 Tests −'+n*2+', Speed −'+n*5+' ft.'
 
 function slots({trackers:t,limits:max}:Sheet){

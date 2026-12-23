@@ -39,8 +39,12 @@ export function chooseClass(c:Hero,k:string){
   c.casting=castingFor(k,primary)
   c.weaponAbility=primary==='DEX'?'DEX':'STR'
   if(c.method!=='Standard array')return
-  const order=[...new Set([primary,'CON','DEX',...A])].filter(a=>A.includes(a))
-  setStart(c,A.map(a=>standard[order.indexOf(a)]))
+  arrange(c,standard)
+}
+/** The highest score goes to what the class lives by, the next ones to Constitution and Dexterity. */
+function arrange(c:Hero,scores:number[]){
+  const order=[...new Set([classFacts(c.levels[0])?.primary??'STR','CON','DEX',...A])].filter(a=>A.includes(a)),high=[...scores].sort((a,b)=>b-a)
+  setStart(c,A.map(a=>high[order.indexOf(a)]))
 }
 
 // A subclass can bring spellcasting to a class that has none.
@@ -101,7 +105,7 @@ export function randomize(b:Quick){
   if(!locks.has('Background'))setBackground(c,any('backgrounds'))
   if(!locks.has('Equipment'))randomGear(c)
   if(locks.has('Scores'))setStart(c,old)
-  else rollScores(c,b)
+  else{rollScores(c,b);arrange(c,startScores(c))}
   reconcile(c,data)
   suggest(c,data)
 }

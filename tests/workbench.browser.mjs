@@ -107,7 +107,7 @@ async function rebuilding(){
   await shot(prefix+'rebuild')
   p.once('dialog',d=>d.accept())
   await p.locator('[data-hero=save]').first().click()
-  await p.locator('[data-hero^="open:"]').click()
+  await p.locator('.hero-page').waitFor()
   await says('Hit Points','12 / 38 · 2 temporary')
   await says('Level 1 slots','1 of 4 left')
   await says('Level 2 slots','1 of 2 left')

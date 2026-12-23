@@ -28,7 +28,8 @@ export const summary=(c:Hero)=>[c.species,...[...new Set(c.levels)].map(k=>k+' '
 
 export const strip=(c:Hero,d=derive(c))=>stats({
   Level:d.level,HP:(c.current||d.hp)+' / '+d.hp,AC:d.ac,Initiative:plus(d.initiative),
-  Proficiency:plus(d.pb),Perception:d.passive,Attack:plus(d.attack),'Spell DC':d.dc
+  Proficiency:plus(d.pb),Speed:d.speed+' ft.',Perception:d.passive,Insight:d.insight,Investigation:d.investigation,Attack:plus(d.attack),
+  'Spell DC':d.casters.length?[...new Set(d.casters.map(x=>x.dc))].join(' / '):d.dc
 })
 
 export const totalScores=(c:Hero)=>Object.fromEntries(A.map((a,i)=>[a,c.scores[i]+c.bonus[i]]))
