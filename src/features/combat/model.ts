@@ -4,7 +4,7 @@ import type {Foe} from '../campaign/engine.ts'
 import {lineUp,type Fight as SavedFight,type Unit} from '../campaign/encounter.ts'
 import {withFoes} from '../library/combat-link.ts'
 import type {Item} from '../library/data.ts'
-import {average,bounds,rollDice} from '../../homebrew/calc.ts'
+import {bounds,rollDice} from '../../homebrew/calc.ts'
 import type {Limits,Trackers} from '../characters/trackers.ts'
 import type {Stats} from './stats.ts'
 
@@ -88,7 +88,8 @@ export function combatant(s:State,cast:Cast,key:string):Combatant|undefined{
     conditions:listed.filter(x=>!/^exhaustion\b/i.test(x)),exhaustion:t?t.exhaustion:levels?Number(levels[1]||1):0,
     saves:party,successes:(t?t.successes:unit.successes)??0,failures:(t?t.failures:unit.failures)??0
   }
-  const state:Combatant['state']=unit.gone?'gone':c.hp>0?c.hp<=max/2?'bloodied':'up':
+  // The sixth level of Exhaustion kills, whatever the hit points say.
+  const state:Combatant['state']=unit.gone?'gone':c.exhaustion>=6?'dead':c.hp>0?c.hp<=max/2?'bloodied':'up':
     !party||c.failures>=3?'dead':c.successes>=3?'stable':'dying'
   return {...c,state}
 }
@@ -127,8 +128,9 @@ export function hurt(s:State,cast:Cast,key:string,amount:number,{critical}:Blow=
   const told=c.name+' takes '+n+' damage'+(soaked?' ('+soaked+' from temporary Hit Points)':'')
   if(c.hp<=0){
     if(!left)return note(setVital(s,c,{temp}),told)
-    const failures=left>=c.max?3:Math.min(3,c.failures+(critical?2:1))
-    const out=setVital(s,c,{temp,failures,successes:c.successes>=3?0:c.successes})
+    // Becoming stable cleared the marks, so someone stable starts again from nothing.
+    const stable=c.state==='stable',failures=left>=c.max?3:Math.min(3,(stable?0:c.failures)+(critical?2:1))
+    const out=setVital(s,c,{temp,failures,successes:stable?0:c.successes})
     return note(out,told+(failures>=3?' and dies':', '+failures+' failed death saves'))
   }
   const hp=c.hp-left
@@ -142,7 +144,7 @@ export function hurt(s:State,cast:Cast,key:string,amount:number,{critical}:Blow=
 }
 export function heal(s:State,cast:Cast,key:string,amount:number):State{
   const c=combatant(s,cast,key),n=Math.max(0,Math.trunc(amount))
-  if(!c||!n||c.state==='gone')return s
+  if(!c||!n||c.state==='gone'||c.exhaustion>=6)return s
   const hp=Math.max(c.hp,Math.min(c.max,c.hp+n))
   if(hp===c.hp)return s
   return note(setVital(s,c,{hp,successes:0,failures:0}),c.name+' regains '+(hp-c.hp)+' Hit Points'+(c.hp<=0?' and is back up':''))
@@ -168,14 +170,14 @@ export function spill(s:State,cast:Cast,keys:string[],amount:number):State{
 }
 
 // ---- Death saves and concentration
-/** `roll` is the number on the die. */
+/** `roll` is the number on the die. Exhaustion counts against it, as with every D20 Test, but a 1 or 20 stays what it is. */
 export function deathSave(s:State,cast:Cast,key:string,roll:number):State{
   const c=combatant(s,cast,key)
   if(c?.state!=='dying'||!Number.isInteger(roll)||roll<1||roll>20)return s
   if(roll===20)return note(setVital(s,c,{hp:1,successes:0,failures:0}),c.name+' rolls a 20 and is back up with 1 Hit Point')
-  const good=roll>=10,successes=Math.min(3,c.successes+(good?1:0)),failures=Math.min(3,c.failures+(good?0:roll===1?2:1))
+  const less=2*c.exhaustion,good=roll-less>=10,successes=Math.min(3,c.successes+(good?1:0)),failures=Math.min(3,c.failures+(good?0:roll===1?2:1))
   const end=failures>=3?'. '+c.name+' dies':successes>=3?'. '+c.name+' is stable':''
-  return note(setVital(s,c,{successes,failures}),c.name+' rolls '+roll+' on a death save: '+successes+' saved, '+failures+' failed'+end)
+  return note(setVital(s,c,{successes,failures:successes>=3?0:failures}),c.name+' rolls '+roll+(less?' - '+less+' for Exhaustion':'')+' on a death save: '+successes+' saved, '+failures+' failed'+end)
 }
 /** First aid, or a mistake put right: sets the marks directly. */
 export function setSaves(s:State,cast:Cast,key:string,successes:number,failures:number):State{
@@ -216,12 +218,14 @@ export function toggleCondition(s:State,cast:Cast,key:string,name:string,timer?:
 export function setExhaustion(s:State,cast:Cast,key:string,level:number):State{
   const c=combatant(s,cast,key),exhaustion=clamp(Math.trunc(level),0,6)
   if(!c||exhaustion===c.exhaustion)return s
-  return note(setVital(s,c,{exhaustion}),c.name+' has '+(exhaustion?'Exhaustion '+exhaustion+(exhaustion===6?', which is death':''):'no Exhaustion left'))
+  const out=setVital(s,c,{exhaustion})
+  return note(exhaustion===6?release(out,c,''):out,c.name+' has '+(exhaustion?'Exhaustion '+exhaustion+(exhaustion===6?', which is death':''):'no Exhaustion left'))
 }
-/** The round in which this fighter's next turn starts or ends. */
-export function nextRound(s:State,cast:Cast,who:string,when:'start'|'end'){
+/** The round in which this fighter's next turn starts or ends. During their own turn that is the turn after it: a breath that
+ * blinds "until the end of the mephit's next turn" lasts past the turn in which the mephit breathed. */
+export function nextRound(s:State,cast:Cast,who:string,_when:'start'|'end'){
   const keys=order(s,cast),now=keys.indexOf(s.fight.turn??''),at=keys.indexOf(who)
-  return at>now||at===now&&when==='end'?s.fight.round:s.fight.round+1
+  return at>now?s.fight.round:s.fight.round+1
 }
 
 // ---- Initiative
@@ -304,7 +308,8 @@ export function advance(s:State,cast:Cast):State{
     s={...s,fight:{...s.fight,round}}
     s=expire(s,cast,key,'start')
     if(able(key))return beginTurn({...s,fight:{...s.fight,turn:key}},key)
-    s=expire(s,cast,key,'end')
+    // Their turn passes all the same, so whoever is healed later has their Reaction back.
+    s=expire(beginTurn(s,key),cast,key,'end')
   }
   return s
 }
@@ -325,6 +330,7 @@ export function useLegendary(s:State,cast:Cast,key:string,name=''):State{
   const c=combatant(s,cast,key),used=c?.unit.legendary??0
   if(!c||used>=legendaryUses(c,s.fight.lair))return s
   const once=c.stats?.powers.find(p=>p.section==='legendaryActions'&&p.name===name)?.once
+  if(once&&c.unit.once?.includes(name))return s
   return note(patch(s,key,{legendary:used+1,...(once?{once:[...(c.unit.once??[]),name]}:{})}),c.name+' uses a legendary action'+(name&&': '+name))
 }
 export function setLegendary(s:State,cast:Cast,key:string,used:number):State{
@@ -358,7 +364,8 @@ export function addFoes(s:State,cast:Cast,x:Item,count:number):State{
 export function addHero(s:State,hero:Hero,trackers?:Trackers):State{
   const key=hero.id+'#1',known=unitOf(s,key),absent=(s.fight.absent??[]).filter(id=>id!==hero.id)
   const heroes=trackers&&!s.heroes[hero.id]?{...s.heroes,[hero.id]:trackers}:s.heroes
-  const unit:Fighter={key,is:'hero',name:hero.name,hp:hero.hp,temp:trackers?.temp??0,initiative:0,conditions:trackers?.conditions??''}
+  const conditions=[trackers?.conditions,trackers?.exhaustion?'Exhaustion '+trackers.exhaustion:''].filter(Boolean).join(', ')
+  const unit:Fighter={key,is:'hero',name:hero.name,hp:hero.hp,temp:trackers?.temp??0,initiative:0,conditions}
   const units=known?s.fight.units.map(u=>{if(u!==known)return u;const {gone:_gone,...rest}=u;return rest}):[...s.fight.units,unit]
   return {...s,heroes,fight:{...s.fight,units,absent:absent.length?absent:undefined}}
 }
@@ -395,6 +402,12 @@ export function editFighter(s:State,cast:Cast,key:string,edit:Edit):State{
   const max=edit.max!==undefined&&!c.hero?.limits?Math.max(1,Math.trunc(edit.max)):undefined
   if(max!==undefined&&max!==c.max)change.max=max
   const out=patch(s,key,change),now=combatant(out,cast,key)!
+  if(edit.hp!==undefined){
+    const hp=clamp(Math.trunc(edit.hp),0,now.max)
+    if(hp===c.hp)return out
+    const changed=setVital(out,now,{hp,...(c.hp<=0||hp<=0?{successes:0,failures:0}:{})})
+    return hp?changed:release(changed,now,'')
+  }
   if(change.max===undefined)return out
   // Someone unhurt stays unhurt. Anyone else keeps the damage they have taken.
   return setVital(out,now,{hp:c.hp<=0?0:c.hp>=c.max?max!:clamp(max!-(c.max-c.hp),1,max!)})
@@ -407,7 +420,7 @@ export function toughen(s:State,cast:Cast,id:string,how:Toughness,rng:()=>number
     if(c.foe?.id!==id||c.hp<c.max)continue
     const range=bounds(formula)
     const max=how==='average'||!range?c.foe.hp:how==='weak'?range[0]:how==='strong'?range[1]:rollDice(formula,rng)
-    s=editFighter(s,cast,u.key,{max:Math.max(1,max||average(formula)||1)})
+    s=editFighter(s,cast,u.key,{max:Math.max(1,max)})
   }
   return s
 }
@@ -435,7 +448,9 @@ export function again(s:State):State{
   const units=s.fight.units.map((u):Fighter=>({
     key:u.key,name:u.name,hp:u.is==='hero'?u.hp:u.max??foeOf(s,u.key)?.hp??u.hp,temp:u.is==='hero'?u.temp:0,initiative:0,conditions:u.is==='hero'?u.conditions:'',
     ...(u.is?{is:u.is}:{}),...(u.side?{side:u.side}:{}),...(u.max===undefined?{}:{max:u.max}),...(u.ac===undefined?{}:{ac:u.ac}),
-    ...(u.bonus===undefined?{}:{bonus:u.bonus}),...(u.note?{note:u.note}:{})}))
+    ...(u.bonus===undefined?{}:{bonus:u.bonus}),...(u.note?{note:u.note}:{}),
+    // Without a sheet these marks are all that tells a dead character from a dying one.
+    ...(u.is==='hero'&&u.successes?{successes:u.successes}:{}),...(u.is==='hero'&&u.failures?{failures:u.failures}:{})}))
   const {turn:_t,ended:_e,log:_l,...fight}=s.fight
   return {...s,fight:{...fight,round:1,units}}
 }
