@@ -81,6 +81,7 @@ details[data-row][open]{padding-bottom:1rem}
 #modal>.split:first-child button{flex:none}
 #modal-title{max-height:18dvh;overflow:auto}
 #modal:has(.form-grid){width:min(56rem,95vw)}
+#discard{width:min(28rem,calc(100% - 2rem));border-color:var(--accent)}
 #modal .error:not(:empty){border-inline-start:3px solid currentColor;padding:.5rem .85rem;background:var(--glow)}
 #notice:not(:empty){
  position:fixed;z-index:20;inset:auto 1rem calc(var(--dock) + var(--bar-height,4rem) + .75rem) auto;max-width:min(90vw,32rem);

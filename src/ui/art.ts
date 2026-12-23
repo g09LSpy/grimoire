@@ -37,6 +37,8 @@ const small=byKey(p=>p.roles.includes('creature')?p.creatures:undefined)
 const families=byKey(p=>p.types)
 
 /** 'monsters/hydra', 'Hydra' and 'Giant Boar' become 'hydra' and 'giant-boar'. */
+/** Where a credit leads. The exact archive is in ASSETS.md; a link in the app should not start a download of 460 MB. */
+export const workPage=(source:string)=>source.replace(/[^/]+\.(?:tar(?:\.\w+)?|zip|7z)$/,'')
 export const slug=(name:string)=>name.slice(name.lastIndexOf('/')+1).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
 const words=(text:string)=>text.toLowerCase().match(/[a-z]+/g)??[]
 

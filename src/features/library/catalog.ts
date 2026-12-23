@@ -49,11 +49,6 @@ export function officialBrew(x:Item):Brew|undefined{
   return officialBrews.get(x)
 }
 
-export const isOfficial=(id:string)=>categories.includes(id.split('/')[0])&&id.includes('/')
-export async function officialItem(id:string){
-  return isOfficial(id)?(await category(id.split('/')[0])).find(x=>x.id===id):undefined
-}
-
 const bodyKeys={weapon:'weapon',armor:'armor'} as const
 /** A magic weapon or armor often only says what it applies to. Its numbers then come from that SRD item. */
 export function completeGear(item:BrewOf<'item'>,equipment:Item[]):Gear{

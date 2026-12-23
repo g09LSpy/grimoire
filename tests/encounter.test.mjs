@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {entry} from '../src/core/journal.ts'
-import {changedSource,combat,combatSummary,namedConditions} from '../src/features/campaign/encounter.ts'
+import {changedSource,combat,combatSummary,namedConditions,rollMissing} from '../src/features/campaign/encounter.ts'
 import {custom,foe} from '../src/features/library/data.ts'
 import {store} from '../src/homebrew/convert.ts'
 import {samples} from './homebrew-samples.mjs'
@@ -34,4 +34,13 @@ test('conditions written in the tracker are found by name',()=>{
   const names=text=>namedConditions(text,all).map(x=>x.title)
   assert.deepEqual(names('waterlogged, Exhaustion 2; proneness'),['Exhaustion','Waterlogged'])
   assert.deepEqual(names(''),[])
+})
+
+test('only fighters without an initiative are rolled, and a 0 that was typed or rolled stays',()=>{
+  const unit=(key,initiative,more={})=>({key,name:key,hp:1,temp:0,initiative,conditions:'',...more})
+  const units=[unit('rat#1',0),unit('rat#2',0,{placed:true}),unit('ox#1',7),unit('ox#2',0)]
+  rollMissing(units,[{id:'rat',initiative:-3},{id:'ox'}],()=>.1)
+  assert.deepEqual(units.map(u=>u.initiative),[0,0,7,3])
+  rollMissing(units,[],()=>.9)
+  assert.deepEqual(units.map(u=>u.initiative),[0,0,7,3])
 })

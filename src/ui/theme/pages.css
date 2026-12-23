@@ -166,6 +166,7 @@
 .home>aside .panel>h3{border:0;padding-bottom:.1rem}
 .home>aside .row{padding-inline:0}
 .home .scene .plate{height:9rem}
+.home .scene h3 button{min-height:var(--target)}
 .home .scene>p:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .home .party{padding:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,13.5rem),1fr))}
 .thread{display:grid;gap:0;justify-content:stretch;padding-inline:0;min-height:3rem}

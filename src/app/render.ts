@@ -4,7 +4,7 @@ import {chapter} from './chapter.ts'
 import {campaignHeader,home} from './home.ts'
 import {hasFeatureRoot,mountEditor} from './mounts.ts'
 import {besidePinned,bindPinnedWidth} from './pinned.ts'
-import {library} from './reference.ts'
+import {legalPage} from './reference.ts'
 import {followChapter,openAddress} from './route.ts'
 import {bindShell,paintFrame} from './shell.ts'
 import {state,all,byId,campaign,fresh} from './state.ts'
@@ -15,7 +15,7 @@ let latest=0, started=false
 async function pageBody(current:string){
   if(hasFeatureRoot(current))return (current==='Campaign'?home():'')+'<div id="feature"></div>'
   if(current==='Vault')return vaultPage()
-  if(current==='Legal')return library()
+  if(current==='Legal')return legalPage()
   if(current==='Characters')return '<div id="company"></div>'
   return '<div id="atlas"></div>'+chapter()
 }

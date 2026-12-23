@@ -1,7 +1,7 @@
 // Small render functions: plain data in, HTML out. Every string is escaped here.
 // Only parameters whose name ends in Html are inserted as they are, so pass them finished markup and nothing a user typed.
 import {escape as e} from '../core/journal.ts'
-import {licences,type Plate} from './art.ts'
+import {licences,workPage,type Plate} from './art.ts'
 
 type Attrs=Record<string,string|number|boolean|undefined>
 /** data-action, aria-current and the like. false and undefined leave the attribute out. */
@@ -15,7 +15,7 @@ const image=(p:Plate,alt:string,lazy=true)=>
 const licenceLink=(name:string)=>licences[name]?`<a href="${e(licences[name])}" target="_blank" rel="noreferrer license">${e(name)}</a>`:e(name)
 /** The line that belongs with every picture. A CC BY-SA picture also names its licence. */
 export const credit=(p:Plate)=>
-  `${e(p.artist)}, <a href="${e(p.source)}" target="_blank" rel="noreferrer"><cite>${e(p.title)}</cite></a>`+
+  `${e(p.artist)}, <a href="${e(workPage(p.source))}" target="_blank" rel="noreferrer"><cite>${e(p.title)}</cite></a>`+
   (p.licence.startsWith('CC BY')?`, ${licenceLink(p.licence)}, changed`:`, ${e(p.date)}`)
 
 /** A picture with its credit. look: framed, vignette or tall. */

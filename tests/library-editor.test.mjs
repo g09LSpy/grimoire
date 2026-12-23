@@ -49,6 +49,11 @@ test('recipe estimates follow price first, then rarity',()=>{
   assert.deepEqual(newRecipe(item('equipment/x','X',{price:5000}),rules).fields.days,5)
   assert.equal(newRecipe(ring,rules).fields.item,'magic-items/ring')
   assert.match(newRecipe(item('u','Own'),rules).note,/DM-defined/)
+  // A homebrew item without magic is made like any other that has a price.
+  const own=newRecipe(item('u','Own',{price:5000,custom:true}),rules)
+  assert.deepEqual([own.fields.days,own.fields.cost],[5,2500])
+  assert.match(own.note,/SRD nonmagical/)
+  assert.match(newRecipe(item('u','Own',{price:5000,custom:true,rarity:'Rare'}),rules).note,/DM-defined/)
 })
 
 const reference=async path=>new Response(await readFile(new URL('../src/data'+path,import.meta.url)))

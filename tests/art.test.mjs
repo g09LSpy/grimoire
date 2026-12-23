@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {plates,works,licences,portraits,classPortrait,plate,slug,headerFor,emptyFor,forCreature,plateFor,sceneFor} from '../src/ui/art.ts'
+import {workPage,plates,works,licences,portraits,classPortrait,plate,slug,headerFor,emptyFor,forCreature,plateFor,sceneFor} from '../src/ui/art.ts'
 
 const tabs=['Campaign','Maps','Characters','Sessions','Story','Notes','World','NPCs','Gear','Monsters','Prep','Rules','Vault','Legal']
 const spec=JSON.parse(fs.readFileSync('docs/design/art.json','utf8'))
@@ -62,4 +62,10 @@ test('scenes are found by their words',()=>{
   assert.ok(sceneFor('Storm off the coast'))
   assert.equal(sceneFor('The old forests'),sceneFor('forest'))
   assert.equal(sceneFor('Nothing in particular'),undefined)
+})
+
+test('credits link to a page and never to a download',()=>{
+  for(const {source} of [...plates,...works])assert.doesNotMatch(workPage(source),/\.(?:tar|zip|bz2|gz|xz|7z)[^/]*$/i)
+  assert.equal(workPage('https://x.org/files/game-1.2/game-1.2.tar.bz2'),'https://x.org/files/game-1.2/')
+  assert.equal(workPage('https://x.org/art/12'),'https://x.org/art/12')
 })

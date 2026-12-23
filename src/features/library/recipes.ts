@@ -19,7 +19,7 @@ const ownNote='DM-defined costs and time. See the references below for special r
 
 // A new recipe for an item, with the estimate the SRD supports.
 export function newRecipe(x:Item,craftRules:Item[]){
-  const priced=x.id.startsWith('equipment/')&&x.price>0
+  const priced=(x.id.startsWith('equipment/')||x.custom&&!x.rarity)&&x.price>0
   const magic=magicEstimate(x,craftRules)
   const estimate=priced?craft(x.price):magic??{days:1,cost:0}
   const fields:Item={id:'',title:x.title,body:'',group:'',item:x.id,...estimate,progress:0}

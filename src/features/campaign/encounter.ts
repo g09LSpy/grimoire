@@ -4,7 +4,8 @@ import {budget,levels,foes,type Foe} from './engine.ts'
 import {conditionItems,creatures,foe,type Item} from '../library/data.ts'
 import {signed} from '../../homebrew/calc.ts'
 
-type Unit={key:string,name:string,hp:number,temp:number,initiative:number,conditions:string}
+/** `placed`: the initiative was typed or rolled, so a 0 stays a 0. */
+type Unit={key:string,name:string,hp:number,temp:number,initiative:number,conditions:string,placed?:boolean}
 type Fight={party:string,round:number,units:Unit[]}
 function state(r:Row,rows:Row[]):Fight{
   const c=r.fields.fight as Fight
@@ -69,6 +70,14 @@ export function namedConditions(text:string,all:Item[]){
   const words=text.toLowerCase().split(/[,;/]+/).map(s=>s.trim())
   return all.filter(x=>words.some(w=>w===x.title.toLowerCase()||w.startsWith(x.title.toLowerCase()+' ')))
 }
+/** Rolls for everyone who has no initiative yet. */
+export function rollMissing(units:Unit[],kinds:Foe[],rng=Math.random){
+  for(const u of units)if(!u.initiative&&!u.placed){
+    const f:Stats|undefined=kinds.find(x=>u.key.startsWith(x.id+'#'))
+    u.initiative=1+Math.floor(rng()*20)+(f?.initiative??0)
+    u.placed=true
+  }
+}
 const conditionRules=(text:string,all:Item[])=>namedConditions(text,all)
   .map(x=>`<details><summary>${e(x.title)} · rules</summary><div class="writing">${markdown(x.body)}</div></details>`).join('')
 
@@ -96,10 +105,7 @@ export function bindCombat(r:Row,rows:Row[]){
   party.oninput=update
   q('new-round').onclick=()=>q('round').stepUp()
   q('roll-initiative').onclick=()=>{
-    for(const u of c.units)if(!u.initiative){
-      const f:Stats|undefined=list.find(x=>u.key.startsWith(x.id+'#'))
-      u.initiative=1+Math.floor(Math.random()*20)+(f?.initiative??0)
-    }
+    rollMissing(c.units,list)
     track()
   }
   const tracked=new Map(c.units.map(u=>[u.key,u]))
@@ -128,7 +134,9 @@ export function bindCombat(r:Row,rows:Row[]){
     box.querySelectorAll<HTMLElement>('details[data-unit]').forEach((el,i)=>{
       const [init,hp,temp,state]=el.querySelectorAll('input')
       const pick=el.querySelector('select')!
-      el.oninput=()=>{
+      el.oninput=ev=>{
+        // An emptied field waits for a roll again.
+        if(ev.target===init)units[i].placed=init.value.trim()!==''
         if(pick.value){
           const now=state.value.split(',').map(s=>s.trim()).filter(Boolean)
           state.value=[...new Set([...now,pick.value])].join(', ')
