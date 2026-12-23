@@ -22,11 +22,20 @@ function recovery(history:{id:string,label:string}[]){
   return panel('Recovery',rows.join('')||'<p>Snapshots are made before each change.</p>')
 }
 
+function appearance(){
+  const motion=document.body.dataset.motion!=='off'
+  return panel('Look and feel','<p>Folio by moonlight, or vellum by day.</p>'+
+    `<div class="actions">${btn('theme','Switch theme')}</div>
+    <label><input type="checkbox" id="motion" ${motion?'checked':''}>Candlelight motion</label>
+    <p class="muted">Embers over the campaign picture. The system setting for reduced motion always wins.</p>`,'theme')
+}
+
 export async function vaultPage(){
   const history=await storage.history()
   const updates=nativeUpdates?panel('Grimoire updates','<div id="updates">'+updateControls()+'</div>','vault'):''
   const workbench=panel('Original workbench',
     '<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. '+
     `Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')
-  return storage.panel(btn,e,state.full)+localVault()+updates+workbench+recovery(history)
+  return `<div class="columns"><div>${storage.panel(btn,e,state.full)}${localVault()}${updates}${recovery(history)}</div>
+    <div>${appearance()}${workbench}</div></div>`
 }

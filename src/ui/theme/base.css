@@ -1,7 +1,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;overflow-wrap:anywhere}
-body,[data-theme]{background:var(--grain),var(--paper);color:var(--ink);accent-color:var(--accent)}
+body,[data-theme]{background:var(--grain),var(--air) no-repeat,var(--paper);color:var(--ink);accent-color:var(--accent)}
 body,[data-theme]{font:400 var(--step0)/1.5 var(--body);font-variant-numeric:lining-nums}
 [hidden]{display:none!important}
 h1,h2,h3,h4,p,figure,dl,dd,ol,ul{margin:0}
@@ -19,11 +19,12 @@ img,canvas,video{max-width:100%}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 code{font-family:ui-monospace,Consolas,monospace;font-size:.9em}
 small,.muted{font-size:var(--step-1);color:var(--muted)}
-::selection{background:#a5532a;color:#fff4d5}
+::selection{background:#a8231c;color:#fff4d5}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 /* Sprite icons. Line icons take their stroke from here, creature types carry their own fill. */
 svg.icon{display:inline-block;width:1.3em;height:1.3em;flex:none;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.24em;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(h1,#page):focus{outline:none}
 .skip{position:fixed;left:.5rem;top:-6rem;z-index:99;padding:.75rem 1.1rem;background:var(--action);color:var(--action-ink)}
 .skip:focus{top:.5rem;color:var(--action-ink)}
 .space{margin-top:1rem}

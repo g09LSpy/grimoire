@@ -1,14 +1,15 @@
 // Draws the current chapter: build the page, paint the frame, mount the editor.
 import {chapter} from './chapter.ts'
-import {home} from './home.ts'
+import {campaignHeader,home} from './home.ts'
 import {hasFeatureRoot,mountEditor} from './mounts.ts'
 import {besidePinned,bindPinnedWidth} from './pinned.ts'
 import {library} from './reference.ts'
-import {paintFrame} from './shell.ts'
+import {followChapter,openAddress} from './route.ts'
+import {bindShell,paintFrame} from './shell.ts'
 import {state,all,byId,campaign,fresh} from './state.ts'
 import {vaultPage} from './vault-page.ts'
 
-let latest=0
+let latest=0, started=false
 
 async function pageBody(current:string){
   if(hasFeatureRoot(current))return (current==='Campaign'?home():'')+'<div id="feature"></div>'
@@ -30,6 +31,7 @@ function nowPlaying(){
 }
 
 export async function render(){
+  if(!started){started=true;openAddress();bindShell()}
   const stamp=++latest
   const stale=()=>stamp!==latest
   // Decided before any await, so it matches the body even if the chapter changes meanwhile.
@@ -37,7 +39,9 @@ export async function render(){
   const body=await pageBody(state.current)
   if(stale())return
   const page=besidePinned(body,byId(state.side))
-  paintFrame({current:state.current,revision:state.vault.version,page,now:nowPlaying()})
+  const header=state.current==='Campaign'?campaignHeader():undefined
+  paintFrame({current:state.current,page,header,now:nowPlaying()})
+  followChapter()
   await mountEditor(stale,feature)
   bindPinnedWidth()
 }

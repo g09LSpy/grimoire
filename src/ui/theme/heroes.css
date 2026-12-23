@@ -8,7 +8,7 @@
 .heroes .hero-card h3{color:var(--title)}
 .heroes .hero-card>.actions:last-child{margin-top:auto;padding-top:.45rem}
 .heroes .hero-stats{display:flex;flex-wrap:wrap;gap:.5rem 0;padding-block:.6rem;border-block:1px solid var(--line)}
-.heroes .hero-stats>div{display:grid;align-content:center;gap:.1rem;flex:1 1 5.4rem;min-width:0;padding-inline:.8rem;border-left:1px solid var(--line)}
+.heroes .hero-stats>div{display:grid;align-content:center;gap:.1rem;flex:1 1 auto;min-width:0;padding-inline:.7rem;overflow-wrap:normal;border-left:1px solid var(--line)}
 .heroes .hero-stats>div:first-child{padding-left:0;border:0}
 .heroes .hero-stats small{line-height:1.3}
 .heroes .hero-stats strong{font:400 1.35rem/1.2 var(--display);color:var(--number)}

@@ -63,6 +63,8 @@ try {
   await click('close')
   await p.waitForFunction(()=>navigator.serviceWorker.controller)
   await context.setOffline(true);await p.reload()
+  await p.getByRole('heading',{name:'NPCs',level:1}).waitFor()
+  await click('go','Campaign')
   await p.getByRole('heading',{name:'Orchard of the Silent Bell'}).waitFor()
   await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).waitFor()
   assert.deepEqual(errors,[])

@@ -5,10 +5,21 @@
 .scene{counter-increment:scene}
 .scene h3::before{content:counter(scene,upper-roman) ". ";color:var(--accent)}
 .scene :is(p,.actions){margin-top:.25rem}
-.party{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));gap:1rem 1.4rem;list-style:none;margin-top:1.4rem;padding:1rem 0;border-top:var(--double)}
+.party{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));gap:1rem 1.4rem;list-style:none;padding:.9rem 0 .3rem}
 .party>li{display:grid;grid-template-columns:4.75rem minmax(0,1fr);gap:.9rem}
 .party h3{font-size:1.32rem;color:var(--ink)}
 .party .kind{font-style:italic;font-size:var(--step-1);color:var(--muted)}
+/* Titles of cards are links to the entry, and look like titles. */
+:is(.scene,.party) h3 .quiet{min-height:0;padding:0;font:inherit;color:inherit;text-align:start;justify-content:start}
+:is(.scene,.party) h3 .quiet:hover{color:var(--accent)}
+.switcher{justify-content:flex-end}
+.works{list-style:none;padding:0;margin-top:.8rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr));gap:.2rem 1.6rem}
+.works li{display:grid;grid-template-columns:6.4rem minmax(0,1fr);gap:.9rem;padding:.7rem 0;border-bottom:1px solid var(--line)}
+.works .made{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.2rem;height:4.4rem;align-self:start}
+.works img{width:100%;height:4.4rem;object-fit:cover;object-position:50% 30%}
+.works cite{font:400 1.15rem/1.2 var(--display)}
+.works p{font-size:var(--step-1)}
+.works small{display:block;line-height:1.35}
 .capture{display:grid;gap:.4rem}
 .capture textarea{min-height:4rem}
 .capture .split{gap:0 .6rem}
@@ -21,7 +32,7 @@
 .triptych .reading{overflow-y:auto;padding:1.3rem var(--pad) 2rem 1.6rem;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .triptych .beside{position:relative}
 .triptych .beside .plate-block{height:100%}
-.triptych .beside .credit{position:absolute;inset:auto 1.4rem .8rem;color:var(--ink)}
+.triptych .beside .credit{position:absolute;z-index:1;inset:auto 1.4rem .8rem;color:var(--ink)}
 .triptych.no-plate{grid-template-columns:minmax(19rem,24rem) minmax(0,1fr)}
 .triptych .return{display:none}
 @media(max-width:82rem){

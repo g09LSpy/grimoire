@@ -1,5 +1,5 @@
-/* Folio: great engravings in a dark room, lit by embers. Its day theme is vellum with rubric and lapis.
-   One layout, two themes. Everything that differs between them is a variable in this file. */
+/* A painted world. By night: moonlit teal-black, crimson and ember light. By day: vellum under a summer sky, with
+   forest green and red roofs. One layout, two themes. Everything that differs between them is a variable in this file. */
 
 @font-face{font-family:Fell;src:url(/fonts/fell.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
 @font-face{font-family:Fell;src:url(/fonts/fell-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-201F,U+2021-206F,U+20AC,U+2122,U+2212,U+2215}
@@ -33,36 +33,72 @@
 
 :root{
  --pad:clamp(1.1rem,2.4vw,2.4rem);--gap:clamp(1.25rem,2.2vw,2.4rem);--bar:3.625rem;--dock:0rem;--measure:68ch;
+ /* Words on a painting always stand in the same night, whatever the theme. tests/theme.test.mjs checks this veil on white. */
+ --veil-ink:#fbf0da;--veil-gold:#ffd592;--veil:.74;
  --target:2.75rem;--fade:.2s;
  --step-1:.94rem;--step0:1.0625rem;--step1:1.22rem;--step2:1.6rem;--step3:clamp(1.9rem,3.2vw,2.7rem);--step4:clamp(2.7rem,6.2vw,5.4rem);
 }
 [data-theme=dark]{
  color-scheme:dark;
- --paper:#0c0908;--leaf:#15100d;--field:#15100d;--ink:#efe2c8;--muted:#c0ad91;
- --accent:#ff9d57;--accent-hover:#ffb784;--heading:#ff9d57;--title:#efe2c8;--run:#ffc799;--gold:#dcb27a;
- --line:#3d3028;--rule:#8a7560;--focus:#ffd08a;--glow:#d4541b2b;--shade:#0009;
- --action:#ff9d57;--action-hover:#ffb784;--action-ink:#1a0d05;--action-line:#0000;
- --leather:#3a1b0c;--seam:#ff9d57;--wax:#a8321c;--wax-ink:#ffd9b0;--number:#ff9d57;
+ --paper:#07131a;--leaf:#0c1e27;--field:#081820;--ink:#f1e6d0;--muted:#a9bab8;
+ --accent:#ff9a6b;--accent-hover:#ffe3b8;--heading:#efc479;--title:#f8ecd4;--run:#ffcf8f;--gold:#e3b565;
+ --line:#23424d;--rule:#5f858d;--focus:#ffd98a;--glow:#ff7a3d1f;--shade:#000a;
+ --action:#a8231c;--action-hover:#c0322a;--action-ink:#fff1dc;--action-line:#e9b665;
+ --leather:#4a1512;--seam:#a57b3a;--wax:#a8231c;--wax-ink:#ffe3c0;--number:#ffd59a;
  --display:Fell,Marks,Georgia,serif;--headline:Fell,Marks,Georgia,serif;--body:Caslon,Marks,Georgia,serif;
  --wordmark:"Fell SC",Fell,serif;--small:var(--body);--headline-weight:400;--strong:700;--grain:none;
- /* The colour a print is laid on. Ink multiplies into it, so a brighter middle looks like firelight. */
- --plate-paper:radial-gradient(75% 95% at 60% 62%,#d99a62 0,#a67449 46%,#5e4331 100%);--plate-flat:#b08660;
- --plate-veil:.3;--plate-shadow:inset 0 0 2.2rem #0c0908b8;--plate-edge:#efe2c838;
+ /* The air above the page: moonlight, and a breath of the chapter's own colour. */
+ --air:radial-gradient(70rem 34rem at 88% -6rem,var(--glow),transparent 70%),radial-gradient(60rem 50rem at 0 30%,#1b5a6b30,transparent 70%),linear-gradient(#0a1c25,#07131a 40rem);
+ --plate-flat:#122a34;--plate-shadow:inset 0 0 2.2rem #04090caa;--plate-edge:#e3b56566;
+ --panel:linear-gradient(160deg,#102833e6,#0a1a22e6);--panel-shadow:0 1rem 2.4rem #0006;
+ --frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none'%3E%3Cpath stroke='%232f5663' d='M22 5.5h52M22 90.5h52M5.5 22v52M90.5 22v52'/%3E%3Cg stroke='%23c9984e' stroke-width='1.5'%3E%3Cpath d='M5.5 26V13l7.5-7.5h13M11 26v-7.5l7.5-7.5H26M5.5 5.5l7 7'/%3E%3Cpath d='M90.5 26V13L83 5.5H70M85 26v-7.5L77.5 11H70M90.5 5.5l-7 7M5.5 70v13l7.5 7.5h13M11 70v7.5l7.5 7.5H26M5.5 90.5l7-7M90.5 70v13L83 90.5H70M85 70v7.5L77.5 85H70M90.5 90.5l-7-7'/%3E%3C/g%3E%3Cg fill='%23c9984e'%3E%3Cpath d='M5.5 2.5l3 3-3 3-3-3zM90.5 2.5l3 3-3 3-3-3zM5.5 87.5l3 3-3 3-3-3zM90.5 87.5l3 3-3 3-3-3z'/%3E%3C/g%3E%3C/svg%3E");
  --ornament:none;--ornament-height:0rem;--double:1px solid var(--line);
 }
 :root,[data-theme=light]{
  color-scheme:light;
- --paper:#f1e5cb;--leaf:#f7eedb;--field:#faf3e2;--ink:#2a1c12;--muted:#5b4630;
- --accent:#9c2415;--accent-hover:#7f1a0e;--heading:#1d3a80;--title:#9c2415;--run:#9c2415;--gold:#765210;
- --line:#c9b285;--rule:#8b6d36;--focus:#1d3a80;--glow:#a87a2226;--shade:#3a241466;
- --action:#9c2415;--action-hover:#7f1a0e;--action-ink:#fff6e0;--action-line:#e4b95e;
- --leather:#7f1a0e;--seam:#a87a22;--wax:#9c2415;--wax-ink:#ffe9c9;--number:#2a1c12;
+ --paper:#f3e8cf;--leaf:#fbf4e3;--field:#fffaf0;--ink:#2b1d14;--muted:#5d4935;
+ --accent:#9c2b17;--accent-hover:#4d1409;--heading:#1f5135;--title:#8a2215;--run:#8a2215;--gold:#76500c;
+ --line:#d3bd8d;--rule:#8b6e36;--focus:#1b5f9e;--glow:#b8431f1f;--shade:#3a241466;
+ --action:#a12a1a;--action-hover:#84200f;--action-ink:#fff6e0;--action-line:#f0c66c;
+ --leather:#7f1a0e;--seam:#b07f28;--wax:#a12a1a;--wax-ink:#ffe9c9;--number:#1f5135;
  --display:Garamond,Marks,Georgia,serif;--headline:Gotisch,Marks,Georgia,serif;--body:Garamond,Marks,Georgia,serif;
  --wordmark:Gotisch,serif;--small:var(--body);--headline-weight:600;--strong:600;
  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='174' height='174'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23754720' opacity='.055' filter='url(%23t)' d='M0 0h174v174H0z'/%3E%3C/svg%3E");
- /* The page itself is the paper, so a print looks like ink on this leaf. */
- --plate-paper:var(--paper);--plate-flat:#f3e7cf;
- --plate-veil:.13;--plate-shadow:none;--plate-edge:#5b463059;
- --ornament:url(/art/ornament-border.webp);--ornament-height:1.6rem;--double:3px double var(--seam);
+ --air:radial-gradient(70rem 34rem at 88% -6rem,var(--glow),transparent 70%),linear-gradient(#cfe3ea,#f3e8cf 30rem);
+ --plate-flat:#dfe6da;--plate-shadow:none;--plate-edge:#8b6e3699;
+ --panel:linear-gradient(160deg,#fffaeef2,#f9efd8f2);--panel-shadow:0 .5rem 1.4rem #6b4a1c26;
+ --frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none'%3E%3Cpath stroke='%23cdb27a' d='M22 5.5h52M22 90.5h52M5.5 22v52M90.5 22v52'/%3E%3Cg stroke='%23a8731c' stroke-width='1.5'%3E%3Cpath d='M5.5 26V13l7.5-7.5h13M11 26v-7.5l7.5-7.5H26M5.5 5.5l7 7'/%3E%3Cpath d='M90.5 26V13L83 5.5H70M85 26v-7.5L77.5 11H70M90.5 5.5l-7 7M5.5 70v13l7.5 7.5h13M11 70v7.5l7.5 7.5H26M5.5 90.5l7-7M90.5 70v13L83 90.5H70M85 70v7.5L77.5 85H70M90.5 90.5l-7-7'/%3E%3C/g%3E%3Cg fill='%23a8731c'%3E%3Cpath d='M5.5 2.5l3 3-3 3-3-3zM90.5 2.5l3 3-3 3-3-3zM5.5 87.5l3 3-3 3-3-3zM90.5 87.5l3 3-3 3-3-3z'/%3E%3C/g%3E%3C/svg%3E");
+ --ornament:url(/art/ornament-border.webp);--ornament-height:.7rem;--double:3px double var(--seam);
 }
+/* Each chapter takes its colour from its own painting. */
+[data-theme=dark][data-tab=campaign]{--accent:#ff9a6b;--glow:#ff9a6b1f}
+[data-theme=dark][data-tab=maps]{--accent:#f2c25c;--glow:#f2c25c1f}
+[data-theme=dark][data-tab=characters]{--accent:#5ed8c8;--glow:#5ed8c81f}
+[data-theme=dark][data-tab=sessions]{--accent:#ffb35c;--glow:#ffb35c1f}
+[data-theme=dark][data-tab=story]{--accent:#ff8f58;--glow:#ff8f581f}
+[data-theme=dark][data-tab=notes]{--accent:#8ad9a6;--glow:#8ad9a61f}
+[data-theme=dark][data-tab=world]{--accent:#86c9f7;--glow:#86c9f71f}
+[data-theme=dark][data-tab=npcs]{--accent:#b4d98a;--glow:#b4d98a1f}
+[data-theme=dark][data-tab=gear]{--accent:#f59a8c;--glow:#f59a8c1f}
+[data-theme=dark][data-tab=monsters]{--accent:#c9a4ff;--glow:#c9a4ff1f}
+[data-theme=dark][data-tab=prep]{--accent:#7fdcb4;--glow:#7fdcb41f}
+[data-theme=dark][data-tab=rules]{--accent:#ff8fa0;--glow:#ff8fa01f}
+[data-theme=dark][data-tab=vault]{--accent:#8fdce2;--glow:#8fdce21f}
+[data-theme=dark][data-tab=legal]{--accent:#a5cbe0;--glow:#a5cbe01f}
+[data-theme=light][data-tab=campaign]{--accent:#9c2b17;--glow:#9c2b171a}
+[data-theme=light][data-tab=maps]{--accent:#7a5000;--glow:#7a50001a}
+[data-theme=light][data-tab=characters]{--accent:#0c6058;--glow:#0c60581a}
+[data-theme=light][data-tab=sessions]{--accent:#8a4a00;--glow:#8a4a001a}
+[data-theme=light][data-tab=story]{--accent:#a0380c;--glow:#a0380c1a}
+[data-theme=light][data-tab=notes]{--accent:#256042;--glow:#2560421a}
+[data-theme=light][data-tab=world]{--accent:#15588f;--glow:#15588f1a}
+[data-theme=light][data-tab=npcs]{--accent:#446018;--glow:#4460181a}
+[data-theme=light][data-tab=gear]{--accent:#97301f;--glow:#97301f1a}
+[data-theme=light][data-tab=monsters]{--accent:#6a36a6;--glow:#6a36a61a}
+[data-theme=light][data-tab=prep]{--accent:#17614a;--glow:#17614a1a}
+[data-theme=light][data-tab=rules]{--accent:#a31f3d;--glow:#a31f3d1a}
+[data-theme=light][data-tab=vault]{--accent:#17606a;--glow:#17606a1a}
+[data-theme=light][data-tab=legal]{--accent:#2f5a72;--glow:#2f5a721a}
 @media(max-width:51rem){:root{--dock:calc(4.1rem + env(safe-area-inset-bottom));--bar:3rem}}
+/* Between a phone and a wide window the chapters take a row of their own. */
+@media(min-width:51.01rem) and (max-width:76rem){:root{--bar:5.9rem}}

@@ -1,31 +1,39 @@
 /* Layout helpers. Feature markup uses these names. */
 .actions,.split,.check,.row{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
 .split,.row{justify-content:space-between}
+.row{justify-content:flex-start}
+.row>:first-child:not([data-task]){margin-right:auto}
 .split>div:first-child,.row>div:first-child{min-width:0;flex:1 1 8rem}
 .stack{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.95rem}
 .columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--gap);align-items:start}
 .columns>div{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0;align-content:start}
-.columns>div+div{border-left:1px solid var(--line);padding-left:var(--gap)}
 @media(max-width:66rem){
  .columns{grid-template-columns:minmax(0,1fr)}
- .columns>div+div{border:0;padding:0}
 }
 @media(min-width:62.5rem){.columns.pinned{grid-template-columns:minmax(0,1fr) var(--side,36%)}}
 .preview{max-height:28rem;overflow:auto}
 .sheet{max-height:55vh;overflow:auto}
 
-/* A panel is a passage on the page, not a card: a rule above it and a heading. */
-.panel{min-width:0;padding-top:1rem;border-top:var(--double);overflow-wrap:anywhere}
+/* A panel is a framed leaf: fine lines, gold corners, and light falling on it from the painting above. */
+.panel,.frame{
+ min-width:0;padding:.3rem .55rem .5rem;overflow-wrap:anywhere;background:var(--grain),var(--panel) border-box;
+ border:18px solid transparent;border-image:var(--frame) 30/18px;box-shadow:var(--panel-shadow);
+}
+/* A panel inside a panel is only a passage. */
+.panel .panel{border:0;border-top:var(--double);background:none;box-shadow:none;padding:1rem 0 0}
 .panel>h3{margin-bottom:.6rem}
 .panel>.split:first-child{margin-bottom:.4rem}
+.panel>h3{display:flex;align-items:center;gap:.1rem;padding-bottom:.45rem;border-bottom:1px solid var(--line)}
+.panel>.row:first-of-type{border-top:0}
 .panel>p+.actions,.panel>.actions:not(:empty,:first-child){margin-top:.8rem}
 .panel>.actions:empty{display:none}
 .panel h3 .icon{width:1em;height:1em;margin-right:.4em;color:var(--gold);vertical-align:-.12em}
-#page>.panel:first-child,#feature>.panel:first-child,#company .panel:first-child{border-top:0;padding-top:0}
 
 .row{min-width:0;min-height:var(--target);padding-block:.5rem;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row :is(small,strong){display:block}
+.row small{overflow-wrap:normal}
+.row>.quiet:first-child{justify-content:flex-start;padding-inline:0;text-align:start}
 .row strong{font:var(--headline-weight) var(--step1)/1.2 var(--display);font-weight:var(--headline-weight)}
 button.row{width:100%;padding-inline:.5rem;text-align:start;color:var(--ink);border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none}
 button.row>div{display:flex;align-items:baseline;justify-content:space-between;gap:.1rem .7rem;flex-wrap:wrap}
@@ -68,8 +76,8 @@ button.row:hover strong{color:var(--accent)}
 .entry.plain{grid-template-columns:minmax(0,1fr) auto;min-height:3.6rem}
 .entry.plain .about{grid-column:1}
 .entry.plain .figure{grid-column:2}
-.thumb{display:grid;place-items:center;overflow:hidden;width:4.5rem;height:4rem;background:var(--plate-flat);isolation:isolate}
-.thumb img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply}
+.thumb{display:grid;place-items:center;overflow:hidden;width:4.5rem;height:4rem;background:var(--plate-flat);box-shadow:0 0 0 1px var(--plate-edge)}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:var(--focus-at,50% 35%)}
 .thumb.glyph{background:none;border:1px solid var(--line);color:var(--muted)}
 .thumb.glyph .icon{width:2.3rem;height:2.3rem}
 
@@ -134,7 +142,7 @@ button.row:hover strong{color:var(--accent)}
 }
 [data-theme=light] .initial::first-letter{
  padding:.17em .26em .13em;margin:.06em .16em .02em .03em;font-size:3.5em;color:#fff8e4;
- background:linear-gradient(#152a5fd9,#152a5fd9) center/64% 78% no-repeat,url(/art/ornament-initial.webp) center/cover;
+ background:linear-gradient(#7f1a0ed9,#7f1a0ed9) center/64% 78% no-repeat,url(/art/ornament-initial.webp) center/cover;
  box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--seam);
 }
 
@@ -180,7 +188,7 @@ button.row:hover strong{color:var(--accent)}
 
 /* Empty state */
 .blank{display:grid;justify-items:center;gap:.5rem;padding:1.6rem 1rem;text-align:center}
-.blank .plate{width:min(19rem,72vw)}
+.blank .plate{width:min(34rem,84vw);aspect-ratio:16/8}
 .blank h3{margin-top:.5rem}
 .blank p{max-width:42ch;color:var(--muted)}
 .blank .actions{justify-content:center;margin-top:.5rem}
