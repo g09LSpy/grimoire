@@ -1,5 +1,5 @@
 import type {Entry,Monster} from './schema.ts'
-import {modifier} from './calc.ts'
+import {modifier,signed} from './calc.ts'
 import {clean,tidy} from './text.ts'
 import {keep,notableSaves,renderMonster} from './monster-text.ts'
 import {bare,cleanText,titled} from './paste-clean.ts'
@@ -273,6 +273,9 @@ export function pasteMonster(text:string):Pasted{
     }else notes.push('Written in the 2014 layout.')
     if(linked)notes.push('The saving throw of '+count(linked,'entry').replace('entrys','entries')+' was filled in from its text. The older wording is kept beside it.')
   }
+  const wrong=(m.extra??[]).flatMap(x=>/^Printed (\w{3}) modifier$/.exec(x.label)?.[1]??[])
+  if(wrong.length)notes.push('The printed modifier does not fit the score of '+wrong.join(', ')+'. The scores were kept: '+
+    wrong.map(k=>k+' '+m.scores![k as 'STR']+' gives '+signed(modifier(m.scores![k as 'STR']!))).join(', ')+'.')
   const missing=[m.creature?'':'size and type',m.ac===undefined?'Armor Class':'',m.hp===undefined?'hit points':'',m.speeds?'':'speed',
     m.scores&&Object.keys(m.scores).length===6?'':'ability scores',m.cr?'':'Challenge Rating',m.actions?.length?'':'actions'].filter(Boolean)
   if(missing.length)notes.push('Not found in the text: '+missing.join(', ')+'.')

@@ -74,11 +74,14 @@ export function apply(m:Monster,key:Key,label:string,raw:string):boolean{
   switch(key){
     case 'ac':{
       const r=/^(\d{1,2})[,;]? +([^(].*)$/.exec(value)
+      // "1 7" is a number that was copied in two pieces.
+      if(r&&/^\d/.test(r[2]))return false
       return add(r?{ac:Number(r[1]),acNote:r[2]}:readAC(value.replace(/^(\d+)\(/,'$1 (')))
     }
     case 'hp':{
-      const r=/^([\d,]+) ?(\(\d+ ?d ?\d+(?: ?[+-] ?\d+)?\))?(.*)$/i.exec(value)
-      if(!r)return false
+      const r=/^(\d{1,3}(?:[.,]\d{3})+(?!\d)|\d+) ?(\(\d+ ?d ?\d+(?: ?[+-] ?\d+)?\))?(.*)$/i.exec(value)
+      if(!r||/^[\d.,/]/.test(r[3].trim()))return false
+      r[1]=r[1].replace('.','')
       if(r[3].trim())keep(m,'Hit points note',r[3].trim())
       return add(readHP(r[1]+(r[2]?' '+r[2].toLowerCase().replace(/(\d) ?d ?(\d)/,'$1d$2'):'')))
     }
@@ -119,6 +122,9 @@ export function apply(m:Monster,key:Key,label:string,raw:string):boolean{
     }
     case 'xp':return /^[\d,]+$/.test(value)&&add({xp:digits(value)})
     case 'cr':{
+      value=value.replace(/^1 ?\/ ?([248])\b/,'1/$1')
+      // "1 0 (5,900 XP)" is a number that was copied in two pieces.
+      if(/^\d+ \d{1,2}(?![\d,]| ?XP)|^\d+ ?\//.test(value.replace(/^1\/[248]\b/,'')))return false
       const cr=readCR(value.match(/^[\d/.⅛¼½]+/)?.[0].replace(/[.]$/,'')??'')
       if(!cr)return false
       add(cr)
@@ -135,7 +141,8 @@ export function apply(m:Monster,key:Key,label:string,raw:string):boolean{
 }
 
 // ---- The ability table
-type Cell={n:number}|{label:Ability}
+/** `sign`: it was printed with a plus or a minus, so it is not a score. */
+type Cell={n:number,sign?:boolean}|{label:Ability}
 const other=/^(?:mod|mods|modifier|save|saves|saving throws?|score|scores|ability|abilities|ability scores?)$/i
 /** The labels and numbers of a line, or undefined when it holds anything else. */
 export function tableCells(line:string):Cell[]|undefined{
@@ -146,7 +153,7 @@ export function tableCells(line:string):Cell[]|undefined{
   for(const word of s.split(' ').filter(Boolean)){
     const key=ability(word)
     if(key)found.push({label:key})
-    else if(/^[+-]?\d{1,2}$/.test(word))found.push({n:Number(word)})
+    else if(/^[+-]?\d{1,2}$/.test(word))found.push(/^[+-]/.test(word)?{n:Number(word),sign:true}:{n:Number(word)})
     else if(!other.test(word))return
   }
   return found
@@ -156,20 +163,24 @@ export const startsTable=(line:string)=>tableHead.test(line)&&!!tableCells(line)
 /** Reads scores, modifiers and saves from the many orders in which a table is copied. */
 export function readTable(cells:Cell[],m:Monster):boolean{
   const scores:Scores={},mods:Scores={},saves:Scores={}
-  let labels:Ability[]=[],run:number[]=[],good=true
+  let labels:Ability[]=[],run:{n:number,sign?:boolean}[]=[],good=true
   const place=()=>{
     const k=labels.length,per=run.length/k
     if(!k||![1,2,3].includes(per)){good=false;return}
-    const across=k===1||per>1&&modifier(run[0])===run[1]&&modifier(run[per])===run[per+1]
+    const at=(across:boolean,i:number,part:number)=>run[across?i*per+part:part*k+i]
+    // Scores have no sign and modifiers do. That decides the order, even when a printed modifier is wrong.
+    const fit=(across:boolean)=>per<2?0:labels.reduce((n,_,i)=>n+Number(!at(across,i,0).sign)+Number(!!at(across,i,1).sign)+
+      Number(modifier(at(across,i,0).n)===at(across,i,1).n),0)
+    const across=k===1||fit(true)>fit(false)
     labels.forEach((key,i)=>{
-      const value=(part:number)=>across?run[i*per+part]:run[part*k+i]
+      const value=(part:number)=>at(across,i,part).n
       scores[key]=value(0)
       if(per>1)mods[key]=value(1)
       if(per>2)saves[key]=value(2)
     })
   }
   for(const cell of cells){
-    if('n' in cell){run.push(cell.n);continue}
+    if('n' in cell){run.push(cell);continue}
     if(run.length){place();labels=[];run=[]}
     labels.push(cell.label)
   }

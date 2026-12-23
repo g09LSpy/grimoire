@@ -660,3 +660,27 @@ test('two official monsters pasted together give the first one unchanged',()=>{
     assert.match(extra.find(x=>x.label==='Second stat block').text,/^.+\n/)
   }
 })
+
+const goat=({ac='13',hp='22 (4d8 + 4)',cr='1/2 (XP 100; PB +2)',table='STR 14 +2 +2 DEX 15 +2 +2 CON 12 +1 +1 INT 3 −4 −4 WIS 12 +1 +1 CHA 7 −2 −2'}={})=>
+  `Cliff Goat\nMedium Beast, Unaligned\nAC ${ac}\nHP ${hp}\nSpeed 40 ft.\n${table}\nCR ${cr}\nActions\nRam. Melee Attack Roll: +4, reach 5 ft. Hit: 7 (2d4 + 2) Bludgeoning damage.`
+test('a wrong printed modifier does not move the scores, and is pointed out',()=>{
+  const scores=[18,14,16,10,12,8],names=keys.join(' ')
+  for(const table of [names+'\n18 (+5) 14 (+2) 16 (+3) 10 (+0) 12 (+1) 8 (-1)',names+'\n18 14 16 10 12 8\n+5 +2 +3 +0 +1 -1',
+    names+'\n18 +5 +5 14 +2 +2 16 +3 +3 10 +0 +0 12 +1 +1 8 -1 -1']){
+    const {brew,notes}=pasteMonster(goat({table}))
+    assert.deepEqual(keys.map(k=>brew.scores[k]),scores,table)
+    assert.ok(notes.some(n=>n.includes('does not fit the score of STR')&&n.includes('STR 18 gives +4')),notes.join())
+  }
+  assert.ok(!pasteMonster(goat()).notes.some(n=>n.includes('does not fit')))
+})
+test('a number that was copied in pieces is read right or left open, never cut short',()=>{
+  assert.equal(pasteMonster(goat({cr:'1 /2 (XP 100)'})).brew.cr,'1/2')
+  assert.equal(pasteMonster(goat({hp:'1.250 (100d20 + 200)'})).brew.hp,1250)
+  assert.equal(pasteMonster(goat({hp:'1,250'})).brew.hp,1250)
+  assert.equal(pasteMonster(goat({cr:'5 1,800 XP'})).brew.cr,'5')
+  for(const [field,value] of [['hp','1 36 (16d10 + 48)'],['ac','1 7'],['cr','1 0 (XP 5,900)']]){
+    const {brew,unread,notes}=pasteMonster(goat({[field]:value}))
+    assert.equal(brew[field],undefined,field)
+    assert.ok(unread.some(l=>l.includes(value))&&notes.some(n=>n.startsWith('Not found')),field)
+  }
+})
