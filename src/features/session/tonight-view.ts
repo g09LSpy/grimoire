@@ -1,8 +1,8 @@
 // The one page to keep open while playing: what is planned, who is there, and a line to write in.
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {sceneFor} from '../../ui/art.ts'
 import {icon,plateFigure} from '../../ui/components.ts'
+import {sceneOf} from '../campaign/ui.ts'
 import {dossier} from '../campaign/engine.ts'
 import {encounter,eve,face,link,linked,lostView,nobody,part,partyOf,plain,steps,tableOptions,tick,type Scene} from './parts.ts'
 import {absentOf,eventsOf,field,inPlay,lastSession,planned,secretsOf} from './plan.ts'
@@ -18,7 +18,7 @@ function scenes(s:Scene){
   const rows=planned(s.row,s.rows,'scenes')
   if(!rows.length)return nobody('No scenes are planned. Add some under Prepare, or play it by ear.')
   return `<ol class="scenes">${rows.map(r=>{
-    const place=plain(String(r.fields.Location||r.fields.Place||''),60),art=sceneFor([r.title,place,...r.tags].join(' '))
+    const place=plain(String(r.fields.Location||r.fields.Place||''),60),art=sceneOf(r,[r.title,place,...r.tags].join(' '))
     return `<li class="scene"${r.fields.done?' data-done':''}>${plateFigure(art,'framed',false)}<h3>${link(r)}</h3>${place?`<p class="place">${e(place)}</p>`:''}${r.body?`<p>${e(plain(r.body,220))}</p>`:''}${tick('scene',r.id,'Played',!!r.fields.done)}</li>`}).join('')}</ol>`
 }
 function party(s:Scene){

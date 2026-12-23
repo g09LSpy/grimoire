@@ -2,13 +2,14 @@
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {links,dossier,type Link} from './engine.ts'
+import {isPicture} from '../library/pictures.ts'
 import {button,open,options,q} from './ui.ts'
 
 const roleNames=['Related','Parent','Prerequisite','Member of','Located in','Leader','Ally','Enemy','Ruler','Quest giver',
   'Objective','Planned','Appears in','Reward','Stat block','Map','Active arc','Bookmark']
 
 export function relationSection(r:Row,rows:Row[]){
-  const targets=rows.filter(x=>x.id!==r.id)
+  const targets=rows.filter(x=>x.id!==r.id&&!isPicture(x))
     .map(x=>`<option value="${e(x.id)}">${e(x.kind)} · ${e(x.title)}</option>`).join('')
   return `<details><summary>Relationships · ${links(r).length}</summary><div class="stack">
     <select data-choice aria-label="Relationship" id="relation-role">${options(roleNames)}</select>

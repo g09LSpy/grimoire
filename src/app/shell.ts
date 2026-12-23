@@ -1,7 +1,8 @@
 // The frame around every page: chapters, header, page mount, now-playing bar, theme and motion.
 // It only draws what it is given; it reads no records and knows no page.
 import {escape as e} from '../core/journal.ts'
-import {headerFor} from '../ui/art.ts'
+import {headerFor,isReplaced,plate} from '../ui/art.ts'
+import {artKey} from '../features/pictures/own.ts'
 import {dock,pageHeader,topBar,type Chapter,type PageHeader} from '../ui/components.ts'
 import {$,btn,icon} from './markup.ts'
 import {tabs} from './tabs.ts'
@@ -68,17 +69,26 @@ function showCurrent(){
   else if(at.right>box.right)nav.scrollLeft+=at.right-box.right
 }
 
+/** The ornaments are drawn by the style sheets, which take the DM's own picture from here. */
+function dress(){
+  for(const [id,name] of [['ornament-border','--ornament'],['ornament-initial','--initial']]){
+    if(isReplaced(id))document.body.style.setProperty(name,`url("${plate(id)!.file}")`)
+    else document.body.style.removeProperty(name)
+  }
+}
+
 export function paintFrame(frame:Frame){
-  const {current}=frame, back=rememberFocus(), moved=shown!==''&&shown!==current
+  const {current}=frame, cover=headerFor(current), back=rememberFocus(), moved=shown!==''&&shown!==current
   shown=current
   document.body.dataset.tab=current.toLowerCase()
   document.title=current+' • Grimoire'
   $('#shell').innerHTML=`<a class="skip" href="#page" data-shell="skip">Skip to the page</a>
     ${topBar(chapters,current,tools())}
-    <main>${pageHeader({title:tabs[current]?.title??current,lede:tabs[current]?.lede,plate:headerFor(current),...frame.header})}
+    <main>${pageHeader({title:tabs[current]?.title??current,lede:tabs[current]?.lede,plate:cover,cornerHtml:cover?btn('picture',icon('picture')+'<span class="sr">Change the picture of this chapter</span>',artKey(cover.id),'quiet change-picture'):'',...frame.header})}
     <div id="page" tabindex="-1">${frame.page}</div>
     ${nowBar(frame)}</main>${dock(chapters,current,firstChapters)}`
   showCurrent()
+  dress()
   $('[data-action="theme"]').setAttribute('aria-label','Switch theme')
   $('[data-action="theme"]').title='Switch theme'
   watchBar()

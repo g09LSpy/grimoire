@@ -2,6 +2,7 @@
 import type {Context} from '../../core/context.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {pictureUrl} from '../../ui/picture.ts'
+import {plateOf} from '../campaign/ui.ts'
 import {pictureRows} from './pictures.ts'
 import type {Item} from './data.ts'
 import {craftReferences,groupsFor,recipeItems,shelfItems} from './lists.ts'
@@ -27,11 +28,13 @@ export async function openShelf({tab,records,assets}:Context){
   const find=(id:string):Item=>byId.get(id)!
   const blobs=new Map(assets.map(a=>[a.id,a.blob]))
   /** The picture the DM gave an entry. */
-  const pictures=pictureRows(tab==='Rules'?[]:records)
-  const imageOf=(x:Item)=>(x.custom?rowsById:pictures).get(x.id)?.imageId
-  const picture=(x:Item)=>pictureUrl(blobs.get(imageOf(x)??''))
+  const pictures=pictureRows(records)
+  const chosen=(x:Item)=>(x.custom?rowsById:pictures).get(x.id)
+  /** The painting of the app that the DM chose for it. */
+  const plateFor=(x:Item)=>{const r=chosen(x);return r&&plateOf(r)}
+  const picture=(x:Item)=>pictureUrl(blobs.get(chosen(x)?.imageId??''))??plateFor(x)?.file
   return {
-    records,picture,tab,monster:tab==='Monsters',gear:tab==='Gear',kind,groups,rows,row,find,
+    records,picture,plateFor,tab,monster:tab==='Monsters',gear:tab==='Gear',kind,groups,rows,row,find,
     heroes,recipes,campaign,favourites,used,items,craftRules
   }
 }

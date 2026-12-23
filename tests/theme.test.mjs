@@ -77,7 +77,7 @@ test('stylesheets use only variables that exist and files that are bundled',()=>
   const all=allCss()
   const defined=new Set([...all.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m=>m[1]))
   // Set from script or markup at run time.
-  for(const name of ['--side','--bar-height','--focus-at','--studio-width','--thumb'])defined.add(name)
+  for(const name of ['--side','--bar-height','--focus-at','--studio-width','--thumb','--initial','--shape'])defined.add(name)
   for(const [,name] of all.matchAll(/var\((--[a-z0-9-]+)/g))assert.ok(defined.has(name),name)
   for(const [,path] of all.matchAll(/url\((\/[^)]+)\)/g))assert.ok(fs.existsSync('public'+path),path)
   assert.doesNotMatch(all,/https?:\/\/(?!www\.w3\.org)/)

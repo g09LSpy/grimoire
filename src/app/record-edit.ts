@@ -37,7 +37,8 @@ function form(kind:string,r:Row,fields:string[]){
     input('field'+i,e(k),r.fields[k],inputHints(kind,k))).join('')
   const done=['Prep','Quests'].includes(kind)
     ?`<label><input type="checkbox" id="done" ${r.fields.done?'checked':''}>Resolved</label>`:''
-  const portrait=['NPCs','Characters','Places','Notes'].includes(kind)
+  // The picture of a map is its old drawing.
+  const portrait=kind!=='Atlas'
     ?'<label>Portrait or image<input type="file" id="portrait" accept="image/png,image/jpeg,image/webp"></label>':''
   const structured=!!typeOfRow(r)
   return (structured?guided(r):input('title','Name',r.title,'required autofocus maxlength="600"'))+
@@ -72,6 +73,11 @@ async function save(kind:string,r:Row,fields:string[],existing?:Row){
   tools.readExtras(r,values,state.vault.records)
   const file=chosenPortrait()
   const imageId=file?crypto.randomUUID():r.imageId
+  // What was chosen before would stay in front of the new picture.
+  if(file){
+    delete values.face
+    if(values.hero&&typeof values.hero==='object')values.hero={...values.hero,portrait:''}
+  }
   const changes={
     imageId,
     fields:values,

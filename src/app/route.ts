@@ -38,7 +38,7 @@ function onPop(ev:PopStateEvent){
   if(ev.state===null)history.replaceState({place:++place},'')
   const stay=()=>{returning=true;history.go(place-next)}
   // A window of a chapter closes before the page behind it changes.
-  const over=document.querySelector<HTMLDialogElement>('dialog.gear-window[open]')
+  const over=[...document.querySelectorAll<HTMLDialogElement>('dialog:is(.gear-window,.picture-window,#faces)[open]')].at(-1)
   if(over){
     over.close()
     if(ev.state!==null&&next!==place)stay()

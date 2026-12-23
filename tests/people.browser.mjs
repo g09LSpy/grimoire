@@ -68,7 +68,7 @@ const records=()=>p.evaluate(()=>new Promise((resolve,reject)=>{
 }))
 const stored=async title=>(await records()).find(r=>r.title===title)
 const base=()=>[entry('Campaign','The Salt Road','',{Location:'Harbour of Vell'}),
-  entry('NPCs','Oda Brand','Keeps the ferry and every secret on it.',{Species:'Human',dossier:{Secrets:'She sold the bell.'}}),
+  entry('NPCs','Oda Brand','Keeps the ferry and every secret on it.',{Species:'Human',dossier:{Secrets:'She sold the bell of Zwarrow.'}}),
   entry('NPCs','Reed','',{Species:'Elf',dossier:{Status:'Missing'}}),
   entry('Characters','Mira Vane'),entry('Places','The salt chapel'),entry('Factions','The Tide Court'),
   entry('Sessions','Session 7: The toll','',{dossier:{Stage:'Planning'}})]
@@ -222,6 +222,7 @@ async function saving(){
   await field('name').fill('Pell Quarry')
   await npc('faces')
   await p.locator('#faces [name=own]').setInputFiles(await own())
+  await p.locator('[data-frame=keep]').click()
   await p.locator('#faces').waitFor({state:'detached'})
   assert.match(await face(),/^(blob|data):/)
   await npc('save')
@@ -294,6 +295,7 @@ async function careful(){
   await said('is changed')
   await npc('faces')
   await p.locator('#faces [name=own]').setInputFiles(await own())
+  await p.locator('[data-frame=keep]').click()
   await p.waitForFunction(()=>/^(blob|data):/.test(document.querySelector('.sitter img')?.src))
   const row=await stored('Reed')
   assert.ok(row.imageId&&!row.fields.face)
@@ -361,7 +363,7 @@ async function gaps(){
   await npc('fill')
   await view('meet')
   assert.ok(await at('lock','secret').getAttribute('aria-pressed')==='true')
-  assert.equal(await field('secret').inputValue(),'She sold the bell.')
+  assert.equal(await field('secret').inputValue(),'She sold the bell of Zwarrow.')
   await touchable('Filling the gaps')
   await shot('gaps')
   await npc('leave')
@@ -372,7 +374,7 @@ async function gaps(){
   await npc('save')
   await view('person')
   const now=await stored('Oda Brand')
-  assert.deepEqual([now.body,now.fields.Species,now.fields.dossier.Secrets,now.fields.dossier.Status],[old.body,'Human','She sold the bell.',undefined])
+  assert.deepEqual([now.body,now.fields.Species,now.fields.dossier.Secrets,now.fields.dossier.Status],[old.body,'Human','She sold the bell of Zwarrow.',undefined])
   assert.ok(now.fields.dossier.Dialogue)
 }
 async function wall(){
@@ -382,7 +384,7 @@ async function wall(){
   await shot('wall')
   const names=()=>p.locator('#crowd .name').allTextContents(),search=p.locator('[name=q]')
   await search.click()
-  await p.keyboard.type('sold the bell')
+  await p.keyboard.type('sold the bell of zwarrow')
   assert.deepEqual(await names(),['Oda Brand'])
   await npc('clear')
   if(isPhone())await p.locator('.filters summary').click()

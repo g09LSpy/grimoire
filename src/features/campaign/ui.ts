@@ -1,6 +1,6 @@
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {plate} from '../../ui/art.ts'
+import {ownPlate,plate,sceneFor} from '../../ui/art.ts'
 import {pictureUrl,savedPortrait} from '../../ui/picture.ts'
 import {bridge} from '../characters/tracker-bridge.ts'
 
@@ -18,3 +18,10 @@ export const plateOf=(r:Row)=>{
 /** The entry's own picture: the portrait of its character sheet, the image attached to it, or the portrait chosen for it. */
 export const pictureOf=(r:Row)=>
   savedPortrait((r.fields.hero as {portrait?:unknown}|undefined)?.portrait)??(r.imageId?pictureUrl(bridge.picture(r.imageId)):plateOf(r)?.file)
+
+/** The picture over a scene or a place: the entry's own, or one of the app that suits the words. */
+export const sceneOf=(r:Row|undefined,words:string)=>{
+  const src=r&&pictureOf(r)
+  // A painting of the app keeps its painter.
+  return !src?sceneFor(words):src===plateOf(r)?.file?plateOf(r):ownPlate(src,r.title)
+}

@@ -1,8 +1,9 @@
 // The campaign dashboard.
 import {escape as e,display} from '../core/journal.ts'
 import type {VaultRecord as Row} from '../sync/vault.ts'
-import {classPortrait,emptyFor,sceneFor} from '../ui/art.ts'
-import {pictureUrl,savedPortrait} from '../ui/picture.ts'
+import {classPortrait,emptyFor} from '../ui/art.ts'
+import {pictureOf,sceneOf} from '../features/campaign/ui.ts'
+import {isPicture} from '../features/library/pictures.ts'
 import {emptyState,plateFigure,sectionHead,type PageHeader} from '../ui/components.ts'
 import {add,btn,icon,panel} from './markup.ts'
 import {state,all,campaign} from './state.ts'
@@ -78,7 +79,7 @@ function scenes(evening?:Row){
   if(!rows.length)return ''
   const card=(r:Row)=>{
     const place=lines(r.fields.Location||r.fields.Place,60)
-    const art=sceneFor([r.title,place,...r.tags].join(' '))
+    const art=sceneOf(r,[r.title,place,...r.tags].join(' '))
     return `<li class="scene">${plateFigure(art,'framed',false)}<h3>${btn('open',e(r.title||'Untitled'),r.id,'quiet')}</h3>`+
       `${place?`<p class="place">${e(place)}</p>`:''}<p>${e(lines(r.body))}</p></li>`
   }
@@ -90,7 +91,7 @@ function hero(r:Row){
   const calling=build?.levels?.[0]||String(r.fields.Class||'')
   const about=[build?.species||r.fields.Species,calling,build?.levels?.length?'level '+build.levels.length:''].filter(Boolean).join(' · ')
   const art=classPortrait(calling)
-  const own=savedPortrait(build?.portrait)??pictureUrl(state.vault.assets.find(a=>a.id===r.imageId)?.blob)
+  const own=pictureOf(r)
   const face=own||art?`<img src="${e(own??art!.file)}" alt="" loading="lazy">`:e((r.title||'?').slice(0,1))
   return `<li><div class="portrait" aria-hidden="true">${face}</div><div><h3>${btn('open',e(r.title||'Untitled'),r.id,'quiet')}</h3>`+
     `<p class="kind">${e(about||'Character')}</p></div></li>`
@@ -105,11 +106,11 @@ function party(){
 
 export function home(){
   const c=campaign(),f=c?.fields||{}
-  if(!c&&!state.vault.records.length)return emptyState({
+  if(!c&&state.vault.records.every(isPicture))return emptyState({
     title:'No campaign yet', text:'Start one above, or bring in the notes you already have. Everything can be undone from the vault.',
     plate:emptyFor('Campaign')
   })
-  const where=sceneFor(String(f.Location||''))
+  const here=String(f.Location||''),where=sceneOf(all('Places').find(r=>r.title.trim().toLowerCase()===here.trim().toLowerCase()),here)
   const whereabouts=`${plateFigure(where,'framed',false)}<p>${text(f.Location,'The party has yet to set out.')}</p>`+
     `<div class="actions">${btn('go','Open maps','Maps')}</div>`
   const location=panel('Party location',whereabouts,'maps')

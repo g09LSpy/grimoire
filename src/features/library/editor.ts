@@ -21,7 +21,6 @@ import {estimateView} from './estimate-view.ts'
 import {bindKeys} from './keys.ts'
 import {price} from './ui.ts'
 import {pasteDraft,pasteView} from './paste-view.ts'
-import {pictureChange,readPicture} from './pictures.ts'
 import {makeRollable,rollInto,tray,trayView,type Mode,type Roll} from './stat-rolls.ts'
 
 export {lookup} from './lists.ts'
@@ -278,17 +277,6 @@ export async function mount(ctx:Context,beside?:Beside){
     await save([row],(count>1?count+' × ':'')+x.title+(prep?' joined '+row.title:' ready to fight'))
     await ctx.fight(row.id)
   }
-  async function setPicture(box:HTMLInputElement){
-    const file=box.files?.[0],x=find(box.dataset.key??'')
-    if(!file||!x)return
-    try{
-      const asset=await readPicture(file)
-      // Reading a large picture takes a moment, and the DM may have started something else.
-      if(!root.querySelector('.library')||busy||document.querySelector('dialog[open]'))
-        throw Error('The picture of '+x.title+' was not saved, because something else was opened. Add it again.')
-      await save(pictureChange(ctx.records,x,asset.id),'Your picture of '+x.title+' is saved',[asset])
-    }finally{box.value=''}
-  }
   function dice(roll:Roll){
     const x=find(place.shown??'')
     rollInto(tray,x?.title??'',roll)
@@ -394,7 +382,6 @@ export async function mount(ctx:Context,beside?:Beside){
       case 'paste':paste();break
       case 'quick-fight':return fight(x,1,runningFight(shelf.rows('Prep')))
       case 'fight':return fight(x,countOf(val('count')),val('prep')?shelf.row(val('prep')):undefined)
-      case 'unpicture':return save(pictureChange(ctx.records,x),'The picture of '+x.title+' is removed')
       case 'dice':dice(JSON.parse(id));break
       case 'dice-mode':tray.mode=id as Mode;drawTray();break
       case 'dice-critical':tray.critical=!tray.critical;drawTray();break
@@ -428,7 +415,6 @@ export async function mount(ctx:Context,beside?:Beside){
         $<HTMLInputElement>('[name=amount]').value=price(s.worth??worthOf(x,s.as))
       }
       if(box.closest('.combat')&&(box.name==='count'||box.name==='prep'))place[box.name]=box.value
-      if(box.name==='picture')void setPicture(box).catch(report)
     }
     bindKeys(root,{open:id=>view(find(id)),star:id=>{if(shelf.campaign&&items.includes(find(id)))void act('star',id).catch(report)},shown:()=>place.shown,wide,
       close:()=>{if(ctx.entry())ctx.back()}})
@@ -457,8 +443,7 @@ export async function mount(ctx:Context,beside?:Beside){
     browse(back)
     // A save draws the chapter again. The button that was used keeps the focus.
     if(back&&held){
-      const same=held.op?'[data-lib="'+held.op+'"][data-key="'+CSS.escape(held.key??'')+'"]':'[name=picture]'
-      root.querySelector<HTMLElement>(same)?.focus({preventScroll:true})
+      root.querySelector<HTMLElement>('[data-lib="'+held.op+'"][data-key="'+CSS.escape(held.key??'')+'"]')?.focus({preventScroll:true})
     }
     place.held=undefined
   }

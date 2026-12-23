@@ -4,12 +4,14 @@ import * as tools from '../features/campaign/editor.ts'
 import {plateOf} from '../features/campaign/ui.ts'
 import {bridge} from '../features/characters/tracker-bridge.ts'
 import * as storage from '../sync/storage.ts'
-import type {VaultRecord as Row} from '../sync/vault.ts'
+import type {Asset,VaultRecord as Row} from '../sync/vault.ts'
 import {change,commit,put} from './changes.ts'
 import {showStatus} from './chapter.ts'
 import {askDiscard,changedDialog,closeDialog,dialog,error,modal,notify,requestClose} from './dialog.ts'
 import {chooseSelection,confirmRestore,downloadOriginal,pack} from './exports.ts'
 import {hooks} from './hooks.ts'
+import {changePicture,ownBlob} from './pictures.ts'
+import {vaultPart} from './vault-page.ts'
 import {wizard} from './import.ts'
 import {edit,editGuided} from './record-edit.ts'
 import {imageOf,show} from './record-show.ts'
@@ -44,7 +46,13 @@ bridge.saveRows=async(changes,added=[])=>{
 bridge.saveQuietly=(id,tracked)=>bridge.saveRows([{id,change:tracked}])
 bridge.vault=storage.place
 bridge.notify=notify
-bridge.picture=id=>id?state.vault.assets.find(a=>a.id===id)?.blob:undefined
+// Lists ask for hundreds of pictures at a time, so they are looked up in a map that lasts until the next save.
+let held:{assets?:Asset[],blobs:Map<string,Blob>}={blobs:new Map()}
+bridge.picture=id=>{
+  const {assets}=state.vault
+  if(held.assets!==assets)held={assets,blobs:new Map(assets.map(a=>[a.id,a.blob]))}
+  return id?held.blobs.get(id):undefined
+}
 
 async function addPicture(r:Row){
   show(await put(await tools.addUnderlay(r,imageOf(r))))
@@ -52,7 +60,7 @@ async function addPicture(r:Row){
 
 async function handout(r:Row){
   closeDialog()
-  const image=imageOf(r),face=plateOf(r)
+  const face=plateOf(r),image=imageOf(r)??(face?.own?ownBlob(face):undefined)
   if(image||!face)return tools.openHandout(r,image)
   // The licences of these portraits ask that the painter is named wherever they are shown.
   const picture=await fetch(face.file).then(x=>x.ok?x.blob():undefined).catch(()=>undefined)
@@ -105,6 +113,8 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'session':state.focus=id;state.current='Sessions';state.page=0;closeDialog();window.scrollTo(0,0);break
     // A shop or a kept treasure, in Gear.
     case 'trade':state.focus=id;state.current='Gear';state.page=0;closeDialog();window.scrollTo(0,0);break
+    case 'picture':return changePicture(id)
+    case 'vault-part':vaultPart(id);state.current='Vault';state.page=0;closeDialog();window.scrollTo(0,0);break
     case 'underlay':return addPicture(r)
     case 'handout':return handout(r)
     case 'details':return edit(r.kind,r,true)
@@ -114,7 +124,7 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'go':
       // The chapter's own button leads to its list.
       if(id===state.current)history.replaceState({place:history.state?.place},'')
-      state.current=id;state.page=0;showStatus('');closeDialog();window.scrollTo(0,0);break
+      state.current=id;state.page=0;showStatus('');vaultPart('');closeDialog();window.scrollTo(0,0);break
     case 'next':state.page++;break
     case 'back':state.page--;break
     case 'search':return palette()
