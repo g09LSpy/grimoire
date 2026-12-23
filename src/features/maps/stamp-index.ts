@@ -71,6 +71,7 @@ export const stampRows:StampRow[]=[
   ["chair","Chair","Furniture","top",0.7,1,"seat stool tavern top","treasure-01"],
   ["table","Long table","Furniture","top",3,2,"feast tavern hall bench top","treasure-01"],
   ["roundtable","Round table","Furniture","top",2,2,"tavern chairs inn top","treasure-01"],
+  ["tabletop","Table without chairs","Furniture","top",1.3,1,"tavern round inn top","treasure-01"],
   ["bed","Bed","Furniture","top",2,2,"bedroom inn sleep top","treasure-01"],
   ["bookshelf","Bookcase","Furniture","top",1.6,2,"library books study wizard top","treasure-01"],
   ["desk","Desk","Furniture","top",1.6,1,"study wizard scholar map top","treasure-01"],

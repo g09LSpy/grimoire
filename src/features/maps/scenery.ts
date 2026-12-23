@@ -17,7 +17,7 @@ const families:Record<string,string>={
   temple:'temple',windmill:'windmill',lighthouse:'lighthouse',ruin:'ruin',ship:'ship',tavern:'inn',shrine:'chapel',house:'cottage',
   // Seen from above, for rooms and battle maps
   'dead':'deadtop','oak':'canopy','birch':'canopy','cedar':'pinetop:2','fir':'pinetop:2',
-  well:'well',statue:'statue',stall:'stall',barrel:'barrel',keg:'barrel',rug:'rug',chair:'chair',table:'desk',
+  well:'well',statue:'statue',stall:'stall',barrel:'barrel',keg:'barrel',rug:'rug:1',chair:'chair',table:'tabletop',
   bookshelf:'bookshelf',rack:'rack',bed:'bed',cot:'bed',chest:'chest',crate:'crate',cauldron:'cauldron',stove:'hearth',throne:'throne',
   altar:'altar',coffin:'sarcophagus',anvil:'anvil',cage:'cage',trap:'trap',mushrooms:'mushrooms',rock:'boulder',wagon:'cart',
   crystal:'crystals',portal:'circle',fountain:'fountain',brazier:'brazier'

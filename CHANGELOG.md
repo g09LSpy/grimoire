@@ -4,7 +4,7 @@
 
 Before you update, export a full pack in Vault. Every map you have opens as it is. 0.15.0 and older open maps from this version too, and show the older drawings in place of the painted stamps, grounds and brush tips. They show no stamp for a picture of your own.
 
-- **198 painted stamps** in 93 kinds: mountains, trees, buildings and ships for maps of the land, and furniture, storage, dungeon and camp pieces seen from above for battle maps. The 3,200 drawn stamps are still there, after the painted ones.
+- **199 painted stamps** in 94 kinds: mountains, trees, buildings and ships for maps of the land, and furniture, storage, dungeon and camp pieces seen from above for battle maps. The 3,200 drawn stamps are still there, after the painted ones.
 - **Twelve brushes**: round, square, airbrush, rough edge, watercolour, ink pen, dry brush, chalk, spray, hatching, leaves and pebbles. Each button shows its own stroke, and the stroke is shown in its real shape while you draw. Land and erasers use the brushes that suit them.
 - **20 painted grounds**, from grass and snow to flagstones and lava, for brushes, fills, land and rooms.
 - **Your own pictures as stamp or as ground.** Frame a picture first, or add many at once under **My pictures**. A map carries a copy of the pictures it uses, so it looks the same on another device and after you remove the picture from your list. Your pictures are kept at up to 512 pixels instead of 256.

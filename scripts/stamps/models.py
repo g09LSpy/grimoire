@@ -340,9 +340,9 @@ def dead_tree(b, x=0, y=0, s=1., flat=False, tone=None):
         q = p + d * length
         b.beam(p, q, r, skin, 7, r * .62)
         if depth:
-            for _ in range(b.r.choice((2, 3))):
+            for _ in range(b.r.choice((2, 3)) if flat else 3):
                 e = d + b.n.normal(size=3) * .62 + np.array((0, 0, .0 if flat else .18))
-                e[2] = e[2] if flat else max(e[2], .12)
+                e[2] = e[2] if flat else max(e[2], .35)
                 limb(q, e / np.linalg.norm(e), length * b.r.uniform(.58, .8), r * .6, depth - 1)
     if flat:
         for i in range(6):
@@ -951,17 +951,21 @@ def pinetop(b):
             a = TAU * (i + b.r.uniform(-.3, .3)) / count + t
             k, w = r * b.r.uniform(.8, 1.1), .12 * (1.1 - .5 * u)
             d, e = np.array((math.cos(a), math.sin(a), 0)), np.array((-math.sin(a), math.cos(a), 0))
-            root, tip = np.array((0, 0, .3 + u * 1.6)), d * k + np.array((0, 0, .1 + u * 1.45))
+            root, tip = np.array((0, 0, .3 + u * 1.28)), d * k + np.array((0, 0, .1 + u * 1.45))
             for g in np.linspace(.03, 1, 8):
                 c, j = root + (tip - root) * g, len(v)
                 s = w * (1.3 - g * .7)
                 v += [c - d * .07, c + e * s + d * .05, c + d * .1, c - e * s + d * .05]
                 f.append((j, j + 1, j + 2, j + 3))
                 sh += [(.38 + .75 * u) * b.r.uniform(.75, 1.2)] * 4
+    # The tip: without it the needles leave a dark hole in the middle.
+    j = len(v)
+    v += [np.array((.1 * math.cos(TAU * i / 7), .1 * math.sin(TAU * i / 7), 1.72)) for i in range(7)]
+    f.append(tuple(range(j, j + 7)))
+    sh += [1.15] * 7
     snow = b.seed % 3 == 2
     b.mesh(v, f, leaf(*(('#eef4f8', '#a9c0c4') if snow else DEEP)), shade=np.array(sh))
-    b.lathe((0, 0, .1), [(.6, 0), (.05, 1.6)], mat('noise', *DEEP), sides=12)
-    b.foliage([(0, 0, 1.72, .07)], leaf(*(('#eef4f8', '#a9c0c4') if snow else DEEP)), .05, 60)
+    b.lathe((0, 0, .1), [(.6, 0), (.05, 1.42)], mat('noise', *DEEP), sides=12)
 
 
 @stamp('deadtop', 'Dead tree from above', 'Outdoors', 'top', 2.5, 2, 'bare haunted top battle', crease=.9)
@@ -1257,6 +1261,16 @@ def roundtable(b):
     if n == 3:
         for i in range(5):
             b.box((.1 + i * .035, -.16 + i * .02, .45 + i * .002), (.05, .075, .003), bone(), i * .3, bevel=0)
+
+
+@stamp('tabletop', 'Table without chairs', 'Furniture', 'top', 1.3, 1, 'tavern round inn top')
+def tabletop(b):
+    b.cyl((0, 0, 0), .08, .4, dark())
+    b.cyl((0, 0, .4), .45, .05, planks(), sides=40)
+    for i in range(3):
+        a = TAU * i / 3 + .7
+        mug(b, .3 * math.cos(a), .3 * math.sin(a), .45)
+    candle(b, 0, 0, .45)
 
 
 @stamp('bed', 'Bed', 'Furniture', 'top', 2, 2, 'bedroom inn sleep top')
