@@ -18,9 +18,9 @@ Before you update, export a full pack in Vault. The first start makes a full cop
 - Tables roll, also through linked tables. An encounter keeps its own copy of a creature and tells you when the library entry has changed.
 
 **At the table, moved from the old workbench**
-- The character sheet tracks Hit Points, spell slots, Pact Magic, Hit Dice, death saves, Inspiration, Exhaustion, conditions and your own counters. Short and Long Rest show what will change before you apply it, and there is an Undo.
+- The character sheet tracks Hit Points, spell slots, Pact Magic, Hit Dice, death saves, Inspiration, Exhaustion, conditions and your own counters. Short and Long Rest show what will change before you apply it, and there is an Undo. Death saves are labelled as successes and failures.
 - Rebuild an imported workbench character as a full sheet. The original fields stay on the entry.
-- Filter chapters by status, place, faction and more. Gear & coin adds up what everyone carries. Prep adds up print time and cost. Any entry can become a player handout, with a preview first.
+- Filter chapters by status, place, faction and more. Gear & coin adds up what everyone carries. Prep adds up print time and cost. Any entry can become a player handout, with a preview first. Printing an entry leaves out its status, tags, private notes and history.
 - An old map picture lies under the converted map as a private layer.
 - Bringing in the same journal again no longer adds everything twice: known entries start unticked.
 
@@ -29,6 +29,13 @@ Before you update, export a full pack in Vault. The first start makes a full cop
 - Small changes, such as ticking a task or tracking damage, share one recovery snapshot for ten minutes. They no longer push the restore point you need out of the last twenty. In a Windows data folder every save is still a revision of its own.
 - Vaults and packs carry a format number. Data from a newer Grimoire is refused instead of misread. 0.7.0 still opens vaults and packs from this version.
 - Imported separate copies keep their links to each other, running fights and map tokens included.
+- Fixed: after importing a pack with older versions of an entry, every export and the integrity check failed. A vault that already has this problem exports again, with nothing lost.
+- Damage and spell slots you just tapped are saved before you leave the sheet, also with Back, a changed address or a hidden window. If that save fails, Grimoire stays on the sheet once and tells you.
+- Saving a map or another entry changes only what you edited there. If the same part was changed elsewhere in the meantime, Grimoire refuses the save and tells you, instead of overwriting it.
+- Values that were tapped but not saved wait on this device, apart for each vault, character and window. If the vault has moved on since, the roster shows them and you choose which to keep.
+- Closing a form or a running fight with unsaved changes asks first. A link in the homebrew preview no longer closes the entry you are writing.
+- Edit journal fields no longer changes the name or text of homebrew behind its form. A button opens the guided form for those.
+- Older gear and backgrounds keep repeated lines, such as two kinds of damage.
 - Encounters send the right creatures to a map.
 
 **Known limits**

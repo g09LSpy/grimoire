@@ -8,12 +8,12 @@ What works, how it was checked, and what is still open. The heading in the chang
 |---|---|---|
 | Look | Two painted themes, chapter bar, phone dock, address per chapter | Browser tests at desktop and phone sizes, contrast tests. No physical phone. |
 | Campaign | Separate campaigns, dashboard, scoped search, links and exports | Browser tests. Unassigned records belong to the first campaign. |
-| Records | Dossiers, relationships, citations, status and other filters, handouts | Browser tests. Timeline dates are manual. Markdown supports a subset. A handout prints in the browser, no real printer was tried. |
+| Records | Dossiers, relationships, citations, status and other filters, handouts. Forms and running fights ask before unsaved input is dropped | Browser tests. Timeline dates are manual. Markdown supports a subset. A handout prints in the browser, no real printer was tried. |
 | Prep | Encounter roster, XP budgets, fight tracker, print totals | Browser tests. The tracker follows creatures only. |
-| Characters | Builder, sheet with trackers and rests, inventory, rebuilt workbench sheets | Unit and browser tests. Species traits and feat effects are text, apart from a few. Multiclass choices need the DM. |
-| Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. No challenge rating estimate. |
+| Characters | Builder, sheet with trackers and rests, inventory, rebuilt workbench sheets | Unit and browser tests, including every way out of a sheet with unsaved taps. Species traits and feat effects are text, apart from a few. Multiclass choices need the DM. |
+| Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. No challenge rating estimate. Two slips in the imported rules text remain: "In sight" for Insight in the Wizard skills, and +2 beside Wisdom 13 of the Ancient White Dragon. |
 | Maps | Unchanged in use, split into modules | Compared step by step with the previous build. Zooming a map with 5,000 marks is well below the smooth target. |
-| Vault | Format number with upgrade backup, quick saves, shared snapshots for small changes, packs | Vaults and packs of all ten released versions open in tests. The folder code on Windows was tested through a stand-in for the native part. |
+| Vault | Format number with upgrade backup, quick saves, shared snapshots for small changes, packs | Vaults and packs of all ten released versions open in tests. A vault damaged by the import fault of 0.7.0 exports again. The folder code on Windows was tested through a stand-in for the native part. |
 | Packaging | Windows installer, portable program and Android debug package from CI, preview updater | Not installed or started in this phase. |
 
 ## Still open
@@ -25,11 +25,12 @@ Ordered by how much it can hurt.
 3. **A data folder with a foreign file does not open.** A file such as `2 (1).grimoirepack`, which cloud drives like to make, in Grimoire.v1 stops the vault from opening. Remove the file by hand. Fix: ignore and report unknown names.
 4. **A missing data folder stops the start.** If the drive is away, the app shows an error and no way to choose another folder. Reconnect the drive at the same path and restart. Fix: a recovery page with retry, other folder and default storage.
 5. **No sync between devices.** Merging per record exists as tested code, but nothing uses it. Move data with packs. Do not open one data folder from two devices at once.
-6. **Closing a dialog drops what was typed in it**, a running fight included, unless it was saved. Note text keeps a draft for the session.
+6. **Two windows on one vault.** Each window keeps its own unsaved tracker values, and a save that would overwrite the other window is refused. The refused window has to be reloaded or its form copied by hand. Work in one window where you can.
 7. **Importing a pack while other campaigns exist** can place a new entry in the wrong campaign when its own campaign is skipped. Check the campaign after such an import.
 8. **The browser may clear storage** when the disk is full. The app does not ask for permanent storage yet.
 9. Pictures of deleted entries, original imports and the upgrade backup stay in the vault. There is no clean-up button.
-10. The Windows installer is not signed. The updater checks the file against the number GitHub publishes, not against a signature.
+10. Homebrew whose name or text was changed in 0.7.0 is read again from its text when you open it here. Check its numbers before saving. Earlier values stay in the entry's history.
+11. The Windows installer is not signed. The updater checks the file against the number GitHub publishes, not against a signature.
 
 ## Release steps
 
