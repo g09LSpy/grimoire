@@ -88,9 +88,10 @@ function thingLine(c:Chance,most:number,place:Place,not:Set<string>):Line|undefi
 }
 function magicLine(c:Chance,tier:Tier,place:Place,not:Set<string>):Line|undefined{
   const at=tiers.indexOf(tier),suits=(x:Item)=>isMagic(x)&&portable(x)?taste(place,x):0
-  // With homebrew alone a rarity may be missing. Then the nearest one below comes, and after that any.
-  for(let i=at;i>=0;i--){
-    const o=pick(c,{suits,tier:tiers[i],not,unknown:true})
+  // With homebrew alone a rarity may be missing. Then the nearest one below comes, and after that the nearest above.
+  const order=[...tiers.slice(0,at+1).reverse(),...c.source==='own'?tiers.slice(at+1):[]]
+  for(const tier of order){
+    const o=pick(c,{suits,tier,not,unknown:true})
     if(o)return itemLine('magic',o)
   }
   return itemLine('magic',pick(c,{suits,not,most:tierWorth[tier]?tierWorth[tier]!*3:undefined,unknown:c.source==='own'}))

@@ -332,7 +332,6 @@ export async function mountGear(ctx:Context){
       }
       case 'peek':{const [id,as]=key.split('|');return peek(store,id,as||undefined,to=>{ctx.focus=to;memory.part='wares';void library()})}
       case 'open':return ctx.open(key)
-      case 'person':return ctx.open(key)
 
       // The stash
       case 'coins':case 'purse':return coins(store.row(key)!)

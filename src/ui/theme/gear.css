@@ -19,9 +19,12 @@ main:has(.gear) .folio-head .lede{display:none}
 .price-tag{position:relative;justify-self:end;margin:0 -3.9rem .25rem 0;padding:.16rem .7rem .2rem 1.3rem;font:600 .98rem/1.25 var(--body);color:#2b1708;background:linear-gradient(100deg,#e9cd8f,#f7e6ba 60%,#dcb96f);
  clip-path:polygon(.75rem 0,100% 0,100% 100%,.75rem 100%,0 50%);white-space:nowrap}
 .price-tag::before{content:"";position:absolute;left:.62rem;top:50%;width:.36rem;height:.36rem;margin-top:-.18rem;border-radius:50%;background:#2b1708}
-.ware .beast-words{min-height:6.6rem;align-content:end}
+.ware .beast-words{min-height:6.9rem;grid-template-rows:auto 1fr auto}
+.ware .beast-words .name{align-self:end}
 .ware[data-tier] .beast-open::after{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--tier,transparent)}
-.strip .price-tag{margin-right:-3.4rem;font-size:.82rem}
+.strip .price-tag{margin-right:-.55rem;font-size:.82rem}
+.strip .ware .beast-words{padding-right:.55rem}
+.strip .to-stash{display:none}
 .strip .ware .beast-words{min-height:0}
 [data-tier=common]{--tier:#b9b4a5}[data-tier=uncommon]{--tier:#5fae6a}[data-tier=rare]{--tier:#5b9fe0}[data-tier=very-rare]{--tier:#b27ae6}[data-tier=legendary]{--tier:#f0a13c}[data-tier=artifact]{--tier:#e8563f}
 .tier{display:inline-flex;align-items:center;gap:.35rem;font:italic 400 .88rem/1.2 var(--body);color:var(--muted);white-space:nowrap}
@@ -183,7 +186,8 @@ main:has(.gear) .folio-head .lede{display:none}
  .library[data-page=gear] .kinds button{flex:0 0 6rem}
  .look button{min-height:var(--target)}
  .price-tag{margin-right:-3.6rem;font-size:.86rem}
- .ware .beast-words{min-height:6rem}
+ .ware .beast-words{min-height:6.5rem}
+ .library[data-page=gear] .reading .actions :is(button,label,input){min-height:var(--target)}
  .goods,.carrier .goods{grid-template-columns:3rem minmax(0,1fr) auto;gap:.2rem .8rem;padding-inline:0}
  .thumb,.carrier .thumb{width:3rem;height:3rem}
  .goods-actions{grid-column:2/-1;justify-content:start}
