@@ -45,14 +45,15 @@ async function touchable(where){
     .filter(([,r])=>r.height&&(r.height<43.5||r.width<43.5)).map(([text,r])=>text+' '+Math.round(r.width)+'×'+Math.round(r.height)))
   assert.deepEqual(small,[],where+' has targets that are too small')
 }
+// Taking in 10,000 entries keeps the page busy, and on a slow machine a click only returns when that is over.
 async function restore(rows){
   const file=output+'/people-'+port+'.grimoirepack'
   writeFileSync(file,Buffer.from(await (await exportPack({records:rows.map((r,_,all)=>({...r,campaignId:all[0].id})),assets:[]})).arrayBuffer()))
   await p.locator('[data-action=import]').first().click()
   await p.locator('#source').setInputFiles(file)
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('.review').first().waitFor({timeout:60000})
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('#modal').waitFor({state:'hidden',timeout:60000})
 }
 const records=()=>p.evaluate(()=>new Promise((resolve,reject)=>{
