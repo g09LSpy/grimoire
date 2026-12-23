@@ -445,12 +445,29 @@ async function speed(){
   const began=await time(async()=>{await p.reload();await p.locator('body[data-tab]').waitFor()})
   const drawn=await time(async()=>{await go('NPCs');await p.locator('.people :is(.people-wall,.meet)').waitFor()})
   await npc('tab','people')
-  const searched=await p.evaluate(()=>{const q=document.querySelector('[name=q]'),out=[];for(const w of ['harb','lantern 4','salt']){q.value=w;const t=performance.now();q.dispatchEvent(new Event('input',{bubbles:true}));void document.body.offsetHeight;out.push(performance.now()-t)}return out})
+  // The page that just opened is laid out first, so that this times the search. One hiccup of a shared machine is no slow
+  // search: the middle of five counts for each word.
+  const searched=await p.evaluate(async()=>{
+    const q=document.querySelector('[name=q]'),out=[]
+    void document.body.offsetHeight
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+    for(const w of ['harb','lantern 4','salt']){
+      const runs=[]
+      for(let i=0;i<5;i++){
+        q.value=w
+        const t=performance.now()
+        q.dispatchEvent(new Event('input',{bubbles:true}));void document.body.offsetHeight
+        runs.push(performance.now()-t)
+      }
+      out.push(runs.sort((a,b)=>a-b)[2])
+    }
+    return out
+  })
   await npc('tab','meet')
   const rolled=await p.evaluate(()=>{const t=performance.now();document.querySelector('[data-npc=roll-all]').click();return performance.now()-t})
   const kept=await time(async()=>{await npc('save');await view('person')})
   console.log(many+' entries: start '+began+' ms, tab '+drawn+' ms, search '+searched.map(Math.round)+' ms, roll '+Math.round(rolled)+' ms, save '+kept+' ms')
-  assert.ok(Math.max(...searched)<250&&rolled<250)
+  assert.ok(Math.max(...searched)<100&&rolled<250)
 }
 try{
   // GRIMOIRE_STEPS=wall,person runs only those, while one is being worked on.

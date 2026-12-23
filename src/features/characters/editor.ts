@@ -15,7 +15,6 @@ import {bindTable} from './table.ts'
 import {bridge} from './tracker-bridge.ts'
 import {closedPanel,leftovers} from './tracker-panel.ts'
 import {dropNote,recoverTrackers,useNote,type Note} from './tracker-session.ts'
-import {recordTrackers,type Limits,type Trackers} from './trackers.ts'
 import {steps,tabs} from './steps/index.ts'
 import {totals} from './steps/abilities.ts'
 import {carried} from './steps/equipment.ts'
@@ -25,7 +24,7 @@ import {choices,openChoices} from './choices.ts'
 import {adoptWritten,keepWounds,pick,reconcile} from './growth.ts'
 import {changes,companyView,frame,type Panel,type View} from './company-view.ts'
 import {hookFields,hooksView,isHook,setHook,today,type HookKey} from './hooks-view.ts'
-import {award,memberOf,partyRows,rested,restFor,rollFor,setParty,withParty} from './overview.ts'
+import {award,memberOf,partyRows,rested,restFor,rollFor,setParty,unrested,withParty,type Slept} from './overview.ts'
 import {numbers as numbersOf,pageView} from './page-view.ts'
 import {changeList,gainText,levelView,raised,riseFrom,setRoll,typedProblem,type Rise} from './level-view.ts'
 import {chooseFace} from '../people/faces.ts'
@@ -57,7 +56,7 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
   const b=newBuilder(rows)
   let dirty=false,saving=false,outdated:Note[]=[],panel:Panel={},editing='',rise:Rise|undefined
   /** What the party had before its rest. */
-  let before:{id:string,t:Trackers,max:Limits}[]=[]
+  let before:Slept[]=[]
   const change=()=>{dirty=true;host.dirty(true)}
   const clean=()=>{dirty=false;host.dirty(false)}
   const byId=(id:string)=>rows.find(r=>r.id===id)
@@ -177,17 +176,20 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
         const going=members().filter(m=>!restFor(m,night).problem),waiting=going.filter(m=>Object.values(night.spend[m.row.id]??{}).some(Boolean)&&!night.healed[m.row.id])
         if(waiting.length)return host.notify('Roll the Hit Dice of '+waiting.map(m=>m.row.title).join(' and ')+' first, or type what they regain.')
         if(!going.length)return host.notify('Nobody can rest: a rest needs at least 1 Hit Point to start.')
-        const was=going.map(m=>({id:m.row.id,t:m.t,max:m.max}))
+        const was=going.map(m=>({id:m.row.id,was:m.t}))
         await keep(going.map(m=>({id:m.row.id,change:r=>rested(r,night)})),going.length===1?going[0].row.title+' has rested':'The party has rested')
-        before=was
+        before=was.flatMap(x=>{const m=memberOf(byId(x.id)!);return m?[{...x,after:m.t}]:[]})
         panel={undo:night.kind==='short'?'Short Rest':'Long Rest'}
         resume='party-undo'
         return company()
       }
-      case 'party-undo':
-        await keep(before.map(x=>({id:x.id,change:r=>recordTrackers(r,x.t,x.max)})),'The rest is undone')
+      case 'party-undo':{
+        const busy:string[]=[]
+        await keep(before.map(x=>({id:x.id,change:r=>{const back=unrested(r,x);if(back===r)busy.push(r.title);return back}})))
+        host.notify(busy.length?'Something changed since the rest for '+[...new Set(busy)].join(' and ')+', so that stays as it is':'The rest is undone')
         before=[];panel={};resume='party-short'
         return company()
+      }
       default:{
         const n=Math.trunc(Number($<HTMLInputElement>('#xp-amount')?.value)),who=members()
         if(!(n>0))return host.notify('Type the number of points first.')

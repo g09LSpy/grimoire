@@ -40,7 +40,7 @@ export function plateFor(row:Row):Plate|undefined{
   for(const p of plates){
     if(!p.people||p.sitter?.child||p.id.startsWith('creature-'))continue
     // A goliath is shown as a goliath of another calling rather than as a human of the same.
-    const points=(p.sitter?.species.includes(kin)?4:0)+(p.people.includes(calling)?3:0)+(p.id==='portrait-'+calling?.5:0)
+    const points=(kin&&p.sitter?.species.includes(kin)?4:0)+(calling&&p.people.includes(calling)?3:0)+(p.id==='portrait-'+calling?.5:0)
     if(points>most){most=points;best=[p]}else if(points&&points===most)best.push(p)
   }
   return best[[...row.id].reduce((n,x)=>n+x.charCodeAt(0),0)%Math.max(1,best.length)]
@@ -80,4 +80,11 @@ export function rested(row:Row,n:Night):Row{
   if(!m)return row
   const rest=restFor(m,n)
   return rest.problem?row:recordTrackers(row,rest.next,m.max)
+}
+/** What a character had before a rest and right after it. */
+export type Slept={id:string,was:Trackers,after:Trackers}
+/** Takes the rest back, unless something happened to the character since, in another window for example. */
+export function unrested(row:Row,s:Slept):Row{
+  const m=memberOf(row)
+  return m&&JSON.stringify(m.t)===JSON.stringify(s.after)?recordTrackers(row,s.was,m.max):row
 }

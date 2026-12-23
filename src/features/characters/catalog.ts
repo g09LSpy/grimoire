@@ -102,6 +102,7 @@ export function spellbook(root:HTMLElement,data:Awaited<ReturnType<typeof catalo
   clear.onclick=()=>{
     search.value=byClass.value=level.value=school.value=''
     ritual.checked=concentration.checked=chosen.checked=false
+    if(fitting)fitting.checked=false
     filter()
   }
   prev.onclick=()=>{page--;draw();search.focus()}

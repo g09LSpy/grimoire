@@ -26,7 +26,7 @@ export function explain(c:Hero,data:Catalog,x:Choice,p:string):string{
   if(at>=0)return text.slice(at).replace(/^[_*]{2,3}[^_*]+\.[_*]{2,3} /,'').split(/\n+[_*]{2,3}/)[0]
   // A row of a table, such as a lineage.
   const row=text.split('\n').find(l=>l.split('|')[1]?.trim()===p)
-  return row?row.split('|').slice(2,-1).map(s=>s.trim()).filter(Boolean).join(' · '):''
+  return row?row.replace(/\|\s*$/,'').split('|').slice(2).map(s=>s.trim()).filter(Boolean).join(' · '):''
 }
 const asks:Record<Choice['kind'],string>={feat:'a feat',skill:'a skill',expertise:'a skill for Expertise',option:'one',spell:'a spell',language:'a language',subclass:'a subclass',mastery:'a weapon',raise:'an ability'}
 const plenty:Record<Choice['kind'],string>={feat:'feats',skill:'skills',expertise:'skills for Expertise',option:'options',spell:'spells',language:'languages',subclass:'subclasses',mastery:'weapons',raise:'increases'}

@@ -337,3 +337,10 @@ test('a saved record keeps the choices and names every subclass as a reference',
   assert.ok(ids.includes('subclasses/champion')&&ids.includes('subclasses/evoker'))
   assert.deepEqual(read(row.fields.hero),c)
 })
+
+test('a DC written by hand belongs to the casting ability of the sheet, not to a second class',()=>{
+  const c={...heroFromEntry(),levels:[...Array(5).fill('Cleric'),...Array(5).fill('Wizard')],casting:'WIS',overrides:{dc:19}},casters=derive(c).casters
+  assert.equal(casters.find(x=>x.name==='Cleric').dc,19)
+  assert.equal(casters.find(x=>x.name==='Wizard').dc,8+4+derive(c).mods.INT)
+  assert.equal(derive({...c,levels:Array(5).fill('Wizard')}).casters[0].dc,19,'one class takes it, whatever its ability')
+})

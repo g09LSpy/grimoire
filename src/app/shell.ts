@@ -45,7 +45,7 @@ function watchBar(){
 
 // Embers cost nothing once the picture has scrolled away.
 function watchHero(){
-  heroObserver??=new IntersectionObserver(([box])=>box.target.toggleAttribute('data-still',!box.isIntersecting))
+  heroObserver??=new IntersectionObserver(list=>{const now=list.at(-1)!;now.target.toggleAttribute('data-still',!now.isIntersecting)})
   heroObserver.disconnect()
   const embers=$('.embers')
   if(embers)heroObserver.observe(embers)
