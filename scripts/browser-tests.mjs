@@ -21,7 +21,8 @@ async function worker(){
       const timer=setTimeout(()=>{output+='\nStopped after 5 minutes';child.kill('SIGKILL')},300000)
       child.stdout.on('data',d=>output+=d)
       child.stderr.on('data',d=>output+=d)
-      child.on('close',code=>{clearTimeout(timer);done({code,output})})
+      // A test that was stopped has no exit code. It has not passed.
+      child.on('close',code=>{clearTimeout(timer);done({code:code??1,output})})
     })
     if(code)failed.push(file)
     console.log((code?'FAIL ':'ok   ')+file+' '+((Date.now()-started)/1000).toFixed(1)+'s'+(code||process.env.GRIMOIRE_REVIEW?'\n'+output:''))
