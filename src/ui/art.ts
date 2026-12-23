@@ -1,6 +1,6 @@
 import {plates,works} from './art-plates.ts'
 
-export type Role='header'|'scene'|'plate'|'creature'|'kind'|'portrait'|'ornament'
+export type Role='header'|'scene'|'plate'|'creature'|'kind'|'portrait'|'ornament'|'item'
 /** One original work: who made it, where it came from and on what terms. */
 export type Credit={title:string,artist:string,date:string,from:string,source:string,licence:string,path?:string}
 /** who is 'any' only when the picture does not tell. trades are any of craft, inn, market, farm, water, road, court, temple, guard, scholar, underworld and wild.
@@ -24,7 +24,13 @@ export type Plate={
   /** Class, species and calling words for portraits. */
   people?:string[],
   /** Who the portrait could be, for the NPC generator. */
-  sitter?:Sitter
+  sitter?:Sitter,
+  /** The exact items it shows, as slug() makes them from the id. */
+  items?:string[],
+  /** Kinds of gear it can stand in for, such as sword or potion. */
+  gear?:string[],
+  /** Kinds of shop it suits, such as smithy or tavern. */
+  shops?:string[]
 }
 export {plates,works}
 export const licences:Record<string,string>={
@@ -44,6 +50,7 @@ const large=byKey(p=>p.roles.includes('plate')?p.creatures:undefined)
 const small=byKey(p=>p.roles.includes('creature')?p.creatures:undefined)
 const families=byKey(p=>p.types)
 const kinds=byKey(p=>p.kinds)
+const items=byKey(p=>p.items), shops=byKey(p=>p.shops)
 
 /** 'monsters/hydra', 'Hydra' and 'Giant Boar' become 'hydra' and 'giant-boar'. */
 /** Where a credit leads. The exact archive is in ASSETS.md; a link in the app should not start a download of 460 MB. */
@@ -73,3 +80,10 @@ export function portraits(text=''){
 }
 /** The picture of a class, such as 'Wizard 3'. It stands for the class, not for one hero. */
 export const classPortrait=(text:string)=>words(text).map(w=>plates.find(p=>p.id==='portrait-'+w&&p.people?.[0]===w)).find(Boolean)
+
+/** The picture that shows this very item, by 'magic-items/flame-tongue' or 'Flame Tongue'. */
+export const forItem=(id:string):Plate|undefined=>items.get(slug(id))
+/** Every picture that can stand in for a kind of gear, in file order. */
+export const gearPlates=(kind:string):Plate[]=>plates.filter(p=>p.gear?.includes(kind.toLowerCase()))
+/** The interior or front of a kind of shop. */
+export const shopPlate=(kind:string):Plate|undefined=>shops.get(kind.toLowerCase())
