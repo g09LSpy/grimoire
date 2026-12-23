@@ -125,6 +125,11 @@ try{
   console.log('ok   '+step)
 }catch(err){
   console.log('FAIL '+step+'\n'+err.stack)
+  try{
+    adb('shell','uiautomator','dump','/sdcard/screen.xml')
+    console.log('On the screen: '+[...adb('shell','cat','/sdcard/screen.xml').matchAll(/ text="([^"]+)"/g)].map(m=>m[1]).join(' | '))
+    console.log(adb('logcat','-d','-t','4000').split('\n').filter(l=>/grimoire|Tauri|chromium|AndroidRuntime/i.test(l)).slice(-60).join('\n'))
+  }catch(err){console.log('No screen: '+err.message)}
   try{shot('failed');fs.writeFileSync(join(shots,'logcat.txt'),adb('logcat','-d','-t','3000'))}catch{}
   process.exitCode=1
 }finally{await device?.close()}

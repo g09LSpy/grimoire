@@ -75,7 +75,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          npm run tauri -- android build --ci --apk --target aarch64
+          scripts/android-build.sh --target aarch64
           apk=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*release-unsigned.apk' -print -quit)
           test -s "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-contents.txt"
@@ -155,7 +155,7 @@ jobs:
           npm run tauri -- icon seal512.png
           mkdir apks
           for version in 0.9.1 0.9.2; do
-            npm run tauri -- android build --ci --apk --target x86_64 --features devtools --config "{\"version\":\"$version\"}"
+            scripts/android-build.sh --target x86_64 --features devtools --config "{\"version\":\"$version\"}"
             cp "$(find src-tauri/gen/android/app/build/outputs/apk -name '*release-unsigned.apk' -print -quit)" "apks/$version.apk"
           done
           for name in one two; do
