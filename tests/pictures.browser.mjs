@@ -228,6 +228,30 @@ async function entries(){
   await p.locator('[data-lib=back]').click()
 }
 
+/** An item on its page, and a shop on its page and in the street. */
+async function gear(){
+  await go('Gear')
+  await p.locator('.filters [name=q]').fill('Longsword')
+  await p.locator('[data-lib=view][data-key="equipment/longsword"]').first().click()
+  await p.locator('.reading [data-action=picture]').click()
+  await choose()
+  await keep()
+  await p.locator('.beside img[src^="blob:"]').waitFor({state:'attached'})
+  if(await p.locator('[data-lib=back]').first().isVisible())await p.locator('[data-lib=back]').first().click()
+  await p.locator('[data-key=shops]').filter({visible:true}).first().click()
+  await p.locator('[data-gear=new-shop]').first().click()
+  await p.locator('[data-gear=save-shop]').click()
+  await p.locator('.shop-head').waitFor()
+  await p.locator('.shop [data-action=picture]').click()
+  await choose()
+  await keep()
+  await p.locator('.shop .shop-scene img[src^="blob:"]').waitFor()
+  await fits('a shop')
+  await shot('shop')
+  await p.locator('.shop [data-gear=back]').click()
+  await p.locator('.street .face img[src^="blob:"]').waitFor()
+}
+
 /** The page with all pictures. */
 async function book(){
   await go('Vault')
@@ -260,7 +284,7 @@ async function book(){
   assert.match(await p.evaluate(()=>document.body.style.getPropertyValue('--ornament')),/blob:/)
   await p.locator('[data-book=yours]').click()
   const mine=await p.locator('.tiles button').allTextContents()
-  for(const name of ['Harbour of Vell','The toll bridge','Rumours','Wizard','Hydra','Griffon'])assert.ok(mine.some(t=>t.includes(name)),name+' is not among '+mine)
+  for(const name of ['Harbour of Vell','The toll bridge','Rumours','Wizard','Hydra','Griffon','Longsword'])assert.ok(mine.some(t=>t.includes(name)),name+' is not among '+mine)
   await fits('your own pictures')
   await shot('yours')
   // One that is in the vault already serves a second time, without a second copy.
@@ -324,6 +348,7 @@ try{
     await restore(source)
     await chapters()
     await entries()
+    await gear()
     await book()
     await carried(phone)
     await p.context().close()

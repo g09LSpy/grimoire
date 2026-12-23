@@ -2,6 +2,7 @@
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {attrs,icon} from '../../ui/components.ts'
+import {plateOf} from '../campaign/ui.ts'
 import {custom,type Item} from '../library/data.ts'
 import {isPicture,pictureRows} from '../library/pictures.ts'
 import {price} from '../library/ui.ts'
@@ -17,7 +18,8 @@ export function openStore(rows:Row[],official:Item[],equipment:Item[],image:(id?
   const own=rows.filter(r=>r.kind==='Gear').map(custom),items=[...own,...official],byId=new Map(items.map(x=>[x.id,x])),rowsById=new Map(rows.map(r=>[r.id,r]))
   const pictures=pictureRows(rows.filter(isPicture))
   const item=(id:string)=>byId.get(id)
-  const pictureOf=(x?:Item)=>x&&image((x.custom?rowsById:pictures).get(x.id)?.imageId)
+  /** The DM's own picture, or the painting of the app that was chosen for it. */
+  const pictureOf=(x?:Item)=>{const r=x&&(x.custom?rowsById:pictures).get(x.id);return r&&(image(r.imageId)??plateOf(r)?.file)}
   /** Homebrew that has another name by now goes by that name everywhere. */
   const live=<T extends Named>(s:T):T=>{
     const now=item(s.id)?.title

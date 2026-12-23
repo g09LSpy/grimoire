@@ -3,6 +3,7 @@ import type {VaultRecord as Row} from '../sync/vault.ts'
 import {forCreature,forItem,classPortrait,isReplaced,original,plate,type Plate} from '../ui/art.ts'
 import {pictureUrl} from '../ui/picture.ts'
 import {pictureOf,plateOf} from '../features/campaign/ui.ts'
+import {isShop} from '../features/gear/shop.ts'
 import {category} from '../features/library/data.ts'
 import {hasPicture,pictureRows} from '../features/library/pictures.ts'
 import {choosePicture,type Target} from '../features/pictures/dialog.ts'
@@ -50,9 +51,9 @@ async function find(key:string):Promise<Found|undefined>{
       group:kind==='monsters'?'creatures':kind==='equipment'||kind==='magic-items'?'gear':kind==='classes'||kind==='species'?'people':''}
   }
   if(!row||row.kind==='Atlas')return
-  const src=pictureOf(row),tall=['Monsters','Characters','NPCs','Gear'].includes(row.kind)
-  return {name:row.title,title:'Picture of '+(row.title||'this entry'),shape:tall?'tall':'whole',most:2400,now:src?{src,plate:plateOf(row)}:undefined,own,
-    undo:src?'Remove this picture':undefined,group:({Monsters:'creatures',Gear:'gear',Characters:'people',NPCs:'people'} as const)[row.kind as 'Gear']??'places'}
+  const shop=isShop(row),src=pictureOf(row),tall=['Monsters','Characters','NPCs','Gear'].includes(row.kind)
+  return {name:row.title,title:'Picture of '+(row.title||'this entry'),shape:tall?'tall':shop?'wide':'whole',most:2400,now:src?{src,plate:plateOf(row)}:undefined,own,
+    undo:src?'Remove this picture':undefined,group:shop?'gear':({Monsters:'creatures',Gear:'gear',Characters:'people',NPCs:'people'} as const)[row.kind as 'Gear']??'places'}
 }
 
 export async function changePicture(key:string){

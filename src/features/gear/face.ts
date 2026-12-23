@@ -34,7 +34,7 @@ export function faceOf(x:Item,own?:string):Face{
   return {plate:unlike.has(x.title)?undefined:kindPlate(kind,x.title),kind}
 }
 export const picture=({src,plate}:Face,alt='')=>src?`<img src="${e(src)}" alt="${e(alt)}" loading="lazy" decoding="async">`:
-  plate?`<img src="${e(plate.file)}" width="${plate.width}" height="${plate.height}" alt="${e(alt)}" loading="lazy" decoding="async" style="--focus-at:${e(plate.focus)}">`:''
+  plate?`<img src="${e(plate.file)}"${plate.own?'':` width="${plate.width}" height="${plate.height}"`} alt="${e(alt)}" loading="lazy" decoding="async" style="--focus-at:${e(plate.focus)}">`:''
 export const kindIcon=(kind:string)=>icon('gear-'+kind)
 export const itemFigure=(x:Item,own?:string)=>{
   const f=faceOf(x,own)
