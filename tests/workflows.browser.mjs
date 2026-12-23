@@ -102,6 +102,7 @@ try {
   await button('Recipes')
   await p.getByText(/Glass compass/).first().click()
   p.once('dialog',d=>d.accept())
+  await p.locator('[name=hero]').selectOption({index:1})
   await button('Complete & deliver')
   await p.waitForFunction(()=>!document.body.innerText.includes('Complete & deliver'))
   assert.equal((await rows()).find(x=>x.kind==='Characters').fields.pack.find(x=>x.title==='Glass compass').qty,1)

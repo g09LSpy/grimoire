@@ -165,6 +165,7 @@ main:has(.gear) .folio-head .lede{display:none}
 .peek .creature h2{display:none}
 
 @media(min-width:51.01rem){.library[data-page=gear] .gallery .filters:not(:has([name=status])) .choices{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:51.01rem){.library .narrow-only{display:none}}
 @media(max-width:75rem){
  .shop{grid-template-columns:15rem minmax(0,1fr);column-gap:1.6rem}
  .stash{grid-template-columns:minmax(0,1fr)}
@@ -174,7 +175,11 @@ main:has(.gear) .folio-head .lede{display:none}
  .gear-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
  .gear>.gear-nav{margin-inline:calc(var(--pad)*-1);padding-inline:calc(var(--pad) - .6rem) var(--pad)}
  .gear-nav>button{flex:none;font-size:1.05rem;padding-inline:.6rem}
+ .library[data-page=gear]:has(.look) .makers{display:none}
  .library[data-page=gear] .makers{flex:none}
+ .library[data-page=gear] .entry{min-height:3.9rem;padding-block:.1rem}
+ .library[data-page=gear] .index-head{margin-block:.2rem}
+ .library .narrow-only{min-width:var(--target);width:var(--target);min-height:var(--target);padding:0;justify-content:center}
  .library[data-page=gear] .kinds button{flex:0 0 6rem}
  .look button{min-height:var(--target)}
  .price-tag{margin-right:-3.6rem;font-size:.86rem}
