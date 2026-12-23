@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {entry,revise} from '../src/core/journal.ts'
-import {custom,foe,hydrate,craft,stock} from '../src/features/library/data.ts'
+import {putIn} from '../src/features/gear/trades.ts'
+import {custom,foe,hydrate,craft} from '../src/features/library/data.ts'
 import {lift,store,mirror,fromOfficial,relink} from '../src/homebrew/convert.ts'
 import {parseClass} from '../src/homebrew/class-text.ts'
 import {validate} from '../src/homebrew/validate.ts'
@@ -129,7 +130,7 @@ test('legacy gear keeps its group, price and free text',()=>{
   assert.deepEqual([item.group,item.price,item.weight,item.rarity,item.damage,item.properties,item.attunement],
     ['Trinkets',25,'almost nothing','cursed','pride','glows, hums','Requires Attunement by a tailor'])
   assert.equal(next.body,record.body)
-  assert.equal(stock(entry('Characters','Mira','',{purse:100}),item,2,-2*item.price).fields.purse,50)
+  assert.equal(putIn('m',{id:item.id,title:item.title,qty:2},-2*item.price).change(entry('Characters','Mira','',{purse:100})).fields.purse,50)
   const sword=lift(saved('Gear',{title:'Old sword',group:'Martial Melee Weapons',weight:'3 lb.',price:'1500',damage:'1d8 slashing + 1d4 Fire',
     properties:'Versatile (1d10), Thrown (Range 20/60)'})).brew
   assert.deepEqual(sword,{schema:1,type:'item',category:'Weapon',weight:3,price:1500,weapon:{category:'Martial',kind:'Melee',

@@ -76,10 +76,10 @@ test('homebrew is filtered by its status',()=>{
 })
 
 test('giving, buying and adding say what happened',()=>{
-  const hero=entry('Characters','Mira','',{purse:275}),fight=entry('Prep','Ambush'),club={id:'club',title:'Club'}
-  const form={val:name=>name==='qty'?'2':''},shelf={find:()=>club}
+  const hero=entry('Characters','Mira','',{purse:275}),fight=entry('Prep','Ambush'),club={id:'club',title:'Club',group:'Simple Melee Weapons',body:'',price:10}
+  const form={val:name=>name==='qty'?'2':''},shelf={find:()=>club,items:[club]}
   assert.equal(doneMessage(shelf,'give','club',form,[hero]),'2 × Club given to Mira')
-  assert.equal(doneMessage(shelf,'buy','club',form,[hero]),'Mira bought 2 × Club. 2 gp 7 sp 5 cp left')
+  assert.equal(doneMessage(shelf,'buy','club',form,[hero]),'Mira: 2 × Club bought. 2 gp 7 sp 5 cp left')
   assert.equal(doneMessage(shelf,'add','club',form,[fight]),'Club added to Ambush')
 })
 
