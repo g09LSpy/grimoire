@@ -45,14 +45,15 @@ async function touchable(where){
     .filter(([,r])=>r.height&&(r.height<43.5||r.width<43.5)).map(([text,r])=>text+' '+Math.round(r.width)+'×'+Math.round(r.height)))
   assert.deepEqual(small,[],where+' has targets that are too small')
 }
+// Taking in 10,000 entries keeps the page busy, and on a slow machine a click only returns when that is over.
 async function restore(rows){
   const file=output+'/people-'+port+'.grimoirepack'
   writeFileSync(file,Buffer.from(await (await exportPack({records:rows.map((r,_,all)=>({...r,campaignId:all[0].id})),assets:[]})).arrayBuffer()))
   await p.locator('[data-action=import]').first().click()
   await p.locator('#source').setInputFiles(file)
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('.review').first().waitFor({timeout:60000})
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('#modal').waitFor({state:'hidden',timeout:60000})
 }
 const records=()=>p.evaluate(()=>new Promise((resolve,reject)=>{
@@ -122,7 +123,7 @@ async function meeting(){
   assert.deepEqual(await values(),later)
   // Typing keeps the cursor, locks the field, and is one step back.
   await field('look').click()
-  await p.keyboard.press('End')
+  await p.keyboard.press('Control+End')
   await p.keyboard.type(' And a red scarf')
   assert.equal((await values()).look,later.look+' And a red scarf')
   // A press on the lock right after it means: keep this.
@@ -186,6 +187,7 @@ async function saving(){
   const draft=await values()
   // What is on the table outlives a visit elsewhere and a reload.
   await go('Notes');await go('NPCs')
+  await view('meet')
   assert.deepEqual(await values(),draft)
   await p.reload()
   await go('NPCs')
@@ -274,7 +276,7 @@ async function careful(){
   await npc('undo')
   assert.equal(await field('secret').inputValue(),'Never left the harbour. Ever.')
   await field('secret').click()
-  await p.keyboard.press('End')
+  await p.keyboard.press('Control+End')
   await p.keyboard.type(' Or so they say.')
   await npc('save')
   await view('person')
@@ -392,8 +394,10 @@ async function wall(){
   if(isPhone())await p.locator('.filters summary').click()
   await p.locator('.choices [name=sort]').selectOption('name')
   assert.deepEqual(await names(),[...await names()].sort((a,b)=>a.localeCompare(b)))
+  // The first one may be a favourite already. Either way the star turns over.
+  const star=await p.locator('.beast-star').first().getAttribute('aria-pressed')
   await p.locator('.beast-star').first().click()
-  await p.waitForFunction(()=>document.querySelector('.beast-star').getAttribute('aria-pressed')==='true')
+  await p.waitForFunction(was=>document.querySelector('.beast-star').getAttribute('aria-pressed')!==was,star)
   if(!isPhone()){
     await p.locator('#crowd .beast-open').first().focus()
     await p.keyboard.press('ArrowRight')

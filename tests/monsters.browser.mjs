@@ -69,12 +69,13 @@ function seed(){
   return [entry('Campaign','The Salt Road'),entry('Prep','Under the pier'),{...entry(saved.kind,title,saved.body,saved.fields),tags:['Canon']}]
     .map((row,i,all)=>({...row,campaignId:all[0].id}))
 }
+// Taking in 10,000 entries keeps the page busy, and on a slow machine a click only returns when that is over.
 async function restore(file){
   await p.locator('[data-action=import]').first().click()
   await p.locator('#source').setInputFiles(file)
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('.review').first().waitFor()
-  await p.locator('#modal [type=submit]').click()
+  await p.locator('#modal [type=submit]').click({timeout:60000})
   await p.locator('#modal').waitFor({state:'hidden'})
 }
 
@@ -136,6 +137,8 @@ async function gallery(where){
 
 async function openCard(title,id){
   await go('Monsters')
+  // After a reload the address is there before the page is. Only then can it be seen what is open.
+  await p.locator('.library[data-page=monsters]').waitFor()
   if(await p.locator('.gallery').count()===0){if(await at('back').isVisible())await lib('back');else await lib('show-as','gallery')}
   await p.locator('#filter').fill(title)
   await p.locator('#matches .beast-open'+(id?'[data-key="'+id+'"]':'')).first().click()
