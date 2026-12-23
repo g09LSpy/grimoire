@@ -7,7 +7,7 @@ export type Bridge={
   saveQuietly:(id:string,change:(row:Row)=>Row)=>Promise<Row[]>
   /** Changes several entries in one save: a fight and its characters are never stored half. Returns the entries as they
    * are now. With an empty list it only returns them. */
-  saveRows:(changes:{id:string,change:(row:Row)=>Row}[])=>Promise<Row[]>
+  saveRows:(changes:{id:string,change:(row:Row)=>Row}[],/** New entries for the same save. */ added?:Row[])=>Promise<Row[]>
   picture:(imageId?:string)=>Blob|undefined
   /** Names the vault that is open. Two vaults can hold the same character. */
   vault:()=>string

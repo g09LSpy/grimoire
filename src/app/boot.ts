@@ -5,6 +5,7 @@ import {allowEveryFile} from '../ui/save-file.ts'
 import {act} from './actions.ts'
 import {load,put,switchCampaign} from './changes.ts'
 import {askDiscard,changedDialog,closeDialog,dialog,error,notify} from './dialog.ts'
+import {openJot} from './jot.ts'
 import {show} from './record-show.ts'
 import {palette} from './search.ts'
 import {state,byId,unsaved} from './state.ts'
@@ -26,10 +27,19 @@ function onClick(ev:Event){
   if(!button||state.busy)return
   const {link,action,id}=button.dataset
   if(link)followLink(link).catch(error)
+  // A note goes beside whatever is open, also beside unsaved changes.
+  else if(action==='jot')openJot()
   else if(action)act(action,id).catch(error)
 }
 
+const typing=(el:Element|null)=>!!el?.closest('input:not([type=checkbox],[type=radio]),textarea,select,[contenteditable]')
 function onKey(ev:KeyboardEvent){
+  // J for a quick note, wherever the DM is. It changes nothing on the page, so an open form may stay unsaved.
+  if(ev.key.toLowerCase()==='j'&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.repeat&&!ev.defaultPrevented&&!typing(document.activeElement)&&!document.querySelector('dialog[open]')){
+    ev.preventDefault()
+    openJot()
+    return
+  }
   if(!(ev.ctrlKey||ev.metaKey)||ev.key.toLowerCase()!=='k')return
   ev.preventDefault()
   if(!dialog().open&&!unsaved())palette()

@@ -10,8 +10,9 @@ import {assertNoPendingEvent,bindSession,sessionLog} from './sessions.ts'
 import {bindNote,noteTools} from './drafts.ts'
 import {q} from './ui.ts'
 
-const tableHelp='<p>Put one choice per line in Description. Draws use a numbered seed and cycle through the entries. '+
-  'Choose Names or Encounters to draw in NPCs or Prep.</p>'
+const tableHelp='<p>Put one choice per line in Description. Write [[Tavern name]] in a line to roll on the table with that name, and {2d6} to roll dice. '+
+  'Lines that all begin with a number or a range, such as 1-3: Wolves, come up that much more often. Roll them in Prep under Random tables.</p>'+
+  '<p><small>With the purpose Names or Encounters you can also draw from the forms of NPCs and Prep. Those draws go through the lines in turn, from the numbered entry on.</small></p>'
 
 const flags=(r:Row)=>`<div class="actions"><label><input id="spotlight" type="checkbox" `+
   `${r.fields.spotlight?'checked':''}>Pin on dashboard</label><label><input id="starred" type="checkbox" `+

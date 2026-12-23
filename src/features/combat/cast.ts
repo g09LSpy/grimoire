@@ -7,6 +7,7 @@ import {dossier,foes as foesOf} from '../campaign/engine.ts'
 import {read} from '../characters/draft.ts'
 import {derive} from '../characters/engine.ts'
 import {rosterRows} from '../characters/roster.ts'
+import {absentOf,inPlay,tonight} from '../session/plan.ts'
 import {burstMinutes,hitPoints,limits,readTrackers,recordTrackers,type Trackers} from '../characters/trackers.ts'
 import {summary} from '../characters/ui.ts'
 import {addHero,idOf,type Cast,type Fight,type Fighter,type Hero,type State} from './model.ts'
@@ -100,6 +101,9 @@ function readFight(row:Row,rows:Row[]):Fight{
 }
 // Who was missing in the last fight is probably missing now too.
 function lastAbsent(row:Row,rows:Row[]):string[]{
+  // The plan of tonight knows it better, as soon as somebody was ticked off or it has begun.
+  const evening=tonight(rows)
+  if(evening&&(inPlay(evening)||absentOf(evening).length))return absentOf(evening)
   const others=rows.filter(r=>r.kind==='Prep'&&r.id!==row.id&&isPlain(r.fields.fight))
   const last=others.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0]?.fields.fight as Fight|undefined
   return Array.isArray(last?.absent)?last.absent.filter(id=>typeof id==='string'):[]

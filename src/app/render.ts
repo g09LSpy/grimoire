@@ -1,5 +1,6 @@
 // Draws the current chapter: build the page, paint the frame, mount the editor.
 import {bridge} from '../features/characters/tracker-bridge.ts'
+import {inPlay,tonight} from '../features/session/plan.ts'
 import {chapter} from './chapter.ts'
 import {campaignHeader,home} from './home.ts'
 import {hasFeatureRoot,mountEditor} from './mounts.ts'
@@ -22,9 +23,9 @@ async function pageBody(current:string){
 }
 
 function nowPlaying(){
-  const c=campaign(), f=c?.fields||{}
+  const c=campaign(), f=c?.fields||{},evening=tonight(state.vault.records)
   return {
-    session:f.Session||fresh(all('Sessions'))[0]?.title,
+    session:(evening&&inPlay(evening)?evening.title:'')||f.Session||fresh(all('Sessions'))[0]?.title,
     location:f.Location,
     date:f.Date,
     action:c?'edit':'start',

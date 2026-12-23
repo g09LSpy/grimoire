@@ -5,7 +5,8 @@ import {classPortrait,emptyFor,sceneFor} from '../ui/art.ts'
 import {pictureUrl,savedPortrait} from '../ui/picture.ts'
 import {emptyState,plateFigure,sectionHead,type PageHeader} from '../ui/components.ts'
 import {add,btn,icon,panel} from './markup.ts'
-import {state,all,campaign,fresh} from './state.ts'
+import {state,all,campaign} from './state.ts'
+import {eventsOf,lastSession as lastPlayed,planned,tonight} from '../features/session/plan.ts'
 
 const text=(v:unknown,alt:string)=>e(v||alt)
 
@@ -33,8 +34,8 @@ export function campaignHeader():Partial<PageHeader>{
 
 // The recap stands on the painting, where the evening starts.
 function lastSession(){
-  const last=fresh(all('Sessions'))[0]
-  const recap=last&&(last.body||display(last.fields['Actual decisions']||'No recap yet.'))
+  const last=lastPlayed(state.vault.records)
+  const recap=last&&(last.body||display(last.fields['Actual decisions']||eventsOf(last).map(x=>x.text).join(' ')||'No recap yet.'))
   return last?`<h2>Last time</h2><h3>${e(last.title)}</h3><p>${e(lines(recap,300))}</p>`+
       `<div class="actions">${btn('open','Read session',last.id)}${add('Sessions','New session')}</div>`
     :'<h2>Last time</h2><p>Record the last decision your party made.</p>'+
@@ -71,8 +72,10 @@ const lines=(text:unknown,most=130)=>{
 }
 
 // Coming scenes with a picture that suits their words. Without a match the card has none.
-function scenes(){
-  const rows=all('Scenes').filter(r=>!r.fields.done).slice(0,3)
+// Those of the next session stand above, on its own part of the page.
+function scenes(evening?:Row){
+  const taken=new Set(evening?planned(evening,state.vault.records,'scenes'):[])
+  const rows=all('Scenes').filter(r=>!r.fields.done&&!taken.has(r)).slice(0,3)
   if(!rows.length)return ''
   const card=(r:Row)=>{
     const place=lines(r.fields.Location||r.fields.Place,60)
@@ -80,7 +83,7 @@ function scenes(){
     return `<li class="scene">${plateFigure(art,'framed',false)}<h3>${btn('open',e(r.title||'Untitled'),r.id,'quiet')}</h3>`+
       `${place?`<p class="place">${e(place)}</p>`:''}<p>${e(lines(r.body))}</p></li>`
   }
-  return `<section>${sectionHead('Next scenes')}<ol class="scenes">${rows.map(card).join('')}</ol></section>`
+  return `<section>${sectionHead(evening?'Other open scenes':'Next scenes')}<ol class="scenes">${rows.map(card).join('')}</ol></section>`
 }
 
 function hero(r:Row){
@@ -113,12 +116,13 @@ export function home(){
   const location=panel('Party location',whereabouts,'maps')
   const captures=add('NPCs','NPC')+add('Places','Place')+add('Notes','Note')
   const capture=panel('Quick capture',`<div class="actions">${captures}</div>`,'notes')
-  return `<div class="spread home"><div>
-    ${scenes()}
-    ${party()}
+  const evening=tonight(state.vault.records)
+  return `<div id="tonight"></div>${evening?'<h2 class="sr">The rest of the campaign</h2>':''}<div class="spread home"><div>
+    ${scenes(evening)}
+    ${evening?'':party()}
     ${location}
     </div><aside>
-    ${openQuests()}
+    ${evening?'':openQuests()}
     ${nextSession()}
     ${capture}
     </aside></div>`

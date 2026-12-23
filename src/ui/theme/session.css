@@ -1,0 +1,146 @@
+/* The evening: getting ready and looking back in Sessions, playing on the Campaign page. And the random tables in Prep. */
+.evening{min-width:0}
+#tonight:not([data-stage=none]){padding-bottom:1.6rem;margin-bottom:1.6rem;border-bottom:var(--double)}
+.evening .face{flex:none;display:grid;place-items:center;width:3.4rem;height:3.4rem;overflow:hidden;background:var(--plate-flat);box-shadow:0 0 0 1px var(--plate-edge)}
+.evening .face img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.evening .face.letter{font:var(--headline-weight) 1.6rem/1 var(--headline);color:var(--gold)}
+.eve-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.4rem;margin-bottom:1.1rem;padding-bottom:.8rem;border-bottom:1px solid var(--seam)}
+.eve-bar h2 .quiet{padding:0;font:inherit;color:var(--title);text-align:start}
+.eve-bar .tabs{border:0}
+.eve-bar>.actions{margin-left:auto}
+.eve-bar .which{flex:0 1 19rem}
+.evening .grow{flex:1 1 12rem;min-width:0}
+.titles{display:flex;flex-wrap:wrap;gap:.7rem 1.1rem;margin-bottom:1.3rem}
+.titles>label:last-child{flex:0 1 13rem}
+.titles .grow input{font:var(--headline-weight) var(--step1)/1.2 var(--display)}
+.callout{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem;padding:.4rem 0 .2rem}
+.callout h2{font-size:var(--step2);color:var(--heading)}
+.callout p{color:var(--muted);max-width:58ch}
+
+.parts,.evening .spread>aside{display:grid;grid-template-columns:minmax(0,1fr);gap:1.9rem;align-content:start}
+.part .section-head h2{scroll-margin-top:calc(var(--bar) + 1.5rem)}
+.part .section-head h2:focus{outline:none}
+.part{scroll-margin-top:calc(var(--bar) + 1.2rem)}
+.parts .part+.part{padding-top:1.4rem;border-top:1px solid var(--line)}
+.part h4{margin-top:.7rem}
+.recap{white-space:pre-line}
+.field-name{color:var(--muted)}
+.evening textarea{min-height:var(--target);field-sizing:content;max-height:40rem}
+.evening textarea[rows="3"]{min-height:6rem}
+.evening textarea[rows="9"]{min-height:16rem}
+.add{display:flex;flex-wrap:nowrap;align-items:start;gap:.5rem;margin-top:.6rem}
+.add button{flex:none}
+.add+label{margin-top:.8rem}
+
+/* What is planned, in order */
+:is(.planned,.secrets,.clashes,.company,.lines,.log,.log-edit,.ready,.dice-list){list-style:none;padding:0}
+.planned li,.clash{display:flex;align-items:center;gap:.8rem;min-height:var(--target);padding:.45rem 0;border-bottom:1px solid var(--line)}
+.planned li>div,.clash>div:first-child,.company li>div{flex:1 1 0;min-width:0}
+:is(.planned,.company,.lines,.clash h3,.part>h3,.part>p) .quiet[data-action=open]{padding:0;color:var(--ink);text-align:start;font:var(--headline-weight) var(--step1)/1.2 var(--display)}
+:is(.planned,.company,.lines,.clash h3) .quiet[data-action=open]:hover{color:var(--accent)}
+.planned p,.clash p{font-size:var(--step-1);line-height:1.35;color:var(--muted)}
+.moves{display:flex;flex:none}
+.moves button{min-width:var(--target);padding:0;color:var(--muted)}
+.moves .icon,.evening .quiet>.icon:only-child{width:1.05rem;height:1.05rem}
+.secrets{counter-reset:secret}
+.secrets li,.log-edit li{display:flex;align-items:start;gap:.5rem;padding:.2rem 0}
+.secrets li::before{counter-increment:secret;content:counter(secret);flex:none;width:1.6rem;padding-top:.55rem;text-align:end;font:400 1.2rem/1.2 var(--display);color:var(--gold)}
+.secrets .badge{margin-top:.6rem}
+.secrets textarea,.log-edit textarea{resize:none;background:transparent;border-color:transparent transparent var(--line)}
+:is(.secrets,.log-edit) textarea:is(:hover,:focus){background:var(--field);border-color:var(--rule)}
+.log-edit li>:is(time,span):first-child{flex:none;width:3.2rem;padding-top:.6rem;color:var(--gold)}
+.log-edit label{flex:1 1 0}
+.chips-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.cite{display:inline-flex}
+.clash{flex-wrap:wrap;padding:.8rem 0}
+.clash>div:first-child{flex-basis:16rem}
+.clash.deadly .second small,.second[data-deadly] small{color:var(--accent)}
+.ready li{border-bottom:1px solid var(--line)}
+.ready button{width:100%;justify-content:start;padding-inline:0;color:var(--ink)}
+.ready small{margin-left:auto}
+.ready .mark{display:grid;place-items:center;flex:none;width:1.5rem;height:1.5rem;border:1px solid var(--rule);color:var(--action-ink)}
+.ready [data-ready] .mark{background:var(--action);border-color:var(--action-line)}
+.tick{padding-block:.25rem;line-height:1.35}
+.tick:has(:checked) span{color:var(--muted)}
+.secrets-told .tick,.part[data-part=scenes] aside .tick{border-bottom:1px solid var(--line)}
+.secrets-told .tick:has(:checked) span{text-decoration:line-through}
+.coming .tick:has(:checked) span{color:var(--ink)}
+.saving{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .6rem;min-height:var(--target);margin-top:.6rem;font-size:var(--step-1);color:var(--muted)}
+.saving:has(button){position:sticky;bottom:calc(var(--dock) + var(--bar-height,3rem) + .5rem);z-index:4;width:fit-content;max-width:100%;padding:.2rem .9rem;background:var(--leaf);border:1px solid var(--rule);color:var(--ink)}
+.all-sessions{margin:2.2rem 0 .8rem;padding-top:1.4rem;border-top:var(--double);font-size:var(--step2);color:var(--heading)}
+
+/* At the table */
+.opening{padding:.2rem 1.1rem .5rem;border-inline-start:3px solid var(--gold);background:var(--glow)}
+.opening summary{font:var(--headline-weight) var(--step2)/1.2 var(--headline);color:var(--heading)}
+.opening p{white-space:pre-line;font:400 1.28rem/1.45 var(--display)}
+.evening .scenes{padding-top:.2rem}
+.evening .scene .plate{height:9rem}
+.evening .scene[data-done]{opacity:.62}
+.evening .scene .tick{width:max-content}
+.company{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.5rem 1.6rem}
+.company li{display:flex;align-items:center;gap:.8rem;min-height:4rem;border-bottom:1px solid var(--line)}
+.company [data-away]{opacity:.6}
+.company .numbers{display:flex;flex-wrap:wrap;gap:0 .8rem;font-size:var(--step-1);line-height:1.35;color:var(--muted)}
+.company .hp b{font:400 1.25rem/1 var(--display);color:var(--number)}
+.company .hp:is([data-state=down],[data-state=bloodied]) b{color:var(--accent)}
+.here{min-width:var(--target);justify-content:center}
+.lines li{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .7rem;min-height:var(--target);border-bottom:1px solid var(--line)}
+.jot{display:grid;gap:.5rem}
+.jot button{justify-self:start}
+.log{margin-top:.6rem}
+.log li{display:flex;gap:.7rem;padding:.35rem 0;border-top:1px solid var(--line);line-height:1.4}
+.log time{flex:none;color:var(--gold)}
+.keys{margin-top:.5rem}
+.evening .line{display:flex;align-items:end;gap:.5rem}
+.rolled p:first-child{margin-top:.7rem;font:400 1.22rem/1.4 var(--display)}
+.rolled .actions{margin-top:.5rem}
+.steps-taken ol{padding-inline-start:1.4rem}
+.steps-taken li{padding:.2rem 0;line-height:1.35}
+.finish{padding-top:.4rem}
+.wide-only{display:inline}
+#jot{width:min(34rem,94vw)}
+#jot .actions{margin-top:.2rem}
+
+/* While playing the space belongs to the evening. */
+main:has(#tonight[data-stage="In play"]) .folio-head{min-height:7rem;padding-block:.8rem .8rem}
+main:has(#tonight[data-stage="In play"]) .folio-head h1{font-size:2.2rem}
+main:has(#tonight[data-stage="In play"]) .folio-head :is(.lede,.aside){display:none}
+main:has(#tonight[data-stage="In play"]) .folio-head.paired{grid-template-columns:minmax(0,1fr)}
+
+/* Random tables */
+#feature>.tabs{margin-bottom:1.2rem}
+.tables-page{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(17rem,1fr);gap:var(--gap);align-items:start}
+.tables-list section+section{margin-top:1.6rem}
+.tables-list .toolbar{margin-bottom:1.1rem;align-items:center}
+.tables-list .find{position:relative;flex:1 1 15rem}
+.tables-list .find .icon{position:absolute;left:.8rem;top:50%;translate:0 -50%;color:var(--accent)}
+.tables-list .find input{padding-left:2.9rem}
+.tables-list h3{margin-bottom:.35rem}
+.dice-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:0 1.4rem}
+.dice-list button{width:100%;height:100%;justify-content:start;gap:.8rem;padding:.5rem .3rem;text-align:start;background:none;border:0;border-bottom:1px solid var(--line)}
+.dice-list button:is(:hover,.chosen){background:linear-gradient(90deg,var(--glow),transparent)}
+.dice-list button.chosen{box-shadow:-3px 0 var(--accent)}
+.dice-list .icon{color:var(--gold)}
+.dice-list strong{display:block;font:var(--headline-weight) var(--step1)/1.15 var(--display)}
+.dice-list small{display:block;line-height:1.3}
+.cast{padding:1.1rem 1.2rem 1.2rem;border:1px solid var(--seam);background:var(--grain),var(--leaf);box-shadow:var(--panel-shadow)}
+.cast .answer{margin:.3rem 0 .6rem;font:400 1.55rem/1.35 var(--display);color:var(--title)}
+.cast .actions{margin-top:.8rem}
+.cast .earlier{margin-top:.6rem}
+.cast .log{list-style:none;padding:0}
+@media(min-width:51.01rem){.tables-result{position:sticky;top:calc(var(--bar) + var(--ornament-height) + 1rem);max-height:calc(100dvh - var(--bar) - 7rem);overflow:auto}}
+@media(max-width:51rem){
+ .wide-only{display:none}
+ .tables-page{grid-template-columns:minmax(0,1fr)}
+ .tables-result{order:-1;scroll-margin-top:calc(var(--bar) + 1rem)}
+ .eve-bar>.actions{margin-left:0;flex:1 1 100%}
+ .eve-bar .which{flex:1 1 100%}
+ .planned li{flex-wrap:wrap}
+ .planned .moves{margin-left:auto}
+ /* What a DM does most while playing comes first under the thumb. */
+ #tonight[data-stage="In play"] .spread{display:flex;flex-direction:column}
+ #tonight[data-stage="In play"] .spread>:is(.parts,aside){display:contents}
+ #tonight[data-stage="In play"] .part[data-part=log]{order:-1}
+ main:has(#tonight[data-stage="In play"]) .folio-head{min-height:5rem;padding-top:1rem}
+}
+@media print{:is(.eve-bar .actions,.add,.moves,.jot,.saving,.tables-page .toolbar,.evening [data-eve]){display:none}}

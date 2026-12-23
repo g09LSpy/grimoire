@@ -16,7 +16,7 @@ const fields:Record<string,string>={
   Factions:'Leadership|Objectives|Influence|Resources|Party reputation|Progress|*Secrets',
   Events:'Date|Status:Unresolved,Resolved,Historical|*Consequences',
   Quests:'Scope:Main,Side|Status:Proposed,Active,Blocked,Failed,Completed|Optional objectives|'+story,
-  Sessions:'Date|Stage:Planning,In play,Finished|In-game time|*Preparation checklist|*Secrets and clues|'+
+  Sessions:'Date|Stage:Planning,In play,Finished|In-game time|*Strong start|*Preparation checklist|*Secrets and clues|'+
     'Important rules|Rewards|*Previous recap|*Events|Completed objectives|New quests|Relationship changes|'+
     'Unresolved consequences|Progression|*Next steps',
   Prep:'Environment|Objectives|*Tactics|Reinforcements|Rewards|*Outcome',

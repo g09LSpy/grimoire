@@ -2,6 +2,8 @@
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {dossier} from './engine.ts'
+import {resolve} from '../tables/roll.ts'
+import {tableLibrary} from '../tables/sources.ts'
 import {button,q} from './ui.ts'
 
 const tables=(rows:Row[],purpose:string)=>rows.filter(r=>r.kind==='Tables'&&dossier(r).Purpose===purpose)
@@ -25,8 +27,9 @@ export function bindDraw(r:Row,rows:Row[],append:(line:string)=>void){
   if(!q('draw'))return
   let i=0
   q('draw').onclick=()=>{
-    const v=drawChoice(rows.find(x=>x.id===q('table-choice').value)!,i)
-    if(v===undefined)return
+    const line=drawChoice(rows.find(x=>x.id===q('table-choice').value)!,i)
+    if(line===undefined)return
+    const v=resolve(line,tableLibrary(rows).library)
     i++
     if(r.kind==='NPCs')q('title').value=v
     else append(v)

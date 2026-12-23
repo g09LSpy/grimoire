@@ -1,5 +1,6 @@
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {escape as e,markdown} from '../../core/journal.ts'
+import {secondLookText} from './difficulty.ts'
 import {budget,levels,foes,type Foe} from './engine.ts'
 import {creatures,foe,type Item} from '../library/data.ts'
 // Types only: model.ts itself builds on this file.
@@ -65,7 +66,7 @@ export function withRoster(c:Running,list:Foe[]):Running{
   }
   return next
 }
-function guidance(list:Foe[],party:string){
+export function guidance(list:Foe[],party:string){
   const xp=list.reduce((s,f)=>s+f.xp*f.count,0)
   const base=xp+' XP · '
   if(!party)return base+'Enter party levels for difficulty guidance.'
@@ -87,7 +88,7 @@ const unitRow=(u:Fighter)=>`<div class="row"><strong>${placed(u)?e(u.initiative)
 export function combatSummary(r:Row,rows:Row[]){
   const c=fightOf(r,rows),list=foes(r)
   if(!list.length&&!c.units.length)return ''
-  return `<section class="panel"><h3>${e(fightState(c))}</h3>${list.length?`<p>${e(guidance(list,c.party))}</p>`:''}
+  return `<section class="panel"><h3>${e(fightState(c))}</h3>${list.length?`<p>${e(guidance(list,c.party))}</p><p><small>${e(secondLookText(list,c.party))}</small></p>`:''}
   <div class="actions"><button type="button" class="primary" data-action="fight" data-id="${e(r.id)}">${begun(c)?'Open in Combat':'Run this fight'}</button></div>
   ${list.map(foeDetails).join('')}
   ${inOrder(c.units).map(unitRow).join('')}</section>`
@@ -100,6 +101,7 @@ export function combat(r:Row,rows:Row[]){
   <select data-choice id="creature" aria-label="Creature"><option>Loading monsters…</option></select>
   <button type="button" id="add-creature" disabled>Add creature</button>
   <strong id="xp-guidance" role="status"></strong>
+  <small id="second-look"></small>
   <div id="roster"></div>
   <p><strong id="fight-state">${e(fightState(c))}</strong><br><small>Initiative, turns and hit points are in the Combat tab. Save, then run the fight from there.</small></p>
   </div></details>`
@@ -160,7 +162,10 @@ export function bindCombat(r:Row,rows:Row[]){
     add.onclick=()=>{list.push(foe(library!.get(picker.value)!));refresh()}
     showSources()
   }).catch(()=>picker.innerHTML='<option>Cannot load monsters</option>')
-  const update=()=>q('xp-guidance').textContent=guidance(list,party.value)
+  const update=()=>{
+    q('xp-guidance').textContent=guidance(list,party.value)
+    q('second-look').textContent=secondLookText(list,party.value)
+  }
   party.oninput=update
   // An edited or deleted library entry is only pointed out. The copy changes when the DM asks for it.
   function showSources(){
