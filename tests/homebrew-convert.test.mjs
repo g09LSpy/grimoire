@@ -272,3 +272,38 @@ test('relink follows imports',()=>{
   assert.equal(relink(samples.feat.brew,to),samples.feat.brew)
   assert.equal(samples.table.brew.rows[2].table,'sample-table')
 })
+
+test('a detail line that is written twice is kept both times',()=>{
+  const lifted=(kind,group,body)=>{
+    const row={kind,title:'T',body,fields:group?{group}:{}},found=lift(row),saved=store(row,'T',found.brew)
+    const again=lift({...row,...saved})
+    assert.deepEqual([again.status,again.drift],['stored',[]])
+    return {brew:again.brew,body:saved.body,fields:saved.fields}
+  }
+  const sword=lifted('Gear','Weapon','- **Damage** 1d8 Slashing\n- **Damage** 1d6 Fire\n- **Bonus** +1\n- **Bonus** +3\n'+
+    '- **Mastery** Sap\n- **Mastery** Topple\n- **Weight** 3 lb.\n- **Weight** 5 lb.\n- **Recharge** dawn\n- **Recharge** dusk\n'+
+    '- **Properties** Finesse\n- **Properties** Heavy\n- **Cost** 5 GP\n- **Cost** 7 GP')
+  assert.deepEqual([sword.fields.damage,sword.brew.bonus,sword.brew.weapon.mastery,sword.brew.weight,sword.brew.recharge,sword.brew.price],
+    ['1d8 Slashing',1,'Sap',3,'dawn',500])
+  assert.deepEqual(sword.brew.extra.map(x=>x.label+' '+x.text),
+    ['Damage 1d6 Fire','Bonus +3','Mastery Topple','Weight 5 lb.','Recharge dusk','Properties Heavy','Cost 7 GP'])
+  // 0.7.0 only shows the text and its own fields, so the second line has to be in the text.
+  for(const x of sword.brew.extra)assert.ok(sword.body.includes('- **'+x.label+'** '+x.text),x.label)
+  const odd=lifted('Gear','Weapon','- **Damage** by moonlight\n- **Damage** by day')
+  assert.equal(odd.fields.damage,'by moonlight')
+  assert.match(odd.body,/by day/)
+  const origin=lifted('Homebrew','backgrounds','- **Feat:** Alert\n- **Feat:** Lucky\n- **Equipment:** rope\n- **Equipment:** gold')
+  assert.deepEqual([origin.brew.feat,origin.brew.equipment],['Alert','rope'])
+  assert.deepEqual(origin.brew.extra.map(x=>x.text),['Lucky','gold'])
+})
+
+test('a new name alone never makes structured homebrew be read from its text again',()=>{
+  for(const [type,sample] of Object.entries(samples)){
+    const brew=sample.brew??sample,saved=store(undefined,'Tidecaller',brew)
+    // 0.7.0 changes the name and leaves the text as it was.
+    const row={...saved,title:'Stormcaller (of the coast)'},found=lift(row)
+    assert.deepEqual([found.status,found.drift],['stored',[]],type)
+    const other=lift({...row,body:row.body+'\n\nAdded by hand.'})
+    assert.deepEqual(other.drift,['body'],type)
+  }
+})

@@ -117,7 +117,7 @@ export const merge=(a:Part,b:Part):Part=>({...a,...b,...(a.weapon||b.weapon?{wea
 /** Reads the header and detail lines of an SRD item. Everything else stays in `text`. */
 export function parseItem(source:string):Part&{text?:string,extra?:Extra[]}{
   let part:Part={}
-  const free:string[]=[],extra:Extra[]=[],costs:string[]=[],all=lines(source)
+  const free:string[]=[],extra:Extra[]=[],costs:string[]=[],done=new Set<string>(),all=lines(source)
   const first=all.findIndex(s=>s.trim()),head=title.exec(all[first]??'')
   const rarity=head&&readRarity(head[3])
   if(head&&rarity)part={category:head[1],base:head[2],...rarity,...(head[4]?readAttunement(head[4]):{})}
@@ -129,16 +129,19 @@ export function parseItem(source:string):Part&{text?:string,extra?:Extra[]}{
     // Several SRD entries print the cost a second time.
     if(row?.label==='Cost'&&costs.includes(row.text))continue
     const known=row&&!prose&&Object.hasOwn(stats,row.label)
-    const read=known?stats[row.label](row.text):undefined
-    if(read)part=merge(part,read)
+    // A label that was read already keeps its first value. The second line stays as it was written.
+    const read=known&&!done.has(row.label)?stats[row.label](row.text):undefined
+    if(read&&row){part=merge(part,read);done.add(row.label)}
     else if(known)extra.push(row)
     else free.push(line)
     if(known&&row.label==='Cost')costs.push(row.text)
   }
   return {...part,text:tidy(free.join('\n')),...(extra.length?{extra}:{})}
 }
-/** Labels that have their own 0.7.0 field, so the text does not repeat them. */
-const tiles=['Weight','Rarity','Damage','Properties','Attunement']
+/** Labels that have their own 0.7.0 field. The text repeats one only when that field already shows another value. */
+const tiles:Record<string,(i:Item)=>unknown>={Weight:i=>i.weight!==undefined,Rarity:writeRarity,Damage:i=>i.weapon?.damage?.length,
+  Properties:i=>writeProperties(i.weapon),Attunement:i=>i.attunement}
+const inTile=(i:Item,x:Extra)=>Object.hasOwn(tiles,x.label)&&!tiles[x.label](i)&&i.extra?.find(y=>y.label===x.label)===x
 export function renderItem(i:Item){
   const a=i.armor,limit=a?.dexCap===0?'':' + Dex modifier'+(a?.dexCap?' (max '+a.dexCap+')':'')
   const rarity=i.rarityNote??(i.rarity==='Varies'||!i.rarity?'Rarity Varies':i.rarity),header=i.base||i.rarityNote||i.rarity==='Varies'
@@ -147,7 +150,7 @@ export function renderItem(i:Item){
     a?.strength?bullet('Strength','Str '+a.strength):'',a?.stealth?bullet('Stealth','Disadvantage'):'',
     i.weapon?.mastery?bullet('Mastery',i.weapon.mastery):'',i.bonus===undefined?'':bullet('Bonus',signed(i.bonus)),
     i.recharge?bullet('Recharge',i.recharge):'',
-    ...extraBullets(i.extra?.filter(x=>!tiles.includes(x.label)))]
+    ...extraBullets(i.extra?.filter(x=>!inTile(i,x)))]
   return join([
     header&&'_'+(i.category??'Item')+(i.base?' ('+i.base+')':'')+', '+rarity+
       (i.attunement?' ('+writeAttunement(i)+')':'')+'_',

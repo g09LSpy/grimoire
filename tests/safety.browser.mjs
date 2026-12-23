@@ -356,7 +356,7 @@ const steps={
     // The guided editor is one press away, and renames without a loss.
     await p.locator('.reading [data-lib=notes]').click()
     await dialog().locator('[data-action=details]').click()
-    await dialog().locator('[data-action=edit]').click()
+    await dialog().locator('[data-action=guided]').click()
     await p.locator('#brew-form [name=title]').fill('Stormcaller')
     await p.locator('#brew-form button.primary').last().click()
     await said('Stormcaller saved')

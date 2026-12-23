@@ -242,6 +242,7 @@ export async function mount(ctx:Context){
   }
   if(focus==='new:Recipes')create('recipe')
   else if(focus.startsWith('new:'))createHere()
+  else if(focus.startsWith('edit:')&&find(focus.slice(5)))edit(find(focus.slice(5)))
   else if(focus&&find(focus))show(find(focus))
   else{
     const back=place.stay?find(place.shown??''):undefined

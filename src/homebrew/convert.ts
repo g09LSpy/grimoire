@@ -65,6 +65,8 @@ const string=(v:unknown)=>typeof v==='string'?v.trim():typeof v==='number'&&Numb
 const aliases:Partial<Record<BrewType,Record<string,string>>>={
   monster:{AC:'ac',HP:'hp',CR:'cr',Initiative:'initiative'},item:{Weight:'weight',Value:'price'}
 }
+/** Whether an older name of a field, such as AC, stands for structured data of this type. */
+export const isOlderName=(type:BrewType,key:string)=>Object.hasOwn(aliases[type]??{},key)
 type Reader=(text:string)=>Partial<Brew>|undefined
 const whole=(key:string):Reader=>s=>/^[+-]?[\d,]+$/.test(s)&&Number.isSafeInteger(digits(s))?{[key]:digits(s)} as Partial<Brew>:undefined
 const words=(key:string):Reader=>s=>({[key]:s}) as Partial<Brew>
@@ -199,10 +201,18 @@ export type Lifted=
    * `other`: not structured homebrew. Show title, fields and body as they are and do not offer editing for the first two. */
   {status:'readonly'|'damaged'|'other',type?:BrewType,reason:string,issues:Issue[]}
 
+/** The text of a class names the class. An older version could rename the entry and leave the text with the old name. */
+function sameButForName(brew:Brew,text:string){
+  const hole='\uE000',made=normalise(mirror(brew,hole).body),[start,next]=made.split(hole)
+  if(!next||!text.startsWith(start))return false
+  const end=text.indexOf(next,start.length)
+  return end>=0&&made.split(hole).join(text.slice(start.length,end))===text
+}
 function drifted(brew:Brew,record:Source){
   const was=mirror(brew,record.title),fields=record.fields
   const changed=Object.keys(was.fields).filter(k=>k in fields&&String(fields[k]??'')!==String(was.fields[k]))
-  if(normalise(was.body)!==normalise(String(record.body??'')))changed.push('body')
+  const text=normalise(String(record.body??''))
+  if(normalise(was.body)!==text&&!sameButForName(brew,text))changed.push('body')
   return changed
 }
 /** Structured data for a record. Reading never changes the record. With `rebuild`, stored structured data is ignored

@@ -1,21 +1,31 @@
 // The add and edit form for one record.
 import {display,entry,escape as e,revise} from '../core/journal.ts'
 import * as tools from '../features/campaign/editor.ts'
+import {isOlderName} from '../homebrew/convert.ts'
+import {typeOf} from '../homebrew/schema.ts'
 import type {VaultRecord as Row} from '../sync/vault.ts'
 import {put,switchCampaign} from './changes.ts'
 import {closeDialog,error,modal} from './dialog.ts'
 import {bodyValue,chapterEdited,formFields,imageTypes,inputHints,isLong,isLongField,maxImageBytes,setFieldValues,tagsValue,titleValue} from './fields.ts'
 import {hooks} from './hooks.ts'
-import {$,area,input,val} from './markup.ts'
+import {$,area,btn,input,val} from './markup.ts'
 import {state} from './state.ts'
 
 // These kinds are edited in their chapter's own editor, not in the dialog.
-function openChapterEditor(kind:string,existing?:Row){
-  state.focus=existing?.id||'new:'+kind
+function openChapterEditor(kind:string,existing?:Row,form=false){
+  state.focus=existing?(form?'edit:':'')+existing.id:'new:'+kind
   state.current=kind==='Homebrew'?'Rules':kind==='Monsters'?'Monsters':'Gear'
   closeDialog()
   hooks.render().catch(error)
 }
+
+// Structured homebrew prints its name, text and numbers from one form. Changing them here would break that structure.
+const typeOfRow=(r:Row)=>r.fields.brew===undefined?undefined:typeOf(r)
+const guided=(r:Row)=>'<p>The name, text and numbers of this entry are kept in its guided form, which keeps them in step.</p>'+
+  `<div class="actions">${btn('guided','Open the guided form',r.id)}</div>`
+
+/** Goes straight to the guided form of a homebrew entry. */
+export const editGuided=(r:Row)=>openChapterEditor(r.kind,r,true)
 
 const title=(kind:string,existing?:Row)=>existing?'Edit '+kind:kind==='Campaign'?'Start a campaign':'Add to '+kind
 
@@ -29,12 +39,13 @@ function form(kind:string,r:Row,fields:string[]){
     ?`<label><input type="checkbox" id="done" ${r.fields.done?'checked':''}>Resolved</label>`:''
   const portrait=['NPCs','Characters','Places','Notes'].includes(kind)
     ?'<label>Portrait or image<input type="file" id="portrait" accept="image/png,image/jpeg,image/webp"></label>':''
-  return input('title','Name',r.title,'required autofocus maxlength="600"')+
+  const structured=!!typeOfRow(r)
+  return (structured?guided(r):input('title','Name',r.title,'required autofocus maxlength="600"'))+
     review+
     tools.statusSelect('status',r.tags)+
     controls+
     done+
-    area('body',kind==='Sessions'?'Recap':'Description · Markdown and [[links]]',r.body)+
+    (structured?'':area('body',kind==='Sessions'?'Recap':'Description · Markdown and [[links]]',r.body))+
     input('tags','Tags, separated by commas',r.tags.join(', '))+
     portrait+
     tools.editExtras(r,state.vault.records)
@@ -54,7 +65,8 @@ function chosenTags(r:Row){
 }
 
 async function save(kind:string,r:Row,fields:string[],existing?:Row){
-  if(!val('title').trim())throw Error('Give the entry a name.')
+  const structured=!!typeOfRow(r)
+  if(!structured&&!val('title').trim())throw Error('Give the entry a name.')
   const values=setFieldValues({...r.fields},r.fields,fields.map((k,i)=>[k,val('field'+i)]))
   if($('#done'))values.done=$<HTMLInputElement>('#done').checked
   tools.readExtras(r,values,state.vault.records)
@@ -62,9 +74,8 @@ async function save(kind:string,r:Row,fields:string[],existing?:Row){
   const imageId=file?crypto.randomUUID():r.imageId
   const changes={
     imageId,
-    title:titleValue(val('title'),r.title),
     fields:values,
-    body:bodyValue(val('body'),r.body),
+    ...(structured?{}:{title:titleValue(val('title'),r.title),body:bodyValue(val('body'),r.body)}),
     tags:chosenTags(r),
     review:$<HTMLInputElement>('#reviewed')?.checked?[]:r.review
   }
@@ -76,10 +87,10 @@ async function save(kind:string,r:Row,fields:string[],existing?:Row){
 export function edit(kind:string,existing?:Row,details=false){
   if(chapterEdited.includes(kind)&&!(details&&existing))return openChapterEditor(kind,existing)
   const r=existing||entry(kind,'')
-  const fields=formFields(kind,r.fields)
+  const type=typeOfRow(r),fields=formFields(kind,r.fields).filter(k=>!type||!isOlderName(type,k))
   modal(title(kind,existing),form(kind,r,fields),()=>save(kind,r,fields,existing))
   // Set values as properties: attributes would drop line breaks.
   fields.forEach((k,i)=>{ $<HTMLInputElement>('#field'+i).value=display(r.fields[k]??'') })
-  $<HTMLTextAreaElement>('#body').value=r.body
+  if($('#body'))$<HTMLTextAreaElement>('#body').value=r.body
   tools.bindExtras(r,state.vault.records)
 }

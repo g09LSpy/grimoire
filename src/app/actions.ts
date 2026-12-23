@@ -10,7 +10,7 @@ import {askDiscard,changedDialog,closeDialog,dialog,error,modal,notify,requestCl
 import {chooseSelection,confirmRestore,downloadOriginal,pack} from './exports.ts'
 import {hooks} from './hooks.ts'
 import {wizard} from './import.ts'
-import {edit} from './record-edit.ts'
+import {edit,editGuided} from './record-edit.ts'
 import {imageOf,show} from './record-show.ts'
 import {palette} from './search.ts'
 import {toggleTheme} from './shell.ts'
@@ -98,6 +98,7 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'new':return edit(id)
     case 'open':return r?show(r):notify('Entry no longer available.')
     case 'edit':return edit(r.kind,r)
+    case 'guided':return editGuided(r)
     case 'print':return window.print()
     case 'remove':return confirmRemove(r,id)
     case 'toggle':return toggleNote(r,+num)

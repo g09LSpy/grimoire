@@ -6,11 +6,12 @@ import {abilityList,and,bullet,cells,extraBullets,extraSections,isRow,isRule,joi
 
 /** Takes the detail lines at the start of a text. `read` returns undefined for a value it cannot structure. */
 function details<T extends object>(source:string,readers:Record<string,(text:string)=>Partial<T>|undefined>){
-  const part:Partial<T>={},extra:Extra[]=[],free:string[]=[]
+  const part:Partial<T>={},extra:Extra[]=[],free:string[]=[],done=new Set<string>()
   for(const line of lines(source)){
     const row=free.some(s=>s.trim())?undefined:readBullet(line)
-    const read=row&&Object.hasOwn(readers,row.label)?readers[row.label](row.text):undefined
-    if(read)Object.assign(part,read)
+    // A label that was read already keeps its first value. The second line stays as it was written.
+    const read=row&&!done.has(row.label)&&Object.hasOwn(readers,row.label)?readers[row.label](row.text):undefined
+    if(read&&row){Object.assign(part,read);done.add(row.label)}
     else if(row&&Object.hasOwn(readers,row.label))extra.push(row)
     else free.push(line)
   }
