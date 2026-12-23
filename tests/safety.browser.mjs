@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import {blank as blankHero} from '../src/features/characters/draft.ts'
 import {blank as blankMap} from '../src/features/maps/model.ts'
 import {entry,revise} from '../src/core/journal.ts'
-import {exportPack} from '../src/packs/pack.ts'
+import {readFile} from 'node:fs/promises'
+import {exportPack,importPack} from '../src/packs/pack.ts'
 import {store} from '../src/homebrew/convert.ts'
 import {samples} from './homebrew-samples.mjs'
 
@@ -361,6 +362,36 @@ const steps={
     const saved=p.waitForEvent('download')
     await p.locator('[data-action=full]').click()
     assert.match((await saved).suggestedFilename(),/\.grimoirepack$/)
+  },
+
+  async 'a map with a large picture and many versions can be backed up, and a restored version keeps its scenes'(){
+    const image='data:image/png;base64,iVBORw0KGgo'+'A'.repeat(4*1024*1024+1)
+    const chart=n=>({...blankMap('World'),shapes:[{id:'u',kind:'custom',points:[[20,12]],image,imageWidth:40,imageHeight:24},{id:'n',kind:'pin',points:[[n,3]]}]})
+    const scenes=[{name:'Before the flood',at:1,chart:chart(0)}]
+    let map=make('m1','Atlas','Isle',{chart:chart(0),checkpoints:scenes})
+    for(let i=1;i<=12;i++)map=revise(map,{fields:{chart:chart(i),checkpoints:scenes}})
+    await fresh([make('c1','Campaign','Alpha')])
+    const pack=await exportPack({records:[map],assets:[]})
+    await go('Vault')
+    await p.locator('[data-action=import]').first().click()
+    await p.locator('#source').setInputFiles({name:'x.grimoirepack',mimeType:'application/zip',buffer:Buffer.from(await pack.arrayBuffer())})
+    await dialog().locator('[type=submit]').click()
+    await dialog().getByText('Review 1 entr').waitFor()
+    await saveForm()
+    await go('Vault')
+    await p.getByText(/\d+ of 1024 MiB used/).waitFor()
+    await p.locator('[data-action=integrity]').click()
+    await said('Verified 2 entries')
+    const saved=p.waitForEvent('download')
+    await p.locator('[data-action=full]').click()
+    const copy=await importPack(new Blob([await readFile(await (await saved).path())]))
+    assert.equal(JSON.stringify(copy.records.find(r=>r.id==='m1').history),JSON.stringify(map.history))
+    await p.evaluate(()=>{const b=document.createElement('button');b.dataset.action='revert';b.dataset.id='m1|11';document.body.append(b);b.click();b.remove()})
+    await p.waitForFunction(()=>!document.querySelector('#modal').open)
+    for(let i=0;i<40&&(await row('m1')).revision!==14;i++)await p.waitForTimeout(100)
+    const back=await row('m1')
+    assert.equal(back.fields.chart.shapes[1].points[0][0],0)
+    assert.equal(back.fields.checkpoints[0].name,'Before the flood')
   },
 
   async 'journal fields of structured homebrew leave the structure alone'(){

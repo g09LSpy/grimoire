@@ -1,6 +1,6 @@
 # State of Grimoire, foundation phase
 
-What works, how it was checked, and what is still open. This describes version 0.8.0.
+What works, how it was checked, and what is still open. This describes version 0.8.1.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -13,15 +13,15 @@ What works, how it was checked, and what is still open. This describes version 0
 | Characters | Builder, sheet with trackers and rests, inventory, rebuilt workbench sheets | Unit and browser tests, including every way out of a sheet with unsaved taps. Species traits and feat effects are text, apart from a few. Multiclass choices need the DM. |
 | Library | 1,633 SRD entries and structured homebrew of eleven types | Unit and browser tests. No commercial content. No challenge rating estimate. Two slips in the imported rules text remain: "In sight" for Insight in the Wizard skills, and +2 beside Wisdom 13 of the Ancient White Dragon. |
 | Maps | Unchanged in use, split into modules | Compared step by step with the previous build. Zooming a map with 5,000 marks is well below the smooth target. |
-| Vault | Format number with upgrade backup, quick saves, shared snapshots for small changes, packs | Vaults and packs of all ten released versions open in tests. A vault damaged by the import fault of 0.7.0 exports again. The folder code on Windows was tested through a stand-in for the native part. |
-| Packaging | Windows installer, portable program and Android debug package from CI, preview updater | Not installed or started in this phase. |
+| Vault | Format number with upgrade backup, quick saves, shared snapshots for small changes, packs | Large packs come back exactly in tests and in the browser; a data folder near 320 MiB was not tried on Windows. Vaults and packs of all ten released versions open in tests. A vault damaged by the import fault of 0.7.0 exports again. The folder code on Windows was tested through a stand-in for the native part. |
+| Packaging | Windows installer, portable program and a signed Android app from CI, preview updater | Windows: not installed or started in this phase. Android: see ANDROID.md for the emulator test. Never on a real phone. |
 
 ## Still open
 
 Ordered by how much it can hurt.
 
-1. **Large maps can block backups.** A pack holds at most 32 MiB of records, 128 MiB in all, 20,000 records and 4,095 pictures. Pictures inside a map count as record text, and every kept version of the map repeats them. One map with a large background picture can pass the limit after a few edits. Export, the integrity check and moving to a data folder then fail. A vault in a data folder refuses the save itself, and the last good revision stays. The browser vault keeps saving but cannot be exported. There is no warning in advance. Fix: store map pictures as attachments, keep fewer map versions, warn before the limit.
-2. **Android has no fixed signing key.** Each build may be signed with another key. Android then refuses the update, and removing the app removes its vault. Export a full pack before every update. Fix: one key, kept outside the repository, and a decision about the application ID before the first real release.
+1. **An Android app of 0.7.0 or earlier cannot hand over its campaign.** It cannot save a pack, and no update installs over it. The new app stands beside it. See [ANDROID.md](ANDROID.md).
+2. **Two versions on one data folder.** Once a vault needs the large pack form, 0.7.0 takes the newest revision for a damaged one and offers an older one. Update every computer that opens the folder, and refuse that offer.
 3. **A data folder with a foreign file does not open.** A file such as `2 (1).grimoirepack`, which cloud drives like to make, in Grimoire.v1 stops the vault from opening. Remove the file by hand. Fix: ignore and report unknown names.
 4. **A missing data folder stops the start.** If the drive is away, the app shows an error and no way to choose another folder. Reconnect the drive at the same path and restart. Fix: a recovery page with retry, other folder and default storage.
 5. **No sync between devices.** Merging per record exists as tested code, but nothing uses it. Move data with packs. Do not open one data folder from two devices at once.
@@ -36,6 +36,7 @@ Ordered by how much it can hurt.
 
 ## Release steps
 
+0. The secret `ANDROID_KEY` must exist, see [ANDROID.md](ANDROID.md).
 1. For the next version, set it in package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock and src/core/version.ts. `npm test` fails while they differ.
 2. Run the tests on Node 24, then `npm run build` and the browser tests.
 3. Try the Windows package with a copy of a real vault: upgrade, data folder, unplugged folder, restore. Try the Android package on a device.

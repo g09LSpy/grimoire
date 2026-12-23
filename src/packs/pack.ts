@@ -163,7 +163,9 @@ function lists(items: unknown[]) {
     size = 0
   }
   for (const item of items) {
-    const text = JSON.stringify(item)
+    let text: string
+    try { text = JSON.stringify(item) }
+    catch (err) { if (err instanceof RangeError) throw Error('One entry is too large for a pack. Nothing was lost.'); throw err }
     if (size + text.length > batch) flush()
     texts.push(text)
     size += text.length
@@ -180,7 +182,7 @@ function largeFiles({records,assets,retained}: Manifest) {
   return [new Blob([JSON.stringify(manifest)]), ...first, ...rest]
 }
 
-/** About how large a pack of the whole vault is. Quick, because nothing is packed or checked. */
+/** About how large a pack of the whole vault is, without packing it. */
 export function packSize({records,assets}: Selection) {
   const {shared,parts} = share(records)
   const texts = [...lists(shared),...lists(parts)].reduce((n,f) => n + f.size, 0)

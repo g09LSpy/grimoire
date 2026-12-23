@@ -37,6 +37,15 @@ export function settle(mine:Row,base:Row|undefined,now:Row):Row{
   return revise(now,{...Object.fromEntries(gone),...both})
 }
 
+/** The version before an edit, when the editor did not say what it opened. Versions leave out the scenes that the next
+ * one still has (see `revise`). If the vault holds all of those too, the edit did not touch them. */
+function before(mine:Row,now:Row):Row|undefined{
+  const base=mine.history?.[0] as Row|undefined,scenes=mine.fields.checkpoints,stored=now.fields.checkpoints
+  if(!base||base.fields.checkpoints||!Array.isArray(scenes)||!Array.isArray(stored))return base
+  if(!scenes.every(s=>stored.some(x=>same(s,x))))return base
+  return {...base,fields:{...base.fields,checkpoints:scenes}}
+}
+
 /** `rows` with the changed ones in place and new ones at the end. Only pass what was changed: every other entry stays
  * as it is now, whatever an editor still remembers of it. `opened` holds the entries the changes were made from. */
 export function withChanges(rows:Row[],changed:Row[],opened:Row[]=[]):Row[]{
@@ -44,7 +53,7 @@ export function withChanges(rows:Row[],changed:Row[],opened:Row[]=[]):Row[]{
   const next=rows.map(now=>{
     const mine=updates.get(now.id)
     updates.delete(now.id)
-    return mine?settle(mine,known.get(now.id)??mine.history?.[0] as Row|undefined,now):now
+    return mine?settle(mine,known.get(now.id)??before(mine,now),now):now
   })
   return [...next,...updates.values()]
 }

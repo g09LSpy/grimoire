@@ -43,7 +43,8 @@ Ctrl/Cmd+K searches everything, private notes included.
 - **Vault → Recovery** lists the last 20 changes. Small ones, such as ticking tasks or tracking damage, share one line for ten minutes. Restoring goes back to just before that line, for all campaigns, and can itself be undone.
 - The first start of a version with a new storage format makes a full copy of the vault, also listed under Recovery. It stays there.
 - Imported originals are kept in the same browser profile. Clearing site data removes everything named here except your exported packs. Every browser, address and installed app has its own vault.
-- A vault with very large map pictures can become too big to export. Read [what is still open](docs/application/COMPLETION.md) before you rely on it.
+- A full pack holds up to 1 GiB, a Windows data folder 320 MiB. **Vault** shows how much is used and warns at three quarters. Read [what is still open](docs/application/COMPLETION.md) before you rely on it.
+- On Android a pack is saved with the system's own dialog and read back to check it. See [Android builds and updates](docs/application/ANDROID.md).
 
 ## Original workbench
 

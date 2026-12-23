@@ -78,12 +78,15 @@ export async function restore(id:string,version:number){
   await write({...restored,version})
 }
 export function panel(button:(a:string,label:string)=>string,e:(v:unknown)=>string,v:Vault){
-  const bytes=packSize(v),room=folder?maxFolder:maxPack,mib=(n:number)=>(n/1048576).toFixed(n<1048576?2:0)
+  // The page with the recovery list must open whatever is in the vault.
+  let bytes=Infinity
+  try{bytes=packSize(v)}catch(err){console.warn(err)}
+  const room=folder?maxFolder:maxPack,mib=(n:number)=>(n/1048576).toFixed(n<1048576?2:0)
   const full=bytes>room*.75?'<p role="alert" id="nearly-full"><strong>Nearly full.</strong> '+(folder
     ?'When the limit is reached, this data folder refuses new changes.'
     :'When the limit is reached, a full pack can no longer be made. Export one campaign at a time from then on.')+
     ' Large map pictures use the most room.</p>':''
-  return '<section class="panel"><h3>Storage · Grimoire '+release+'</h3><p>'+e(folder||'Default storage · IndexedDB')+' · '+mib(bytes)+' of '+mib(room)+' MiB used</p>'+full+'<div class="actions">'+
+  return '<section class="panel"><h3>Storage · Grimoire '+release+'</h3><p>'+e(folder||'Default storage · IndexedDB')+' · '+(bytes<Infinity?mib(bytes):'More than '+mib(room))+' of '+mib(room)+' MiB used</p>'+full+'<div class="actions">'+
     (windows?button('folder',folder?'Change or open folder':'Choose or open data folder'):'')+
     (folder?button('explore','Open data folder')+button('default','Use default storage'):'')+
     button('backup','Create backup')+button('integrity','Check integrity')+'</div></section>'

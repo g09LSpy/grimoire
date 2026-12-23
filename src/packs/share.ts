@@ -13,10 +13,12 @@ const maxRestored = 1024 ** 3
 const isPicture = (v:unknown) => typeof v==='string' && v.length>=small && v.startsWith('data:image/')
 const fail = ():never => { throw Error('Invalid or corrupt Grimoire pack') }
 
-/** Splits records into shared values and what remains. The records themselves are not changed. */
-export function share(records:unknown[]):{shared:Shared[], parts:Part[]} {
+/** Splits records into shared values and what remains. The records themselves are not changed.
+ * Charts that would go over the limit of `unshare` stay where they are, so whatever is written can be read. */
+export function share(records:unknown[],limit=maxRestored):{shared:Shared[], parts:Part[]} {
   const shared:Shared[] = []
   const known = new Map<string,number>()
+  let restored = 0
   function number(key:string, value:Shared) {
     let id = known.get(key)
     if (id===undefined) {
@@ -35,7 +37,8 @@ export function share(records:unknown[]):{shared:Shared[], parts:Part[]} {
       if (!value || typeof value!=='object') return value
       if (!inChart && path.at(-1)==='chart' && !Array.isArray(value)) {
         const chart = split(value,true), json = JSON.stringify(chart)
-        if (json.length>=small) {
+        if (json.length>=small && restored+json.length<=limit) {
+          restored += json.length
           refs.push([number(json,chart),...path])
           return null
         }
@@ -57,7 +60,7 @@ export function share(records:unknown[]):{shared:Shared[], parts:Part[]} {
 }
 
 /** Puts the shared values back. Every version gets a chart object of its own. */
-export function unshare(shared:Shared[], parts:Part[]):unknown[] {
+export function unshare(shared:Shared[], parts:Part[], limit=maxRestored):unknown[] {
   const sizes = shared.map(v=>typeof v==='string' ? 0 : JSON.stringify(v).length)
   let restored = 0
   function fill(part:Part, inChart=false):unknown {
@@ -69,7 +72,7 @@ export function unshare(shared:Shared[], parts:Part[]):unknown[] {
       if (typeof value!=='string') {
         if (!value || inChart) fail()
         restored += sizes[id]
-        if (restored>maxRestored) throw Error('The maps in this pack are too large to open.')
+        if (restored>limit) throw Error('The maps in this pack are too large to open.')
         value = fill(structuredClone(value) as Part,true)
       }
       let holder:any = part.value

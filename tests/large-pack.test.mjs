@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {entry,revise} from '../src/core/journal.ts'
 import {exportPack,importPack,packSize} from '../src/packs/pack.ts'
 import {share,unshare} from '../src/packs/share.ts'
+import {withChanges} from '../src/core/settle.ts'
 import {NewerFormatError} from '../src/sync/format.ts'
 import {importPack as importOld} from './fixtures/app-0.7.0/src/packs/pack.ts'
 
@@ -101,6 +102,23 @@ test('sharing does not change the records and keeps odd keys and values apart',(
   const back=unshare(JSON.parse(JSON.stringify(shared)),JSON.parse(JSON.stringify(parts)))
   assert.equal(JSON.stringify(back),JSON.stringify([row,row]))
   assert.equal(Object.getPrototypeOf(back[0].fields.odd),Object.prototype)
+})
+
+test('charts beyond the limit for reading stay in place, so every pack can be read again',()=>{
+  const rows=Array.from({length:6},(_,i)=>({fields:{chart:{...chart(picture('C',5000),i%2),text:'x'.repeat(9000)}}}))
+  const limit=30000,{shared,parts}=share(rows,limit),copy=JSON.parse(JSON.stringify({shared,parts}))
+  assert.equal(parts.filter(p=>p.value.fields.chart===null).length,3)
+  assert.deepEqual(unshare(copy.shared,copy.parts,limit),rows)
+})
+
+test('a renamed map settles with a scene that was added meanwhile',()=>{
+  const scene=n=>({name:'S'+n,at:n,chart:chart('',n)})
+  const row=entry('Atlas','Isle','',{chart:chart('',1),checkpoints:[scene(1)]})
+  const now=revise(row,{fields:{...row.fields,checkpoints:[...row.fields.checkpoints,scene(2)]}})
+  const [settled]=withChanges([now],[revise(row,{title:'Renamed'})])
+  assert.deepEqual([settled.title,settled.fields.checkpoints.length],['Renamed',2])
+  // Two different new scenes: neither is dropped.
+  assert.throws(()=>withChanges([now],[revise(row,{fields:{...row.fields,checkpoints:[...row.fields.checkpoints,scene(3)]}})]),/while you had it open/)
 })
 
 test('damaged references are refused',()=>{

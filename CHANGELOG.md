@@ -1,5 +1,15 @@
 # Grimoire
 
+## 0.8.1 · Safe backups and updates
+
+Before you update, export a full pack in Vault.
+
+- A vault with large map pictures can be backed up again. A picture that returns in many versions of a map is stored once in the pack. Full packs may be 1 GiB, and a Windows data folder 320 MiB. Vault shows how much is used and warns at three quarters.
+- Packs that need the new form open from this version on. Smaller ones still open in 0.7.0. Do not open one data folder with 0.7.0 and this version.
+- Named map scenes are no longer copied into every version of the map. Reverting a map keeps them.
+- Android: exports work. Before, the button did nothing. You choose where the file goes, and Grimoire reads it back. The file chooser accepts packs.
+- Android: every build has the same signature from now on, so updates install over the app and keep its data. This first one stands beside the older debug app. **Keep that one until your campaign is in the new app.** See docs/application/ANDROID.md.
+
 ## 0.8.0 · Foundation
 
 Before you update, export a full pack in Vault. The first start makes a full copy of your vault as well, listed under Recovery.
