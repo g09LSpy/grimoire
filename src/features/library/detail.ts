@@ -52,21 +52,13 @@ function problem({row}:Shelf,x:Item){
   return ['readonly','damaged'].includes(found.status)&&'reason' in found?found:undefined
 }
 
-/** The file box covers its label, so it works with a click, a tap and the keyboard. */
-function pictureButtons(shelf:Shelf,x:Item){
-  const own=shelf.picture(x)
-  return '<label class="file-button"><span>'+(own?'Replace picture':'Add your picture')+'</span>'+
-    '<input type="file" name="picture" data-key="'+e(x.id)+'" accept="image/png,image/jpeg,image/webp"></label>'+
-    (own?btn('unpicture','Remove picture',x.id):'')
-}
-
 function manage(shelf:Shelf,x:Item,recipe:boolean){
   const {campaign,favourites}=shelf,blocked=problem(shelf,x)
   const edit=blocked?(blocked.status==='damaged'?btn('rescue','Rebuild from its text',x.id):''):!x.finished?btn('edit','Edit',x.id):''
   const own=x.custom?edit+btn('notes','Notes & history',x.id):''
   const star=campaign?btn('star',favourites.includes(x.id)?'Unfavourite':'Favourite',x.id):''
   const craft=shelf.gear&&!recipe?btn('recipe','Create recipe',x.id):''
-  const face=shelf.monster||shelf.gear&&!recipe?pictureButtons(shelf,x):''
+  const face=recipe?'':'<button type="button" data-action="picture" data-id="'+e(x.id)+'">'+(shelf.picture(x)?'Change picture':'Your own picture')+'</button>'
   return '<div class="actions deeds">'+(recipe?own:star+craft+face+(blocked?'':btn('copy','Duplicate and modify',x.id))+own)+'</div>'
 }
 
@@ -105,6 +97,9 @@ function plateOf(shelf:Shelf,x:Item):Plate|undefined{
 }
 
 export function besideView(shelf:Shelf,x:Item){
+  // Another painting of the app keeps its credit.
+  const chosen=shelf.plateFor(x)
+  if(chosen)return plateFigure(chosen,'tall')
   if(shelf.gear){
     // A recipe shows what it makes.
     const made=isRecipe(shelf,x)?shelf.find(x.item):x

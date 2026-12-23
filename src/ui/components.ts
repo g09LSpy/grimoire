@@ -1,7 +1,7 @@
 // Small render functions: plain data in, HTML out. Every string is escaped here.
 // Only parameters whose name ends in Html are inserted as they are, so pass them finished markup and nothing a user typed.
 import {escape as e} from '../core/journal.ts'
-import {licences,workPage,type Plate} from './art.ts'
+import {isReplaced,licences,workPage,type Plate} from './art.ts'
 
 type Attrs=Record<string,string|number|boolean|undefined>
 /** data-action, aria-current and the like. false and undefined leave the attribute out. */
@@ -11,31 +11,31 @@ export const attrs=(list:Attrs={})=>Object.entries(list)
 export const icon=(id:string)=>`<svg class="icon" aria-hidden="true"><use href="/src/assets/icons.svg#${e(id)}"/></svg>`
 
 const image=(p:Plate,alt:string,lazy=true)=>
-  `<img src="${e(p.file)}" width="${p.width}" height="${p.height}" alt="${e(alt)}" decoding="async"${lazy?' loading="lazy"':''} style="--focus-at:${e(p.focus)}">`
+  `<img src="${e(p.file)}"${p.own?'':` width="${p.width}" height="${p.height}"`} alt="${e(alt)}" decoding="async"${lazy?' loading="lazy"':''} style="--focus-at:${e(p.focus)}">`
 const licenceLink=(name:string)=>licences[name]?`<a href="${e(licences[name])}" target="_blank" rel="noreferrer license">${e(name)}</a>`:e(name)
 /** The line that belongs with every picture. A CC BY-SA picture also names its licence. */
-export const credit=(p:Plate)=>
+export const credit=(p:Plate)=>p.own?'':
   `${e(p.artist)}, <a href="${e(workPage(p.source))}" target="_blank" rel="noreferrer"><cite>${e(p.title)}</cite></a>`+
   (p.licence.startsWith('CC BY')?`, ${licenceLink(p.licence)}, changed`:`, ${e(p.date)}`)
 
 /** A picture with its credit. look: framed, vignette or tall. */
 export function plateFigure(p:Plate|undefined,look='framed',showCredit=true){
   if(!p)return ''
-  const print=`<div class="plate ${e(look)}">${image(p,p.alt)}</div>`
-  return `<figure class="plate-block">${print}${showCredit?`<figcaption class="credit">${credit(p)}</figcaption>`:''}</figure>`
+  const print=`<div class="plate ${e(look)}${p.own?' own':''}">${image(p,p.alt)}</div>`
+  return `<figure class="plate-block">${print}${showCredit&&!p.own?`<figcaption class="credit">${credit(p)}</figcaption>`:''}</figure>`
 }
 
-export type PageHeader={title:string,eyebrow?:string,lede?:string,plate?:Plate,actionsHtml?:string,asideHtml?:string,embers?:boolean}
+export type PageHeader={title:string,eyebrow?:string,lede?:string,plate?:Plate,actionsHtml?:string,asideHtml?:string,/** A button in the corner of the painting. */ cornerHtml?:string,embers?:boolean}
 const embers=`<div class="embers" aria-hidden="true">${'<i></i>'.repeat(14)}</div>`
 /** Opens a chapter. embers lets sparks rise in front of the art. asideHtml puts a second passage on the right, such as last session's recap. */
 export function pageHeader(page:PageHeader){
   const {title,eyebrow,lede,plate,actionsHtml,asideHtml}=page
   return `<header class="folio-head${plate?'':' bare'}${asideHtml?' paired':''}">
-    ${plate?`<div class="plate">${image(plate,'',false)}${page.embers?embers:''}</div>`:''}
+    ${plate?`<div class="plate${isReplaced(plate.id)?' own':''}">${image(plate,'',false)}${page.embers?embers:''}</div>`:''}
     <div class="words">${eyebrow?`<p class="eyebrow">${e(eyebrow)}</p>`:''}<h1 id="chapter-title" tabindex="-1">${e(title)}</h1>
     ${lede?`<p class="lede">${e(lede)}</p>`:''}${actionsHtml?`<div class="actions">${actionsHtml}</div>`:''}</div>
     ${asideHtml?`<div class="aside">${asideHtml}</div>`:''}
-    ${plate?`<p class="credit">${credit(plate)}</p>`:''}</header>`
+    ${plate&&!plate.own?`<p class="credit">${credit(plate)}</p>`:''}${page.cornerHtml??''}</header>`
 }
 
 export const sectionHead=(title:string,note='',toolsHtml='',level:2|3=2)=>
@@ -133,7 +133,7 @@ export const waxSeal=(mark='G',label='')=>`<span class="seal"${label?` role="img
 export type EmptyState={title:string,text:string,plate?:Plate,actionsHtml?:string}
 export const emptyState=({title,text,plate,actionsHtml}:EmptyState)=>
   `<div class="blank">${plateFigure(plate,'vignette',false)}<h3>${e(title)}</h3><p>${e(text)}</p>
-  ${actionsHtml?`<div class="actions">${actionsHtml}</div>`:''}${plate?`<p class="credit">${credit(plate)}</p>`:''}</div>`
+  ${actionsHtml?`<div class="actions">${actionsHtml}</div>`:''}${plate&&!plate.own?`<p class="credit">${credit(plate)}</p>`:''}</div>`
 
 export type Tab={id:string,label:string,count?:number,attrs?:Attrs}
 /** Views of one page. For a real tab panel pass role and aria-selected in attrs. */

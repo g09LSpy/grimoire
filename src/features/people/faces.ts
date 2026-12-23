@@ -1,11 +1,12 @@
 // Choosing a portrait: those that suit first, then everybody, or a picture of the DM's own.
 import {escape as e} from '../../core/journal.ts'
-import type {Plate} from '../../ui/art.ts'
-import {readPicture} from '../library/pictures.ts'
+import {shown,type Plate} from '../../ui/art.ts'
+import {framePicture} from '../pictures/frame.ts'
+import {ownFace} from '../pictures/own.ts'
 import type {Asset} from '../../sync/vault.ts'
 import {faces,suits,type Draft} from './generate.ts'
 
-const face=(p:Plate,now:string)=>`<li><button type="button" data-face="${e(p.id)}" aria-pressed="${p.id===now}" aria-label="${e(p.alt)}" title="${e(p.alt)}"><img src="${e(p.file)}" alt="" loading="lazy" decoding="async"></button></li>`
+const face=(p:Plate,now:string)=>`<li><button type="button" data-face="${e(p.id)}" aria-pressed="${p.id===now}" aria-label="${e(p.alt)}" title="${e(p.alt)}"><img src="${e(shown(p).file)}" alt="" loading="lazy" decoding="async"></button></li>`
 const word=(s:string)=>s[0].toUpperCase()+s.slice(1)
 
 export function chooseFace(d:Draft,name:string,chosen:(face:string,own?:Asset)=>void){
@@ -17,7 +18,7 @@ export function chooseFace(d:Draft,name:string,chosen:(face:string,own?:Asset)=>
   box.setAttribute('aria-labelledby','faces-title')
   box.innerHTML=`<div class="split"><h2 id="faces-title">A portrait for ${e(name||'somebody')}</h2><button type="button" value="close">Close</button></div>
     <div class="toolbar"><label>Show<select name="kind"><option value="">Everybody</option>${kinds.map(k=>`<option value="${e(k)}">${e(word(k))}</option>`).join('')}</select></label>
-    <span class="file-button"><input type="file" name="own" accept="image/png,image/jpeg,image/webp" aria-label="Add your own picture"><span>Your own picture</span></span>${now?'<button type="button" class="quiet" value="none">No portrait</button>':''}</div>
+    <span class="file-button"><input type="file" name="own" accept="image/*" aria-label="Add your own picture"><span>Your own picture</span></span>${now?'<button type="button" class="quiet" value="none">No portrait</button>':''}</div>
     <p class="error" role="alert"></p><div class="face-lists"></div>`
   const lists=box.querySelector<HTMLElement>('.face-lists')!
   const group=(title:string,list:Plate[])=>list.length?`<h3>${title}</h3><ul class="faces">${list.map(p=>face(p,now)).join('')}</ul>`:''
@@ -31,8 +32,8 @@ export function chooseFace(d:Draft,name:string,chosen:(face:string,own?:Asset)=>
     const input=ev.target as HTMLInputElement,file=input.files?.[0]
     if(!file)return
     try{
-      const asset=await readPicture(file)
-      if(box.open)done('own:'+asset.id,asset)
+      const asset=await framePicture(file,{title:'A portrait for '+(name||'somebody'),shape:'tall',most:1400})
+      if(asset&&box.open)done(ownFace(asset.id),asset)
     }catch(err){box.querySelector('.error')!.textContent=err instanceof Error?err.message:String(err)}
     finally{input.value=''}
   }

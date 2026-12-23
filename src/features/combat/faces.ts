@@ -4,7 +4,7 @@ import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {abilityKeys} from '../../homebrew/schema.ts'
 import {classPortrait} from '../../ui/art.ts'
 import {icon} from '../../ui/components.ts'
-import {pictureOf} from '../campaign/ui.ts'
+import {pictureOf,plateOf} from '../campaign/ui.ts'
 import {faceOf,facePicture} from '../library/bestiary.ts'
 import type {Item} from '../library/data.ts'
 import {pageOf} from '../library/pages.ts'
@@ -15,7 +15,7 @@ import {statsOf} from './stats.ts'
 export type Faces={of:(c:Combatant)=>string,item:(id:string)=>Item|undefined,creature:(x:Item)=>string}
 export function facesOf(rows:Row[],items:Map<string,Item>,picture:(imageId?:string)=>string|undefined):Faces{
   const byId=new Map(rows.map(r=>[r.id,r])),own=pictureRows(rows)
-  const shelf={picture:(x:Item)=>picture((x.custom?byId:own).get(x.id)?.imageId)}
+  const shelf={picture:(x:Item)=>{const r=(x.custom?byId:own).get(x.id);return r&&(picture(r.imageId)??plateOf(r)?.file)}}
   const letter=(name:string)=>`<span class="face letter" aria-hidden="true">${e([...name][0]??'?')}</span>`
   const still=(src:string)=>`<span class="face"><img src="${e(src)}" alt="" loading="lazy" decoding="async"></span>`
   const creature=(x:Item)=>faceOf(shelf,x).src||faceOf(shelf,x).plate?facePicture(shelf,x):`<span class="face"><span class="sigil">${icon('monsters')}</span></span>`

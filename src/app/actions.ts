@@ -10,6 +10,8 @@ import {showStatus} from './chapter.ts'
 import {askDiscard,changedDialog,closeDialog,dialog,error,modal,notify,requestClose} from './dialog.ts'
 import {chooseSelection,confirmRestore,downloadOriginal,pack} from './exports.ts'
 import {hooks} from './hooks.ts'
+import {changePicture,ownBlob} from './pictures.ts'
+import {vaultPart} from './vault-page.ts'
 import {wizard} from './import.ts'
 import {edit,editGuided} from './record-edit.ts'
 import {imageOf,show} from './record-show.ts'
@@ -52,7 +54,7 @@ async function addPicture(r:Row){
 
 async function handout(r:Row){
   closeDialog()
-  const image=imageOf(r),face=plateOf(r)
+  const face=plateOf(r),image=imageOf(r)??(face?.own?ownBlob(face):undefined)
   if(image||!face)return tools.openHandout(r,image)
   // The licences of these portraits ask that the painter is named wherever they are shown.
   const picture=await fetch(face.file).then(x=>x.ok?x.blob():undefined).catch(()=>undefined)
@@ -105,6 +107,8 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'session':state.focus=id;state.current='Sessions';state.page=0;closeDialog();window.scrollTo(0,0);break
     // A shop or a kept treasure, in Gear.
     case 'trade':state.focus=id;state.current='Gear';state.page=0;closeDialog();window.scrollTo(0,0);break
+    case 'picture':return changePicture(id)
+    case 'vault-part':vaultPart(id);state.current='Vault';state.page=0;closeDialog();window.scrollTo(0,0);break
     case 'underlay':return addPicture(r)
     case 'handout':return handout(r)
     case 'details':return edit(r.kind,r,true)
@@ -114,7 +118,7 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'go':
       // The chapter's own button leads to its list.
       if(id===state.current)history.replaceState({place:history.state?.place},'')
-      state.current=id;state.page=0;showStatus('');closeDialog();window.scrollTo(0,0);break
+      state.current=id;state.page=0;showStatus('');vaultPart('');closeDialog();window.scrollTo(0,0);break
     case 'next':state.page++;break
     case 'back':state.page--;break
     case 'search':return palette()

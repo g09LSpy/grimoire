@@ -4,6 +4,7 @@ import * as tools from '../features/campaign/editor.ts'
 import type {CombatHost} from '../features/combat/editor.ts'
 import type {Context} from '../core/context.ts'
 import type {VaultRecord as Row,Asset} from '../sync/vault.ts'
+import {mountBook} from '../features/pictures/book.ts'
 import {act} from './actions.ts'
 import {change,commitChanges} from './changes.ts'
 import {error,notify} from './dialog.ts'
@@ -124,6 +125,7 @@ export const hasFeatureRoot=(tab:string)=>!['Vault','Legal','Characters','Maps',
 
 export async function mountEditor(stale:()=>boolean,feature:boolean){
   if(feature)await mountFeature(stale)
+  if(state.current==='Vault')mountBook($('#page'),state.vault.records)
   if(state.current==='Characters')await mountCharacters(stale)
   if(state.current==='Maps')await mountMaps(stale)
   if(state.current==='Combat')await mountCombat(stale)

@@ -1,0 +1,49 @@
+/* Changing a picture: the button in the corner, the window, the frame and the page with all of them. */
+.folio-head .change-picture{position:absolute;top:.8rem;right:.8rem;min-width:var(--target);width:var(--target);min-height:var(--target);margin:0;padding:0;justify-content:center}
+/* The DM framed it, so the middle stays in the middle in every chapter. */
+.folio-head .plate.own img,main:has(.war) .folio-head .plate.own img{object-position:50% 50%!important}
+
+.picture-window{width:min(60rem,96vw)}
+.picture-window[data-over]{outline:3px dashed var(--focus);outline-offset:-8px}
+.picture-window .split{flex-wrap:nowrap;align-items:start}
+.picture-window .split>button{flex:none}
+.picture-window h2{overflow-wrap:anywhere}
+.picture-window .file-button{align-self:start;min-height:var(--target);padding-inline:1.2rem;color:var(--action-ink);background:var(--action);border:1px solid var(--action-line)}
+.picture-window .file-button:hover{background:var(--action-hover)}
+.picture-window .file-button span{display:inline-flex;gap:.5rem;align-items:center}
+.picture-now{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:1.4rem;margin-block:1rem}
+.picture-now[data-shape=banner],.picture-now[data-shape=wide]{grid-template-columns:minmax(0,26rem) minmax(0,1fr)}
+.picture-now img{display:block;max-width:100%;max-height:17rem;box-shadow:0 0 0 1px var(--plate-edge)}
+.picture-now .none{display:grid;place-content:center;justify-items:center;gap:.5rem;aspect-ratio:4/5;max-height:12rem;padding:1rem;color:var(--muted);border:1px dashed var(--rule)}
+.picture-now .none .icon{width:2rem;height:2rem}
+.picture-now .stack{align-content:start;justify-items:start}
+.picture-shelf{border-top:1px solid var(--line);padding-top:1rem}
+.picture-shelf .toolbar{align-items:end;margin-block:.6rem .9rem}
+
+.frame-window .stage{position:relative;display:grid;place-items:center;height:min(52vh,30rem);margin-block:.8rem;background:#07131a;cursor:grab;touch-action:none;user-select:none;container-type:size}
+.frame-window .stage:active{cursor:grabbing}
+.frame-window canvas{width:min(100cqw,calc(100cqh*var(--shape,1)));height:auto;box-shadow:0 0 0 1px var(--plate-edge)}
+/* On a phone a banner is nearly square: only its middle is seen. */
+.phone-part{position:absolute;inset-block:0;left:50%;translate:-50%;aspect-ratio:3/2;height:min(100cqh,calc(100cqw/3));margin-block:auto;border-inline:2px dashed #fbf0da;pointer-events:none}
+.phone-part small{position:absolute;top:.3rem;left:.5rem;padding:.1rem .4rem;color:#fbf0da;background:#07131ad9}
+.frame-window .toolbar{align-items:center;margin-block:.6rem}
+.frame-window .zoom{flex:1 1 14rem}
+.frame-window .zoom input{min-height:var(--target)}
+.frame-window [data-frame=turn],.frame-window [data-frame=mirror]{min-width:var(--target);width:var(--target);min-height:var(--target);padding:0;justify-content:center}
+
+.picture-book>p{max-width:62ch}
+.picture-book .find-picture{display:block;max-width:26rem;margin-block:1rem}
+.tiles{list-style:none;padding:3px;display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:1rem}
+.tiles button{position:relative;display:grid;grid-template-rows:auto 1fr;width:100%;height:100%;padding:0;overflow:hidden;white-space:normal;text-align:start;background:var(--panel);border:1px solid var(--plate-edge)}
+.tiles button:hover{box-shadow:0 0 0 3px var(--accent)}
+.tiles img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%;background:#07131a}
+.tiles :is([data-group=chapters],[data-group=places],[data-group=ornament]) img{aspect-ratio:16/9;object-position:50% 50%}
+.tiles span:not(.badge){padding:.5rem .7rem;overflow-wrap:anywhere}
+.tiles .badge{position:absolute;top:.4rem;left:.4rem;color:var(--action-ink);background:var(--action)}
+@media(max-width:51rem){
+ .picture-now,.picture-now[data-shape]{grid-template-columns:minmax(0,1fr)}
+ .picture-now img{max-height:12rem}
+ .picture-now .none{aspect-ratio:auto}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+ .frame-window .stage{height:42vh}
+}
