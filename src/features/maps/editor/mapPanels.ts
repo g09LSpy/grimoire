@@ -1,0 +1,97 @@
+import {escape as e} from '../../../core/journal.ts'
+import {arrangements} from '../arrange.ts'
+import {layers,levels} from '../model.ts'
+import {generatorKinds,parameters} from '../workshop.ts'
+import {lineage,type Atlas} from './atlas.ts'
+import {button,choices,mapButton,options} from './markup.ts'
+
+const generateHelp='Generate adds a batch. Reroll replaces the last batch of this type, including edits. Undo to restore.'
+const travelHelp='Draw with the ruler. Adjust the pace and multipliers for your table.'
+const exportHelp='Public layers at current detail, full map. Fog is a DM reminder and will not obscure the exported map.'
+const formats=['png','jpeg','webp','svg','pdf','print','dvtt','uvtt']
+const stacking=[
+  ['group','Group'],['ungroup','Ungroup'],['back','Lower'],['front','Raise'],['flipX','Mirror H'],['flipY','Mirror V']
+].map(([key,name])=>button(key,name)).join('')
+const layerSwitches=Object.keys(layers).map(k=>
+  `<label><input type="checkbox" checked data-layer="${k}">${k}</label><label><input type="checkbox" data-lock="${k}">Lock ${k}</label>`
+).join('')
+
+function mapTree(atlas:Atlas){
+  const titles=(branch:Atlas['maps'])=>branch.map(r=>r.title).join('/')
+  return atlas.maps.map(m=>lineage(atlas,m)).sort((a,b)=>titles(a).localeCompare(titles(b)))
+    .map(a=>`<div style="padding-left:${Math.min(5,a.length-1)*.65}rem">${mapButton(atlas,a.at(-1)!)}</div>`).join('')
+}
+
+function settingPanels(atlas:Atlas){
+  const {chart,row,maps}=atlas,below=levels[Math.min(levels.length-1,levels.indexOf(chart.level)+1)]
+  return `<details open><summary>Living atlas</summary>
+    <label>Settlement style<select id="style">${options(['Citadel','Harbour','Village'])}</select></label>
+    <label>Name & seed<input id="seed" value="${e(chart.seed??'Briar')}"></label>
+    ${button('settle','Place settlement')}${button('inside','Add interior')}
+    <small>Choose a tool, then tap the map. Zoom out to see the landmark again.</small>
+    <div id="landmarks" class="atlas-tree"></div></details>
+    <details open><summary>Map & scale</summary>
+    <label>Name<input id="mapTitle" value="${e(row.title)}" maxlength="160"></label>
+    <label>Level<select id="level">${options(levels,chart.level)}</select></label>
+    <label>Child level<select id="childLevel">${options(levels,below)}</select></label>
+    ${button('cropChild','Create child from selection')}
+    <label>Parent<select id="parent">${choices(maps.filter(m=>!lineage(atlas,m).includes(row)),chart.parent)}</select></label>
+    <label>One cell<input type="number" id="scale" min=".001" max="1000000" step="any"></label>
+    <select aria-label="Units" id="unit">${options(['mi','ft','km','m'],chart.unit)}</select>
+    <label>Columns<input type="number" id="cols" min="4" max="128"></label>
+    <label>Rows<input type="number" id="rows" min="4" max="128"></label></details>
+    <details open><summary>Cartographer</summary><select id="generator" aria-label="Generator">${options(generatorKinds)}</select>
+    ${parameters}${button('generate','Generate')}${button('reroll','Reroll batch')}<small>${generateHelp}</small></details>`
+}
+
+const editPanels=()=>`<details open><summary>Pen & precision</summary>
+      <label><input id="adaptive" type="checkbox" checked>Scale tools with zoom</label>
+      <label><input id="curves" type="checkbox" checked>Smooth new paths</label>
+      <label><input id="magnet" type="checkbox">Snap to nearby nodes</label>
+      <label>Stroke width<input type="number" value="1" id="weight" min=".05" max="30" step=".05"></label>
+      <label>Show new marks from zoom ×<input type="number" min="1" max="65536" id="minimum" placeholder="Auto"></label>
+      <small>Use Nodes to drag a vertex. Select one to insert or delete a point.</small>
+    </details>
+    <details id="inspector"><summary>Selection</summary><div id="selection"></div>
+    <div class="atlas-pair">${stacking}</div>
+    <label>Arrange<select id="arrangement">${options(arrangements)}</select></label>
+    <div class="atlas-pair"><label>Gap<input type="number" min=".05" max="100" step=".1" value="2" id="arrayGap"></label><label>Copies<input
+      type="number" min="1" max="100" value="6" id="copies"></label></div>
+    ${button('arrange','Arrange selection')}
+    <label>Typeface<select id="face">${options(['serif','sans-serif','monospace'])}</select></label>
+    ${button('joinPaths','Join lines')}${button('styleSelection','Apply ink, font, shadow & opacity')}
+    ${button('copy','Copy')}${button('paste','Paste')}${button('delete','Delete')}
+    ${button('rotate','Rotate 15°')}${button('grow','Larger')}${button('shrink','Smaller')}</details>`
+
+function linkPanels(atlas:Atlas){
+  const {chart,records}=atlas,campaigns=records.filter(r=>r.kind==='Campaign')
+  return `<details><summary>Campaign links</summary><div id="entityPanel"></div></details>
+    <details><summary>Map tree</summary>
+    <label>Campaign<select id="binding">${choices(campaigns,chart.campaignId??campaigns[0]?.id)}</select></label>
+    <label>Copy branch to<select id="copyTo">${choices(campaigns,chart.campaignId)}</select></label>
+    ${button('duplicateBranch','Duplicate branch')}
+    <small>Drag a saved map onto its new parent. Use Parent under Map & scale on touch screens.</small>
+    <div id="locator"></div><div class="atlas-tree">${mapTree(atlas)}</div></details>
+    <details><summary>Layers & symbols</summary>${layerSwitches}
+    ${button('paint','Apply colour')}</details>`
+}
+
+const travelPanels=()=>`<details id="travel"><summary>Travel estimate</summary><small>${travelHelp}</small>
+    <label>Pace (mph)<input type="number" id="pace" min=".1" step=".1" value="3"></label>
+    ${['Terrain','Mount','Weather'].map(k=>`<label>${k} ×<input id="${k}" type="number" step=".1" min=".1" value="1"></label>`).join('')}
+    <label>Travel pace<select id="speed">${options(['Normal','Fast','Slow'])}</select></label>
+    <output id="estimate"></output>
+    <label>Journey event<input id="eventLog" maxlength="320"></label>
+    ${button('travelLeg','Record route & move party')}
+    <label>DM recap<textarea id="recap" readonly rows="5"></textarea></label></details>
+    <details><summary>Export</summary><small>${exportHelp}</small>
+    <small>Private archives include all hidden marks, notes and images.</small>
+    <label><input id="includeStamps" type="checkbox">Bundle personal stamps matching the current filter</label>
+    ${button('bundle','Save .grimoiremap')}<label>Open as a new map<input id="bundleFile" type="file" accept=".grimoiremap,.zip"></label>
+    <label><input id="omitGrid" type="checkbox">Omit grid from export</label>
+    <label><input id="alphaPaper" type="checkbox">Transparent paper · PNG, WebP or SVG</label>
+    <label>Image width in pixels<input id="pixelWidth" type="number" min="1" max="8192" placeholder="Use scale"></label>
+    <label>Image scale (up to 8K)<select id="density">${options(['1','2','4','8'])}</select></label><select id="format"
+      aria-label="Export format">${options(formats)}</select>${button('export','Export')}</details>`
+
+export const mapPanels=(atlas:Atlas)=>[settingPanels(atlas),editPanels(),linkPanels(atlas),travelPanels()].join('\n    ')

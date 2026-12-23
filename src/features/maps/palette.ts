@@ -1,4 +1,5 @@
-import {catalogue,engraving} from './catalogue.ts'
+import {branded,sourceOf} from './pictures.ts'
+import {catalogue,engraving,paintedGroups} from './catalogue.ts'
 import {symbol} from '../../assets/symbols.ts'
 
 // Original atlas engravings. All coordinates are relative to the centre of one cell.
@@ -78,7 +79,13 @@ const shelves={
 const symbols=Object.entries(shelves).flatMap(([category,items])=>items.split(' ').map(id=>({
   id,name:id,category,tags:[id],family:id
 })))
-const choices=[...catalogue.filter(c=>c.category==='Relief'),...symbols,...catalogue.filter(c=>c.category!=='Relief')]
+const isPainted=(c:{category:string})=>paintedGroups.includes(c.category)
+const choices=[...catalogue.filter(isPainted),...catalogue.filter(c=>c.category==='Relief'),...symbols,...catalogue.filter(c=>c.category!=='Relief'&&!isPainted(c))]
+/** The picture of a stamp, for a drawing one cell across. */
+const portrait=(id:string)=>{
+  const painting=branded(id)
+  return painting?`<image href="${sourceOf(painting)}" x="-.5" y="-.5" width="1" height="1"/>`:engraving(id)||stampArt(id)||symbol(id)
+}
 const lookup=new Map(choices.map(c=>[c.id,c]))
 const familyOf=(c:typeof choices[number])=>'variants' in c&&c.category!=='Illustrations'?c.category+'/'+c.family:c.id
 export function searchStamps(query:string,category:string,list?:string[]){
@@ -135,7 +142,7 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
     presets.querySelectorAll('button').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(+spacing.value===densities[i][1])))
   }
   function previewDensity(id:string){
-    const symbolArt=engraving(id)||stampArt(id)||symbol(id)
+    const symbolArt=portrait(id)
     presets.replaceChildren(...densities.map(([name,step])=>{
       const b=document.createElement('button')
       b.type='button';b.title=name+' · '+step+' stamp widths'
@@ -159,7 +166,8 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
   function redraw(reset=true){
     const value=category.value
     const list=value==='Recent'?recent:value==='Favourites'?favourites:undefined
-    const matches=searchStamps(search.value,list?'':value,list).filter(c=>!style.value||'styles' in c&&c.styles.includes(style.value))
+    const styled=(c:object)=>!style.value||'styles' in c&&Array.isArray(c.styles)&&c.styles.includes(style.value)
+    const matches=searchStamps(search.value,list?'':value,list).filter(styled)
     const groups=new Map<string,typeof matches>()
     for(const c of matches){
       const key=familyOf(c)
@@ -181,7 +189,7 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
       const {id,name}=items.find(c=>c.id===active)??items[0]
       const title=items.length>1?name.replace(/ \d+$/,''):name
       return `<div><button type="button" title="${name}" data-stamp="${id}" aria-pressed="${id===active}">
-        <svg viewBox="-.58 -.58 1.16 1.16" aria-hidden="true">${engraving(id)||stampArt(id)||symbol(id)}</svg><span>${title}</span></button>
+        <svg viewBox="-.58 -.58 1.16 1.16" aria-hidden="true">${portrait(id)}</svg><span>${title}</span></button>
         ${items.length>1?`<button type="button" data-family="${key}" aria-label="Show ${items.length} ${title} variants">${items.length} variants</button>`:''}</div>`
     }).join('')
     panel.scrollTop=reset?0:top
@@ -191,7 +199,7 @@ export function palette(root:HTMLElement,choose:(kind:string,asset?:string)=>voi
     recent=[id,...recent.filter(item=>item!==id)].slice(0,48)
     remember('recent',recent)
     redraw(false)
-    if(engraving(id))choose('motif',id)
+    if(branded(id)||engraving(id))choose('motif',id)
     else choose(id)
     previewDensity(id)
   }

@@ -1,14 +1,15 @@
 {
   "name": "grimoire-dm",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.16.0",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node test.cjs && node --test tests/*.test.mjs tests/vault.integration.mjs",
+    "test": "node test.cjs && node --test tests/*.test.mjs tests/vault.integration.mjs && node --test tests/speed.mjs",
+    "test:browser": "node scripts/browser-tests.mjs",
     "tauri": "tauri",
     "build:offline": "node scripts/build.mjs --offline"
   },

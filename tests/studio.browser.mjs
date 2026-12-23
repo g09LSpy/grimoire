@@ -2,9 +2,10 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4728
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
-const server=await preview({preview:{host:'127.0.0.1',port:4728,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const p=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'})
 p.setDefaultTimeout(7500)
 const errors=[]
@@ -41,7 +42,7 @@ async function capture(name){
 
 try{
   await mkdir('screenshots',{recursive:true})
-  await p.goto('http://127.0.0.1:4728/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await p.locator('nav [data-action="go"][data-id="Maps"]').click()
   await ready()
   await stage.focus()
@@ -149,13 +150,15 @@ try{
   await drag(x-80,y-70,260,200)
   await press('Delete')
   await count(0)
+  await p.getByRole('button',{name:'Build',exact:true}).click()
   await p.selectOption('#generator','World')
+  await p.locator('summary').filter({hasText:'Overview'}).click()
   await p.selectOption('#styleId','watercolour')
   await p.locator('[data-map="generate"]').click()
   await ready()
   assert.ok(+(await canvas.getAttribute('data-count'))>20)
   await capture('embedded')
-  await p.locator('.studio-open').click()
+  await p.locator('[data-map="expand"]').click()
   await p.locator('.atlas-studio .studio-rail [data-studio-tool=paint]').click()
   await p.locator('.studio-context #diameter').waitFor()
   assert.equal(await tool(),'paint')
@@ -170,7 +173,7 @@ try{
   await press('Tab')
   await p.locator('.studio-rail').waitFor()
   await p.locator('[data-map="expand"]').first().click()
-  await p.locator('.studio-open').waitFor()
+  await p.locator('.atlas:not(.atlas-wide)').waitFor()
   assert.deepEqual(errors,[])
   console.log('Studio interaction checks passed')
 }catch(error){

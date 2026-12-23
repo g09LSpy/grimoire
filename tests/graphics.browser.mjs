@@ -3,12 +3,13 @@
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import assert from 'node:assert/strict'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4719
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
-const server=await createServer({server:{host:'127.0.0.1',port:4719,strictPort:true,hmr:false},publicDir:false})
+const server=await createServer({server:{host:'127.0.0.1',port:port,strictPort:true,hmr:false},publicDir:false})
 try{
   await server.listen()
   const page=await browser.newPage({viewport:{width:1920,height:1080}})
-  await page.goto('http://127.0.0.1:4719/src/features/maps/canvas.ts')
+  await page.goto('http://127.0.0.1:'+port+'/src/features/maps/canvas.ts')
   await page.setContent('<style>body{margin:0}main{position:relative;width:1600px;height:900px;overflow:hidden}</style><main></main>')
   for(const count of [5000,20000]){
     const sample=await page.evaluate(async count=>{

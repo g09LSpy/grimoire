@@ -1,6 +1,7 @@
 import {blueprints,preset,compose} from './scenes.ts'
 import {styleNames} from './styles.ts'
 import {render} from './render.ts'
+import {ready} from './pictures.ts'
 import {floorScene} from './floors.ts'
 import {migrateChart,type Chart} from './model.ts'
 
@@ -68,7 +69,7 @@ export function wizard(root:HTMLElement,create:(title:string,chart:Chart)=>Promi
     grid.value=base.grid?'square':'Off';field('sceneUnit').value=base.unit;field('sceneScale').value=String(base.scale)
     ratio.value='Custom';orientation.value='Landscape';custom=false
   }
-  function update(){
+  function update(waited=false){
     scene=undefined;submit.disabled=true
     if(pending||saving||!form.checkValidity())return
     try{
@@ -82,6 +83,8 @@ export function wizard(root:HTMLElement,create:(title:string,chart:Chart)=>Promi
         c.shapes.unshift({kind:'custom',id:crypto.randomUUID(),layer,points:[[c.cols/2,c.rows/2]],image,imageWidth:c.cols,imageHeight:c.rows})
       }
       if(!custom)paper.value=c.background??'#e7d199'
+      const pictures=waited?undefined:ready(c.shapes)
+      if(pictures){status.textContent='Loading pictures…';pictures.then(()=>{if(d.isConnected)update(true)});return}
       if(url)URL.revokeObjectURL(url)
       url=URL.createObjectURL(new Blob([render(floorScene(c,false),false)],{type:'image/svg+xml'}))
       preview.src=url;scene=c

@@ -1,5 +1,7 @@
+import {isPicture} from '../library/pictures.ts'
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
+import {category,type Item} from '../library/data.ts'
 import type {Chart,Point,Shape} from './model.ts'
 
 type API={
@@ -13,10 +15,29 @@ function sizeOf(r:Row,override=''){
   return sizes.find(name=>new RegExp('\\b'+name+'\\b','i').test(raw))??'Medium'
 }
 
+type Foe={id:string,name:string,count:number,size?:string}
+export const foesOf=(row:Row):Foe[]=>Array.isArray(row.fields.foes)?row.fields.foes.filter(f=>
+  f&&typeof f.id==='string'&&typeof f.name==='string'&&Number.isSafeInteger(f.count)&&f.count>0):[]
+
+// The encounter tracker keeps copies of its creatures. SRD ones, and homebrew deleted since, have no record of their own.
+function trackerRoster(foes:Foe[],creatures:Row[],official:Item[]){
+  const list:Row[]=[]
+  for(const f of foes){
+    if(list.length+f.count>500)throw Error('Use 1–500 creatures per drop.')
+    const known=creatures.find(c=>c.id===f.id)
+    const size=f.size??official.find(x=>x.id===f.id)?.size??'Medium'
+    const row=known??{id:f.id,kind:'Monsters',title:f.name,body:'',fields:{size}} as unknown as Row
+    for(let i=0;i<f.count;i++)list.push(row)
+  }
+  return list
+}
+
 // Structured encounters reference records by ID. Prep notes can also contain
 // one exact creature title per line, optionally preceded by a quantity.
-export function roster(row:Row,records:Row[]){
+export function roster(row:Row,records:Row[],official:Item[]=[]){
   const creatures=records.filter(r=>['Monster','Monsters','NPCs','Characters'].includes(r.kind))
+  const foes=foesOf(row)
+  if(foes.length)return trackerRoster(foes,creatures,official)
   const source=row.fields.roster??row.fields.monsters??row.fields.Monsters??row.fields.members??row.body
   const lines=Array.isArray(source)?source:String(source).split(/[\n,;]/)
   const list:Row[]=[]
@@ -61,7 +82,7 @@ export function tokens(rows:Row[],chart:Chart,center:Point,override=''):Shape[]{
 const button=(key:string,name:string)=>`<button type="button" data-entity="${key}">${name}</button>`
 export function entities(root:HTMLElement,records:Row[],api:API):()=>void{
   const byId=new Map(records.map(r=>[r.id,r]))
-  const catalogue=records.filter(r=>r.kind!=='Atlas').sort((a,b)=>a.title.localeCompare(b.title))
+  const catalogue=records.filter(r=>r.kind!=='Atlas'&&!isPicture(r)).sort((a,b)=>a.title.localeCompare(b.title))
   const one=()=>{const picked=api.chosen();return picked.length===1?picked[0]:undefined}
   let sort='name',reverse=false
   root.innerHTML=`<label>Find a record<input type="search" placeholder="Name or chapter"></label>
@@ -69,7 +90,7 @@ export function entities(root:HTMLElement,records:Row[],api:API):()=>void{
     <div class="atlas-pair">${button('link','Link mark')}${button('unlink','Unlink')}${button('pin','Place pin')}${button('open','Open record')}</div>
     <label>Token size<select aria-label="Token size"><option value="">From record</option>${sizes.map(s=>'<option>'+s+'</option>').join('')}</select></label>
     <div class="atlas-pair">${button('token','Drop token')}${button('roster','Encounter')}</div>
-    <small>Encounter reads a roster or one creature per line, e.g. 3 × Wolf. Drops start private. Missing sizes default to Medium.</small>
+    <small>Encounter reads the encounter builder, a roster or one creature per line, e.g. 3 × Wolf. Drops start private. Missing sizes default to Medium.</small>
     <div data-card></div><div data-mark></div><div data-register></div>`
   const search=root.querySelector('input')!,[choices,size]=Array.from(root.querySelectorAll('select'))
   const card=root.querySelector<HTMLElement>('[data-card]')!,mark=root.querySelector<HTMLElement>('[data-mark]')!
@@ -100,7 +121,8 @@ export function entities(root:HTMLElement,records:Row[],api:API):()=>void{
     }
     card.innerHTML=r?`<article><small>DM only · ${e(r.kind)}</small><strong>${e(r.title)}</strong>
       <p style="white-space:pre-wrap;overflow-wrap:anywhere">${e(r.body.slice(0,320))}</p>
-      <small>${e(r.tags.join(' · '))}</small></article>`:s?.entityId?'<small>Linked record unavailable.</small>':''
+      <small>${e(r.tags.join(' · '))}</small></article>`:s?.entityId?'<small>'+
+      (s.entityId.startsWith('monsters/')?'SRD creature. Open it from Monsters.':'Linked record unavailable.')+'</small>':''
     mark.innerHTML=s?`<label>Public description<textarea data-field="description">${e(s.description??'')}</textarea></label>
       <label>DM notes<textarea data-field="note">${e(s.note??'')}</textarea></label>
       <label>First session<input data-field="sessionTag" value="${e(s.sessionTag??'')}"></label>
@@ -145,11 +167,21 @@ export function entities(root:HTMLElement,records:Row[],api:API):()=>void{
     if(op==='link')return api.edit(s=>({...s,entityId:r.id}))
     if(op==='open')return api.show(r)
     if(op==='pin')return api.add([{kind:'pin',id:crypto.randomUUID(),points:[api.center()],label:r.title,entityId:r.id,dm:true}])
+    if(op==='roster')void dropRoster(r)
+    else place([r])
+  }
+  function place(rows:Row[]){
+    try{api.add(tokens(rows,api.chart(),api.center(),size.value))}catch(error){api.message(String(error))}
+  }
+  // Older encounters hold no sizes, so SRD creatures are looked up first.
+  async function dropRoster(r:Row){
     try{
-      const rows=op==='roster'?roster(r,records):[r]
+      const known=foesOf(r).every(f=>f.size||!f.id.startsWith('monsters/'))
+      const rows=roster(r,records,known?[]:await category('monsters'))
+      if(!root.isConnected)return
       if(!rows.length)return api.message('No matching creatures. Check each record title in the roster.')
-      api.add(tokens(rows,api.chart(),api.center(),size.value))
-    }catch(error){api.message(String(error))}
+      place(rows)
+    }catch(error){api.message(error instanceof Error?error.message:String(error))}
   }
   filter();refresh()
   return refresh

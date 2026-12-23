@@ -2,11 +2,12 @@
 
 ## Windows Studio
 
-Choose **Maps → Open studio**. Use **New map** after saving any draft. Choose a map type, a blank canvas or an editable example, then set the art style, scale, grid and dimensions. Examples require at least 16 cells on each side. Blank maps support 4 to 128. Image import adds a locked reference layer and a drawing layer. The image is included in public exports unless its layer is hidden. Work with a copy of sensitive artwork.
+Open **Maps**. **Whole window** gives the map all the room, and **More** holds what you need less often. Use **New map** after saving any draft. Choose a map type, a blank canvas or an editable example, then set the art style, scale, grid and dimensions. Examples require at least 16 cells on each side. Blank maps support 4 to 128. Image import adds a locked reference layer and a drawing layer. The image is included in public exports unless its layer is hidden. Work with a copy of sensitive artwork.
 
-- Press **Tab** to hide the interface, **?** for shortcuts and **Ctrl+K** to find a tool or change a key. See the [control guide](CONTROLS.md).
-- Pick **Brush** and a swatch. Under **Brush finish**, select a square tip or change flow and hardness. Store settings in **My brushes**. Swatches preview the basic fill before map-wide grading.
-- Choose **Stamps → Illustrations** to browse the new artwork. Under **Colour & variation** add numbered engravings to a mix or turn on family variation. Clear the mix when done. Drag with Trail or Area for multiple marks.
+- In the whole window, press **Tab** to hide the interface, **?** for shortcuts and **Ctrl+K** to find a tool or change a key. See the [control guide](CONTROLS.md).
+- Pick **Brush** and a swatch. Choose one of the twelve tips: the button shows the stroke. Under **Brush finish**, change flow and hardness. Store settings in **My brushes**. Swatches preview the basic fill before map-wide grading.
+- **Use a picture of my own** under the textures makes a repeating ground of it. The same button in the stamp library makes a stamp, and **My pictures** takes many files, a sheet or a pack at once.
+- **Stamps** opens on the painted stamps. Search, or choose a group, to find the drawn ones. Under **Colour & variation** add numbered engravings to a mix or turn on family variation. Clear the mix when done. Drag with Trail or Area for multiple marks.
 - Use **Map layers** for active-layer isolation. **Objects & stacking** searches the current floor and layer. Drag a named layer to reorder it. Solo affects editing only. Use layer visibility for exports.
 - Use **New map → Castle** for a three-floor example. Select stairs to change floors. Shift-click selects the link for editing.
 - In **Export**, choose transparent paper for a PNG, WebP or SVG with no paper, overall tint or weather overlay. Choose **Omit grid** independently. An optional width overrides the scale for PNG, WebP and JPEG. The safety limits still apply.
@@ -14,7 +15,7 @@ Choose **Maps → Open studio**. Use **New map** after saving any draft. Choose 
 
 Start with a stretch of coastline, link one port to a tavern, then prepare the cellar for play. A map is an editable Atlas journal record. **Save map** writes it into the current vault. An exported image captures only one view.
 
-Use **Tools** for drawing and **Properties** for the selected mark, campaign links, layers, overview, map settings and export. On a narrow screen, switch between the two panels or tap the open panel's button again to give the canvas more space. On desktop, **Swap sides** moves the panels. **Contrast** and **A+** adjust the controls. Layout preferences are stored locally where available.
+Use **Tools** for drawing and **Properties** for the selected mark, campaign links, layers, overview, map settings and export. On a narrow screen, switch between the two panels or tap the open panel's button again to give the canvas more space. On desktop, **Swap sides** moves the panels. **Contrast** and **Larger controls** adjust the controls. All three are under **More**. Layout preferences are stored locally where available.
 
 Focus the map and press **Ctrl+K** or choose **Commands**. Search, open the seven-step tour, assign tool keys or choose among eleven starting setups. **Apply setup** changes the controls. Click **Generate** separately to add editable marks.
 

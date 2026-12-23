@@ -1,13 +1,8 @@
-import {render,isPublic,publicShapes} from './render.ts'
+import {render,publicShapes} from './render.ts'
+import {ready} from './pictures.ts'
 import type {Chart} from './model.ts'
+import {saveFile as save} from '../../ui/save-file.ts'
 
-function save(blob:Blob,name:string){
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(blob)
-  a.download=name
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-}
 
 async function raster(svg:Blob){
   const img=new Image()
@@ -101,7 +96,7 @@ export function pdf(canvas:HTMLCanvasElement,tiles:boolean){
   write('\nendstream\nendobj\n')
   const w=canvas.width*72/32,h=canvas.height*72/32
   const tw=tiles?504:w,th=tiles?720:h
-  const pages=[]
+  const pages:string[]=[]
   for(let y=0;y<h;y+=th)for(let x=0;x<w;x+=tw){
     const id=4+pages.length*2
     pages.push(id+' 0 R')
@@ -125,6 +120,7 @@ export async function download(chart:Chart,format:string,density=1,transparent=f
   }
   if(transparent&&!['png','webp','svg'].includes(format))throw Error('Use PNG, WebP or SVG for transparent paper.')
   const scale=['png','jpeg','webp'].includes(format)?Math.min(density,8192/(32*Math.max(chart.cols,chart.rows)),Math.sqrt(32000000/(1024*chart.rows*chart.cols))):1
+  await ready(chart.shapes)
   const markup=render(chart,false,undefined,1,transparent).replace(/width="\d+" height="\d+"/,'width="'+Math.round(chart.cols*32*scale)+'" height="'+Math.max(1,Math.round(chart.rows*32*scale))+'"')
   const svg=new Blob([markup],{type:'image/svg+xml'})
   if(format==='svg')return save(svg,'atlas.svg')

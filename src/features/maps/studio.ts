@@ -1,4 +1,5 @@
 import type {Shape,Point} from './model.ts'
+import {familyOf} from './pictures.ts'
 
 export const brushes=['paint','erase','coast','cutout']
 export const repeatable='tree pine rock camp statue barrel bed table rug chest roof house tower temple stall well bridge ship shrine ruin gate forest hill mountain city door stairs light custom'.split(' ')
@@ -111,7 +112,7 @@ export const depthOf=(s:Shape)=>s.points[0][1]+.38*(s.detail??1)*(s.size??1)
 // objects or a manually rearranged stack, preserving the existing relative order.
 export function stackRelief(previous:Shape[],items:Shape[]){
   const first=items[0]
-  const eligible=(s:Shape)=>s.kind==='motif'&&s.asset?.startsWith('relief-')&&
+  const eligible=(s:Shape)=>s.kind==='motif'&&(s.art?familyOf(s.art)?.view==='land':s.asset?.startsWith('relief-'))&&
     s.layer===first.layer&&(s.floor??0)===(first.floor??0)&&s.detail===first.detail
   if(!first||!items.every(eligible))return previous.concat(items)
   let start=previous.length

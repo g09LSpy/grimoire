@@ -1,78 +1,73 @@
-.heroes{
- display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--gap);min-width:0;
- container:party / inline-size;
-}
-.heroes .hero-banner{
- position:relative;display:grid;align-content:center;gap:.45rem;min-height:9rem;
- padding:1.55rem 9rem 1.55rem 1.65rem;background:var(--grain),linear-gradient(100deg,var(--leaf) 56%,var(--glow)),var(--leaf);
- border:1px solid var(--rule);outline:1px solid var(--line);outline-offset:-6px;
-}
-.heroes .hero-banner::after{
- content:"";position:absolute;inset:0 1.25rem 0 auto;margin:auto;width:6.5rem;height:7.5rem;
- background:var(--gold);pointer-events:none;
- mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 120' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M52 6 Q75 20 94 18 V53 Q94 92 52 114 Q10 92 10 53 V18 Q29 20 52 6Z M52 13 Q73 25 88 24 V53 Q88 88 52 107 Q16 88 16 53 V24 Q31 25 52 13Z'/%3E%3Cpath d='M52 24 L57 30 L52 36 L47 30Z M50 34 V47 H54 V34 M33 52 L37 46 L52 48 L67 46 L71 52 L52 51Z M47 51 L48 83 L52 95 L56 83 L57 51 M52 53 V85 M25 63 H39 M32 56 V70 M65 63 H79 M72 56 V70'/%3E%3C/svg%3E") center/contain no-repeat;
-}
-.heroes .hero-banner p{color:var(--muted);max-width:65ch}
-.heroes .hero-banner .actions{margin-top:.45rem}
+/* Character ledger and sheet */
+.heroes{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--gap);min-width:0;container:party/inline-size}
+.heroes .hero-banner{display:grid;gap:.5rem;padding-bottom:1.2rem;border-bottom:var(--double)}
+.heroes .hero-banner p{color:var(--muted);max-width:65ch;font-style:italic}
+.heroes .hero-banner .actions{margin-top:.4rem}
 .heroes .hero-grid{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))}
-.heroes .hero-card{
- display:flex;flex-direction:column;gap:.75rem;min-width:0;padding:1.1rem;
- background:var(--grain),var(--leaf);border:1px solid var(--line);border-top:3px double var(--rule);
- box-shadow:0 3px 6px #301a1612;
-}
+.heroes .hero-card{display:flex;flex-direction:column;gap:.75rem;min-width:0;padding-top:.9rem;border-top:var(--double)}
+.heroes .hero-card h3{color:var(--title)}
 .heroes .hero-card>.actions:last-child{margin-top:auto;padding-top:.45rem}
-.heroes .hero-card:focus-within{border-color:var(--gold)}
-.heroes .hero-stats{
- display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border-block:1px solid var(--line);
-}
-.heroes .hero-stats>div{
- display:grid;align-content:center;justify-items:center;gap:.22rem;flex:1 1 4.35rem;
- min-width:0;padding:.6rem .25rem;background:var(--leaf);text-align:center;
-}
-.heroes .hero-stats small{font:650 .73rem/1.3 var(--small);letter-spacing:.045em;text-transform:uppercase}
-.heroes .hero-stats strong{font:700 1.25rem/1.2 var(--display);color:var(--accent)}
-.heroes .hero-form,.heroes .hero-checks,.heroes .hero-abilities{
- display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));align-items:end;gap:.8rem;
-}
+.heroes .hero-stats{display:flex;flex-wrap:wrap;gap:.5rem 0;padding-block:.6rem;border-block:1px solid var(--line)}
+.heroes .hero-stats>div{display:grid;align-content:center;gap:.1rem;flex:1 1 auto;min-width:0;padding-inline:.7rem;overflow-wrap:normal;border-left:1px solid var(--line)}
+.heroes .hero-stats>div:first-child{padding-left:0;border:0}
+.heroes .hero-stats small{line-height:1.3}
+.heroes .hero-stats strong{font:400 1.35rem/1.2 var(--display);color:var(--number)}
+.heroes :is(.hero-form,.hero-checks,.hero-abilities){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));align-items:end;gap:.9rem}
 .heroes .hero-wide{grid-column:1/-1}
-.heroes .hero-checks{grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr));gap:.15rem .65rem;align-items:stretch}
-.heroes .hero-checks label{padding:.35rem;min-height:2.55rem;cursor:pointer}
+.heroes .hero-checks{grid-template-columns:repeat(auto-fill,minmax(min(100%,11.5rem),1fr));gap:.1rem .65rem;align-items:stretch}
+.heroes .hero-checks label{padding:.3rem;cursor:pointer}
 .heroes .hero-checks label:is(:hover,:focus-within,:has(:checked)){background:var(--glow)}
 .heroes .hero-abilities{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(.3rem,1cqi,.8rem);align-items:stretch}
-.heroes .hero-abilities>div{display:grid;min-width:0;
- justify-items:center;align-content:start;padding:.55rem .35rem;gap:.35rem;color:var(--gold);
- background:var(--glow);border-block:1px solid var(--line);font:650 .95rem/1.25 var(--display);text-align:center;
+.heroes .hero-abilities>div{
+ display:grid;justify-items:center;align-content:start;gap:.3rem;min-width:0;padding:.55rem .35rem;text-align:center;
+ color:var(--heading);border-block:1px solid var(--line);font:400 var(--step1)/1.2 var(--display);
 }
-.heroes .hero-abilities input[type=number]{text-align:center;padding:.3rem .1rem;font:700 1.32rem/1.4 var(--body)}
-.heroes .hero-abilities small{font:600 .94rem/1.3 var(--body)}
-.heroes .hero-tabs{display:flex;flex-wrap:wrap;gap:.25rem;padding-bottom:.35rem;border-bottom:3px double var(--line)}
-.heroes .hero-tabs button{border:1px solid transparent;background:transparent;box-shadow:none;padding-inline:.75rem}
-.heroes .hero-tabs button:hover{background:var(--glow)}
-.heroes .hero-tabs button:is(.active,[aria-selected=true]){
- color:var(--accent);border-color:var(--line);background:var(--leaf);box-shadow:inset 0 -3px var(--accent);
-}
-.heroes .hero-note{padding:.65rem .9rem;border-inline-start:3px double var(--gold);color:var(--muted);background:var(--glow)}
-.heroes .hero-sheet{min-width:0;white-space:normal}
-.heroes summary{cursor:pointer;color:var(--accent);padding-block:.5rem;font-weight:650}
+.heroes .hero-abilities input[type=number]{text-align:center;padding:.3rem .1rem;font:400 1.4rem/1.3 var(--display)}
+.heroes .hero-abilities button{width:100%;padding-inline:.25rem}
+.heroes .hero-tabs{display:flex;flex-wrap:wrap;gap:0 .2rem;border-bottom:1px solid var(--line)}
+.heroes .hero-tabs button{margin-bottom:-1px;padding-inline:.75rem;border:0;background:transparent;color:var(--muted);font:400 var(--step1)/1.1 var(--display)}
+.heroes .hero-tabs button:hover{color:var(--ink)}
+.heroes .hero-tabs button:is(.active,[aria-selected=true]){color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.heroes .hero-note{padding:.65rem .9rem;border-inline-start:3px solid var(--gold);color:var(--muted);background:var(--glow)}
+.heroes .hero-sheet{min-width:0;white-space:normal;max-width:none}
 .heroes details[open]>summary{margin-bottom:.55rem;border-bottom:1px solid var(--line)}
 @container party (max-width:40rem){
- .heroes .hero-banner{padding:1.18rem;min-height:0}
- .heroes .hero-banner::after{display:none}
+ .heroes .hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .heroes .hero-stats>div{padding-inline:.45rem 0;overflow-wrap:normal}
+ .heroes .hero-stats>div:nth-child(4n+1){padding-left:0;border:0}
  .heroes .hero-abilities{grid-template-columns:repeat(3,minmax(0,1fr))}
  .heroes .hero-tabs button{flex:1 1 auto;padding-inline:.5rem}
  .heroes .hero-checks{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr))}
- .heroes .hero-checks label{min-height:2.75rem}
- .heroes .hero-card{padding:.85rem}
 }
+.heroes .hero-face{display:flex;gap:1rem;align-items:center}
+.heroes .hero-face>div:last-child{min-width:0}
+.heroes .hero-face .portrait{flex:none;width:5.5rem;height:6.6rem}
+.heroes .hero-face .kind{font-style:italic;color:var(--muted)}
+.heroes .hero-card .hero-stats{display:grid;grid-template-columns:repeat(4,auto)}
+.heroes .hero-card .hero-stats>div:nth-child(4n+1){padding-left:0;border:0}
+/* The trackers used at the table: name on the left, marks on the right. */
+.trackers .row{gap:.3rem 1rem;padding-block:.55rem}
+.trackers .row>.actions{gap:.35rem;justify-content:flex-end}
+.trackers .row .actions button{min-width:var(--target);padding-inline:.6rem}
+.trackers .saves{display:flex;align-items:center;gap:.3rem;flex-wrap:nowrap}
+.trackers .saves small{min-width:4.6rem;text-align:end}
+@container party (min-width:62rem){
+ .trackers>div:has(>.row){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3rem;align-items:center}
+}
+.trackers .toolbar{padding:.7rem 0 .9rem;border-bottom:1px solid var(--line)}
+.trackers .toolbar label{flex:0 1 8rem}
+.trackers details>.actions{padding:.3rem 0 .8rem}
+.trackers details>.actions button[aria-pressed=true]{background:var(--glow);border-color:var(--accent)}
+.trackers .counter-form .form-grid{margin-bottom:.8rem}
+.trackers .hero-note{padding:1rem 1.1rem}
+.trackers .hero-note ul{padding-left:1.2rem}
 @media print{
  body:has(.heroes .hero-sheet) :is(:has(.hero-sheet),.heroes)>:not(.hero-sheet):not(:has(.hero-sheet)){display:none!important}
  .heroes:has(.hero-sheet){display:block;container-type:normal}
- .heroes .hero-sheet{display:block;color:#17120e;background:white;box-shadow:none;padding:0;border:0}
+ .heroes .hero-sheet{display:block;color:#17120e;background:white;padding:0}
  .heroes .hero-sheet :is(.hero-stats,.hero-abilities,fieldset,tr){break-inside:avoid}
  .heroes .hero-sheet .hero-stats{display:grid;grid-template-columns:repeat(6,1fr)}
  .heroes .hero-sheet .hero-stats>div{border:1px solid var(--line)}
- .heroes .hero-sheet .hero-banner::after,.heroes .hero-sheet .hero-tabs{display:none}
- .heroes .hero-sheet .hero-banner{padding:6pt;min-height:0;outline:0}
+ .heroes .hero-sheet .hero-tabs{display:none}
+ .heroes .hero-sheet .hero-banner{padding:6pt 0}
 }
-.heroes .hero-abilities button{padding-inline:.25rem;width:100%}
-.heroes .hero-stats>div{flex:1 1 7.3rem}

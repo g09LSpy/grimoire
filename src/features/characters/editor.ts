@@ -1,362 +1,641 @@
-import {entry,revise,escape as e} from '../../core/journal.ts'
-import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {abilities as A,classes,skills,cost,derive,roll} from './engine.ts'
-import {catalog,origin,spellbook} from './catalog.ts'
+// The Characters chapter: the company at a glance, the page of one character, a new level, and the builder.
+import {escape as e} from '../../core/journal.ts'
+import type {Asset,VaultRecord as Row} from '../../sync/vault.ts'
+import {blank,exportJson,heroRecord,importJson,read} from './draft.ts'
+import {heroFromEntry} from './convert.ts'
+import {isWorkbenchSheet,rebuild} from './rebuild.ts'
+import {loadCatalog,type Catalog} from './lists.ts'
+import {randomize,saveProblem,warnings} from './build.ts'
+import {classFacts,derive} from './engine.ts'
+import {newBuilder} from './state.ts'
+import {applyAction,applyInput} from './changes.ts'
+import {button,strip} from './ui.ts'
+import {bindRoster,opener,rosterRows,rosterView} from './roster.ts'
+import {bindTable} from './table.ts'
+import {bridge} from './tracker-bridge.ts'
+import {closedPanel,leftovers} from './tracker-panel.ts'
+import {dropNote,recoverTrackers,useNote,type Note} from './tracker-session.ts'
+import {steps,tabs} from './steps/index.ts'
+import {totals} from './steps/abilities.ts'
+import {carried} from './steps/equipment.ts'
+import {bindSpells} from './steps/spells.ts'
+import {portraitAllowed,shrinkPortrait} from './portrait.ts'
+import {choices,openChoices} from './choices.ts'
+import {adoptWritten,keepWounds,pick,reconcile} from './growth.ts'
+import {changes,companyView,frame,type Panel,type View} from './company-view.ts'
+import {hookFields,hooksView,isHook,setHook,today,type HookKey} from './hooks-view.ts'
+import {award,memberOf,partyRows,rested,restFor,rollFor,setParty,unrested,withParty,type Slept} from './overview.ts'
+import {numbers as numbersOf,pageView} from './page-view.ts'
+import {changeList,gainText,levelView,raised,riseFrom,setRoll,typedProblem,type Rise} from './level-view.ts'
+import {faceIn,ownFace} from '../pictures/own.ts'
+import {chooseFace} from '../people/faces.ts'
+import {giveFace} from '../people/record.ts'
+import type {Draft as Person} from '../people/generate.ts'
+import {draftOf,keepDraft,patiently} from '../session/note.ts'
 
-type Host={save:(r:Row)=>Promise<void>,dirty:(flag:boolean)=>void,show:(r:Row)=>void,notify:(s:string)=>void,download:(b:Blob,n:string)=>void}
-const portrait=(c:Hero)=>/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(c.portrait)?'<img width="112" alt="Character portrait" src="'+e(c.portrait)+'">':''
-const standard=[15,14,13,12,10,8]
-const blank=()=>({
-  type:'PC',player:'',levels:['Fighter'],species:'Human',background:'Soldier',subclass:'',scores:standard.slice(),
-  bonus:[2,1,0,0,0,0],armor:'Unarmored',shield:false,weapon:'Longsword',weaponAbility:'STR',casting:'INT',
-  portrait:'',temporary:'',movement:'',hitDice:'',progress:'',attuned:'',defenses:'',goals:'',relationships:'',
-  equipment:'',mastery:'',languages:'Common',conditions:'',resources:'',features:'',current:'',secrets:'',hooks:'',beats:'',
-  proficient:[] as string[],expertise:[] as string[],feats:[] as string[],spells:[] as string[],history:[] as string[],
-  overrides:{} as Record<string,number>,rolls:[0],brew:[] as any[],method:'Standard array'
-})
-type Hero=ReturnType<typeof blank>
-const names=(rows:any[])=>rows.map(r=>r.title)
-const pick=<T,>(a:T[])=>a[Math.floor(Math.random()*a.length)]
-const plus=(n:number)=>n>=0?'+'+n:String(n)
-const button=(key:string,label:string,cls='')=>`<button type="button" class="${cls}" data-hero="${e(key)}">${e(label)}</button>`
-const options=(a:string[],v:string)=>[...new Set([...a,v])].map(x=>`<option value="${e(x)}" ${x===v?'selected':''}>${e(x||'Choose…')}</option>`).join('')
-const select=(key:string,label:string,a:string[],v:string)=>`<label>${e(label)}<select data-h="${e(key)}">${options(a,v)}</select></label>`
-const input=(key:string,label:string,v:unknown,type='text')=>`<label>${e(label)}<input data-h="${e(key)}" type="${type}" value="${e(v)}"></label>`
-const area=(key:string,label:string,v:string)=>`<label class="hero-wide">${e(label)}<textarea data-h="${key}">${e(v)}</textarea></label>`
-const check=(key:string,label:string,b:boolean)=>`<label><input type="checkbox" data-h="${e(key)}" ${b?'checked':''}> ${e(label)}</label>`
-const stats=(o:Record<string,unknown>)=>'<div class="hero-stats">'+Object.entries(o).map(([k,v])=>'<div><small>'+e(k)+'</small><strong>'+e(v)+'</strong></div>').join('')+'</div>'
-const summary=(c:Hero)=>[c.species,...[...new Set(c.levels)].map(k=>k+' '+c.levels.filter(x=>x===k).length),c.subclass].filter(Boolean).join(' · ')
-const strip=(c:Hero,d=derive(c))=>stats({Level:d.level,HP:(c.current||d.hp)+' / '+d.hp,AC:d.ac,Initiative:plus(d.initiative),Proficiency:plus(d.pb),Perception:d.passive,Attack:plus(d.attack),'Spell DC':d.dc})
-function read(raw:any):Hero{
-  const c:any=blank()
-  if(!raw||typeof raw!=='object')throw Error('Missing character data.')
-  for(const key of Object.keys(c)){
-    const v=raw[key]
-    if(v===undefined)continue
-    if(Array.isArray(c[key])){
-      if(!Array.isArray(v)||v.length>2000)throw Error('Invalid '+key)
-      if(key==='brew'){
-        c.brew=v.map(r=>{
-          if(!r||!groups.includes(r.group)||typeof r.title!=='string'||typeof r.body!=='string')throw Error('Invalid homebrew.')
-          return {group:r.group,title:r.title,body:r.body,parent:String(r.parent||'')}
-        })
-      }else if(['scores','bonus','rolls'].includes(key)){
-        if(v.some(n=>!Number.isInteger(n)||Math.abs(n)>1000))throw Error('Invalid scores.')
-        c[key]=v.slice()
-      }else{
-        if(v.some(n=>typeof n!=='string'))throw Error('Invalid '+key)
-        c[key]=v.slice()
-      }
-    }else if(key==='overrides'){
-      c.overrides=Object.fromEntries(Object.entries(v).filter(([k,n])=>Number.isFinite(n)&&!Object.hasOwn(Object.prototype,k)))
-    }else if(typeof v===typeof c[key])c[key]=v
-  }
-  if(c.scores.length!==6||c.bonus.length!==6||!c.levels.length||c.levels.length>20||c.levels.some((k:string)=>Object.hasOwn(Object.prototype,k)))throw Error('Invalid scores or levels.')
-  return c
+type Host={
+  save:(r:Row,added?:Asset[])=>Promise<void>,dirty:(flag:boolean)=>void,show:(r:Row)=>void,
+  notify:(s:string)=>void,download:(b:Blob,n:string)=>void,
+  /** The character in the address, so that reload and Back work. */
+  entry:()=>string|undefined,follow:(id?:string)=>void,onReturn:(show:(id?:string)=>boolean)=>void
 }
-const groups=['classes','subclasses','species','backgrounds','feats','spells','features']
+
+// For as long as the app runs: which part was open, and the page to show after a save has redrawn the app.
+const memory={view:'party' as View,arrive:'',scroll:0,/** The day that a tap on the spotlight replaced. */ lit:new Map<string,string>()}
+/** What was typed and not kept yet, each with the words that stood there when the typing began. */
+type Typed=Partial<Record<HookKey,{now:string,was:string}>>
+const typedDraft=(id:string):Typed|undefined=>{
+  try{const kept=draftOf('hooks/'+id);return kept?JSON.parse(kept):undefined}catch{return undefined}
+}
+const typedHooks=(id:string)=>{
+  const kept=typedDraft(id)
+  return kept&&Object.fromEntries(Object.entries(kept).map(([k,x])=>[k,x.now])) as Partial<Record<HookKey,string>>
+}
+
 export function mount(root:HTMLElement,rows:Row[],host:Host){
   root.className='heroes stack'
-  let c=blank(),title='',body='',existing:Row|undefined,data:Awaited<ReturnType<typeof catalog>>,mode='',tab=0,dirty=false,saving=false
-  let formula='4d6dl1',low=0,high=0,nextClass='',hpMode='Average',brewGroup='classes'
-  const locks=new Set<string>()
-  const steps=['Identity','Ancestry','Abilities','Equipment','Training','Spells','Levels','Homebrew','Journal','Sheet']
+  const b=newBuilder(rows)
+  let dirty=false,saving=false,outdated:Note[]=[],panel:Panel={},editing='',rise:Rise|undefined
+  /** What the party had before its rest. */
+  let before:Slept[]=[]
   const change=()=>{dirty=true;host.dirty(true)}
+  const clean=()=>{dirty=false;host.dirty(false)}
   const byId=(id:string)=>rows.find(r=>r.id===id)
-  const list=(group:string)=>[...((data as any)[group]||[]),...c.brew.filter(r=>r.group===group)]
-  const lore=(group:string,name:string)=>{
-    const r=list(group).find(x=>x.title===name)
-    return r?'<details><summary>'+e(name)+' · Reference</summary><div class="writing">'+e(r.body)+'</div></details>':''
+  const $=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)
+  const report=(err:unknown)=>host.notify(err instanceof Error?err.message:String(err))
+  // Tracker changes save without a redraw, so this copy of the entries has to follow.
+  const update=(next:Row[])=>{rows=b.rows=next}
+  const table=bindTable(root,b,{update,notify:host.notify,numbers})
+  let library:Promise<Catalog>|undefined
+  const catalog=()=>library??=loadCatalog(rows).catch(err=>{library=undefined;throw err})
+
+  function numbers(){
+    const box=$('#numbers')
+    if(!box)return
+    const m=b.mode==='page'&&b.existing?memberOf(b.existing):undefined
+    box.innerHTML=m?numbersOf(m):strip(b.hero)
   }
-  function party(){
-    existing=undefined;mode='';dirty=false;host.dirty(false)
-    const roster=rows.filter(r=>r.kind==='Characters'||(r.kind==='NPCs'&&r.fields.hero))
-    root.innerHTML=`<section class="hero-banner"><h2>Company ledger</h2><p>Keep adventurers, allies and ready-made characters together.</p>
-      <div class="actions">${button('guided','Guided creation','primary')}${button('quick','Quick roll')}${button('advanced','Advanced')}${button('import','Import JSON')}
-      <input hidden type="file" id="hero-file" accept=".json,application/json"></div></section>
-      <div class="hero-grid">${roster.map(r=>{
-        let details='<p>Journal entry · build a sheet to add statistics.</p>'
-        try{
-          const h=read(r.fields.hero),d=derive(h)
-          details=portrait(h)+'<p>'+e(h.type+' · '+summary(h))+'</p>'+strip(h,d)+resources(h,d)
-        }catch{}
-        return '<article class="hero-card"><h3>'+e(r.title)+'</h3>'+details+'<div class="actions">'+button('open:'+r.id,r.fields.hero?'View sheet':'Build sheet','primary')+button('edit:'+r.id,'Edit character')+button('notes:'+r.id,'Notes & history')+'</div></article>'
-      }).join('')}</div>`
-    root.querySelector<HTMLInputElement>('#hero-file')!.onchange=async ev=>{
+
+  /** The button to come back to after a save, which takes the focus away. */
+  let resume=''
+  // ---- Drawing. What the DM had open, chosen or half typed stays where it was.
+  function swap(html:string,top=false){
+    const was=document.activeElement as HTMLInputElement|null,held=was&&root.contains(was)?was:undefined
+    const open=new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-open][open]')].map(d=>d.dataset.open))
+    const shut=new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-open]:not([open])')].map(d=>d.dataset.open))
+    const key=held&&(['hero','h','pick','rise','rest','healed'] as const).find(k=>held.dataset[k]!==undefined)
+    const alike=()=>[...root.querySelectorAll<HTMLElement>(`[data-${key}]`)].filter(x=>x.dataset[key!]===held!.dataset[key!])
+    // "Save character" stands above and below: the focus returns to the same one.
+    const at=key?alike().indexOf(held!):-1,part=held?.matches('summary')?held.closest<HTMLElement>('[data-open]')?.dataset.open:undefined
+    const y=window.scrollY
+    root.style.minHeight=root.offsetHeight+'px'
+    root.innerHTML=html
+    if(!top)for(const d of root.querySelectorAll<HTMLDetailsElement>('details[data-open]')){
+      // A choice that is made folds away by itself.
+      if(open.has(d.dataset.open)&&!d.dataset.open!.startsWith('choice/'))d.open=true
+      else if(shut.has(d.dataset.open)&&d.classList.contains('open-choice'))d.open=false
+    }
+    root.style.minHeight=''
+    if(!top)window.scrollTo(0,y)
+    if(!held&&resume&&!top)[...root.querySelectorAll<HTMLElement>('[data-hero]')].find(x=>x.dataset.hero===resume)?.focus({preventScroll:true})
+    resume=''
+    if(!held||top)return
+    const again=key?alike()[at]??alike()[0]:held.id?$('#'+CSS.escape(held.id))??undefined:
+      part?[...root.querySelectorAll<HTMLElement>('[data-open]')].find(x=>x.dataset.open===part)?.querySelector<HTMLElement>('summary')??undefined:undefined
+    const near=held.dataset.hero?.startsWith('pick:')?$('.open-choice summary')??$('#choices summary'):undefined
+    // A choice that is made folds up, and leads on to the next one.
+    const folded=again?.closest('details:not([open])')
+    const to=folded&&!again!.matches('summary')?$('.open-choice summary')??folded.querySelector<HTMLElement>('summary'):again??near
+    to?.focus({preventScroll:true})
+    if(to===again&&again instanceof HTMLInputElement&&held.selectionStart!==null&&again.selectionStart!==null)again.setSelectionRange(held.selectionStart,held.selectionEnd)
+  }
+  const heading=()=>$('h2[tabindex]')?.focus({preventScroll:true})
+  /** Where the chapter begins, below the painting. */
+  const start_=()=>{const bar=document.querySelector('.bar')?.getBoundingClientRect().height??0;window.scrollTo(0,Math.min(window.scrollY,root.getBoundingClientRect().top+window.scrollY-bar-8))}
+
+  // ---- The company
+  function company(top=false){
+    table.close()
+    b.existing=undefined;b.mode='';rise=undefined;clean()
+    root.dataset.view=memory.view
+    const party=partyRows(rows),counts={party:party.length,all:rosterRows(rows).length}
+    const body=memory.view==='hooks'?hooksView(rows,editing,typedHooks):memory.view==='ledger'?rosterView(rows):companyView(rows,b.data,panel,opener)
+    swap(leftovers(outdated,rows)+frame(memory.view,counts,body)+(memory.view==='ledger'?'':'<input hidden type="file" id="hero-file" accept=".json,application/json">'),top)
+    if(memory.view==='ledger')bindRoster(root,rows)
+    const file=$<HTMLInputElement>('#hero-file')!
+    file.onchange=async()=>{
       try{
-        const file=(ev.target as HTMLInputElement).files?.[0]
-        if(!file)return
-        if(file.size>2e6)throw Error('Use a character JSON under 2 MB.')
-        const record=JSON.parse(await file.text())
-        if(record.format!=='grimoire-hero-1'||typeof record.title!=='string')throw Error('Choose a Grimoire character JSON.')
-        await start('advanced',undefined,{...record,hero:read(record.hero)})
-      }catch(err){host.notify(String(err))}
+        const chosen=file.files?.[0]
+        if(!chosen)return
+        if(chosen.size>2e6)throw Error('Use a character JSON under 2 MB.')
+        await start('advanced',undefined,importJson(await chosen.text()))
+      }catch(err){report(err)}finally{file.value=''}
+    }
+    // The first drawing does not wait for the rules. The choices that are still open come a moment later.
+    if(!b.data&&memory.view==='party'&&party.some(r=>r.fields.hero))catalog().then(data=>{
+      b.data=data
+      if(root.isConnected&&!b.mode&&!panel.rest&&!panel.xp&&party.some(r=>{const m=memberOf(r);return m&&openChoices(m.hero,data).length}))company()
+    }).catch(report)
+  }
+  function go(view:View){
+    memory.view=view;panel={};editing='';before=[]
+    host.follow()
+    company()
+  }
+
+  /** Saves changes of several characters at once, without a redraw of the app. */
+  async function keep(list:{id:string,change:(r:Row)=>Row}[],message=''){
+    const at=(document.activeElement as HTMLElement|null)?.dataset?.hero
+    root.inert=true;saving=true
+    try{
+      update(await patiently(()=>bridge.saveRows(list)))
+      if(message)host.notify(message)
+    }finally{root.inert=false;saving=false;resume=at??''}
+  }
+  const members=()=>partyRows(rows).map(memberOf).filter(m=>m!==undefined)
+
+  async function party(op:string){
+    const night=panel.rest
+    switch(op){
+      case 'party-short':case 'party-long':
+        panel={rest:{kind:op==='party-short'?'short':'long',spend:{},healed:{}}};company();heading();return
+      case 'party-xp':panel={xp:true};company();$('#xp-amount')?.focus();return
+      case 'party-cancel':panel={};company();return
+      case 'party-roll':
+        if(!night)return
+        if(!Object.values(night.spend).some(s=>Object.values(s).some(Boolean)))return host.notify('Choose how many Hit Dice each of them spends.')
+        night.rolled??={}
+        for(const m of members()){
+          const id=m.row.id
+          // A total from dice rolled at the table stays as it was typed.
+          if(!Object.values(night.spend[id]??{}).some(Boolean)||night.healed[id]&&!night.rolled[id])continue
+          night.healed[id]=rollFor(m,night.spend[id]);night.rolled[id]=true
+        }
+        return company()
+      case 'party-apply':{
+        if(!night)return
+        const going=members().filter(m=>!restFor(m,night).problem),waiting=going.filter(m=>Object.values(night.spend[m.row.id]??{}).some(Boolean)&&!night.healed[m.row.id])
+        if(waiting.length)return host.notify('Roll the Hit Dice of '+waiting.map(m=>m.row.title).join(' and ')+' first, or type what they regain.')
+        if(!going.length)return host.notify('Nobody can rest: a rest needs at least 1 Hit Point to start.')
+        const was=going.map(m=>({id:m.row.id,was:m.t}))
+        await keep(going.map(m=>({id:m.row.id,change:r=>rested(r,night)})),going.length===1?going[0].row.title+' has rested':'The party has rested')
+        before=was.flatMap(x=>{const m=memberOf(byId(x.id)!);return m?[{...x,after:m.t}]:[]})
+        panel={undo:night.kind==='short'?'Short Rest':'Long Rest'}
+        resume='party-undo'
+        return company()
+      }
+      case 'party-undo':{
+        const busy:string[]=[]
+        await keep(before.map(x=>({id:x.id,change:r=>{const back=unrested(r,x);if(back===r)busy.push(r.title);return back}})))
+        host.notify(busy.length?'Something changed since the rest for '+[...new Set(busy)].join(' and ')+', so that stays as it is':'The rest is undone')
+        before=[];panel={};resume='party-short'
+        return company()
+      }
+      default:{
+        const n=Math.trunc(Number($<HTMLInputElement>('#xp-amount')?.value)),who=members()
+        if(!(n>0))return host.notify('Type the number of points first.')
+        const each=op==='party-share'?Math.floor(n/who.length):n
+        if(!each)return host.notify('That is less than one point each.')
+        await keep(who.map(m=>({id:m.row.id,change:r=>award(r,each)})),each.toLocaleString('en')+' XP for each of them')
+        panel={};resume='party-xp'
+        company()
+      }
     }
   }
-  function inventory(){
-    const pack=existing?.fields.pack
-    if(!Array.isArray(pack)&&existing?.fields.purse===undefined)return ''
-    return '<h3>Gear ledger · '+e(existing?.fields.purse??0)+' cp</h3><p>'+
-      e(Array.isArray(pack)?pack.map(x=>(byId(x?.id)?.title||x?.title)+' × '+x?.qty).join(' · '):'')+'</p>'
-  }
-  function resources(h:Hero,d:ReturnType<typeof derive>){
-    const slots=d.slots.map((n,i)=>n?'L'+(i+1)+' × '+n:'').filter(Boolean)
-    return '<p>Saves · '+e(A.map(a=>a+' '+plus(d.saves[a])).join('  '))+'</p>'+
-      [h.temporary&&'Temporary HP '+h.temporary,h.movement&&'Movement '+h.movement,h.hitDice&&'Hit Dice '+h.hitDice,
-       h.defenses,h.progress,h.attuned&&'Attuned · '+h.attuned,h.goals,h.relationships,
-       Object.keys(h.overrides).length?'Manual overrides · '+Object.keys(h.overrides).join(', '):'',h.languages,slots.join(' · '),d.pact&&'Pact '+d.pact,h.resources,h.conditions].filter(Boolean).map(x=>'<p>'+e(x)+'</p>').join('')
-  }
-  function applyOrigin(previous=""){
-    const o=origin(c.background)
-    c.bonus=A.map(a=>o.abilities[0]===a?2:o.abilities[1]===a?1:0)
-    const old=origin(previous)
-    c.proficient=[...new Set([...c.proficient.filter(k=>!old.skills.includes(k)),...o.skills])]
-    c.feats=[...new Set([...c.feats.filter(k=>k!==old.feat),...(o.feat?[o.feat]:[])])]
-  }
-  function chooseClass(k:string){
-    c.levels[0]=k;nextClass=k;c.subclass=''
-    const primary=Object.hasOwn(classes,k)?classes[k].primary:'STR'
-    c.casting=['INT','WIS','CHA'].includes(primary)?primary:['Paladin','Warlock','Bard','Sorcerer'].includes(k)?'CHA':['Ranger','Druid','Cleric'].includes(k)?'WIS':'INT'
-    c.weaponAbility=primary==='DEX'?'DEX':'STR'
-    if(c.method==='Standard array'){
-      const order=[...new Set([primary,'CON','DEX',...A])].filter(a=>A.includes(a))
-      c.scores=A.map(a=>standard[order.indexOf(a)])
-    }
-  }
-  function randomize(){
-    if(!locks.has('Name'))title=pick(['Eira','Tarn','Dara','Orrin','Yara','Bram','Vesper','Iven'])+' '+pick(['Reed','Blackthorn','of the Vale','Ashfall','Grey','Foxglove'])
-    const old=c.scores.slice()
-    if(!locks.has('Class'))chooseClass(pick(names(data.classes)))
-    if(!locks.has('Species'))c.species=pick(names(data.species))
-    if(!locks.has('Background')){const prev=c.background;c.background=pick(names(data.backgrounds));applyOrigin(prev)}
-    if(!locks.has('Equipment')){
-      c.weapon=c.weaponAbility==='DEX'?'Shortbow':['Wizard','Sorcerer','Druid','Monk'].includes(c.levels[0])?'Quarterstaff':'Spear'
-      c.armor=['Fighter','Paladin'].includes(c.levels[0])?'Chain Mail':['Rogue','Bard','Ranger','Warlock'].includes(c.levels[0])?'Leather Armor':'Unarmored'
-      c.equipment=origin(c.background).equipment.split(/\(B\)/)[0]
-    }
-    if(locks.has('Scores'))c.scores=old
-    else generate()
-    change()
-  }
-  function generate(){
-    const result=roll(formula,low,high||Infinity)
-    c.scores=result.scores;c.history=[...c.history,...result.history].slice(-150);c.method='Rolled'
-  }
-  async function start(which:string,r?:Row,imported?:any){
+
+  // ---- One character
+  /** A sheet that cannot be read still has a page, which leads to its history. */
+  const readable=(r:Row)=>{try{return read(r.fields.hero)}catch{return blank()}}
+  async function page(id:string){
+    const r=byId(id)
+    if(!r?.fields.hero)return company()
     root.inert=true
     try{
-      data=await catalog()
-      // Campaign options are local additions. Never shadow an official option.
-      for(const row of rows){
-        const group=row.fields.group
-        if(row.kind!=='Homebrew'||typeof group!=='string'||!['species','feats','spells','classes','backgrounds'].includes(group))continue
-        const options=(data as any)[group]
-        if(!Object.hasOwn(Object.prototype,row.title)&&!options.some((x:any)=>x.title===row.title)){
-          options.push({id:row.id,title:row.title,body:'Homebrew · '+row.body})
-        }
-      }
+      b.data=await catalog()
+      await recovery
       if(!root.isConnected)return
-      existing=r;title=r?.title||imported?.title||'';body=r?.body||String(imported?.body||'')
-      c=imported?.hero||(r?.fields.hero?read(r.fields.hero):blank())
-      if(!r?.fields.hero&&!imported){
-        if(r?.kind==='NPCs')c.type='NPC'
-        c.player=String(r?.fields.Player||'')
-        c.species=String(r?.fields.Species||'Human')
-        c.background=String(r?.fields.Background||'Soldier')
-        applyOrigin()
-        const f=r?.fields||{}
-        const levels=String(f['Class and levels']||'Fighter').split(/[,/;]+/).flatMap(part=>{
-          const match=part.trim().match(/^(.+?)\s+(\d{1,2})$/)
-          return match?Array(Math.min(20,+match[2])).fill(match[1]):[part.trim()]
-        }).filter(Boolean).slice(0,20)
-        chooseClass(levels[0]||'Fighter')
-        c.levels.push(...levels.slice(1));c.rolls=c.levels.map(()=>0)
-        c.mastery=String(f['Weapon mastery']??'')
-        c.current=String(f['Current HP']??'')
-        if(String(f.AC??'').trim()&&Number.isFinite(Number(f.AC)))c.overrides.ac=Number(f.AC)
-        if(String(f['Max HP']??'').trim()&&Number.isFinite(Number(f['Max HP'])))c.overrides.hp=Number(f['Max HP'])
-      }
-      locks.clear();mode=which;tab=which==='open'&&r?.fields.hero?9:0;nextClass=c.levels.at(-1)!
-      formula='4d6dl1';low=high=0
-      if(which==='quick')randomize()
-      if(imported)change()
-      draw()
-    }finally{root.inert=false}
+      const now=byId(id)
+      if(!now)return company()
+      if(!b.mode)memory.scroll=window.scrollY
+      Object.assign(b,{existing:now,title:now.title,body:now.body,hero:readable(now),notes:[],panel:closedPanel(),mode:'page'})
+      rise=undefined;panel={};editing='';clean()
+      host.follow(id)
+      if(memberOf(now))table.open()
+      else table.close()
+      root.dataset.view='page'
+      swap(pageView(b),true)
+      start_()
+    }catch(err){report(err)}finally{root.inert=false}
+    heading()
   }
-  function warnings(){
-    const out:string[]=[],o=origin(c.background),points=cost(c.scores)
-    if(!title.trim())out.push('Enter a name before saving.')
-    if(c.method==='Point buy'&&points!==27)out.push(points>27?'Point buy exceeds 27 or a score is outside 8–15.':'Unspent points remain.')
-    if(c.method==='Standard array'&&[...c.scores].sort((a,b)=>b-a).join()!==standard.join())out.push('Standard array requires 15, 14, 13, 12, 10 and 8.')
-    if(c.bonus.reduce((a,b)=>a+b,0)!==3||c.bonus.some((n,i)=>n<0||n>2||n&&!o.abilities.includes(A[i])))out.push('Check background increases. Use +2 and +1 or three +1s from the listed abilities.')
-    if(c.scores.some((n,i)=>n+c.bonus[i]>20||n+c.bonus[i]<1))out.push('Check scores outside 1–20.')
-    if(c.expertise.some(s=>!c.proficient.includes(s)))out.push('Expertise selected without proficiency.')
-    if(c.levels.some(k=>!Object.hasOwn(classes,k)))out.push('Custom classes use d8 and manual overrides.')
-    if(c.levels.some(k=>c.levels.filter(v=>v===k).length>=3)&&!c.subclass)out.push('Choose a subclass for level 3.')
-    if(c.subclass&&!list('subclasses').some(r=>r.title===c.subclass&&c.levels.filter(k=>k===r.parent).length>=3))out.push('Check subclass against class levels.')
-    if(c.current!==''&&(+c.current>derive(c).hp||+c.current<0))out.push('Current HP is outside the normal range.')
-    return out.map(s=>'<p class="hero-note">'+e(s)+'</p>').join('')
+
+  // ---- A new level
+  function drawRise(top=false){
+    root.dataset.view='rise'
+    swap(levelView(b,rise!),top)
+    bindSpellList()
+    stillOpen()
+    if(top){start_();heading()}
   }
-  function section(){
-    const d=derive(c),o=origin(c.background)
-    const field=(k:keyof Hero,label:string)=>input(k,label,c[k])
-    const choice=(k:keyof Hero,label:string,group:string)=>select(k,label,names(list(group)),String(c[k]))
-    const checks=(key:'proficient'|'expertise'|'feats',values:string[])=>'<div class="hero-checks">'+[...new Set([...values,...c[key]])].map(k=>check(key+':'+k,k,c[key].includes(k))).join('')+'</div>'
-    switch(tab){
-      case 0:return (mode==='quick'?'<h3>Keep these choices</h3><div class="hero-checks">'+['Name','Class','Species','Background','Scores','Equipment'].map(k=>check('lock:'+k,k,locks.has(k))).join('')+'</div>'+button('reroll','Reroll unlocked')+'<p>'+e(summary(c)+' · '+c.background+' · '+c.weapon)+'</p>'+stats(Object.fromEntries(A.map((a,i)=>[a,c.scores[i]+c.bonus[i]]))):'')+
-        '<div class="hero-form">'+input('name','Character name',title)+select('type','Role',['PC','NPC','Pre-gen'],c.type)+field('player','Player')+
-        portrait(c)+'<label>Portrait · JPEG or PNG<input type="file" id="hero-portrait" accept="image/png,image/jpeg"></label>'+(c.portrait?button('clearportrait','Remove portrait'):'')+
-        (!existing&&!c.levels.slice(1).some(l=>l!==c.levels[0])?select('startLevel','Starting level',Array.from({length:20},(_,i)=>String(i+1)),String(c.levels.length)):'')+
-        select('class','Starting class',names(list('classes')),c.levels[0])+select('subclass','Subclass',['',...names(list('subclasses').filter(r=>c.levels.includes(r.parent)))],c.subclass)+'</div>'+lore('classes',c.levels[0])+lore('subclasses',c.subclass)
-      case 1:return '<div class="hero-form">'+choice('species','Species','species')+choice('background','Background','backgrounds')+field('languages','Languages')+'</div><p>Changing background replaces its granted skills, feat and increases.</p>'+
-        '<p>'+e([o.feat,...o.skills].join(' · '))+'</p>'+lore('species',c.species)+lore('backgrounds',c.background)
-      case 2:return '<div class="hero-form">'+select('method','Score method',['Standard array','Point buy','Rolled','Manual'],c.method)+'</div>'+
-        (c.method==='Rolled'?'<div class="actions">'+['4d6dl1','3d6','2d6+6'].map(f=>button('dice:'+f,f)).join('')+'</div><div class="hero-form">'+input('formula','Dice formula',formula)+input('low','Minimum total',low,'number')+input('high','Maximum · 0 for no limit',high,'number')+'</div>'+button('roll','Roll six scores','primary'):'')+
-        '<p>Background · '+e(o.abilities.join(', '))+' · Move a score right to swap it with its neighbour.</p><div class="hero-abilities">'+A.map((a,i)=>'<div>'+input('score:'+i,a,c.scores[i],'number')+input('bonus:'+i,'Bonus',c.bonus[i],'number')+button('swap:'+i,'Move '+a+' →')+'</div>').join('')+'</div><div id="totals"></div>'+
-        '<details><summary>Roll history</summary>'+c.history.map(t=>'<p>'+e(t)+'</p>').join('')+'</details>'
-      case 3:{
-        const weapons=data.equipment.filter(r=>r.group?.includes('Weapons'))
-        const armor=data.equipment.filter(r=>/Armor/i.test(r.group||'')&&r.title!=='Shield')
-        return '<div class="hero-form">'+select('armor','Armor',['Unarmored',...names(armor)],c.armor)+check('shield','Shield',c.shield)+select('weapon','Weapon',names(weapons),c.weapon)+select('weaponAbility','Attack ability',A,c.weaponAbility)+field('mastery','Weapon mastery')+field('attuned','Attuned items')+area('equipment','Inventory & currency notes',c.equipment)+'</div>'+inventory()+lore('equipment',c.weapon)+lore('equipment',c.armor)+'<p>'+e(o.equipment)+'</p>'+button('kit','Append background options')+lore('classes',c.levels[0])
+  function bindSpellList(){
+    const box=$('#spellbook')
+    if(box)bindSpells(root,b,()=>{change();stillOpen()})
+  }
+  function stillOpen(){
+    const box=$('#left-open')
+    if(!box)return
+    const n=openChoices(b.hero,b.data).length
+    box.textContent=n?(n===1?'One choice is':n+' choices are')+' still open. You can make them later too.':''
+  }
+  async function levelUp(id:string){
+    if(b.mode!=='page'||b.existing?.id!==id)await page(id)
+    if(b.mode!=='page')return
+    // Hit Points lost a moment ago belong to the sheet that grows.
+    if(!await bridge.settle())return
+    const now=byId(id)!
+    if(!memberOf(now))return
+    if(read(now.fields.hero).levels.length>=20)return host.notify('Level 20 is the last one.')
+    table.close()
+    b.existing=now;b.hero=read(now.fields.hero);b.mode='level'
+    rise=riseFrom(b.hero)
+    b.hero=raised(rise,b.data)
+    drawRise(true)
+  }
+  function risen(op:string,arg:string){
+    const r=rise!
+    change()
+    if(op==='rise-free'){
+      // The number written by hand goes, before and after the level, so the gain shows what the level is worth.
+      for(const c of [r.base,b.hero]){
+        const max=derive(c).hp
+        delete c.overrides[arg]
+        if(arg==='hp')keepWounds(c,max)
       }
-      case 4:return '<h3>Proficiencies</h3>'+checks('proficient',Object.keys(skills))+'<details><summary>Expertise</summary>'+checks('expertise',Object.keys(skills))+'</details><h3>Feats</h3>'+checks('feats',names(list('feats')))+c.feats.map(k=>lore('feats',k)).join('')+area('features','Features and class choices',c.features)
-      case 5:return select('casting','Casting ability',A,c.casting)+'<div id="spellbook"></div>'
-      case 6:return '<h3>Advancement · '+e(summary(c))+'</h3><ol>'+c.levels.map((k,i)=>'<li>'+e(k)+' · '+(i===0?'Maximum':c.rolls[i]?'Rolled '+e(c.rolls[i]):'Average')+'</li>').join('')+'</ol>'+
-        (d.level<20?'<div class="hero-form">'+select('next','Next class',names(list('classes')),nextClass)+select('hpMode','Hit points',['Average','Roll'],hpMode)+'</div>'+button('level','Advance to level '+(d.level+1),'primary'):'<p>Level 20 reached.</p>')+
-        (d.level>1?button('undo','Remove last level'):'')+'<p>Review class choices, prerequisites, feats, ability increases and spells after each level. Add later increases to base scores.</p>'+lore('classes',nextClass)
-      case 7:return '<h3>Custom rules for this character</h3><div class="hero-form">'+select('group','Rule type',groups,brewGroup)+input('brewName','Title','')+(brewGroup==='subclasses'?select('parent','Class',names(list('classes')),c.levels[0]):'')+area('brewBody','Rules and effects','')+'</div>'+button('addbrew','Add rule')+
-        c.brew.map((r,i)=>'<details><summary>'+e(r.title+' · '+r.group)+'</summary>'+area('rule:'+i,'Description',r.body)+button('remove:'+i,'Remove rule')+'</details>').join('')+
-        '<h3>Manual adjustments</h3><p>Enter the final value. Leave blank for automatic calculation. Custom effects require manual adjustments.</p><div class="hero-form">'+['hp','ac','pb','initiative','passive','attack','dc',...A.map(a=>'save:'+a),...Object.keys(skills).map(k=>'skill:'+k),...d.slots.map((_,i)=>'slot:'+(i+1))].map(k=>input('override:'+k,k,c.overrides[k]??'','number')).join('')+'</div>'
-      case 8:return '<div class="hero-form">'+input('current','Current HP · blank for full',c.current,'number')+input('temporary','Temporary HP',c.temporary,'number')+field('movement','Movement & speeds')+field('hitDice','Remaining Hit Dice')+field('progress','XP or milestones')+field('defenses','Resistances & immunities')+field('goals','Personality & goals')+field('relationships','Relationships')+field('conditions','Conditions')+field('resources','Resources & expended slots')+area('body','Backstory and links',body)+area('secrets','DM secrets',c.secrets)+area('hooks','Hooks and threads',c.hooks)+area('beats','Arc beats',c.beats)+'</div>'
-      default:return '<div class="actions">'+button('print','Print / PDF')+button('export','Export private JSON')+'</div><section class="hero-sheet">'+portrait(c)+'<h2>'+e(title||'Unnamed adventurer')+'</h2><p>'+e([summary(c),c.background,c.player].filter(Boolean).join(' · '))+'</p>'+strip(c,d)+stats(Object.fromEntries(A.map((a,i)=>[a,(c.scores[i]+c.bonus[i])+' ('+plus(d.mods[a])+')'])))+resources(c,d)+
-        '<h3>Skills</h3>'+stats(Object.fromEntries(Object.entries(d.skills).map(([k,v])=>[k,plus(v as number)])))+
-        inventory()+'<h3>Equipment</h3><p>'+e([c.armor,c.shield?'Shield':'',c.weapon,c.mastery,c.equipment].filter(Boolean).join(' · '))+'</p>'+lore('equipment',c.weapon)+
-        '<h3>Features</h3><p>'+e([...c.feats,c.features,...c.brew.filter(r=>r.group==='features').map(r=>r.title+' — '+r.body)].filter(Boolean).join(' · '))+'</p><h3>Spells</h3><p>'+e(c.spells.join(', ')||'None')+'</p></section>'
+      return drawRise()
     }
+    if(op==='rise-class'){
+      const klass=decodeURIComponent(arg)
+      if(!klass||klass===r.klass)return
+      r.klass=klass;r.rolled=0;r.typed=0
+      if(r.mode==='Roll')r.mode='Average'
+      b.hero=raised(r,b.data)
+    }else{
+      r.mode=arg as Rise['mode']
+      if(r.mode==='Roll')r.rolled=1+Math.floor(Math.random()*(classFacts(r.klass)?.die??8))
+      setRoll(b.hero,r)
+    }
+    drawRise()
+    if(op==='rise-hp'&&arg==='Typed')$('[data-rise=typed]')?.focus()
   }
+
+  // ---- The builder
+  async function start(which:string,r?:Row,imported?:any,tab?:number){
+    root.inert=true
+    try{
+      b.data=await catalog()
+      // What an earlier visit left behind is saved first, so the sheet opens with it.
+      await recovery
+      if(!root.isConnected)return
+      if(!b.mode)memory.scroll=window.scrollY
+      r=r&&byId(r.id)
+      b.existing=r;b.title=r?.title||imported?.title||'';b.body=r?.body||String(imported?.body||'')
+      b.hero=imported?.hero||(r?.fields.hero?read(r.fields.hero):blank())
+      b.notes=[];b.panel=closedPanel();rise=undefined;panel={};editing=''
+      if(!r?.fields.hero&&!imported)await fromEntry(r)
+      if(!root.isConnected)return
+      reconcile(b.hero,b.data)
+      table.open()
+      b.locks.clear();b.mode=which;b.tab=tab??tabs.identity
+      b.nextClass=b.hero.levels.at(-1)!;b.hpMode='Average'
+      b.formula='4d6dl1';b.low=b.high=0
+      clean()
+      if(which==='quick'){randomize(b);change()}
+      if(imported)change()
+      draw(true)
+    }finally{root.inert=false}
+    heading()
+  }
+
+  async function fromEntry(r?:Row){
+    if(!r||!isWorkbenchSheet(r)){b.hero=heroFromEntry(r);return}
+    const made=rebuild(r,b.data)
+    b.hero=made.hero;b.body=made.body;b.notes=made.notes
+    const picture=bridge.picture(r.imageId)
+    // A picture the browser cannot read stays on the entry as it is.
+    if(picture)b.hero.portrait=await shrinkPortrait(picture as File).catch(()=>'')
+  }
+
+  const rebuilt=()=>b.notes.length&&!b.existing?.fields.hero?'<section class="hero-note" id="rebuilt"><h3>Rebuilt from the workbench</h3>'+
+    '<p>Every original field stays on the entry. Check these points, then save the character.</p><ul>'+
+    b.notes.map(n=>'<li>'+e(n)+'</li>').join('')+'</ul></section>':''
+
   function refresh(){
-    root.querySelector('#numbers')!.innerHTML=strip(c)
-    root.querySelector('#warnings')!.innerHTML=warnings()
-    const totals=root.querySelector('#totals')
-    if(totals)totals.innerHTML=stats(Object.fromEntries(A.map((a,i)=>[a,c.scores[i]+c.bonus[i]+' ('+plus(derive(c).mods[a])+')'])))+'<p>Total '+c.scores.reduce((a,b)=>a+b,0)+(c.method==='Point buy'?' · '+cost(c.scores)+' / 27 points':'')+'</p>'
+    numbers()
+    const back=$('[data-hero=back]')
+    if(back)back.textContent=backWords()
+    $('#warnings')!.innerHTML=warnings(b.hero,b.title,b.data)
+      .map(s=>'<p class="hero-note">'+e(s)+'</p>').join('')
+    const box=$('#totals')
+    if(box)box.innerHTML=totals(b.hero)
+    const shield=$('#carried')
+    if(shield)shield.textContent=carried(b.hero)
   }
-  function draw(){
-    root.innerHTML='<section class="hero-banner"><h2>'+e(title||'New character')+'</h2><div class="actions">'+button('back',dirty?'Discard changes':'Company ledger')+button('save','Save character','primary')+'</div><div id="numbers"></div></section>'+
-      '<div class="hero-tabs">'+steps.map((s,i)=>button('tab:'+i,s,i===tab?'active':'')).join('')+'</div><section class="panel stack"><h3>'+e(steps[tab])+'</h3>'+section()+'<div role="status" id="warnings"></div><div class="actions">'+(tab?button('tab:'+(tab-1),'Previous'):'')+(tab<9?button('tab:'+(tab+1),'Next · '+steps[tab+1],'primary'):button('save','Save character','primary'))+'</div></section>'
+
+  const backWords=()=>dirty?'Discard changes':b.existing?.fields.hero?'Back to the page':'The company'
+  const banner=()=>'<section class="hero-banner"><h2 tabindex="-1">'+e(b.title||'New character')+'</h2><div class="actions">'+
+    button('back',backWords())+button('save','Save character','primary')+
+    '</div><div id="numbers"></div></section>'
+
+  const tabBar=()=>'<div class="hero-tabs">'+
+    steps.map(([name],i)=>button('tab:'+i,name,i===b.tab?'active':'')).join('')+'</div>'
+
+  const pager=()=>'<div class="actions">'+(b.tab?button('tab:'+(b.tab-1),'Previous'):'')+
+    (b.tab<tabs.sheet?button('tab:'+(b.tab+1),'Next · '+steps[b.tab+1][0],'primary'):button('save','Save character','primary'))+
+    '</div>'
+
+  function draw(top=false){
+    const [name,view]=steps[b.tab]
+    adoptWritten(b.hero,b.data)
+    root.dataset.view='builder'
+    swap(banner()+rebuilt()+tabBar()+'<section class="panel stack"><h3>'+e(name)+'</h3>'+view(b)+
+      '<div role="status" id="warnings"></div>'+pager()+'</section>',top)
     refresh()
-    const upload=root.querySelector<HTMLInputElement>('#hero-portrait')
-    if(upload)upload.onchange=async()=>{
+    bindPortrait()
+    if(b.tab===tabs.spells)bindSpells(root,b,()=>{change();refresh()})
+    if(top){start_();heading()}
+  }
+
+  function bindPortrait(){
+    const upload=$<HTMLInputElement>('#hero-portrait')
+    if(!upload)return
+    upload.onchange=async()=>{
       const file=upload.files?.[0]
       if(!file)return
-      if(file.size>5e6||!['image/png','image/jpeg'].includes(file.type))return host.notify('Use a PNG or JPEG up to 5 MB.')
+      if(!portraitAllowed(file))return host.notify('Use a PNG or JPEG up to 5 MB.')
       root.inert=true
       try{
-        const bitmap=await createImageBitmap(file)
-        const canvas=document.createElement('canvas'),scale=Math.min(1,192/Math.max(bitmap.width,bitmap.height))
-        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
-        canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height)
-        bitmap.close()
+        const image=await shrinkPortrait(file)
         if(!root.isConnected)return
-        c.portrait=canvas.toDataURL('image/jpeg',.84)
+        b.hero.portrait=image
         change();draw()
       }catch{host.notify('Could not decode this portrait.')}finally{root.inert=false}
     }
-    if(tab===5)spellbook(root.querySelector('#spellbook')!,{...data,spells:list('spells')},c.spells,change)
+  }
+
+  async function save(){
+    if(rise&&b.mode==='level'&&typedProblem(rise)){$('[data-rise=typed]')?.focus();throw Error(typedProblem(rise))}
+    const problem=b.mode==='level'?undefined:saveProblem(b.hero,b.title)
+    if(problem){b.tab=problem.tab;draw();throw Error(problem.message)}
+    const converting=b.existing&&!b.existing.fields.hero
+    if(converting&&!confirm('Convert this entry to a character sheet? Original fields will be kept in the vault. '+
+      'Check the level, ability scores and HP before continuing.'))return
+    await store(heroRecord(b))
+  }
+  /** Saves one entry. The app is drawn again and this chapter opens on its page. */
+  async function store(row:Row,added:Asset[]=[]){
+    saving=true;root.inert=true;memory.arrive=row.id
+    try{await host.save(row,added)}catch(err){memory.arrive='';throw err}finally{saving=false;root.inert=false}
+  }
+
+  async function decide(op:string,key:string){
+    const note=outdated.find(n=>n.key===decodeURIComponent(key))
+    if(!note)return
+    if(op==='use-note')update(await useNote(note))
+    else dropNote(note)
+    outdated=outdated.filter(n=>n!==note)
+    company()
+  }
+
+  function portrait(){
+    const r=b.existing!,h=b.hero
+    // The small portrait inside a sheet has no name, but it can be taken away too.
+    const now=faceIn(r)||((r.fields.hero as {portrait?:string}).portrait?ownFace('sheet'):'')
+    const who={values:{species:h.species,who:'',age:'',face:now},trade:''} as unknown as Person
+    chooseFace(who,r.title,(face,own)=>{
+      const paint=(row:Row)=>{const next=giveFace(row,face);return {...next,fields:{...next.fields,hero:{...next.fields.hero as object,portrait:''}}}}
+      const id=r.id
+      ;(own?store(paint(byId(id)!),[own]):keep([{id,change:paint}],'Portrait changed').then(()=>page(id))).catch(report)
+    })
+  }
+
+  const field=(k:string)=>$<HTMLInputElement>('[data-h="'+k+'"]')?.value.trim()||''
+  const discard=()=>!dirty||confirm(b.mode==='level'?'Leave without this level?':'Discard unsaved character changes?')
+
+  async function act(key:string){
+    if(saving)return
+    if(key.startsWith('track:'))return table.act(key.slice(6))
+    const [op,...rest]=key.split(':'),arg=rest.join(':')
+    if(op.startsWith('party-'))return party(op)
+    if(op.startsWith('rise-')&&rise){
+      if(op==='rise-save')return save()
+      if(op!=='rise-cancel')return risen(op,arg)
+      if(discard())return page(b.existing!.id)
+      return
+    }
+    switch(op){
+      case 'guided':case 'quick':case 'advanced':return start(op)
+      case 'open':case 'show':return byId(arg)?.fields.hero?page(arg):start('open',byId(arg))
+      case 'edit':case 'rebuild':return start(op,byId(arg))
+      case 'choices':return start('edit',byId(arg),undefined,tabs.levels)
+      case 'level-up':return levelUp(arg)
+      case 'view':return go(arg as View)
+      case 'to-hooks':editing=b.existing!.id;memory.view='hooks';host.follow();company();$('.hook-form textarea')?.focus();return
+      case 'hooks':editing=arg;company();$('.hook-form textarea')?.focus();return
+      case 'hook-cancel':{
+        if(typedHooks(arg)&&!confirm('Throw away what you typed here?'))return
+        keepDraft('hooks/'+arg,'')
+        editing='';company();$(`[data-hero="hooks:${CSS.escape(arg)}"]`)?.focus({preventScroll:true});return
+      }
+      case 'light':{
+        const now=byId(arg)!,lit=(now.fields.hero as {spotlight?:string}).spotlight===today()
+        if(!lit)memory.lit.set(arg,(now.fields.hero as {spotlight?:string}).spotlight??'')
+        await keep([{id:arg,change:r=>setHook(r,{spotlight:lit?memory.lit.get(arg)??'':today()})}])
+        return company()
+      }
+      case 'company':{
+        const on=!withParty(byId(arg)!)
+        await keep([{id:arg,change:r=>setParty(r,on)}],on?'Travels with the party':'No longer with the party')
+        return page(arg)
+      }
+      case 'face':return portrait()
+      case 'notes':return host.show(byId(arg)!)
+      case 'use-note':case 'drop-note':return decide(op,arg)
+      case 'import':return $<HTMLInputElement>('#hero-file')!.click()
+      case 'back':
+        if(!discard())return
+        if(b.mode!=='page'&&b.existing?.fields.hero)return page(b.existing.id)
+        {
+          const from=b.existing?.id
+          host.follow();company(true)
+          window.scrollTo(0,memory.scroll)
+          ;($(`[data-hero="open:${CSS.escape(from??'')}"]`)??$('.company-tabs [aria-current]'))?.focus({preventScroll:true})
+        }
+        return
+      case 'tab':b.tab=+arg;draw(true);return
+      case 'print':window.print();return
+      case 'export':return host.download(new Blob([exportJson(b)],{type:'application/json'}),'Grimoire-character.json')
+      case 'dice':b.formula=arg;draw();return
+      case 'save':return save()
+      default:
+        if(!applyAction(b,op,arg,field))return
+        change()
+        if(b.mode==='level')drawRise()
+        else draw()
+    }
+  }
+
+  /** A name typed or picked from a long list. */
+  function typedPick(el:HTMLInputElement,done=false){
+    const x=choices(b.hero,b.data).find(x=>x.id===el.dataset.pick),wanted=el.value.trim().toLowerCase()
+    const found=x?.from().find(p=>p.toLowerCase()===wanted)
+    if(!x||!wanted)return
+    if(!found){if(done)host.notify('"'+el.value.trim()+'" is not in this list. Pick one of the names it offers.');return}
+    pick(b.hero,b.data,x,found)
+    change()
+    if(b.mode==='level')drawRise()
+    else draw()
+  }
+  function restInput(el:HTMLInputElement){
+    const n=Math.max(0,Math.min(el.dataset.rest?+el.max:99999,Math.trunc(+el.value||0))),night=panel.rest!
+    const [id,die]=(el.dataset.rest??el.dataset.healed!).split('|')
+    if(die){
+      night.spend[id]={...night.spend[id],[die]:n}
+      // Another number of dice asks for another roll.
+      if(night.rolled?.[id]){
+        night.healed[id]=0;night.rolled[id]=false
+        root.querySelector<HTMLInputElement>(`[data-healed="${CSS.escape(id)}"]`)!.value='0'
+      }
+    }else{night.healed[id]=n;(night.rolled??={})[id]=false}
+    const m=memberOf(byId(id)!)
+    if(m)root.querySelector(`[data-changes="${CSS.escape(id)}"]`)!.innerHTML=changes(restFor(m,night))
+  }
+
+  // Someone who types "Ro" in a list means Rogue. A redraw after the R would make the o a search of its own, so typing
+  // in a list counts once it pauses, or when the DM goes on to something else. Never between pressing and releasing the
+  // pointer: a redraw there takes the button away before it is clicked.
+  let keyed=-Infinity,pressed=false,waiting:{el:HTMLInputElement,run:()=>void,timer:number}|undefined
+  const due=()=>{if(!pressed)settle()}
+  function wait(el:HTMLInputElement,run:()=>void,ms:number){
+    if(waiting&&waiting.el!==el)settle()
+    if(waiting)clearTimeout(waiting.timer)
+    waiting={el,run,timer:window.setTimeout(due,ms)}
+  }
+  function settle(){
+    if(!waiting)return
+    const {run,timer}=waiting
+    clearTimeout(timer);waiting=undefined
+    if(root.isConnected)run()
+  }
+  root.onpointerdown=()=>{
+    pressed=true
+    const up=()=>{
+      pressed=false
+      removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true)
+      setTimeout(due)
+    }
+    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
+  }
+  root.addEventListener('focusout',ev=>{
+    if(waiting?.el!==ev.target||pressed)return
+    // Outside this chapter waits a link that may leave it. Inside, the next field gets the focus first and keeps it.
+    if(ev.relatedTarget&&root.contains(ev.relatedTarget as Node))setTimeout(due)
+    else settle()
+  })
+  root.onkeydown=ev=>{
+    const el=ev.target as HTMLElement
+    if(el.tagName==='SELECT')keyed=ev.timeStamp
+    if(ev.key!=='Enter')return
+    const go=el.id==='xp-amount'?'party-share':el.id==='hp-amount'?'track:damage':''
+    if(go){ev.preventDefault();$(`[data-hero="${go}"]`)?.click()}
+  }
+  root.onchange=ev=>{
+    const el=ev.target as HTMLInputElement
+    if(!saving&&el.isConnected&&el.dataset.pick!==undefined)wait(el,()=>typedPick(el,true),0)
   }
   root.oninput=ev=>{
-    const el=ev.target as HTMLInputElement,key=el.dataset.h
-    if(!key||saving)return
-    const [k,...rest]=key.split(':'),arg=rest.join(':'),v=el.value,n=Math.max(-1000,Math.min(1000,Math.trunc(+v||0)))
-    if(k==='lock'){if(el.checked)locks.add(arg);else locks.delete(arg);return}
-    if(k==='formula'){formula=v;return}
-    if(k==='low'){low=n;return}
-    if(k==='high'){high=n;return}
-    if(k==='next'){nextClass=v;draw();return}
-    if(k==='hpMode'){hpMode=v;return}
-    if(k==='group'){brewGroup=v;draw();return}
-    if(['brewName','brewBody','parent'].includes(k))return
-    change()
-    switch(k){
-      case 'name':title=v;root.querySelector('h2')!.textContent=v||'New character';break
-      case 'body':body=v;break
-      case 'score':c.scores[+arg]=n;break
-      case 'bonus':c.bonus[+arg]=n;break
-      case 'rule':c.brew[+arg].body=v;break
-      case 'override':if(v==='')delete c.overrides[arg];else c.overrides[arg]=n;break
-      case 'startLevel':if(n>=1&&n<=20){
-        c.levels=Array(n).fill(c.levels[0]);c.rolls=c.levels.map((_,i)=>c.rolls[i]||0)
-      }break
-      case 'class':chooseClass(v);break
-      case 'background':{const prev=c.background;c.background=v;applyOrigin(prev);break}
-      case 'method':
-        c.method=v
-        if(v==='Standard array'){c.scores=standard.slice()}
-        if(v==='Point buy')c.scores=A.map(()=>8)
-        break
-      case 'shield':c.shield=el.checked;break
-      case 'feats':case 'proficient':case 'expertise':
-        c[k]=el.checked?[...c[k],arg]:c[k].filter(x=>x!==arg);break
-      default:if(Object.hasOwn(c,k))(c as any)[k]=v
-    }
-    if(['class','background','species','method','subclass','weapon','armor','feats'].includes(k))draw()
-    else refresh()
-  }
-  async function act(key:string){
-    const [op,arg]=key.split(':')
+    const el=ev.target as HTMLInputElement
     if(saving)return
-    switch(op){
-      case 'clearportrait':c.portrait='';break
-      case 'guided':case 'quick':case 'advanced':return start(op)
-      case 'open':case 'edit':return start(op,byId(arg))
-      case 'notes':return host.show(byId(arg)!)
-      case 'import':return root.querySelector<HTMLInputElement>('#hero-file')!.click()
-      case 'back':if(!dirty||confirm('Discard unsaved character changes?'))party();return
-      case 'tab':tab=+arg;draw();root.scrollIntoView({block:'start'});return
-      case 'print':window.print();return
-      case 'export':return host.download(new Blob([JSON.stringify({format:'grimoire-hero-1',title,body,hero:c},null,2)],{type:'application/json'}),'Grimoire-character.json')
-      case 'reroll':randomize();break
-      case 'dice':formula=arg;draw();return
-      case 'roll':generate();break
-      case 'swap':{
-        const i=+arg,j=(i+1)%6
-        ;[c.scores[i],c.scores[j]]=[c.scores[j],c.scores[i]]
-        break
-      }
-      case 'kit':c.equipment=[c.equipment,origin(c.background).equipment].filter(Boolean).join('\n');break
-      case 'level':{
-        if(c.levels.length>=20)return
-        const die=Object.hasOwn(classes,nextClass)?classes[nextClass].die:8
-        c.levels.push(nextClass);c.rolls.push(hpMode==='Roll'?1+Math.floor(Math.random()*die):0);break
-      }
-      case 'undo':if(c.levels.length>1){c.levels.pop();c.rolls.pop()}break
-      case 'addbrew':{
-        const value=(k:string)=>root.querySelector<HTMLInputElement>('[data-h="'+k+'"]')?.value.trim()||''
-        const name=value('brewName')
-        if(!name||Object.hasOwn(Object.prototype,name)||names(list(brewGroup)).some(s=>s.toLowerCase()===name.toLowerCase()))throw Error('Use a unique rule name.')
-        c.brew.push({title:name,body:value('brewBody'),group:brewGroup,parent:value('parent')});break
-      }
-      case 'remove':c.brew.splice(+arg,1);break
-      case 'save':{
-        if(!title.trim()){tab=0;draw();throw Error('Enter a character name.')}
-        if(c.method==='Point buy'&&cost(c.scores)>27){tab=2;draw();throw Error('Use 27 points or less, or choose Manual.')}
-        const d=derive(c),kind=c.type==='NPC'?'NPCs':'Characters'
-        if(existing&&!existing.fields.hero&&!confirm('Convert this entry to a character sheet? Original fields will be kept in the vault. Check the level, ability scores and HP before continuing.'))return
-        const refs=[...c.spells,...c.feats,...c.levels,c.background,c.species,c.weapon,c.armor]
-        const references=Object.values(data).flat().filter(x=>refs.includes(x.title)&&'id' in x&&x.id).map(x=>({kind:'Reference',id:(x as any).id}))
-        const fields={...existing?.fields,references,...(existing&&!existing.fields.hero?{originalCharacter:existing.fields}:{}),hero:read(c),Player:c.player,Species:c.species,Background:c.background,
-          'Class and levels':c.levels.join(', '),AC:d.ac,'Current HP':c.current||d.hp,'Max HP':d.hp,'Weapon mastery':c.mastery}
-        const row=existing?revise(existing,{title:title.trim(),body,fields,kind}):entry(kind,title.trim(),body,fields)
-        saving=true;root.inert=true
-        try{await host.save(row)}finally{saving=false;root.inert=false}
-        return
-      }
-      default:return
+    if(el.tagName==='SELECT'&&ev.timeStamp-keyed<900){
+      // Whoever leaves within that pause is asked first.
+      if(b.mode&&b.mode!=='page')change()
+      wait(el,()=>taken(el),700)
+      return
     }
-    change();draw()
+    // A name picked from the list counts at once, a typed one when it is finished: "Light" may become "Lightning Bolt".
+    if(el.dataset.pick!==undefined){
+      const how=(ev as InputEvent).inputType
+      if(!how||how==='insertReplacementText')typedPick(el)
+      return
+    }
+    taken(el)
+    if(waiting&&waiting.el!==el)settle()
+  }
+  function taken(el:HTMLInputElement){
+    const key=el.dataset.h,form=el.closest<HTMLFormElement>('form[data-hooks]')
+    if(form){
+      const id=form.dataset.hooks!,typed=typedValues(form,id)
+      keepDraft('hooks/'+id,Object.keys(typed).length?JSON.stringify(typed):'')
+      return
+    }
+    if(panel.rest&&(el.dataset.rest||el.dataset.healed))return restInput(el)
+    if(el.dataset.rise&&rise){
+      if(el.dataset.rise==='klass')return el.value?risen('rise-class',encodeURIComponent(el.value)):undefined
+      change()
+      rise.typed=Math.trunc(+el.value||0)
+      setRoll(b.hero,rise)
+      $('#gain')!.innerHTML=gainText(b.hero,rise)
+      $('#differences')!.innerHTML=changeList(rise,b.hero)
+      return
+    }
+    if(table.input(el)||!key)return
+    const {changed,redraw}=applyInput(b,key,el.value,el.checked)
+    if(changed)change()
+    if(key==='name')$('h2')!.textContent=b.title||'New character'
+    if(redraw==='draw')draw()
+    else if(redraw==='refresh')refresh()
+  }
+  const lines=(v:unknown)=>String(v??'').replaceAll('\r\n','\n')
+  const written=(id:string,k:string)=>lines((byId(id)?.fields.hero as Record<string,unknown>|undefined)?.[k])
+  /** Only the fields that differ from the sheet, so that an old draft cannot put back what was changed elsewhere. */
+  function typedValues(form:HTMLFormElement,id:string):Typed{
+    const kept=typedDraft(id),out:Typed={}
+    for(const [k,v] of new FormData(form))if(isHook(k)&&lines(v)!==written(id,k))out[k]={now:lines(v),was:kept?.[k]?.was??written(id,k)}
+    return out
+  }
+  root.onsubmit=ev=>{
+    ev.preventDefault()
+    const form=ev.target as HTMLFormElement,id=form.dataset.hooks
+    if(!id||saving)return
+    const typed=typedValues(form,id),keys=Object.keys(typed) as HookKey[]
+    const changed=hookFields.filter(([k])=>typed[k]&&typed[k].was!==written(id,k)).map(([,label])=>label)
+    if(changed.length&&!confirm('Changed since you began typing: '+changed.join(', ')+'. Replace it with what stands here?'))return
+    const values=Object.fromEntries(keys.map(k=>[k,typed[k]!.now]))
+    keep([{id,change:r=>setHook(r,values)}],'Hooks kept').then(()=>{keepDraft('hooks/'+id,'');editing='';company();$(`[data-hero="hooks:${CSS.escape(id)}"]`)?.focus({preventScroll:true})}).catch(report)
   }
   root.onclick=ev=>{
     const key=(ev.target as Element).closest<HTMLElement>('[data-hero]')?.dataset.hero
-    if(key)act(key).catch(err=>host.notify(err instanceof Error?err.message:String(err)))
+    if(!key)return
+    settle()
+    act(key).catch(report)
   }
-  party()
+  host.onReturn(id=>{
+    settle()
+    if(saving||!discard())return false
+    clean()
+    // What was changed at the table is saved before the page goes.
+    void bridge.leave().then(()=>id&&byId(id)?.fields.hero?page(id):company(true)).catch(report)
+    return true
+  })
+
+  const first=memory.arrive||host.entry()||''
+  memory.arrive=''
+  company()
+  const recovery=recoverTrackers(rows).then(found=>{
+    if(!root.isConnected)return
+    outdated=found.outdated
+    if(found.rows)update(found.rows)
+    if(!b.mode&&(found.rows||outdated.length))company()
+  }).catch(report)
+  // Changes that wait for a decision are shown before the page they belong to.
+  if(first&&byId(first)?.fields.hero)void recovery.then(()=>outdated.length||b.mode||!root.isConnected?undefined:page(first))
 }

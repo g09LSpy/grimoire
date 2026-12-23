@@ -41,12 +41,12 @@ export function installLayout(root:HTMLElement){
   const props=button('Properties','Show or hide selection, layers and map settings')
   const swap=button('Swap sides','Swap the left and right docks')
   const contrast=button('Contrast','Increase contrast in map controls')
-  const larger=button('A+','Enlarge the tools and labels')
-  larger.setAttribute('aria-label','Larger controls')
+  const larger=button('Larger controls','Enlarge the tools and labels')
   tools.setAttribute('aria-controls',left.id)
   props.setAttribute('aria-controls',right.id)
   const compact=()=>getComputedStyle(layout).getPropertyValue('--atlas-sheet').trim()==='1'
-  let sheet='tools'
+  // On a phone the map comes first. A sheet opens when it is asked for.
+  let sheet=''
   const sync=()=>{
     const mobile=compact()
     const a=mobile?sheet==='tools':!saved.hideTools

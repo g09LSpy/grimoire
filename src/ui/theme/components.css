@@ -1,0 +1,198 @@
+/* Layout helpers. Feature markup uses these names. */
+.actions,.split,.check,.row{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.split,.row{justify-content:space-between}
+.row{justify-content:flex-start}
+.row>:first-child:not([data-task]){margin-right:auto}
+.split>div:first-child,.row>div:first-child{min-width:0;flex:1 1 8rem}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.95rem}
+.columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--gap);align-items:start}
+.columns>div{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0;align-content:start}
+@media(max-width:66rem){
+ .columns{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:62.5rem){.columns.pinned{grid-template-columns:minmax(0,1fr) var(--side,36%)}}
+.preview{max-height:28rem;overflow:auto}
+.sheet{max-height:55vh;overflow:auto}
+
+/* A panel is a framed leaf: fine lines, gold corners, and light falling on it from the painting above. */
+.panel,.frame{
+ min-width:0;padding:.3rem .55rem .5rem;overflow-wrap:anywhere;background:var(--grain),var(--panel) border-box;
+ border:18px solid transparent;border-image:var(--frame) 30/18px;box-shadow:var(--panel-shadow);
+}
+/* A panel inside a panel is only a passage. */
+.panel .panel{border:0;border-top:var(--double);background:none;box-shadow:none;padding:1rem 0 0}
+.panel>h3{margin-bottom:.6rem}
+.panel>.split:first-child{margin-bottom:.4rem}
+.panel>h3{display:flex;align-items:center;gap:.1rem;padding-bottom:.45rem;border-bottom:1px solid var(--line)}
+.panel>.row:first-of-type{border-top:0}
+.panel>p+.actions,.panel>.actions:not(:empty,:first-child){margin-top:.8rem}
+.panel>.actions:empty{display:none}
+.panel h3 .icon{width:1em;height:1em;margin-right:.4em;color:var(--gold);vertical-align:-.12em}
+
+.row{min-width:0;min-height:var(--target);padding-block:.5rem;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row :is(small,strong){display:block}
+.row small{overflow-wrap:normal}
+.row>.quiet:first-child{justify-content:flex-start;padding-inline:0;text-align:start}
+.row strong{font:var(--headline-weight) var(--step1)/1.2 var(--display);font-weight:var(--headline-weight)}
+button.row{width:100%;padding-inline:.5rem;text-align:start;color:var(--ink);border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none}
+button.row>div{display:flex;align-items:baseline;justify-content:space-between;gap:.1rem .7rem;flex-wrap:wrap}
+button.row:is(:hover,:focus-visible){background:linear-gradient(90deg,var(--glow),transparent)}
+button.row:hover strong{color:var(--accent)}
+.row:has([data-task]){justify-content:flex-start;padding-block:.15rem;flex-wrap:nowrap}
+.row [data-task]+button{flex:1;justify-content:flex-start;text-align:start;color:var(--ink)}
+.row.faced>.quiet{gap:.9rem;flex:1 1 14rem}
+.row.faced .thumb{flex:none;width:3.6rem;height:3.6rem}
+.row.faced .thumb.glyph .icon{width:1.7rem;height:1.7rem}
+.row.faced>.quiet>span:last-child{min-width:0}
+.row [data-task]:checked+button{text-decoration:line-through;color:var(--muted)}
+
+.badge,kbd{display:inline-block;padding:.1em .5em;border:1px solid var(--rule);color:var(--gold);font:400 var(--step-1)/1.35 var(--body)}
+.eyebrow{font:400 var(--step0)/1.35 var(--body);color:var(--muted)}
+.eyebrow b{font-weight:400;color:var(--accent)}
+.empty{font-style:italic;color:var(--muted);padding:.4rem 0}
+.compact{line-height:1.35;gap:.45rem}
+.stat{min-width:3rem;max-width:100%;font:400 1.4rem/1.2 var(--display);color:var(--number)}
+.stat small{display:block;font:400 var(--step-1)/1.4 var(--body);color:var(--muted)}
+.panel>.actions:has(.stat){align-items:start;gap:.7rem 1.8rem;padding:.8rem 0;border-block:var(--double)}
+
+/* Section heading */
+.section-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .8rem;margin-bottom:.55rem}
+.section-head h2,.section-head h3{font-size:var(--step2);color:var(--heading)}
+.section-head .note{font-style:italic;color:var(--muted);font-size:var(--step-1)}
+.section-head .tools{margin-left:auto;display:flex;gap:.4rem}
+
+/* List row with a small plate */
+.entries{list-style:none;padding:0}
+.entry{
+ display:grid;grid-template-columns:4.5rem minmax(0,1fr) auto;column-gap:.9rem;align-items:center;width:100%;min-height:4.4rem;padding:.25rem 0;
+ font:inherit;text-align:start;text-decoration:none;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);
+}
+.entry .thumb{grid-row:1/3}
+.entry .name{align-self:end;font:var(--headline-weight) var(--step1)/1.15 var(--display);font-weight:var(--headline-weight)}
+.entry .about{grid-column:2;align-self:start;font-size:var(--step-1);line-height:1.3;font-style:italic;color:var(--muted)}
+.entry .figure{grid-column:3;grid-row:1/3;white-space:nowrap}
+.entry .figure abbr{font-size:var(--step-1);color:var(--muted)}
+.entry:hover{color:var(--ink);background:none}
+.entry:hover .name{color:var(--accent)}
+.entry[aria-current]{background:linear-gradient(90deg,var(--glow),transparent);box-shadow:-3px 0 var(--accent)}
+.entry[aria-current] .name{color:var(--accent)}
+.entry.plain{grid-template-columns:minmax(0,1fr) auto;min-height:3.6rem}
+.entry.plain .about{grid-column:1}
+.entry.plain .figure{grid-column:2}
+.thumb{display:grid;place-items:center;overflow:hidden;width:4.5rem;height:4rem;background:var(--plate-flat);box-shadow:0 0 0 1px var(--plate-edge)}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:var(--focus-at,50% 35%)}
+.thumb.glyph{background:none;border:1px solid var(--line);color:var(--muted)}
+.thumb.glyph .icon{width:2.3rem;height:2.3rem}
+
+/* Numbers that matter at the table */
+.statline{display:flex;flex-wrap:wrap;gap:.5rem 0;padding:0}
+.statline>div{padding-inline:1.3rem;border-left:1px solid var(--line)}
+.statline>div:first-child{padding-left:0;border:0}
+.statline dt{font-size:var(--step-1);color:var(--muted)}
+.statline dd{font:400 1.35rem/1.2 var(--display);color:var(--number)}
+.statline.inline{gap:0 .8rem}
+.statline.inline>div{display:flex;gap:.3rem;align-items:baseline;padding:0;border:0}
+.statline.inline dd{font-size:var(--step0);font-family:var(--body);color:var(--accent)}
+
+.abilities{table-layout:fixed;font-variant-numeric:lining-nums tabular-nums;border-block:var(--double)}
+.abilities :is(th,td){text-align:center;padding:.2rem 0;border:0}
+.abilities thead th{padding-top:.55rem;font:var(--headline-weight) 1.3rem/1 var(--headline);font-weight:var(--headline-weight);color:var(--heading)}
+.abilities tbody th{text-align:start;font-weight:400;font-style:italic;color:var(--muted)}
+.abilities tbody tr:last-child>*{padding-bottom:.5rem}
+.abilities :is(th,td):first-child{width:4.6rem}
+.abilities thead td{border:0}
+.proficient{color:var(--accent);font-weight:var(--strong)}
+
+/* Stat block in the 2024 order */
+.creature{container:creature/inline-size;min-width:0}
+.creature>header h2{font-size:clamp(2.5rem,13cqi,4.5rem);letter-spacing:-.015em;color:var(--title);line-height:1}
+.creature .kind{margin-top:.45rem;font-style:italic;color:var(--muted)}
+.creature>.statline{margin:.9rem 0 1rem}
+.facts{margin:.8rem 0 1rem}
+.facts>div{display:grid;grid-template-columns:8.4rem minmax(0,1fr);padding-block:.08rem}
+.facts dt{color:var(--muted)}
+.creature section{padding-top:.7rem;margin-bottom:.9rem;border-top:1px solid var(--line)}
+.creature section h3{margin-bottom:.35rem;break-after:avoid}
+.creature section p{break-inside:avoid;margin-bottom:.5rem}
+.creature section .lead{font-style:italic;color:var(--muted)}
+.run{font-weight:var(--strong);color:var(--run)}
+.creature footer{font-size:var(--step-1);line-height:1.4;color:var(--muted)}
+@container creature (max-width:30rem){
+ .creature>.statline{display:grid;grid-template-columns:auto 1fr;gap:.7rem 0}
+ .creature>.statline>div:nth-child(odd){padding-left:0;border:0}
+ .facts>div{grid-template-columns:minmax(0,1fr);padding-block:.2rem}
+ .abilities :is(th,td):first-child{width:3.6rem}
+}
+@container creature (min-width:52rem){
+ .creature .passages{columns:2;column-gap:2.4rem}
+}
+
+/* Item card */
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem 1rem;align-content:start;min-width:0;padding:1rem 0 0;border-top:var(--double)}
+.item h3{font-size:1.45rem;color:var(--title)}
+.item .kind{grid-column:1;font-style:italic;color:var(--muted);font-size:var(--step-1)}
+.item .price{grid-column:2;grid-row:1/3;text-align:end;font:400 1.25rem/1.2 var(--display);color:var(--number)}
+.item .price small{display:block;font:400 var(--step-1)/1.3 var(--body)}
+.item>:is(.body,.facts,.actions){grid-column:1/-1}
+.item .body{margin-top:.45rem}
+.item .facts{margin:.35rem 0 0}
+.item .attune{color:var(--accent)}
+
+/* Painted initial. The letter stays in the text, so it reads and copies as one word. */
+.initial::first-letter{
+ float:left;margin:.08em .12em 0 0;padding:.06em .02em 0 0;
+ font:var(--headline-weight) 4.1em/.76 var(--headline);font-weight:var(--headline-weight);color:var(--accent);
+}
+[data-theme=light] .initial::first-letter{
+ padding:.17em .26em .13em;margin:.06em .16em .02em .03em;font-size:3.5em;color:#fff8e4;
+ background:linear-gradient(#7f1a0ed9,#7f1a0ed9) center/64% 78% no-repeat,var(--initial,url(/art/ornament-initial.webp)) center/cover;
+ box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--seam);
+}
+
+.ornament{display:flex;align-items:center;gap:.9rem;margin-block:.4rem;color:var(--gold)}
+.ornament::before,.ornament::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--rule))}
+.ornament::after{transform:scaleX(-1)}
+.ornament svg{width:4.6rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.2}
+
+.seal{display:inline-block;width:5.5rem;color:var(--wax);filter:drop-shadow(0 .12rem .22rem #0008)}
+.seal svg{display:block;width:100%;height:auto}
+.seal .mark{fill:var(--wax-ink);font:600 34px Gotisch,serif;text-anchor:middle}
+.seal .press{fill:none;stroke:#0005;stroke-width:1.6}
+.seal .shine{fill:none;stroke:#fff5;stroke-width:1.4;stroke-linecap:round}
+
+/* Tabs and pills */
+.tabs{display:flex;flex-wrap:wrap;gap:0 .3rem;border-bottom:1px solid var(--line)}
+.tabs>:is(button,a){display:inline-flex;align-items:center;min-height:var(--target);padding:.3rem .85rem;font:400 var(--step1)/1.1 var(--display);color:var(--muted);text-decoration:none;background:none;border:0;box-shadow:none;margin-bottom:-1px}
+.tabs>:is(button,a):hover{color:var(--ink)}
+.tabs>:is([aria-current],[aria-selected=true],[aria-pressed=true]){color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.tabs .count{margin-left:.4rem;font:400 var(--step-1)/1 var(--body);color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;border:0;padding:0}
+.pills label{position:relative;display:inline-flex;min-height:var(--target)}
+.pills input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.pills span{display:grid;place-items:center;min-width:var(--target);padding:0 .85rem;color:var(--muted)}
+.pills input:checked+span{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+.pills input:focus-visible+span{outline:3px solid var(--focus)}
+
+/* Search and filters. On a phone everything but the search box folds away. */
+.filters{display:grid;gap:.7rem}
+.filters .find{position:relative;display:block}
+.filters .find .icon{position:absolute;left:.8rem;top:50%;translate:0 -50%;width:1.4rem;height:1.4rem;color:var(--accent)}
+.filters .find input{padding-left:2.9rem;min-height:3rem}
+.filters details>summary{display:none;align-items:center;gap:.5rem;list-style:none;width:max-content}
+.filters details>summary::-webkit-details-marker{display:none}
+.filters .count{font-style:italic;color:var(--muted)}
+.filters .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem}
+/* A closed details still shows its choices where there is room, so no script is needed for either size. */
+@media(min-width:51.01rem){
+ .filters details::details-content{content-visibility:visible;block-size:auto}
+ .filters details:not([open])>.choices{display:grid}
+}
+@media(max-width:51rem){.filters details>summary{display:flex}}
+
+/* Empty state */
+.blank{display:grid;justify-items:center;gap:.5rem;padding:1.6rem 1rem;text-align:center}
+.blank .plate{width:min(34rem,84vw);aspect-ratio:16/8}
+.blank h3{margin-top:.5rem}
+.blank p{max-width:42ch;color:var(--muted)}
+.blank .actions{justify-content:center;margin-top:.5rem}

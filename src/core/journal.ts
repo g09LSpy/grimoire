@@ -5,7 +5,14 @@ export function entry(kind:string,title:string,body='',fields:Record<string,unkn
 }
 export function revise(row:VaultRecord,patch:Partial<VaultRecord>):VaultRecord{
   const {history=[],...last}=row
-  return {...last,...patch,id:row.id,updatedAt:new Date().toISOString(),revision:row.revision+1,history:[last,...history].slice(0,12)}
+  // Named map scenes only ever grow, and each holds a whole map. Versions do not repeat those the new one still has.
+  const scenes=last.fields.checkpoints,kept=patch.fields?patch.fields.checkpoints:scenes
+  const prior={...last}
+  if(Array.isArray(scenes)&&Array.isArray(kept)&&scenes.every(s=>kept.includes(s))){
+    const {checkpoints:_,...fields}=last.fields
+    prior.fields=fields
+  }
+  return {...last,...patch,id:row.id,updatedAt:new Date().toISOString(),revision:row.revision+1,history:[prior,...history].slice(0,12)}
 }
 
 export function splitNotes(raw:string){
@@ -27,8 +34,20 @@ export function splitNotes(raw:string){
   return sections.map(r=>({...r,body:r.body.trim()}))
 }
 
+type Indexed={text:string,parts:unknown[]}
+const indexed=new WeakMap<VaultRecord,Indexed>()
+const hidden=(key:string,v:unknown)=>key==='lines'||key==='image'||key==='face'&&typeof v==='object'?undefined:v
+// Records are replaced when they change, so their text is made once. The parts catch a row that was edited in place.
+function searchText(r:VaultRecord){
+  const parts=[r.title,r.kind,r.body,r.fields,r.tags,r.tags.length,r.notes,r.notes.length]
+  const known=indexed.get(r)
+  if(known&&known.parts.every((part,i)=>part===parts[i]))return known.text
+  const text=[r.title,r.kind,r.body,...r.tags,...r.notes.map(n=>n.text),JSON.stringify(r.fields,hidden)].join(' ').toLowerCase()
+  indexed.set(r,{text,parts})
+  return text
+}
 export function buildIndex(rows:VaultRecord[]){
-  const text=rows.map(r=>[r.title,r.kind,r.body,...r.tags,...r.notes.map(n=>n.text),JSON.stringify(r.fields,(key,v)=>key==='lines'||key==='image'?undefined:v)].join(' ').toLowerCase())
+  const text=rows.map(searchText)
   return (query:string,limit=60)=>{
     const words=query.toLowerCase().trim().split(/\s+/)
     const hits:VaultRecord[]=[]
@@ -41,7 +60,7 @@ export const escape=(s:unknown)=>display(s).replaceAll('&','&amp;').replaceAll('
 // Only generate a fixed set of tags. Never accept embedded HTML or external URLs.
 function inline(text:string){
   return escape(text).replace(/^#{1,6} (.*)$/gm,'<h4>$1</h4>').replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>')
-    .replace(/^[-*] \[([ xX])\] /gm,(_,c)=>c===' '?'☐ ':'☑ ').replace(/^[-*] /gm,'• ').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/^[-*] \[([ xX])\] /gm,(_,c)=>c===' '?'☐ ':'☑ ').replace(/^[-*] /gm,'• ').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/(^|[^\w])_([^_\n]+)_(?!\w)/gm,'$1<em>$2</em>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
     .replace(/\[\[([^\[\]<>\n]+)\]\]/g,'<button type="button" data-link="$1">$1</button>')
 }
 

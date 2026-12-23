@@ -1,0 +1,115 @@
+import {simplifyView} from '../detail.ts'
+import {bounds,makeIndex,worldPoints} from '../geometry.ts'
+import type {Point,Shape} from '../model.ts'
+import {publicShapes} from '../render.ts'
+import {legendArt} from '../table.ts'
+import {chosen,isLocked,isolated,nodeMode,onFloor,step,unavailable,type Box,type Session} from './session.ts'
+
+// Where each map was left, kept while the app is open.
+export const cameras=new Map<string,[number,number,number]>()
+const overlay=(ed:Session)=>ed.stage.querySelector('svg')!
+
+function view({cx,cy,zoom,chart:{cols,rows}}:Session):Box{
+  return [cx-cols/(2*zoom),cy-rows/(2*zoom),cx+cols/(2*zoom),cy+rows/(2*zoom)]
+}
+
+function reindex({culling,floorView}:Session){
+  const shapes=floorView.shapes
+  if(culling.indexed===shapes)return
+  culling.indexed=shapes;culling.query=makeIndex(shapes);culling.box=undefined
+  culling.thresholds=[...new Set(shapes.flatMap(s=>[s.reveal||0,s.until||Infinity]))].sort((a,b)=>a-b)
+  culling.background=shapes.some(s=>s.kind==='land'||s.kind==='coast')?'#98b6b0':
+    shapes.some(s=>s.kind==='room'&&!s.site)?'#9c8565':'#e7d199'
+}
+
+// Pick the marks to draw, with a margin so that a short pan needs no new pick.
+function cull(ed:Session,box:Box){
+  const {chart,culling,hidden,stage,zoom}=ed
+  const w=chart.cols/zoom,h=chart.rows/zoom,last=culling.box
+  const pixels=Math.min(stage.clientWidth/w,stage.clientHeight/h)
+  const key=[Math.floor(Math.log2(Math.max(.01,pixels))*4),chart.cols,chart.rows,chart.grid?step(ed):0,
+    culling.thresholds.findIndex(z=>z>zoom),...hidden,'/',...ed.locked].join('|')
+  if(culling.previous!==key||!last||box[0]<last[0]||box[1]<last[1]||box[2]>last[2]||box[3]>last[3]){
+    culling.box=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
+    const shapes=culling.query(culling.box,zoom).filter(s=>!isolated(ed,s)&&!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
+    ed.scene={...chart,legend:false,shapes:simplifyView(shapes,pixels)}
+    culling.previous=key
+  }
+  return key
+}
+
+function drawLegend(ed:Session,svg:SVGSVGElement,key:string){
+  const {chart,revision,zoom}=ed
+  if(svg.dataset.legend===revision+'-'+key)return
+  svg.dataset.legend=revision+'-'+key
+  svg.querySelector('.atlas-key')?.remove()
+  if(!chart.legend)return
+  const shapes=publicShapes(chart.shapes,chart.sheets)
+    .filter(s=>onFloor(ed,s)&&zoom>=(s.reveal??0)&&zoom<(s.until??Infinity))
+  svg.insertAdjacentHTML('beforeend','<g pointer-events="none" class="atlas-key">'+legendArt({...ed.floorView,shapes})+'</g>')
+}
+
+function frame(ed:Session){
+  reindex(ed)
+  const {chart,el,zoom}=ed,box=view(ed),key=cull(ed,box),svg=overlay(ed)
+  svg.style.width='min(100cqw, '+(100*chart.cols/chart.rows)+'cqh)'
+  svg.setAttribute('viewBox',[box[0],box[1],chart.cols/zoom,chart.rows/zoom].join(' '))
+  svg.style.aspectRatio=chart.cols+'/'+chart.rows
+  svg.style.cursor=ed.tool.value==='pan'?'grab':'crosshair'
+  drawLegend(ed,svg,key)
+  ed.overview(ed.floorView,box)
+  ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true)
+  el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
+  el('resolution').textContent='Grid · '+Number((chart.scale*step(ed)).toPrecision(4))+' '+chart.unit
+  if(nodeMode(ed)&&ed.stage.querySelector('#handles'))highlight(ed)
+}
+
+export function moveCamera(ed:Session,x:number,y:number,z:number,now=false){
+  const {chart,culling}=ed,zoom=ed.zoom=Math.max(1,Math.min(65536,z))
+  const clamp=(n:number,size:number)=>Math.max(size/zoom/2,Math.min(size-size/zoom/2,n))
+  ed.cx=clamp(x,chart.cols);ed.cy=clamp(y,chart.rows)
+  if(now){cancelAnimationFrame(culling.raf);culling.raf=0;frame(ed)}
+  else if(!culling.raf)culling.raf=requestAnimationFrame(()=>{culling.raf=0;frame(ed)})
+}
+export const panBy=(ed:Session,dx:number,dy:number)=>moveCamera(ed,ed.cx+dx,ed.cy+dy,ed.zoom)
+
+// Screen position to map position, without snapping.
+export function rawPoint(ed:Session,x:number,y:number):Point{
+  const {cx,cy,zoom,chart}=ed,b=overlay(ed).getBoundingClientRect()
+  return [cx+(x-b.left-b.width/2)*chart.cols/(zoom*b.width),cy+(y-b.top-b.height/2)*chart.rows/(zoom*b.height)]
+}
+// Keep the map under a pointer that moved between two screen positions.
+export function dragCamera(ed:Session,from:Point,to:Point){
+  const [x,y]=rawPoint(ed,...from),[u,v]=rawPoint(ed,...to)
+  moveCamera(ed,ed.cx+x-u,ed.cy+y-v,ed.zoom)
+}
+export function magnify(ed:Session,x:number,y:number,factor:number){
+  const {cx,cy,zoom}=ed,[u,v]=rawPoint(ed,x,y),z=Math.min(65536,Math.max(1,zoom*factor))
+  moveCamera(ed,u+(cx-u)*zoom/z,v+(cy-v)*zoom/z,z)
+}
+export function focusOn(ed:Session,s:Shape){
+  const {chart}=ed,[x,y]=s.points[0]
+  if(s.until)return moveCamera(ed,x,y,Math.min(65536,s.until*3.3),true)
+  const b=bounds(s)
+  const fit=Math.max(s.reveal||1,Math.min(chart.cols/(b[2]-b[0]),chart.rows/(b[3]-b[1]))*.7)
+  moveCamera(ed,(b[0]+b[2])/2,(b[1]+b[3])/2,fit,true)
+}
+
+export const pickAt=(ed:Session,ev:MouseEvent)=>
+  ed.canvas.pick(rawPoint(ed,ev.clientX,ev.clientY),s=>!unavailable(ed,s)&&!isLocked(ed,s))
+
+// Outline the selection, and show the vertices while editing nodes.
+export function highlight(ed:Session){
+  const {activeNode,chart,selected,stage,zoom}=ed
+  ed.canvas.highlight(selected)
+  ed.gestures?.refresh()
+  stage.querySelector('#handles')?.remove()
+  if(!nodeMode(ed)||selected.size!==1)return
+  const s=chosen(ed)[0]
+  if(!s||s.points.length<2)return
+  const pts=worldPoints(s),r=chart.cols/zoom*8/Math.max(150,overlay(ed).getBoundingClientRect().width)
+  overlay(ed).insertAdjacentHTML('beforeend','<g id="handles" stroke-width="'+r*.24+'"><polyline points="'+pts.join(' ')+
+    '" fill="none" stroke="#1b7180" pointer-events="none"/>'+pts.map(([x,y],i)=>
+    '<circle data-node="'+i+'" r="'+r+'" fill="'+(activeNode===i?'#e98b39':'#fff3c9')+
+      '" stroke="#2b4856" cx="'+x+'" cy="'+y+'"/>').join('')+'</g>')
+}

@@ -1,174 +1,404 @@
+// Entry point of the Gear, Monsters and Rules tabs: swaps views and wires their events.
 import type {Context} from '../../core/context.ts'
-import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {entry,revise,escape as e,markdown} from '../../core/journal.ts'
-import {categories,category,tabOf,custom,stock,craft,foe,type Item,type Stack} from './data.ts'
+import type {Asset,VaultRecord as Row} from '../../sync/vault.ts'
+import type {Item} from './data.ts'
+import {openShelf} from './shelf.ts'
+import {arrange,chunk,kindRow,moreButton,moreCards,rememberView,rememberedView,wallView,type Order,type View} from './bestiary.ts'
+import {browseView,countText,filterItems,filterKeys,isNarrowed,pageSize,pictureOf,resultsView,type Search} from './browse.ts'
+import {besideView,readingView,rollable,type Plan} from './detail.ts'
+import {copyText,editText,textDraft,textForm,textRecord,typePicker,type TextDraft} from './form.ts'
+import {copyDraft,editDraft,newDraft,recipeDraft,rescueDraft,typeOfGroup,type Draft} from './brew-draft.ts'
+import {mountBrewEditor} from './brew-editor.ts'
+import {structured} from './catalog.ts'
+import {category} from './data.ts'
+import {craftDetails,newRecipe,recipeNote} from './recipes.ts'
+import {rollOnce,rollView,tableFinder} from './rolls.ts'
+import type {BrewType,Field} from '../../homebrew/schema.ts'
+import {chosenStack,doneMessage,recordChanges} from './actions.ts'
+import {basesOf,versions,worthOf} from '../gear/worth.ts'
+import {countOf,fightNow,runningFight} from './combat-link.ts'
+import {estimateView} from './estimate-view.ts'
+import {bindKeys} from './keys.ts'
+import {price} from './ui.ts'
+import {pasteDraft,pasteView} from './paste-view.ts'
+import {makeRollable,rollInto,tray,trayView,type Mode,type Roll} from './stat-rolls.ts'
 
-const match=(x:Item,q:string)=>[x.title,x.group,x.body].join(' ').toLowerCase().includes(q)
-export async function lookup(query:string){
-  const q=query.toLowerCase().trim()
-  if(!q)return []
-  const all=(await Promise.all(categories.map(category))).flat()
-  return all.filter(x=>match(x,q)).sort((a,b)=>Number(!a.title.toLowerCase().includes(q))-Number(!b.title.toLowerCase().includes(q)))
-    .slice(0,40).map(x=>({tab:tabOf(x.id.split('/')[0]),title:x.title,id:x.id}))
+export {lookup} from './lists.ts'
+
+type Place=Search&Plan&{offset:number,/** Where there is a wall: gallery or folio, the order, how many cards are drawn and where the wall was scrolled to. */
+  view?:View,order?:Order,cards?:number,wall?:number,/** The button of the wall that was used, so that it keeps its place and the focus. */ held?:{op?:string,key?:string,top?:number},/** The entry that is open. */ shown?:string,
+  /** A save draws the chapter again. A phone then stays on the entry instead of going back to the list. */ stay?:boolean}
+// Where the DM was in each library, so that a save or a visit to another chapter does not lose the place.
+const places=new Map<string,Place>()
+const start=():Place=>({section:'',query:'',filters:{},offset:0})
+const wide=()=>matchMedia('(min-width:51.01rem)').matches
+
+/** Which part of a library opens next, such as the recipes of Gear. */
+export function openSection(tab:string,section:string){
+  const place=places.get(tab)??start()
+  if(place.section!==section)Object.assign(place,start(),{section})
+  places.set(tab,Object.assign(place,{view:rememberedView(tab),shown:undefined,stay:false}))
 }
-const btn=(op:string,label:string,id='')=>'<button type="button" data-lib="'+op+'" data-key="'+e(id)+'">'+e(label)+'</button>'
-const input=(name:string,label:string,v:unknown='',num=false,extra='')=>'<label>'+e(label)+'<input name="'+e(name)+'" value="'+e(v)+'" '+(num?'type="number" min="0" '+(['days','progress'].includes(name)?'step="0.5" ':''):'')+extra+'></label>'
-const select=(key:string,label:string,opts:string[][],v='')=>'<label>'+e(label)+'<select name="'+key+'">'+opts.map(([id,text])=>'<option value="'+e(id)+'" '+(v===id?'selected':'')+'>'+e(text)+'</option>').join('')+'</select></label>'
-const choices=(rows:{id:string,title:string}[])=>rows.map(x=>[x.id,x.title])
-const nums=['xp','ac','hp','initiative','price','charges','days','cost','progress']
-const monsterFields=['type','size','alignment','cr','xp','ac','hp','initiative','speed','scores','saves','skills','senses','languages','resistances','immunities','vulnerabilities']
-const gearFields=['group','weight','price','rarity','damage','properties','requirements','attunement','charges']
-const labels:Record<string,string>={price:'Unit price (cp)',cost:'Materials cost (cp)',progress:'Days worked',group:'Category',scores:'Scores (STR → CHA)',saves:'Saves (STR → CHA)',cr:'CR',hp:'HP',xp:'XP',ac:'AC'}
-const label=(s:string)=>labels[s]||s[0].toUpperCase()+s.slice(1)
-export async function mount(ctx:Context){
-  const {root,tab,records,focus}=ctx
-  const monster=tab==='Monsters',gear=tab==='Gear',kind=tab==='Rules'?'Homebrew':tab
-  const groups=categories.filter(k=>tabOf(k)===tab)
-  const rows=(k:string)=>records.filter(r=>r.kind===k)
-  const row=(id:string)=>records.find(r=>r.id===id)!
-  const heroes=rows('Characters'), recipes=rows('Recipes').map(custom), campaign=rows('Campaign')[0]
-  const favourites=Array.isArray(campaign?.fields.favourites)?campaign.fields.favourites as string[]:[]
-  const used=rows('Prep').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).flatMap(x=>Array.isArray(x.fields.foes)?x.fields.foes.map(v=>v?.id):[])
-  const items=[...rows(kind).map(custom),...(await Promise.all(groups.map(category))).flat()]
-  const craftRules=gear?(await category('rules')).filter(x=>/Brewing|Scribing|Crafting/.test(x.title)):[]
-  const find=(id:string)=>[...items,...recipes].find(x=>x.id===id)!
+export type Beside={/** Goes to a part of the chapter that is not in the library. */ part:(id:string)=>void}
+export async function mount(ctx:Context,beside?:Beside){
+  const {root,focus,tab}=ctx
+  const shelf=await openShelf(ctx)
+  const {recipes,items,find}=shelf
   const val=(name:string)=>root.querySelector<HTMLInputElement>('[name="'+name+'"]')?.value??''
-  let section='',dirty=false,offset=0,query='',filters:Record<string,string>={}
+  const $=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)!
+  let place=places.get(tab)??start(),dirty=false,scrolled=0
+  places.set(tab,place)
+  if(place.section==='recipes'&&!recipes.length)Object.assign(place,start())
+  let editorOp:(op:string,key:string)=>boolean=()=>false
   function reset(){
     ctx.dirty(dirty=false)
-    root.oninput=root.onchange=root.onsubmit=null
+    editorOp=()=>false
+    root.oninput=root.onsubmit=null
+    if(!monster&&!gear)root.onchange=null
   }
-  function browse(){
+  const shelfOf=()=>place.section==='recipes'?recipes:items
+  const {monster,gear}=shelf
+  /** Monsters and wares stand on a wall of cards. Recipes and rules are lists. */
+  const walled=()=>monster||gear&&place.section!=='recipes'
+  const arranged=()=>arrange(shelf,place,place.order)
+  const matches=()=>walled()?arranged().hits:filterItems(shelfOf(),place,shelf.favourites,shelf.used)
+  if(walled())place.view??=rememberedView(tab)
+  const gallery=()=>walled()&&place.view==='gallery'
+  /** What lies open on a wide screen before anything is chosen. */
+  function firstOpen(hits:Item[]){
+    const known=find(place.shown??'')
+    if(known&&shelfOf().includes(known))return known
+    return hits.find(x=>shelf.favourites.includes(x.id))??hits.find(x=>shelf.used.includes(x.id))??
+      (monster?hits.find(x=>shelf.picture(x)||pictureOf(x)):undefined)??hits[0]
+  }
+  /** The wall of cards. More cards are added as the DM scrolls, so a large library opens as fast as a small one. */
+  function wall(){
     reset()
-    const filter=(key:string,opts:string[])=>select(key,label(key),[['','All'],...opts.map(x=>[x,x])],filters[key])
-    const values=(key:string)=>[...new Set(items.map(x=>String(x[key]??'')).filter(Boolean))].sort()
-    const categoriesUI=tab==='Rules'?groups.map(k=>'<button data-lib="category" data-action="rules" data-id="'+k+'" data-key="'+k+'" class="'+(k===section?'active':'')+'">'+label(k)+'</button>').join(''):''
-    root.innerHTML='<section class="panel stack"><div class="split"><h3>'+e(section?label(section):tab+' library')+'</h3><div class="actions">'+
-      btn('new',monster?'New monster':gear?'New item':'New rule')+(gear?btn('category','Recipes','recipes')+btn('packs','Inventory'):'')+btn('clear','Show all')+'</div></div>'+
-      (categoriesUI?'<div class="actions">'+categoriesUI+'</div>':'')+'<div class="form-grid">'+input('q','Search names & text',query,false,'id="filter" type="search"')+
-      (section==='recipes'?'':filter('source',['SRD 5.2.1','Homebrew','Favourites',...(monster?['Recently used']:[])])+
-      (monster?filter('cr',values('cr').sort((a,b)=>parseFloat(a)-parseFloat(b)))+filter('type',values('type'))+filter('size',values('size'))+filter('damage','Acid Bludgeoning Cold Fire Force Lightning Necrotic Piercing Poison Psychic Radiant Slashing Thunder'.split(' '))+filter('ability',['Spellcasting','Legendary Actions','Reactions','Multiattack','Bonus Actions']):gear?filter('group',values('group')):''))+
-      '</div><div id="matches"></div><small>SRD 5.2.1 · Wizards of the Coast LLC · CC BY 4.0 · See Legal for attribution. Options beyond the SRD require manual entry.</small></section>'
-    root.oninput=()=>{offset=0;update()}
-    update()
-  }
-  function update(){
-    query=val('q')
-    filters=Object.fromEntries(['source','cr','type','size','group','ability','damage'].map(k=>[k,val(k)]))
-    const {source,damage,ability}=filters
-    const hits=(section==='recipes'?recipes:items).filter(x=>
-      (!section||section==='recipes'||x.id.startsWith(section+'/')||x.group===section)&&match(x,query.trim().toLowerCase())&&
-      (!source||(source==='Favourites'?favourites.includes(x.id):source==='Recently used'?used.includes(x.id):Boolean(x.custom)===(source==='Homebrew')))&&
-      ['cr','type','size','group'].every(k=>!filters[k]||String(x[k])===filters[k])&&
-      (!damage||x.body.toLowerCase().includes(damage.toLowerCase()+' damage'))&&(!ability||x.body.includes(ability)))
-    if(source==='Recently used')hits.sort((a,b)=>used.indexOf(a.id)-used.indexOf(b.id))
-    root.querySelector('#matches')!.innerHTML='<div class="split"><small aria-live="polite">'+(hits.length?(offset+1)+'–'+Math.min(offset+50,hits.length)+' of '+hits.length:'No matches. Try Show all or create a record.')+'</small><div class="actions">'+(offset?btn('prev','Previous'):'')+(hits.length>offset+50?btn('next','Next'):'')+'</div></div>'+
-      hits.slice(offset,offset+50).map(x=>'<button class="row" data-lib="view" data-key="'+e(x.id)+'"><strong>'+e(x.title)+'</strong><small>'+e([favourites.includes(x.id)?'★':'',x.custom?'Homebrew':'',monster?'CR '+(x.cr??'—')+' · '+(x.type||'Creature'):section==='recipes'?(x.finished?'Delivered':(x.progress||0)+' / '+x.days+' days'):x.group].filter(Boolean).join(' · '))+'</small></button>').join('')
-  }
-  function edit(x?:Item,recipe=false,copy=false){
-    reset()
-    const original=x?.custom&&!copy&&(!recipe||recipes.includes(x))?row(x.id):undefined
-    const defaultCraft=recipe&&!original&&x?.id.startsWith('equipment/')&&x.price>0
-    const magic=x?.id.startsWith('magic-items/')&&x.rarity&&x.group!=='Scroll'?craftRules.find(r=>r.id.endsWith('crafting-magic-items'))?.body
-      .split('\n').map(line=>line.split('|').map(cell=>cell.trim())).find(cells=>cells[1]===x.rarity):null
-    const magicEstimate=magic?{days:parseInt(magic[2]),cost:100*parseInt(magic[3].replaceAll(',',''))}:null
-    const fields:Item=recipe&&!original?{id:'',title:x!.title,body:'',group:'',item:x!.id,...(defaultCraft?craft(x!.price):magicEstimate??{days:1,cost:0}),progress:0}:x??{id:'',title:'',body:'',group:''}
-    const keys=recipe?['materials','tools','cost','days','progress']:monster?monsterFields:gear?gearFields:[]
-    root.innerHTML='<form class="panel stack"><div class="split"><h3>'+(recipe?'Crafting recipe':'Homebrew')+'</h3>'+btn('back','Back')+'</div>'+
-      (recipe?'<p>'+(defaultCraft?'SRD nonmagical estimate · half the price in raw materials and one 8-hour day per 10 GP, rounded up. Confirm tool proficiency.':magicEstimate?'SRD base time and cost before adjustments. Halve both for consumables other than Spell Scrolls. Check proficiency, base items and prepared spells below.':'DM-defined costs and time. See the references below for special recipes.')+' Track materials manually. Delivery creates one item.</p>':'')+
-      (recipe?craftRules.map(r=>'<details><summary>'+e(r.title)+'</summary><div class="writing">'+markdown(r.body)+'</div></details>').join(''):'')+
-      '<div class="form-grid">'+input('title','Name',fields.title+(copy?' (copy)':''),false,'required maxlength="180"')+
-      (tab==='Rules'?select('group','Category',groups.map(k=>[k,label(k)]),fields.group||section||'rules'):'')+
-      keys.map(k=>input(k,label(k),Array.isArray(fields[k])?fields[k].join(', '):fields[k]??'',nums.includes(k)&&k!=='initiative',recipe&&nums.includes(k)?'required':k==='initiative'?'type="number"':'')).join('')+
-      '<label class="wide">'+(monster?'Stat block & actions':'Description')+'<textarea name="body" rows="9">'+e(fields.body)+'</textarea></label></div><button class="primary">'+(recipe?'Save recipe':'Save homebrew')+'</button></form>'
-    root.oninput=()=>ctx.dirty(dirty=true)
+    root.innerHTML=browseView(shelf,place)
+    root.oninput=ev=>{
+      if(!(ev.target as Element).closest('.filters'))return
+      place.cards=chunk
+      update()
+      if((ev.target as HTMLInputElement).name!=='q')scroller().scrollTo(0,0)
+    }
     root.onsubmit=ev=>{
       ev.preventDefault()
-      const title=val('title').trim(),body=val('body')
-      if(!title)return ctx.notify('Enter a name.')
-      if(recipe&&(+val('days')<1||+val('progress')>+val('days')))return ctx.notify('Check total days and progress.')
-      const data={...original?.fields,...Object.fromEntries(keys.map(k=>[k,nums.includes(k)&&val(k)!==''?Number(val(k)):val(k)])),
-        ...(recipe?{item:fields.item}:tab==='Rules'?{group:val('group')}:{}),...(copy?{derivedFrom:x!.id}:{})}
-      void save([original?revise(original,{title,body,fields:data}):entry(recipe?'Recipes':kind,title,body,data)]).catch(report)
+      const [first]=matches()
+      if(first)view(first)
     }
+    update()
+    if(place.wall)scroller().scrollTo(0,place.wall)
+    const {held}=place
+    const same=held&&root.querySelector<HTMLElement>('#matches>.beasts [data-lib="'+held.op+'"][data-key="'+CSS.escape(held.key??'')+'"]')
+    if(same){
+      // A new favourite adds a shelf above the wall. The card under the pointer should not move.
+      if(held.top!==undefined)scroller().scrollBy(0,same.getBoundingClientRect().top-held.top)
+      same.focus({preventScroll:true})
+    }
+    place.held=undefined
+  }
+  // On a phone the page scrolls, on a wide screen the wall.
+  const scroller=():Element=>wide()?root.querySelector('.gallery')??document.documentElement:document.documentElement
+  const watcher=new IntersectionObserver(seen=>{if(seen.some(x=>x.isIntersecting))moreOfWall()},{rootMargin:'900px'})
+  function moreOfWall(){
+    const box=root.querySelector('#more-cards')
+    if(!box?.firstChild)return
+    const hits=matches(),from=place.cards??chunk
+    root.querySelector('#matches>.beasts')!.insertAdjacentHTML('beforeend',moreCards(shelf,hits,from))
+    place.cards=from+chunk
+    box.innerHTML=moreButton(hits.length-from-chunk)
+    watch()
+  }
+  function watch(){
+    watcher.disconnect()
+    const button=root.querySelector('#more-cards button')
+    if(button)watcher.observe(button)
+  }
+  function browse(open?:Item){
+    if(gallery()&&!open)return wall()
+    if(gallery())place.view='folio'
+    reset()
+    root.innerHTML=browseView(shelf,place)
+    root.oninput=ev=>{
+      if(!(ev.target as Element).closest('.filters'))return
+      place.offset=0
+      update()
+    }
+    root.onsubmit=ev=>{
+      ev.preventDefault()
+      const [first]=matches()
+      if(first)view(first)
+    }
+    const hits=matches(),shown=open??(wide()?firstOpen(hits):undefined)
+    if(open){
+      const at=hits.indexOf(open)
+      if(at>=0)place.offset=Math.floor(at/pageSize)*pageSize
+    }
+    if(shown)read(shown)
+    update()
+    if(open)follow(open)
+    if(open&&!wide())turn(true)
+    const row=root.querySelector<HTMLElement>('.entry[aria-current]')
+    if(!row||!wide())return
+    row.scrollIntoView({block:'nearest'})
+    if(open)row.focus({preventScroll:true})
+  }
+  /** An entry that covers its list is a step in the history of the browser, so Back closes it. */
+  const covers=()=>!wide()||walled()&&rememberedView(tab)==='gallery'
+  const follow=(x:Item)=>{if(covers())ctx.follow(x.id)}
+  function toList(){
+    if(root.querySelector('.gallery'))return
+    if(walled()&&rememberedView(tab)==='gallery'){
+      Object.assign(place,{view:'gallery',held:{op:'view',key:place.shown}})
+      browse()
+    }else if(root.querySelector('.triptych'))turn(false)
+    else browse()
+  }
+  function update(){
+    place.query=val('q')
+    place.filters=Object.fromEntries(filterKeys.map(k=>[k,val(k)]).filter(([,v])=>v))
+    if(walled())place.order=val('sort') as Order
+    const {hits,counts}=walled()?arranged():{hits:matches(),counts:undefined},on=Object.keys(place.filters).length
+    if(place.offset>=hits.length)place.offset=0
+    $('#count').textContent=gallery()?hits.length+(gear?' item':' creature')+(hits.length===1?'':'s'):countText(hits.length,place.offset)
+    $('#narrowed').hidden=!isNarrowed(place)
+    const summary=root.querySelector('.filters summary span')
+    if(summary)summary.textContent='Filters'+(on?' ('+on+')':'')
+    if(gallery()){
+      $('#kinds').innerHTML=kindRow(counts!,place.filters.kind,gear)
+      $('#matches').innerHTML=wallView(shelf,hits,place.cards??=chunk,isNarrowed(place))
+      return watch()
+    }
+    $('#matches').innerHTML=resultsView(shelf,place.section,hits,place.offset,place.shown)
+  }
+  function read(x:Item){
+    const besideHtml=besideView(shelf,x)
+    if(place.shown!==x.id){
+      place.count=undefined
+      // A critical hit belongs to the creature that rolled it.
+      tray.critical=false
+    }
+    place.shown=x.id
+    keepLog()
+    $('#reading').innerHTML=readingView(shelf,x,place)+(monster?'<div class="tray" id="tray">'+trayView(tray)+'</div>':'')
+    if(monster)makeRollable($('#reading .creature'))
+    $('#reading').scrollTop=0
+    $('.beside').innerHTML=besideHtml
+    $('.triptych').classList.toggle('no-plate',!besideHtml)
+  }
+  // On a phone either the list or the entry is on the screen.
+  function turn(toEntry:boolean){
+    if(!toEntry&&!$('.triptych').hasAttribute('data-reading'))return
+    if(toEntry&&!$('.triptych').hasAttribute('data-reading'))scrolled=window.scrollY
+    $('.triptych').toggleAttribute('data-reading',toEntry)
+    window.scrollTo(0,toEntry?0:scrolled)
+    if(toEntry)$('#reading').focus({preventScroll:true})
+    else root.querySelector<HTMLElement>('.entry[aria-current]')?.focus({preventScroll:true})
   }
   function view(x:Item){
-    reset()
-    const recipe=recipes.includes(x)
-    const target=select('hero','Recipient',choices(heroes))
-    const actions=recipe?(x.finished?'<p>Delivered to '+e(row(x.finished)?.title||'former party member')+'</p>':heroes.length?target+btn('finish','Complete & deliver',x.id):'Add a character before delivery.'):
-      monster?select('prep','Encounter',[['','New encounter'],...choices(rows('Prep'))])+btn('add','Add to encounter',x.id):
-      gear?btn('recipe','Create recipe',x.id)+(heroes.length?target+input('qty','Quantity',1,true)+input('amount','Price each (cp)',x.price??'',true)+btn('give','Give',x.id)+btn('buy','Buy',x.id):'Add a character to assign gear.'):''
-    root.innerHTML='<section class="panel stack"><div class="split"><h3>'+e(x.title)+'</h3>'+btn('back','Back')+'</div><small>'+
-      (recipe?'Campaign crafting':x.custom?'Homebrew':'SRD 5.2.1 · Wizards of the Coast LLC · CC BY 4.0')+'</small><div class="actions">'+
-      (x.custom?btn('notes','Notes & history',x.id)+(!x.finished?btn('edit','Edit',x.id):''):'')+
-      (!recipe?btn('copy','Duplicate as homebrew',x.id)+(campaign?btn('star',favourites.includes(x.id)?'Unfavourite':'Favourite',x.id):''):'')+
-      '</div><div class="toolbar">'+actions+'</div><div class="actions">'+
-      (recipe?['materials','tools','cost','days','progress']:monster?monsterFields:gear?gearFields:[]).filter(k=>x[k]!=null&&x[k]!=='').map(k=>'<div class="stat"><small>'+label(k)+'</small>'+e(Array.isArray(x[k])?x[k].join(' · '):x[k])+'</div>').join('')+
-      '</div><div class="writing">'+markdown(x.body)+'</div></section>'
-    root.querySelector('button')?.focus()
+    if(gallery())place.wall=scroller().scrollTop
+    if(!root.querySelector('.triptych')||!shelfOf().includes(x)){
+      // A recipe opens the item it makes, which is on another shelf.
+      if(!shelfOf().includes(x))Object.assign(place,start(),{section:recipes.includes(x)?'recipes':''})
+      return browse(x)
+    }
+    read(x)
+    follow(x)
+    for(const row of root.querySelectorAll<HTMLElement>('.entry')){
+      if(row.dataset.key===x.id)row.setAttribute('aria-current','true')
+      else row.removeAttribute('aria-current')
+    }
+    if(!wide())turn(true)
   }
-  function inventory(id?:string){
+  const change=()=>{if(!dirty)ctx.dirty(dirty=true)}
+  function openText(draft:TextDraft){
     reset()
-    const hero=heroes.find(h=>h.id===id)??heroes[0]
-    root.innerHTML='<section class="panel stack"><div class="split"><h3>Party inventory</h3>'+btn('back','Back')+'</div>'+
-      (hero?select('owner','Character',choices(heroes),hero.id)+'<div class="toolbar">'+input('funds','Purse (cp)',hero.fields.purse??0,true)+btn('fund','Set balance',hero.id)+'</div>'+
-      ((hero.fields.pack??[]) as Stack[]).map(s=>'<div class="row"><strong>'+e(find(s.id)?.title??s.title)+' × '+e(s.qty)+'</strong><div class="actions">'+
-      (heroes.length>1?btn('move','Transfer one',s.id):'')+btn('sell','Sell one',s.id)+'</div></div>').join('')+
-      (heroes.length>1?select('other','Transfer to',choices(heroes.filter(x=>x!==hero))):'')+'<p>Open any item in Gear to buy or give it. Legacy equipment notes remain on the character sheet.</p>':'Create a character first.')+'</section>'
-    root.onchange=ev=>{if((ev.target as HTMLSelectElement).name==='owner')inventory(val('owner'))}
+    root.innerHTML=textForm(draft)
+    root.oninput=change
+    root.onsubmit=ev=>{
+      ev.preventDefault()
+      void Promise.resolve().then(()=>{
+        const row=textRecord(draft,val)
+        place.shown=row.id
+        return save([row],row.title+' saved')
+      }).catch(report)
+    }
+  }
+  const official=(name:string)=>items.find(x=>!x.custom&&x.title.toLowerCase()===name.toLowerCase())
+  // What a reference field offers: anything that can be made, or tables that can be rolled.
+  function targets(field:Field):Item[]{
+    if(field.kind==='Gear')return items
+    return items.filter(x=>x.group==='tables'&&(x.custom||rollable(shelf,x)))
+  }
+  function openEditor(draft:Draft,note=''){
+    reset()
+    const recipe=draft.brew.type==='recipe'
+    editorOp=mountBrewEditor(root,draft,{
+      titles:id=>find(id)?.title,targets,dirty:change,notify:ctx.notify,
+      checkHtml:monster?({brew},open)=>brew.type==='monster'?estimateView(brew,{editing:true,open}):'':undefined,
+      guidance:recipe?recipeNote(note)+craftDetails(shelf.craftRules):'',
+      clash:name=>recipe||!official(name)?undefined:
+        'The SRD has an entry with this name, and characters would use that one. A different name avoids confusion.',
+      save:row=>{place.shown=row.id;return save([row],row.title+' saved')}
+    })
+    root.querySelector<HTMLInputElement>('[name=title]')!.focus()
+  }
+  function create(type:string){
+    if(type==='text')openText(textDraft())
+    else if(type==='recipe')openEditor(recipeDraft())
+    else openEditor(newDraft(type as BrewType))
+  }
+  function createHere(){
+    if(tab!=='Rules')return create(tab==='Monsters'?'monster':'item')
+    const {section}=place,type=typeOfGroup(section)
+    if(type)return create(type)
+    if(['rules','glossary'].includes(section))return openText(textDraft(section))
+    reset()
+    root.innerHTML=typePicker(tab)
+  }
+  function paste(){
+    reset()
+    root.innerHTML=pasteView()
+    root.oninput=change
+    root.onsubmit=ev=>{
+      ev.preventDefault()
+      try{
+        const draft=pasteDraft(val('block'))
+        openEditor(draft)
+        // What was pasted is not saved yet.
+        change()
+      }catch(err){$('#paste-error').textContent=err instanceof Error?err.message:String(err)}
+    }
+    root.querySelector('textarea')!.focus()
+  }
+  async function fight(x:Item,count:number,prep:Row|undefined){
+    const row=fightNow(x,count,prep,ctx.records)
+    place.prep=undefined
+    await save([row],(count>1?count+' × ':'')+x.title+(prep?' joined '+row.title:' ready to fight'))
+    await ctx.fight(row.id)
+  }
+  function dice(roll:Roll){
+    const x=find(place.shown??'')
+    rollInto(tray,x?.title??'',roll)
+    drawTray()
+  }
+  const keepLog=()=>{tray.open=root.querySelector<HTMLDetailsElement>('.tray-log')?.open??tray.open}
+  function drawTray(){
+    keepLog()
+    const box=$('#tray'),active=document.activeElement as HTMLElement|null
+    const held=active&&box.contains(active)?[active.dataset.lib,active.dataset.key]:undefined
+    box.innerHTML=trayView(tray)
+    if(held)box.querySelector<HTMLElement>('[data-lib="'+held[0]+'"][data-key="'+held[1]+'"]')?.focus()
+  }
+  function edit(x:Item){
+    const row=shelf.row(x.id)
+    if(structured(row).status==='other')openText(editText(row))
+    else openEditor(editDraft(row))
+  }
+  function copy(x:Item){
+    const draft=copyDraft(x,x.custom?shelf.row(x.id):undefined)
+    if(draft)openEditor(draft)
+    else openText(copyText(x))
+  }
+  function recipe(x:Item){
+    const {fields,note}=newRecipe(x,shelf.craftRules)
+    openEditor(recipeDraft(x,fields as {days?:number,cost?:number}),note)
+  }
+  async function roll(x:Item){
+    const tables=await category('tables')
+    const result=rollOnce(rollable(shelf,x)!,tableFinder(ctx.records,tables))
+    root.querySelector('#rolled')!.innerHTML=rollView(x.title,id=>find(id)?.title,result)
   }
   const report=(err:unknown)=>ctx.notify(err instanceof Error?err.message:String(err))
   let busy=false
-  async function save(changes:Row[]){
-    if(busy)return
+  async function save(changes:Row[],message?:string,added:Asset[]=[]){
+    if(busy)throw Error('Another change is being saved. Try again in a moment.')
     busy=root.inert=true
     ctx.dirty(false)
-    try{await ctx.save(changes)}catch(err){ctx.dirty(dirty);throw err}
+    const active=document.activeElement as HTMLElement|null
+    if(gallery())place.wall=scroller().scrollTop
+    if(monster||gear)Object.assign(place,{held:root.contains(active)?{op:active!.dataset.lib,key:active!.dataset.key,top:active!.getBoundingClientRect().top}:undefined})
+    // Whatever is saved from the folio or the form leaves that creature open, on a phone as on a desk.
+    place.stay=walled()?!root.querySelector('.gallery'):root.querySelector('.triptych')?.hasAttribute('data-reading')
+    try{
+      await ctx.save(changes,added)
+      ctx.notify(message??'Saved')
+    }catch(err){place.stay=false;ctx.dirty(dirty);throw err}
     finally{busy=root.inert=false}
   }
+  const form={val,confirm:(m:string)=>confirm(m)}
   async function act(op:string,id:string){
-    const x=find(id),hero=row(val('hero')),owner=row(val('owner'))
+    if(editorOp(op,id))return
+    const x=find(id)
     switch(op){
-      case 'back':if(!dirty||confirm('Discard edits?'))browse();break
-      case 'clear':case 'category':filters={};query='';offset=0;section=id;browse();break
-      case 'prev':case 'next':offset+=op==='prev'?-50:50;update();break
+      case 'back':
+        if(root.querySelector('.triptych')){if(ctx.entry())ctx.back();else toList()}
+        else if(!dirty||confirm('Discard edits?')){
+          const from=find(ctx.entry()??'')
+          if(from)show(from)
+          else toList()
+        }
+        break
+      case 'part':beside?.part(id);break
+      case 'wares':
+        ctx.follow()
+        openSection(tab,'')
+        browse()
+        break
+      case 'clear':case 'category':
+        ctx.follow()
+        Object.assign(place,start(),{section:id,shown:undefined,cards:chunk,wall:0})
+        browse()
+        break
+      case 'prev':case 'next':
+        place.offset+=op==='prev'?-pageSize:pageSize
+        update()
+        $('.index').scrollTop=0
+        if(!wide())$('.index').scrollIntoView()
+        ;(root.querySelector<HTMLElement>('#matches [data-lib='+op+']')??root.querySelector<HTMLElement>('.entry'))?.focus({preventScroll:true})
+        break
       case 'view':view(x);break
-      case 'new':edit();break
-      case 'edit':edit(x,recipes.includes(x));break
-      case 'copy':edit(x,false,true);break
-      case 'recipe':edit(x,true);break
-      case 'packs':inventory();break
+      case 'new':createHere();break
+      case 'new-type':create(id);break
+      case 'edit':edit(x);break
+      case 'rescue':openEditor(rescueDraft(shelf.row(id)));break
+      case 'copy':copy(x);break
+      case 'show-as':
+        rememberView(place.view=id as View,tab)
+        place.stay=false
+        ctx.follow()
+        browse()
+        root.querySelector<HTMLElement>('[data-lib=show-as][data-key='+id+']')?.focus({preventScroll:true})
+        break
+      case 'kind':{
+        const box=$<HTMLSelectElement>('[name=kind]')
+        box.value=box.value===id?'':id
+        place.cards=chunk
+        update()
+        root.querySelector<HTMLElement>('[data-lib=kind][data-key="'+id+'"]')?.focus()
+        break
+      }
+      case 'more-cards':moreOfWall();break
+      case 'paste':paste();break
+      case 'quick-fight':return fight(x,1,runningFight(shelf.rows('Prep')))
+      case 'fight':return fight(x,countOf(val('count')),val('prep')?shelf.row(val('prep')):undefined)
+      case 'dice':dice(JSON.parse(id));break
+      case 'dice-mode':tray.mode=id as Mode;drawTray();break
+      case 'dice-critical':tray.critical=!tray.critical;drawTray();break
+      case 'dice-clear':tray.log=[];tray.critical=false;drawTray();break
+      case 'recipe':recipe(x);break
+      case 'roll':return roll(x)
+      case 'quick-stash':
+        // Which strength it is has to be said first.
+        if(versions(x).length<2&&basesOf(x,shelf.items.filter(i=>i.id.startsWith('equipment/'))).length<2)return save(recordChanges(shelf,op,id,form)!,x.title+' is in the party stash')
+        view(x)
+        ctx.notify('Choose which one, and give it to the stash.')
+        break
       case 'notes':ctx.open(id);break
-      case 'star':return save([revise(campaign,{fields:{...campaign.fields,favourites:favourites.includes(id)?favourites.filter(k=>k!==id):[...favourites,id]}})])
-      case 'add':{
-        const p=row(val('prep'))
-        const foes=[...(Array.isArray(p?.fields.foes)?p.fields.foes:[]),foe(x)]
-        return save([p?revise(p,{fields:{...p.fields,foes}}):entry('Prep',x.title+' encounter','',{foes})])
-      }
-      case 'finish':{
-        const item=find(x.item)
-        if(!item||x.finished)throw Error('Missing output or already delivered.')
-        if(+x.progress<+x.days&&!confirm('Mark all remaining work complete and deliver '+item.title+'?'))return
-        return save([stock(hero,item,1,0),revise(row(id),{fields:{...row(id).fields,finished:hero.id,progress:x.days}})])
-      }
-      case 'fund':{
-        const purse=+val('funds')
-        if(!val('funds')||!Number.isSafeInteger(purse)||purse<0)throw Error('Enter whole copper pieces.')
-        return save([revise(owner,{fields:{...owner.fields,purse}})])
-      }
-      case 'give':case 'buy':{
-        const qty=+val('qty'),price=op==='buy'?+val('amount'):0
-        if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(price)||price<0||op==='buy'&&!val('amount'))throw Error('Enter a quantity and valid price.')
-        return save([stock(hero,x,qty,-price*qty)])
-      }
-      case 'sell':case 'move':{
-        const item=x??(owner.fields.pack as Stack[]).find(s=>s.id===id)!
-        if(op==='move')return save([stock(owner,item,-1,0),stock(row(val('other')),item,1,0)])
-        const price=prompt('Sale price in copper pieces')
-        if(price===null)return
-        if(!/^\d+$/.test(price))throw Error('Enter whole copper pieces.')
-        return save([stock(owner,item,-1,+price)])
+      default:{
+        const changes=recordChanges(shelf,op,id,form)
+        if(op==='add')place.prep=changes![0].id
+        if(changes)return save(changes,doneMessage(shelf,op,id,form,changes))
       }
     }
   }
@@ -176,7 +406,45 @@ export async function mount(ctx:Context){
     const button=(ev.target as Element).closest<HTMLElement>('[data-lib]')
     if(button){ev.stopPropagation();void act(button.dataset.lib!,button.dataset.key??'').catch(report)}
   }
-  if(focus.startsWith('new:')&&focus!=='new:Recipes')edit()
-  else if(focus&&find(focus))view(find(focus))
-  else browse()
+  if(monster||gear){
+    root.onchange=ev=>{
+      const box=ev.target as HTMLInputElement
+      // Another strength, or another weapon to make it from, has another price.
+      if(gear&&['as','base'].includes(box.name)&&box.closest('.deed-box')){
+        const x=find(place.shown??''),s=chosenStack(shelf,x,val)
+        $<HTMLInputElement>('[name=amount]').value=price(s.worth??worthOf(x,s.as))
+      }
+      if(box.closest('.combat')&&(box.name==='count'||box.name==='prep'))place[box.name]=box.value
+    }
+    bindKeys(root,{open:id=>view(find(id)),star:id=>{if(shelf.campaign&&items.includes(find(id)))void act('star',id).catch(report)},shown:()=>place.shown,wide,
+      close:()=>{if(ctx.entry())ctx.back()}})
+  }
+  // An entry opened from elsewhere is always in the list beside it.
+  function show(x:Item){
+    if(!matches().includes(x))Object.assign(place,start(),{section:recipes.includes(x)?'recipes':''})
+    browse(x)
+  }
+  ctx.onReturn(id=>{
+    if(!root.isConnected)return true
+    if(dirty){ctx.notify('Save or discard changes first.');return false}
+    const x=id?find(id):undefined
+    if(x)show(x)
+    else toList()
+    return true
+  })
+  if(focus==='new:Recipes')create('recipe')
+  else if(focus.startsWith('new:'))createHere()
+  else if(focus.startsWith('edit:')&&find(focus.slice(5)))edit(find(focus.slice(5)))
+  else if(focus&&find(focus))show(find(focus))
+  else{
+    const back=place.stay?find(place.shown??''):find(ctx.entry()??''),{held}=place
+    place.stay=false
+    if(walled()&&!back)place.view=rememberedView(tab)
+    browse(back)
+    // A save draws the chapter again. The button that was used keeps the focus.
+    if(back&&held){
+      root.querySelector<HTMLElement>('[data-lib="'+held.op+'"][data-key="'+CSS.escape(held.key??'')+'"]')?.focus({preventScroll:true})
+    }
+    place.held=undefined
+  }
 }

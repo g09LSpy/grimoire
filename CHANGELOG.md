@@ -1,5 +1,170 @@
 # Grimoire
 
+## 0.16.0 · The mapmaker's desk
+
+Before you update, export a full pack in Vault. Every map you have opens as it is. 0.15.0 and older open maps from this version too, and show the older drawings in place of the painted stamps, grounds and brush tips. They show no stamp for a picture of your own.
+
+- **199 painted stamps** in 94 kinds: mountains, trees, buildings and ships for maps of the land, and furniture, storage, dungeon and camp pieces seen from above for battle maps. The 3,200 drawn stamps are still there, after the painted ones.
+- **Twelve brushes**: round, square, airbrush, rough edge, watercolour, ink pen, dry brush, chalk, spray, hatching, leaves and pebbles. Each button shows its own stroke, and the stroke is shown in its real shape while you draw. Land and erasers use the brushes that suit them.
+- **20 painted grounds**, from grass and snow to flagstones and lava, for brushes, fills, land and rooms.
+- **Your own pictures as stamp or as ground.** Frame a picture first, or add many at once under **My pictures**. A map carries a copy of the pictures it uses, so it looks the same on another device and after you remove the picture from your list. Your pictures are kept at up to 512 pixels instead of 256.
+- **New maps are painted too.** The world, realm, town, dungeon and tavern makers place the painted stamps, except in the pen and ink styles.
+- **The map comes first.** The editor fills the page in the colours of the app, without the separate studio screen. **Whole window** gives it all the room. On a phone the map is in view at once, stays in view while you scroll the tools, and tools and properties open under it.
+- Moved: New child, Map notes, Zoom to selection, Swap sides, Contrast, Larger controls, Fullscreen, Keys and Hide UI are under **More**. **Open studio** is now **Whole window**.
+
+## 0.15.0 · Your own pictures
+
+Before you update, export a full pack in Vault. Everything you have opens as it is, and nothing is stored in another way. 0.14.0 and older keep the pictures you choose for chapters and paintings, but do not show them.
+
+- **Your own picture in every place that shows one**: chapters, scenes, places, notes, quests, people, characters, creatures, items, shops, and the entries of the rule book such as classes, species and spells. Press the button with the picture on it, or **Change picture** on a page.
+- **Frame it first**: choose a shape, zoom, move, turn and mirror. The window shows what will be seen, also on a phone. Choose a file, drop one on the window, or paste a picture you copied.
+- **Or take one that is here already**: a painting of the app or a picture you added before. For people and characters, **Change the portrait** offers the portraits of the app and your own file.
+- **The first picture always comes back** with one button.
+- **Vault, Pictures** shows all paintings of the app by group, with search, and everything you changed. Replace one there and it changes wherever the app uses it, also the border and the painted initial.
+- Your pictures belong to the campaign and go along in packs, backups and recovery snapshots. Another campaign keeps the pictures of the app.
+- Scenes and the party's location on the campaign page now show the picture of the scene or place itself, when it has one.
+- The buttons **Add your picture** and **Remove picture** in Monsters and Gear are now one button, which opens the new window.
+
+## 0.14.0 · The merchant's ledger
+
+Before you update, export a full pack in Vault. Everything you have opens as it is. What is new sits in extra fields: the party stash in the campaign, a shop in its place, a treasure in its note. **If you use Grimoire on two devices, update both.** 0.13.0 does not show a stash, a shop or a treasure.
+
+- **Gear opens on illustrated cards.** 254 paintings and photographs of real objects, a shelf for each kind, search, rarity and price. A thing without a picture of its own borrows one of its kind and says so, or shows a symbol. **Add your picture** works on every item.
+- **Shops**: choose the kind of shop, the size of the town and the prices, and the shelves are filled. Give it a keeper from your NPCs, haggle, sell to it, buy from it, restock. What you put on the shelves by hand stays there.
+- **Treasure**: coins, gems, art and magic items for one foe or for a hoard, by level. Change or roll each line, then give it to the party, to one character, or keep it as a note for later. A hoard is handed out once, until you say it may be found again.
+- **Party stash**: what the party owns together, with its own purse, who carries what, and splitting the coins. Undo takes the last trade back.
+- **Your homebrew items are in all four**: the cards, the shops, the treasure and the stash, with their own picture, price and rarity.
+- Changed places: the inventory page and **Gear & coin** are now **Party stash**. Give and Buy put a thing in the stash unless you choose a character. The old list with its details is still there, as **Folio**.
+- Printing a shop gives the goods, their prices and the keeper, without the buttons.
+
+## 0.13.0 · The company
+
+Before you update, export a full pack in Vault. Characters you have open as they are, with the same numbers apart from the one below. A sheet now also remembers which choice was made at which level. **If you use Grimoire on two devices, update both.** An older version that saves a character drops that memory. The numbers stay right, and the sheet then counts as filled in by hand.
+
+- **Characters opens on the party**: hit points, AC, passive Perception, Insight and Investigation, speed, conditions and what is used up, for everybody at once. Under it stands who is best at each skill and save, and which languages the party speaks. The list with search and filters is still there, as **Everybody**.
+- **A rest for the whole party**, with Hit Dice rolled here or typed from the table, a look at what will change, and a button to undo it. **Award XP** to all of them, each or divided.
+- **Each character has a page to play from**, with the trackers, attacks, spells and features. Print and export are there too.
+- **Level up on one screen**: the class, hit points by average, roll or typed, every choice that comes with the level, and what changes. Keep it, or walk away and nothing happened.
+- **Every class from level 1 to 20** gives what the 2024 rules give: subclasses, feats, Epic Boons, Fighting Styles, Expertise, masteries, Metamagic, invocations, spells and always prepared spells.
+- **Multiclassing**: scores that a class asks for, the shorter list of training, shared spell slots, Pact Magic beside them, and a subclass for each class.
+- **Class resources** such as Rage, Focus Points, Channel Divinity and Sorcery Points count along with the level and return with the right rest. Homebrew classes with a table do the same.
+- **Hooks and goals**: what pulls each character into the story. Whoever waited longest for the spotlight stands first.
+- **Fill the rest in for me** makes the choices that are still open, and everything stays open to change.
+- One number can differ: the Archery style now counts its +2 to hit, also on sheets you have. If you added it by hand, take your own +2 away.
+- A new character gets a weapon that suits the class, and damage as large as the hit point maximum kills at once, as the rules say.
+- Opening a character shows its page first. **Edit** leads to the form.
+
+## 0.12.0 · Faces
+
+Before you update, export a full pack in Vault. The people you have open as they are. One thing is new in what is stored: the portrait you choose from the app is a small extra field. 0.11.0 keeps that field, but does not show the portrait.
+
+- **Meet somebody**: a person with a name, look, habit, voice, first words, wish, secret, relationships, stat block and portrait, made up in a moment. Roll every field by itself, or lock what you like and roll the rest. What you type locks itself. Undo and redo go back and forth. **Save** makes the entry in one click, and **Save and meet another** goes straight on.
+- Say where they are met, such as a harbour, an inn or a court, and the work, stat block and portrait follow.
+- **Relationships use your own campaign**: people, characters, places and factions that are there already, linked both ways. The dead and the missing are left in peace.
+- **NPCs opens as a wall of faces**, with search, filters for species, fate, disposition and more, and favourites.
+- **Each person has a page to play from**: the first words on top, then voice, habit, look and wish, the secret under a seal, who they know, your notes, and a button to add them to tonight.
+- **Fill the gaps** completes an entry you wrote before. What it says already stays.
+- 100 portraits to choose from, 54 of them new, or your own picture. A chosen portrait shows wherever the entry had a picture before, also on handouts, with the name of the painter.
+- 48 tables of names, callings and traits came to Prep, all written for Grimoire. A table of your own with the same name takes the place of one of these.
+- Printing a person leaves out the secret and the private notes.
+- Changed places: the name tables of NPCs are under Tables in that chapter. Tags, Pin and Duplicate are on the page of the person, and no longer in the list. The full entry with its history is one click further.
+
+## 0.11.0 · The evening
+
+Before you update, export a full pack in Vault. Nothing about how your data is stored has changed. Sessions you wrote in older versions open in the new pages, and what you write there still opens in 0.10.0.
+
+- **Sessions prepares an evening step by step**: a strong start, scenes, secrets and clues, places, people, encounters, rewards and threads, with a list of what is ready. Type a name to make a new entry, or pick one you have. Everything saves by itself, and what you remove can be put back.
+- **Campaign is the page to play from.** Begin the session, and it shows the strong start, scenes and secrets to tick off, encounters with a button to run them, the party with hit points, AC and passive Perception, open threads, and a line for notes with the time.
+- **Jot it down with J**, or the Jot button at the bottom, on every page. It also works in the middle of a fight, or beside a character sheet that is not saved yet. After the session it still finds the evening that just ended.
+- **The recap writes itself** from your notes, the scenes played, the secrets told, the fights and the rewards. You change it as you like. It never replaces your own text unless you ask, and then you can take it back.
+- **Prepare the next session** takes along the secrets nobody found, the scenes nobody saw and the fights nobody fought.
+- **Random tables in Prep.** Roll with one tap. A line can roll on another table with [[Tavern name]] and roll dice with {2d6}. 33 tables come with the app, all written for Grimoire. Make one yours to change it. Tables of your homebrew and the rule book are there too.
+- **A second look at encounters.** Beside the XP budget, Combat, Prep and Sessions warn when the Challenge Ratings together can kill, when one creature is too much, or when there are too many foes. The benchmark is by Michael E. Shea of Sly Flourish.
+- Who is away tonight is also away in the next fight.
+- Changed places: while a session is planned, the party, its scenes and the open quests stand in the session part of the Campaign page. The Now playing bar shows a session only after it began.
+
+## 0.10.0 · Combat
+
+Before you update, export a full pack in Vault. Nothing about how your data is stored has changed, and running fights of older versions go on. **If you use Grimoire on two devices, update both before the next fight.** An older version that saves an encounter in Prep drops the characters and the turn from its fight.
+
+- Combat is a chapter of its own: the turn order, the fighter you chose and their stat block side by side, or one after the other on a phone. **Fight** in Monsters and in Prep leads there. The tracker in the Prep form is gone, and everything it did is here.
+- **The party joins by itself.** Hit points, conditions, Exhaustion and death saves are the ones on the character sheet. Tick who is here tonight, and the next fight remembers who was missing. Characters without a sheet and guests can fight too.
+- Making ready: more or fewer of a creature, its lowest, average, highest or rolled hit points, surprise, and the difficulty for the party that is here. Creatures of one kind share an initiative roll.
+- Each turn shows what is easy to forget: recharge rolls, regeneration, death saves, saves that end a condition, and legendary actions that are left.
+- Conditions open their rules text and can end by themselves, at the start or end of a turn or after a minute. Spells and conditions inside a stat block open where you read them. Damage asks for the concentration save with its DC.
+- **Damage many**: one roll with saving throws for the foes and half for those who succeed, or one pool that runs through a horde.
+- **In lair** gives the extra legendary actions, resistances and XP. The stat blocks of 2024 have no lair actions, so write your own and the lair gets a turn on initiative 20.
+- Change a fighter in the middle of the fight, add reinforcements, or let someone leave and return.
+- Undo and redo every step for as long as the app is open. Close the window, or let it crash, and the fight is where it was.
+- At the end: who fell, the XP, and what happened round by round. One button writes it to the encounter.
+- Keys: N for the next turn, U to undo, D for damage, arrows in the order.
+- On a phone, Combat took the place of Notes at the bottom. Notes is under All, and the Note button is where it was.
+
+## 0.9.0 · The bestiary
+
+Before you update, export a full pack in Vault. Nothing about how your data is stored has changed.
+
+- Monsters opens as a wall of painted cards. Switch to Folio for the list, the painting and the stat block side by side. Pick a kind, a range of Challenge Ratings, a size and more, and sort by name or rating. Favourites and creatures you used lately stand on top.
+- 234 of the 330 creatures in the rule book have a picture, up from 181. All ten dragon families have a new painting. A creature without a picture shows a place its kind haunts, and says so.
+- Give any creature your own picture, also one from the rule book. It travels with your packs and backups.
+- Roll from the stat block: attacks, damage, saves, checks, skills, initiative, hit points and recharge, with advantage, disadvantage and critical hits.
+- **Fight now** puts as many creatures as you choose in an encounter, rolls their initiative and opens the tracker, with the fighters in turn order. A fight that is under way keeps its hit points and order. Add to encounter is still there for planning.
+- **Paste a stat block** from a document or a page, in the 2024 or 2014 layout, and check it in the form before you save. Lines that found no place are shown and kept.
+- The monster form has a balance check: an estimated Challenge Rating with every step that led to it. It compares with the creatures of the SRD, because the free rules hold no table for this. It names a range, not a verdict.
+- Keys: / to search, arrows to move, Enter to open, Escape to go back, F for a favourite.
+- The Back button of the browser or the phone closes an open entry first, and only then leaves the chapter.
+
+## 0.8.1 · Safe backups and updates
+
+Before you update, export a full pack in Vault.
+
+- A vault with large map pictures can be backed up again. A picture that returns in many versions of a map is stored once in the pack. Full packs may be 1 GiB, and a Windows data folder 320 MiB. Vault shows how much is used and warns at three quarters.
+- Packs that need the new form open from this version on. Smaller ones still open in 0.7.0. Do not open one data folder with 0.7.0 and this version.
+- Named map scenes are no longer copied into every version of the map. Reverting a map keeps them.
+- Android: exports work. Before, the button did nothing. You choose where the file goes, and Grimoire reads it back. The file chooser accepts packs.
+- Android: every build has the same signature from now on, so updates install over the app and keep its data. This first one stands beside the older debug app. **Keep that one until your campaign is in the new app.** See docs/application/ANDROID.md.
+
+## 0.8.0 · Foundation
+
+Before you update, export a full pack in Vault. The first start makes a full copy of your vault as well, listed under Recovery.
+
+**A new look**
+- Two themes built on paintings: moonlight with crimson and gold, or vellum by day. Every chapter has its own painting and accent colour, and a red wyrm watches over your campaign. All twelve classes have a portrait.
+- 181 creatures from the rule book have a picture. The others show the symbol of their type.
+- The chapters are in a bar along the top. On a phone, four are at the bottom and the rest are under All. Reload keeps your place, and Back goes to the chapter before.
+- Turn the drifting embers off with the flame button or in Vault. The theme choice starts again at dark once.
+- Many paintings come from Battle for Wesnoth and Flare under CC BY-SA. Every artist is named in Legal.
+
+**Homebrew**
+- Guided forms for monsters, spells, items, recipes, species, classes, subclasses, backgrounds, feats, conditions and tables, with a live preview and a message beside a field that needs attention.
+- Homebrew works in search, encounters, maps, characters, inventory, crafting and packs. Duplicate and modify starts from almost any library entry. Older homebrew opens in the new forms with its original text beside it.
+- A homebrew class brings its hit die, saves and spell slots to the sheet, and armor, shields and weapons bring their numbers. A shield is kept by name.
+- Tables roll, also through linked tables. An encounter keeps its own copy of a creature and tells you when the library entry has changed.
+
+**At the table, moved from the old workbench**
+- The character sheet tracks Hit Points, spell slots, Pact Magic, Hit Dice, death saves, Inspiration, Exhaustion, conditions and your own counters. Short and Long Rest show what will change before you apply it, and there is an Undo. Death saves are labelled as successes and failures.
+- Rebuild an imported workbench character as a full sheet. The original fields stay on the entry.
+- Filter chapters by status, place, faction and more. Gear & coin adds up what everyone carries. Prep adds up print time and cost. Any entry can become a player handout, with a preview first. Printing an entry leaves out its status, tags, private notes and history.
+- An old map picture lies under the converted map as a private layer.
+- Bringing in the same journal again no longer adds everything twice: known entries start unticked.
+
+**Your data**
+- Saving one change in a large vault is about 15 times faster.
+- Small changes, such as ticking a task or tracking damage, share one recovery snapshot for ten minutes. They no longer push the restore point you need out of the last twenty. In a Windows data folder every save is still a revision of its own.
+- Vaults and packs carry a format number. Data from a newer Grimoire is refused instead of misread. 0.7.0 still opens vaults and packs from this version.
+- Imported separate copies keep their links to each other, running fights and map tokens included.
+- Fixed: after importing a pack with older versions of an entry, every export and the integrity check failed. A vault that already has this problem exports again, with nothing lost.
+- Damage and spell slots you just tapped are saved before you leave the sheet, also with Back, a changed address or a hidden window. If that save fails, Grimoire stays on the sheet once and tells you.
+- Saving a map or another entry changes only what you edited there. If the same part was changed elsewhere in the meantime, Grimoire refuses the save and tells you, instead of overwriting it.
+- Values that were tapped but not saved wait on this device, apart for each vault, character and window. If the vault has moved on since, the roster shows them and you choose which to keep.
+- Closing a form or a running fight with unsaved changes asks first. A link in the homebrew preview no longer closes the entry you are writing.
+- Edit journal fields no longer changes the name or text of homebrew behind its form. A button opens the guided form for those.
+- Older gear and backgrounds keep repeated lines, such as two kinds of damage.
+- Encounters send the right creatures to a map.
+
+**Known limits**
+- A vault with large map pictures and many versions can still become too big to export, and a data folder then refuses to save. Android updates still need a fixed signing key. There is no sync between devices yet. See docs/application/COMPLETION.md.
+
 ## 0.7.0 · Campaign journal preview
 
 - Switch campaigns on the dashboard. Link people, places, quests, preparation and session records. Search the offline SRD alongside your journal with Ctrl K.

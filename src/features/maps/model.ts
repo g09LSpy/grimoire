@@ -3,14 +3,16 @@ import {props} from './furnish.ts'
 import {wallStyles,doorStyles} from './dungeon.ts'
 import {catalogue} from './catalogue.ts'
 import {routes,frames} from './linework.ts'
-const assets=new Set(catalogue.map(a=>a.id))
+// Painted stamps are saved in a field of their own, never as an engraving.
+const assets=new Set(catalogue.map(a=>a.id).filter(id=>!id.startsWith(brand)))
 import {stampKinds} from './palette.ts'
 import {textures} from './terrain.ts'
+import {brand,isPicture,learn,pictureId} from './pictures.ts'
 export type Point=[number,number]
-export type Shape={square?:boolean,bold?:boolean,italic?:boolean,halo?:boolean,align?:"start"|"middle"|"end",imageWidth?:number,imageHeight?:number,hue?:number,saturation?:number,contrast?:number,brightness?:number,initiative?:number,journeyDays?:number,batch?:string,entityId?:string,description?:string,sessionTag?:string,population?:number,ruler?:string,faction?:string,encounters?:string,regionTags?:string,tokenSize?:string,revealed?:boolean,floor?:number,destinationFloor?:number,furnished?:boolean,wallStyle?:string,doorStyle?:string,open?:boolean,radius?:number,intensity?:number,lightType?:string,asset?:string,assetVersion?:number,routeStyle?:string,tracking?:number,outline?:string,hardness?:number,scatter?:number,textureScale?:number,textureAngle?:number,gradient?:string,id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
+export type Shape={square?:boolean,tip?:string,art?:string,skin?:string,bold?:boolean,italic?:boolean,halo?:boolean,align?:"start"|"middle"|"end",imageWidth?:number,imageHeight?:number,hue?:number,saturation?:number,contrast?:number,brightness?:number,initiative?:number,journeyDays?:number,batch?:string,entityId?:string,description?:string,sessionTag?:string,population?:number,ruler?:string,faction?:string,encounters?:string,regionTags?:string,tokenSize?:string,revealed?:boolean,floor?:number,destinationFloor?:number,furnished?:boolean,wallStyle?:string,doorStyle?:string,open?:boolean,radius?:number,intensity?:number,lightType?:string,asset?:string,assetVersion?:number,routeStyle?:string,tracking?:number,outline?:string,hardness?:number,scatter?:number,textureScale?:number,textureAngle?:number,gradient?:string,id:string,kind:string,points:Point[],label?:string,note?:string,link?:string,pinId?:string,dm?:boolean,angle?:number,size?:number,image?:string,color?:string,detail?:number,reveal?:number,until?:number,site?:string,smooth?:boolean,weight?:number,texture?:string,opacity?:number,flipX?:boolean,flipY?:boolean,shadow?:boolean,font?:string,group?:string,layer?:string}
 export type Sheet={blend?:string,id:string,name:string,hidden?:boolean,locked?:boolean,opacity?:number}
 export const MAP_VERSION=1
-export type Chart={weatherOpacity?:number,grain?:number,vignette?:number,ambient?:string,ambientAmount?:number,legend?:boolean,legendNames?:Record<string,string>,legendPoint?:Point,weather?:string,swatches?:Record<string,string>,tablePreview?:boolean,elevation?:number[],seed?:string,batches?:Record<string,string>,campaignId?:string,floor?:number,floors?:number[],ghost?:number,hideRoofs?:boolean,frame?:string,mapHeading?:string,compass?:boolean,scaleBar?:boolean,rose?:number,styleId?:string,ocean?:boolean,schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
+export type Chart={pictures?:Record<string,string>,weatherOpacity?:number,grain?:number,vignette?:number,ambient?:string,ambientAmount?:number,legend?:boolean,legendNames?:Record<string,string>,legendPoint?:Point,weather?:string,swatches?:Record<string,string>,tablePreview?:boolean,elevation?:number[],seed?:string,batches?:Record<string,string>,campaignId?:string,floor?:number,floors?:number[],ghost?:number,hideRoofs?:boolean,frame?:string,mapHeading?:string,compass?:boolean,scaleBar?:boolean,rose?:number,styleId?:string,ocean?:boolean,schemaVersion?:number,sheets?:Sheet[],parent?:string,level:string,cols:number,rows:number,unit:string,scale:number,grid:boolean,gridType?:"square"|"hex"|"isometric",gridColor?:string,gridOpacity?:number,effect?:"none"|"sepia"|"night"|"mono",background?:string,shapes:Shape[]}
 import type {VaultRecord} from '../../sync/vault.ts'
 
 export const levels=['World','Continent','Country','Province','City','Town/Village','District','Street','Building interior','Dungeon level','Battle map']
@@ -32,9 +34,11 @@ export function blank(level=levels[0],parent?:string):Chart{
   const i=levels.indexOf(level)
   return {schemaVersion:MAP_VERSION,...(parent===undefined?{}:{parent}),level,cols:40,rows:24,unit:i>=4?'ft':'mi',scale:[100,50,10,1,500,100,50,10,5,5,5][i],grid:i>=7,shapes:[]}
 }
+const pictured=(c:Chart)=>c.pictures===undefined||!!c.pictures&&typeof c.pictures==='object'&&!Array.isArray(c.pictures)&&
+  Object.entries(c.pictures).every(([id,data])=>pictureId.test(id)&&isPicture(data))
 const between=(n:number,min:number,max:number)=>Number.isFinite(n)&&n>=min&&n<=max
 function validate(c:Chart){
-    if(!c||![c.weatherOpacity,c.grain,c.vignette,c.ambientAmount].every(v=>v===undefined||between(v,0,1))||
+    if(!c||!pictured(c)||![c.weatherOpacity,c.grain,c.vignette,c.ambientAmount].every(v=>v===undefined||between(v,0,1))||
       (c.ambient!==undefined&&(typeof c.ambient!=='string'||!/^#[0-9a-f]{6}$/i.test(c.ambient)))||(c.seed!==undefined&&typeof c.seed!=='string')||
       (c.batches!==undefined&&(!c.batches||typeof c.batches!=='object'||Array.isArray(c.batches)||Object.values(c.batches).some(id=>typeof id!=='string')))||
       (c.elevation!==undefined&&(!Array.isArray(c.elevation)||c.elevation.length!==c.rows*c.cols||c.elevation.some(x=>!between(x,0,1))))||(c.campaignId!==undefined&&typeof c.campaignId!=='string')||!Number.isSafeInteger(c.floor??0)||!between(c.ghost??0,0,1)||(c.hideRoofs!==undefined&&typeof c.hideRoofs!=='boolean')||
@@ -55,6 +59,7 @@ function validate(c:Chart){
         !Number.isSafeInteger(s.floor??0)||!Number.isSafeInteger(s.destinationFloor??0)||![s.revealed,s.open,s.furnished].every(v=>v===undefined||typeof v==='boolean')||
         (s.wallStyle!==undefined&&!wallStyles.includes(s.wallStyle))||(s.doorStyle!==undefined&&!doorStyles.includes(s.doorStyle))||
         !between(s.radius??4,.1,100)||!between(s.intensity??1,0,1)||!['Point','Cone','Area'].includes(s.lightType??'Point')||
+        ![s.art,s.skin].every(v=>v===undefined||typeof v==='string'&&pictureId.test(v))||(s.tip!==undefined&&typeof s.tip!=='string')||
         (s.kind==='motif'&&!assets.has(s.asset??''))||(s.assetVersion!==undefined&&s.assetVersion!==1)||
         (s.routeStyle!==undefined&&!routes.includes(s.routeStyle))||!between(s.tracking??0,-.1,1)||
         (s.outline!==undefined&&(typeof s.outline!=='string'||!/^#[0-9a-f]{6}$/i.test(s.outline)))||
@@ -99,10 +104,31 @@ export function migrateChart(input:unknown):Chart{
   const chart=structuredClone(input) as Chart
   validate(chart)
   chart.schemaVersion=MAP_VERSION
+  learn(chart)
   return chart
 }
 export const serializeChart=(chart:Chart)=>JSON.stringify(migrateChart(chart))
 export const deserializeChart=(json:string)=>migrateChart(JSON.parse(json))
+
+/** Pictures of old workbench maps as PNG data, by attachment. The app fills this before Maps opens. */
+export const backgrounds=new Map<string,string>()
+
+/** The chart with a picture under everything drawn on it, locked and private like every other old mark. */
+export function underlay(chart:Chart,image:string):Chart{
+  const picture={id:'legacy-picture',name:'Old background',locked:true}
+  // Marks without a layer would fall below the picture, so they get one.
+  // The layers may still be there from a picture that was removed by hand.
+  const sheets=(chart.sheets??[]).filter(l=>l.id!==picture.id),loose=chart.shapes.some(s=>s.layer===undefined)
+  const drawing=(loose||!sheets.length)&&!sheets.some(l=>l.id==='legacy-drawing')?[{id:'legacy-drawing',name:'Drawing'}]:[]
+  const shape:Shape={
+    id:'legacy-background',kind:'custom',layer:picture.id,points:[[chart.cols/2,chart.rows/2]],
+    image,imageWidth:chart.cols,imageHeight:chart.rows,dm:true
+  }
+  return migrateChart({
+    ...chart,sheets:[picture,...drawing,...sheets],
+    shapes:[shape,...chart.shapes.map(s=>s.layer===undefined?{...s,layer:'legacy-drawing'}:s)]
+  })
+}
 
 export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
   if(row.fields.chart!==undefined){
@@ -124,7 +150,9 @@ export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
       const kind=kinds.includes(name)?name:'pin'
       return {id:'legacy-'+i,kind,points:pts.map(([x,y]:Point)=>[x/64,y/64]),label:String(label||mode),size:(Number(size)||64)/64,dm:true}
     })
-    return chartOf({...row,fields:{chart:{...chart,cols:f.cols,rows:f.rows,shapes}}},[])
+    const drawn=chartOf({...row,fields:{chart:{...chart,cols:f.cols,rows:f.rows,shapes}}},[])
+    const picture=row.imageId&&backgrounds.get(row.imageId)
+    return picture?underlay(drawn,picture):drawn
   }
   return chart
 }

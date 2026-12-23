@@ -1,17 +1,18 @@
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4838
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
-const server=await preview({preview:{port:4838,host:'127.0.0.1',strictPort:true}})
+const server=await preview({preview:{port:port,host:'127.0.0.1',strictPort:true}})
 const p=await browser.newPage({viewport:{width:1366,height:768}})
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 p.setDefaultTimeout(7500)
 async function open(){
-  await p.goto('http://127.0.0.1:4838/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await p.locator('nav [data-id="Maps"]').click()
-  await p.locator('.studio-open').click()
+  await p.locator('[data-map="expand"]').click()
   await p.locator('[data-studio-tool="paint"]').click()
 }
 try{
@@ -51,7 +52,10 @@ try{
   await p.locator('dialog.studio-help[open]').waitFor()
   await p.keyboard.press('Escape')
   await p.locator('[data-map="expand"]').click()
-  await p.locator('.studio-open').waitFor()
+  await p.locator('.atlas:not(.atlas-wide)').waitFor()
+  // In a narrow window the controls return to their own place.
+  await p.setViewportSize({width:820,height:900})
+  await p.locator('.atlas-hand').waitFor()
   assert.equal(await p.locator('#workshop #diameter').inputValue(),'4')
   assert.deepEqual(errors,[])
   console.log('Studio texture favourites, recent textures, persistent brush settings and workspace restoration passed.')

@@ -6,6 +6,15 @@ The [Map Effects tree guide](https://www.mapeffects.co/tutorials/forest-trees-to
 
 The regional shelf has 240 variants in 30 families. Nature offers 12 paint surfaces with five edge treatments. Tests in `relief.test.mjs` and `relief.browser.mjs` cover diagonal placement, spacing, curved bands, taper, depth order, preview counts, undo, SVG output and reloading the editable valley. Stamps remain individually editable. Very long strokes thin out to respect the placement cap.
 
+## 0.16.0
+
+| Feature | Before | Now | Check | Remaining gap |
+|---|---|---|---|---|
+| Stamps | drawn in code from line and fill | 198 painted stamps in front of the drawn ones | art.test.mjs, brushes.browser.mjs | fewer painted kinds than a paid library |
+| Paint | round and square | twelve tips with live preview | map-pictures.test.mjs, brushes.browser.mjs | no blending of two textures in one stroke |
+| Custom art | 256 px stamps | 512 px stamps and repeating grounds, carried by the map | map-pictures.test.mjs, brushes.browser.mjs | none known |
+| Workspace | editor in the page, separate studio | one canvas-first editor on desktop and phone | studio.browser.mjs, brushes.browser.mjs | real phone |
+
 ## Previous comparison
 
 Baseline f9efd86. Sources refer to [audit](INKARNATE-AUDIT.md) unless linked. Status describes tested scope only. Grimoire-specific targets are marked brief.

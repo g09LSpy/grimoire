@@ -1,6 +1,7 @@
 import {blank,migrateChart,type Chart,type Shape,type Point} from './model.ts'
 import {worldPoints} from './geometry.ts'
 import {publicShapes,render} from './render.ts'
+import {ready,withPictures} from './pictures.ts'
 import {catalogue} from './catalogue.ts'
 
 type Box=[number,number,number,number]
@@ -101,7 +102,7 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
       scene.shapes.push({...art,id:crypto.randomUUID(),detail,dm:!allowed.has(id),points:run.map(project),layer:layers.get(layer??'')})
     }
   }
-  return migrateChart(scene)
+  return migrateChart(withPictures({...scene,pictures:chart.pictures}))
 }
 
 const major=new Set(['city','castle','tower','temple','region','label'])
@@ -114,7 +115,7 @@ export function simplifyView(shapes:Shape[],pixelsPerCell:number):Shape[]{
   return shapes.map(s=>{
     const px=(s.detail??1)*(s.size??1)*pixelsPerCell
     const hide=s.label&&px<(major.has(s.kind)||s.link||s.until?10:17)
-    const simple=s.kind==='motif'&&px<13&&proxyKind.get(s.asset??'')
+    const simple=s.kind==='motif'&&!s.art&&px<13&&proxyKind.get(s.asset??'')
     if(!hide&&!simple&&(!s.shadow||px>=13))return s
     const key=(hide?1:0)+(px<13?2:0)
     let cache=previews.get(s)
@@ -124,9 +125,10 @@ export function simplifyView(shapes:Shape[],pixelsPerCell:number):Shape[]{
   })
 }
 
-export function parentLocator(root:HTMLElement,chart:Chart,childId:string){
+export async function parentLocator(root:HTMLElement,chart:Chart,childId:string){
   const linked=chart.shapes.filter(s=>s.link===childId)
   const shapes=publicShapes(chart.shapes,chart.sheets).filter(s=>(s.reveal??0)<=1&&(s.until??Infinity)>1)
+  await ready(shapes)
   const svg=render({...chart,shapes,grid:false,compass:false,scaleBar:false,mapHeading:'',frame:'None'},false)
   const caption=document.createElement('small'),image=document.createElement('img')
   let marks=''

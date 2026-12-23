@@ -2,8 +2,9 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4173
 
-const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const context=await browser.newContext({viewport:{width:1366,height:920}})
 const p=await context.newPage()
@@ -26,7 +27,7 @@ const snap=async name=>{
 }
 fs.mkdirSync('screenshots',{recursive:true})
 try {
-  await p.goto('http://127.0.0.1:4173/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await click('import')
   await fill('name','Orchard of the Silent Bell')
   await fill('paste','Session 1: The tolling tree\nAt dusk, a bell rang beneath the orchard. The party chose to follow the roots beyond the abbey.\nNPC: Warden Elian\nKeeps the keys.\nLocation: Gloam Abbey\nQuest: Find the missing bell')
@@ -50,20 +51,22 @@ try {
   await snap('phone')
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await p.setViewportSize({width:1280,height:850})
-  await click('go','NPCs');await click('open')
+  await click('go','NPCs');await p.locator('[data-npc=view]').first().click();await p.locator('.page-end [data-action=open]').click()
   await fill('append','**Key** [[Gloam Abbey]]');await save()
-  await p.locator('[data-link]').waitFor()
+  await p.locator('#modal [data-link]').waitFor()
   await click('close')
-  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).waitFor()
+  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).first().waitFor()
   await click('go','Vault');await click('restore');await save()
   await p.locator('dialog').waitFor({state:'hidden'})
-  await click('go','NPCs');await click('open')
+  await click('go','NPCs');await p.locator('[data-npc=view]').first().click();await p.locator('.page-end [data-action=open]').click()
   assert.equal(await p.locator('[data-link]').count(),0)
   await click('close')
   await p.waitForFunction(()=>navigator.serviceWorker.controller)
   await context.setOffline(true);await p.reload()
+  await p.getByRole('heading',{name:'NPCs',level:1}).waitFor()
+  await click('go','Campaign')
   await p.getByRole('heading',{name:'Orchard of the Silent Bell'}).waitFor()
-  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).waitFor()
+  await click('go','Rules');await click('rules','spells');await p.getByText('Acid Arrow',{exact:true}).first().waitFor()
   assert.deepEqual(errors,[])
   console.log('Import, notes, restore, mobile sizing, offline restart and rules passed.')
 } catch(error){

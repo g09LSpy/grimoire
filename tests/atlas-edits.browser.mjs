@@ -1,15 +1,22 @@
+import {unfold} from './unfold.mjs'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4789
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
-const server=await preview({preview:{host:'127.0.0.1',port:4789,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const p=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'})
 p.setDefaultTimeout(7500)
+await unfold(p)
 const errors=[]
 p.on('pageerror',err=>errors.push(err.message))
-const click=name=>p.locator('[data-map="'+name+'"]').first().click()
+const click=async name=>{
+  const button=p.locator('[data-map="'+name+'"]').first()
+  if(await p.locator('.studio-more:not([open]) [data-map="'+name+'"]').count())await p.locator('.studio-more>summary').click()
+  await button.click()
+}
 const ready=()=>p.waitForSelector('.atlas-stage canvas[data-ready=true]')
 const overlay=p.locator('.atlas-stage svg.atlas-overlay')
 async function draw(tool){
@@ -23,7 +30,7 @@ async function draw(tool){
 }
 const count=async()=>{await ready();return +(await p.locator('.atlas-stage canvas').getAttribute('data-count'))}
 try{
-  await p.goto('http://127.0.0.1:4789/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await p.locator('nav [data-id=Maps]').click()
   await click('wizard')
   await p.selectOption('#sceneStart','blank')

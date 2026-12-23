@@ -2,7 +2,8 @@ import {chromium} from 'playwright'
 import {readFileSync} from 'node:fs'
 import {createServer} from 'vite'
 import assert from 'node:assert/strict'
-const server=await createServer({server:{host:'127.0.0.1',port:4519},logLevel:'error'})
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4519
+const server=await createServer({server:{host:'127.0.0.1',port:port},logLevel:'error'})
 await server.listen()
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 try{
@@ -54,9 +55,9 @@ try{
   await p.locator('#modal [data-action=open]').filter({hasText:'Mera'}).waitFor()
   await click('close')
   await click('go','NPCs')
-  await p.locator('[data-copy]').first().click()
-  await p.locator('#modal-title').filter({hasText:'Mera (copy)'}).waitFor()
-  await click('close')
+  await p.locator('[data-npc=view]').filter({hasText:'Mera'}).click()
+  await p.locator('[data-npc=copy]').click()
+  await p.locator('.person-page h2').filter({hasText:'Mera (copy)'}).waitFor()
   await click('go','Prep')
   await click('new','Prep')
   await fill('title','The crossing')
@@ -66,12 +67,20 @@ try{
   await p.locator('#add-creature').click()
   await p.locator('#roster input').fill('2')
   await p.locator('#xp-guidance').filter({hasText:'900 XP · Moderate'}).waitFor()
-  await p.locator('#fighters summary').first().click()
-  await p.getByLabel('Hit points').first().fill('0')
-  await p.locator('#new-round').click()
+  await p.locator('#fight-state').filter({hasText:'Not begun'}).waitFor()
   await save()
   await click('open')
-  await p.locator('#modal h3').filter({hasText:'Round 2'}).waitFor()
+  // The fight itself has a chapter of its own, and the entry shows how it stands.
+  await click('fight')
+  await p.locator('.war[data-view=setup]').waitFor()
+  await p.locator('[data-war=begin]').click()
+  await p.locator('.war[data-view=fight]').waitFor()
+  await p.locator('.fighter').filter({hasText:'Wyrmling 1'}).click()
+  await p.locator('.hit [name=points]').fill('500')
+  await p.locator('.hit [value=hurt]').click()
+  await click('go','Prep')
+  await p.locator('#page [data-action=open]').filter({hasText:'The crossing'}).first().click()
+  await p.locator('#modal h3').filter({hasText:'Round 1'}).waitFor()
   await p.locator('#modal .row').filter({hasText:'Defeated'}).first().waitFor()
   assert.deepEqual(errors,[])
   console.log('Filtered relationships, insertion, renamed targets, backlinks, collection and NPC duplication passed.')

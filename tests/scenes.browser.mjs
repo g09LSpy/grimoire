@@ -3,9 +3,10 @@ import {preview} from 'vite'
 import {mkdir} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {blueprints} from '../src/features/maps/scenes.ts'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4739
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
-const server=await preview({preview:{host:'127.0.0.1',port:4739,strictPort:true}})
+const server=await preview({preview:{host:'127.0.0.1',port:port,strictPort:true}})
 const p=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'})
 p.setDefaultTimeout(15000)
 const errors=[]
@@ -31,7 +32,7 @@ async function capture(slug){
 }
 try{
   await mkdir('screenshots',{recursive:true})
-  await p.goto('http://127.0.0.1:4739/')
+  await p.goto('http://127.0.0.1:'+port+'/')
   await maps()
   let initial=0
   for(const [i,[name,title]] of blueprints.slice(0,10).entries()){
@@ -41,7 +42,7 @@ try{
     await wizard.locator('button[type="submit"]').click()
     await expectTitle(title)
     await ready()
-    if(!await p.locator('.atlas-studio').count())await p.locator('.studio-open').click()
+    if(!await p.locator('.atlas-wide').count())await p.locator('[data-map="expand"]').click()
     const n=await capture(name.toLowerCase().replaceAll(' ','-'))
     if(i===0)initial=n
     if(name==='Castle'){

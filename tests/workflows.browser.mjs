@@ -2,17 +2,23 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
+const port=Number(process.env.GRIMOIRE_TEST_PORT)||4191
 
 const output=process.env.GRIMOIRE_SCREENSHOTS||'screenshots'
 mkdirSync(output,{recursive:true})
-const server=await preview({preview:{host:'127.0.0.1',port:4191}})
+const server=await preview({preview:{host:'127.0.0.1',port:port}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined})
 const p=await browser.newPage({viewport:{width:1366,height:920}})
 const errors=[]
 p.on('pageerror',err=>errors.push(err.message))
 p.setDefaultTimeout(5000)
 const click=(action,id)=>p.locator('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).first().click()
-const go=id=>click('go',id)
+// On a phone the chapters are behind the All button of the dock.
+const go=async id=>{
+  const all=p.locator('.dock [data-shell=drawer]')
+  if(await all.isVisible())await all.click()
+  await p.locator('nav [data-action=go][data-id="'+id+'"]').click()
+}
 const fill=(id,value)=>p.locator('#'+id).fill(value)
 const button=name=>p.getByRole('button',{name,exact:true}).first().click()
 const title=name=>p.getByText(name,{exact:true}).first()
@@ -49,12 +55,13 @@ try {
   await fill('title','The Salt Road')
   for(const [i,v] of ['The Last Lighthouse','Under the pier','Saltwatch','13 Frostfall'].entries())await fill('field'+i,v)
   await save()
-  assert.ok((await p.locator('.rail').boundingBox()).x>1000)
+  const barBox=await p.locator('.bar').boundingBox()
+  assert.ok(barBox.y===0&&barBox.x===0&&barBox.width>1000&&barBox.height<110)
   await go('Characters')
-  await p.locator('[data-hero=quick]').click()
+  await p.locator('[data-hero=quick]').first().click()
   await p.locator('[data-h=name]').fill('Mara Reed')
-  await p.locator('[data-hero=save]').click()
-  await p.locator('[data-hero^="open:"]').first().waitFor()
+  await p.locator('[data-hero=save]').first().click()
+  await p.locator('.hero-page').waitFor()
   await create('World','Places','Saltwatch','A harbour sheltered by cliffs.')
   await save()
   await create('NPCs','NPCs','Warden Ada','Keeper of the lantern.')
@@ -95,6 +102,7 @@ try {
   await button('Recipes')
   await p.getByText(/Glass compass/).first().click()
   p.once('dialog',d=>d.accept())
+  await p.locator('[name=hero]').selectOption({index:1})
   await button('Complete & deliver')
   await p.waitForFunction(()=>!document.body.innerText.includes('Complete & deliver'))
   assert.equal((await rows()).find(x=>x.kind==='Characters').fields.pack.find(x=>x.title==='Glass compass').qty,1)
@@ -119,22 +127,26 @@ try {
   await p.waitForFunction(()=>navigator.serviceWorker.controller)
   await p.context().setOffline(true)
   await p.reload()
+  // A reload stays in the chapter that the address names.
+  await title('Lantern inscription').waitFor()
+  await go('Campaign')
   await title('The Salt Road').waitFor()
   assert.ok((await rows()).find(r=>r.kind==='Quests').fields.done)
   await shot('campaign')
   await p.setViewportSize({width:390,height:844})
   await click('theme')
-  await p.locator('.rail .active').waitFor()
+  await p.locator('.dock [aria-current][data-id=Campaign]').waitFor()
   await shot('phone')
   for(const tab of ['Campaign','NPCs','World','Story','Sessions','Prep','Gear','Monsters','Rules','Notes','Vault']){
     await go(tab)
-    await p.locator('.rail .active[data-id="'+tab+'"]').waitFor()
+    await p.locator('body[data-tab='+tab.toLowerCase()+']').waitFor()
+    assert.equal(await p.locator('nav [data-action=go][aria-current]').getAttribute('data-id'),tab)
     if(['Gear','Monsters','Rules'].includes(tab))await p.locator('#filter').waitFor()
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tab)
-    assert.ok(await p.locator('.rail .active').evaluate(el=>{
-      const {left,right}=el.getBoundingClientRect()
-      return left>=-1&&right<=innerWidth+1
-    }),tab+' active tab out of view')
+    assert.ok(await p.locator('.dock').evaluate(el=>{
+      const {left,right,bottom}=el.getBoundingClientRect()
+      return left>=0&&right<=innerWidth&&Math.abs(bottom-innerHeight)<=1
+    }),tab+' dock out of view')
   }
   await click('integrity')
   await p.locator('#notice').filter({hasText:'Verified'}).waitFor()

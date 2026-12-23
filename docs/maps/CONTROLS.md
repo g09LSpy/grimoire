@@ -29,7 +29,7 @@ Click the canvas once to focus it, or choose a tool. While typing in a field, fi
 | Ctrl+[ / Ctrl+] | Send to back or bring to front within the same drawing band |
 | Delete, Escape | Delete selection, cancel a gesture or return to Select |
 | Ctrl+Z / Ctrl+Y / Ctrl+S | Undo, redo, save |
-| Tab, ? | In the expanded studio, hide controls or view shortcuts |
+| Tab, ? | In the whole window, hide controls or view shortcuts |
 
 ## Scope of the comparison
 

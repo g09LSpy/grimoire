@@ -1,4 +1,5 @@
 import {render} from './render.ts'
+import {ready as picturesReady} from './pictures.ts'
 import {bounds,smoothPath} from './geometry.ts'
 import type {Chart,Point,Shape} from './model.ts'
 
@@ -105,6 +106,8 @@ function picker(items:Item[],chart:Chart){
 // Cache pixels, not SVG documents. One extra pixel per side supplies the
 // bilinear sampling footprint at fractional camera offsets.
 async function raster(chart:Chart,background:string,step:number,x:number,y:number,scale:number){
+  const pictures=picturesReady(chart.shapes)
+  if(pictures)await pictures
   const edge=tile+2,view=[x*tile-1,y*tile-1,edge,edge].map(n=>n/scale)
   const svg=render(chart,true,background,step).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
     'width="'+edge+'" height="'+edge+'" viewBox="'+view.join(' ')+'"')

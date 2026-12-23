@@ -1,0 +1,258 @@
+/* The Combat chapter: the turn order, one fighter and their page, with the next turn always in reach. */
+[data-tab=combat] .folio-head{min-height:8.5rem;padding-block:1rem .9rem}
+[data-tab=combat] .folio-head h1{font-size:clamp(2.2rem,4.4vw,3.6rem)}
+[data-tab=combat] .folio-head .lede{margin-top:.25rem}
+[data-tab=combat] .folio-head .words::after{display:none!important}
+/* During a fight the space belongs to the fighters. */
+main:has(.war[data-view=fight]) .folio-head{min-height:4.6rem;padding-block:.4rem}
+main:has(.war[data-view=fight]) .folio-head h1{font-size:2.1rem}
+main:has(.war[data-view=fight]) .folio-head .lede{display:none}
+main:has(.war[data-view=fight]) .folio-head .plate img{object-position:50% 62%}
+@media(min-width:51.01rem){
+ #combat:has(.library){min-height:0;height:100%}
+ .columns.pinned #combat{height:100%}
+}
+
+.war .icon{flex:none}
+.war button:disabled{opacity:.45}
+.war-bar{flex:none;display:flex;align-items:center;gap:.4rem 1.2rem;flex-wrap:wrap;padding:.45rem var(--pad);background:var(--grain),var(--leaf);border-bottom:1px solid var(--seam);box-shadow:0 .3rem 1rem var(--shade);position:relative;z-index:2}
+.war-bar .quiet{padding-inline:0}
+.war-now{flex:1 1 12rem;min-width:0;line-height:1.1}
+.war-now small{display:block;color:var(--muted)}
+.war-now strong{display:block;font:var(--headline-weight) 1.75rem/1.1 var(--display);color:var(--title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.war-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.war-tools button{padding-inline:.8rem}
+.war-tools [aria-pressed=true]{border-color:var(--accent);background:var(--glow)}
+.war-tools .next{font-size:1.15rem;padding-inline:1.4rem;margin-left:.3rem}
+.war-scroll{flex:1;min-height:0;overflow-y:auto;padding:1.2rem var(--pad) 2.4rem;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem}
+.going{margin-bottom:1rem;padding:.6rem 1rem;border-inline-start:3px solid var(--gold);background:var(--glow)}
+.recovered{margin:.8rem var(--pad) 0;padding:.8rem 1rem;border-inline-start:3px solid var(--accent);background:var(--glow)}
+.recovered .actions{margin-top:.5rem}
+
+.war .face,.war-dialog .face{position:relative;inset:auto;flex:none;width:3rem;height:3rem;border-radius:2px;background:var(--plate-flat);box-shadow:0 0 0 1px var(--plate-edge)}
+:is(.war,.war-dialog) .face::after{display:none}
+:is(.war,.war-dialog) .face .sigil{inset:0}
+:is(.war,.war-dialog) .face .sigil .icon{width:62%;height:62%}
+.face.letter{display:grid;place-items:center;font:var(--headline-weight) 1.5rem/1 var(--headline);color:var(--gold)}
+
+/* The three columns */
+.field{flex:1;min-height:0;display:grid;grid-template-columns:minmax(19rem,27rem) minmax(21rem,29rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+/* Two columns of their own, or one below the other when there is no room. */
+.war-side{display:contents}
+:is(.war-list,.war-side,.war-side>*){min-width:0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.war-list{overflow-y:auto;padding:.7rem .9rem 1.2rem var(--pad)}
+.war-panel{overflow-y:auto;padding:.8rem 1.3rem 1.6rem;border-inline:1px solid var(--line);background:color-mix(in srgb,var(--leaf) 55%,transparent)}
+.war-panel:focus{outline:none}
+.war-back{display:none}
+.war-page{display:flex;flex-direction:column;min-height:0}
+.war-text{flex:1;min-height:0;overflow-y:auto;padding:1rem var(--pad) 1rem 1.5rem;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.war-page .tray{position:static;flex:none;margin:0;padding:.5rem var(--pad) .6rem 1.5rem}
+.war-page .creature>header h2{font-size:clamp(2rem,9cqi,3.2rem)}
+.free-dice{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 100%;margin:0}
+.free-dice input{flex:0 1 11rem;min-height:2.4rem}
+.free-dice button{min-height:2.4rem;padding-block:.2rem}
+
+/* The turn order */
+.order{list-style:none;padding:0;display:grid;gap:.25rem}
+.fighter{position:relative;display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto auto;align-items:center;gap:0 .5rem;width:100%;min-height:3.7rem;padding:.35rem .5rem .55rem .2rem;text-align:start;color:var(--ink);background:color-mix(in srgb,var(--leaf) 65%,transparent);border:1px solid var(--line);border-inline-start:3px solid var(--rule)}
+.fighter[data-side=party]{border-inline-start-color:var(--party)}
+.fighter[data-side=foe]{border-inline-start-color:var(--foe)}
+.fighter:hover{color:var(--ink)}
+.fighter[aria-current]{border-color:var(--gold);border-inline-start-color:var(--gold);background:var(--glow);box-shadow:none}
+.now-acting .fighter{background:linear-gradient(90deg,color-mix(in srgb,var(--action) 45%,var(--leaf)),var(--leaf));border-color:var(--action-line)}
+.fighter .count{font:400 1.5rem/1 var(--display);color:var(--number);text-align:center}
+.fighter .who{min-width:0}
+.fighter .name{display:block;font:var(--headline-weight) 1.08rem/1.15 var(--display);overflow-wrap:anywhere}
+.fighter .about{display:flex;flex-wrap:wrap;gap:0 .45rem;font-size:.9rem;line-height:1.25;color:var(--muted)}
+.fighter .about b{color:var(--accent);text-transform:none}
+.fighter .ac{display:flex;align-items:center;gap:.2rem;color:var(--muted)}
+.fighter .ac .icon{width:1.1rem;height:1.1rem}
+.fighter .face{width:2.8rem;height:2.8rem}
+.fighter .hp{min-width:3.3rem;text-align:end;white-space:nowrap}
+.fighter .hp b{font:400 1.35rem/1 var(--display);color:var(--number)}
+.fighter .life{position:absolute;inset:auto .3rem .18rem .3rem;height:.22rem}
+:is(.fighter,.vital p)[data-state=bloodied] b{color:var(--accent)}
+.fighter:is([data-state=dead],[data-state=gone]){opacity:.72}
+.fighter[data-state=dead] .name{text-decoration:line-through}
+.fighter:is([data-state=dead],[data-state=gone]) .face img{filter:grayscale(1)}
+.life{display:block;height:.6rem;overflow:hidden;background:color-mix(in srgb,var(--ink) 16%,transparent);border-radius:1px}
+.life i{display:block;height:100%;background:var(--party);transition:width var(--fade)}
+.life[data-state=bloodied] i{background:var(--foe)}
+[data-theme]{--party:#3f9f86;--foe:#c8432b}
+[data-theme=light]{--party:#2f7a5c;--foe:#a8321f}
+:is(.fallen,.war-log){margin-top:.7rem}
+.war-log ol,.chronicle{list-style:none;padding:0}
+:is(.war-log,.chronicle) li{padding:.25rem 0;border-top:1px solid var(--line);line-height:1.35}
+
+/* One fighter */
+.prompts{margin-bottom:.9rem;padding:.6rem .8rem .3rem;border:1px solid var(--action-line);background:linear-gradient(color-mix(in srgb,var(--action) 20%,transparent),transparent)}
+.prompts h3{font-size:1.15rem}
+.prompts ul{list-style:none;padding:0}
+.prompts li{padding:.35rem 0;border-top:1px solid var(--line);line-height:1.35}
+.prompts li:first-child{border:0}
+.prompts li strong{margin-right:.45rem}
+.prompts .actions{gap:.35rem;margin-top:.3rem}
+:is(.prompts,.death,.limited,.chips) button{min-height:2.3rem;padding:.15rem .7rem}
+.portrait-head{display:flex;gap:1rem;align-items:center}
+.portrait-head .face{width:6.4rem;height:6.4rem;box-shadow:0 0 0 1px var(--plate-edge),0 0 0 4px var(--leaf),0 0 0 5px var(--rule)}
+.portrait-head h2{font-size:2rem;line-height:1.05;color:var(--title);overflow-wrap:anywhere}
+.portrait-head p{font-style:italic;color:var(--muted);line-height:1.3}
+.portrait-head>div{min-width:0}
+.vital{margin:.8rem 0}
+.vital .hp{font-size:1.2rem;color:var(--muted)}
+.vital .hp b{font:400 2.7rem/1 var(--display);color:var(--number)}
+.vital .hp span{color:var(--gold)}
+.vital .about{margin-top:.35rem;font-size:var(--step-1);color:var(--muted)}
+.hit{display:grid;gap:.45rem;margin-bottom:.4rem}
+.hit>label:first-child input{font-size:1.3rem}
+.hit-buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem}
+.hit-buttons button{padding-inline:.2rem}
+.hit-buttons button:first-child{grid-column:span 2}
+.hit-buttons button:nth-child(n+4){grid-column:span 3}
+.hit-buttons button:is(:nth-child(2),:nth-child(3)){grid-column:span 2}
+.soft{font-size:var(--step-1);color:var(--gold);line-height:1.35}
+.chosen>section{padding-top:.6rem;margin-top:.7rem;border-top:1px solid var(--line)}
+.chosen h3{font-size:1.2rem;margin-bottom:.35rem}
+.chosen .note{margin-top:.7rem;padding-inline-start:.8rem;border-inline-start:3px solid var(--gold);font-style:italic}
+.chosen select{flex:1 1 9rem;width:auto}
+.chosen .line input{flex:1 1 9rem;width:auto}
+.steps{margin-top:.4rem}
+.steps button{min-width:var(--target);padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;padding:0;margin-bottom:.5rem}
+.chips li{display:flex}
+.chip{border-color:var(--accent);color:var(--accent);background:var(--glow)}
+.chip small{margin-left:.3rem;color:var(--ink)}
+.chips li .chip{border-inline-end:0}
+.chips li button:last-child{padding-inline:.4rem;border-color:var(--accent)}
+.chips .icon{width:.95rem;height:.95rem}
+.limited{list-style:none;padding:0}
+.limited li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:2.5rem;border-top:1px solid var(--line)}
+.limited li:first-child{border:0}
+.limited .wide{flex-wrap:wrap;justify-content:flex-start;gap:.35rem;padding-bottom:.45rem;border:0}
+.limited small{color:var(--muted)}
+.pips{display:inline-flex;flex-wrap:wrap;gap:0}
+.pips button{min-width:0!important;width:1.95rem;height:2.3rem;padding:0;border:0;background:none;box-shadow:none}
+.pips button::before{content:"";width:1.05rem;height:1.05rem;rotate:45deg;border:2px solid var(--gold);background:var(--gold)}
+.pips button[aria-pressed=true]{box-shadow:none;background:none}
+.pips button[aria-pressed=true]::before{background:none;border-color:var(--rule)}
+/* A death save is a mark that is made, not a use that is spent. */
+.death .pips button::before{background:none;border-color:var(--rule)}
+.death .pips button[aria-pressed=true]::before{background:var(--accent);border-color:var(--accent)}
+.war-edit{margin-top:.8rem;border-top:1px solid var(--line)}
+.war-edit .actions{margin-top:.7rem}
+.war .form-grid>button{align-self:end}
+.lore{display:inline;min-height:0;padding:0 .1em;font:inherit;color:var(--accent);background:none;border:0;border-radius:2px;text-decoration:underline;text-underline-offset:.2em}
+
+/* Making ready, and afterwards */
+.new-fight{margin-bottom:1.2rem}
+.new-fight input,.finder input[type=search]{flex:1 1 15rem;width:auto;max-width:30rem}
+.narrow{max-width:34rem;margin-inline:auto}
+.encounters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));gap:.7rem;list-style:none;padding:0}
+.encounter>button{width:100%;height:100%;justify-content:flex-start;gap:.9rem;padding:.7rem;text-align:start;background:var(--panel)}
+.encounter .face{width:5.4rem;height:5.4rem}
+.encounter .words{min-width:0;line-height:1.3}
+.encounter :is(strong,small,em){display:block}
+.encounter strong{font:var(--headline-weight) var(--step1)/1.15 var(--display);color:var(--ink);overflow-wrap:anywhere}
+.encounter small{color:var(--muted)}
+.encounter em{color:var(--accent)}
+.encounter[data-running=true]>button{border-color:var(--action-line);box-shadow:0 0 0 1px var(--action-line),0 0 1.4rem var(--glow)}
+.muster{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.9fr);gap:1.2rem 2.4rem;align-items:start}
+.muster>section{display:grid;gap:.7rem}
+.muster h3,.aftermath h3,.muster-add h3{font-size:var(--step1)}
+:is(.foes,ul.heroes,.targets,.found){list-style:none;padding:0}
+.foes li{display:flex;gap:.9rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.foes li>div{flex:1;min-width:0}
+.foes .face{width:5rem;height:5rem}
+.foes strong,ul.heroes strong,.targets strong,.found strong{display:block;font:var(--headline-weight) 1.2rem/1.2 var(--display)}
+.foes small,ul.heroes small,.targets small,.found small{display:block;color:var(--muted);line-height:1.3}
+.foes .line{margin-top:.35rem}
+.foes select{flex:0 1 9.5rem;width:auto}
+.stepper{display:inline-flex;align-items:center;gap:.5rem}
+.stepper button{min-width:var(--target);padding:0;font-size:1.2rem}
+.stepper b{min-width:1.6rem;text-align:center;font:400 1.4rem/1 var(--display);color:var(--number)}
+.finder label:has([name=many]){flex:0 0 6rem}
+.finder input[type=search]{align-self:end}
+.found{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:.3rem;margin-top:.5rem}
+.found button{width:100%;justify-content:flex-start;text-align:start;padding:.3rem .5rem}
+ul.heroes li{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--line)}
+ul.heroes li>label:not(.present){flex:0 0 6rem}
+ul.heroes .present{flex:1}
+.difficulty .figure{font:400 2.2rem/1 var(--display);color:var(--number)}
+.aftermath{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem;align-items:start}
+
+/* Windows of the tab */
+.war-dialog{width:min(48rem,95vw)}
+.war-dialog .area{display:grid;gap:.8rem;margin:0}
+.war-dialog .stack{margin-top:.6rem}
+.targets{max-height:44vh;overflow-y:auto;border-block:1px solid var(--line)}
+.targets li{display:grid;grid-template-columns:minmax(0,1fr) 5.4rem 6.6rem;align-items:center;gap:.5rem;padding:.2rem 0;border-top:1px solid var(--line)}
+.targets li:first-child{border:0}
+.targets output{color:var(--accent);text-align:end}
+.muster-add{display:grid;gap:.6rem}
+
+.war-dialog .area>.actions:last-child{position:sticky;bottom:calc(clamp(1rem,3vw,2rem)*-1);padding-block:.6rem;background:var(--leaf);border-top:1px solid var(--line)}
+/* What the app says may not cover the dice, or on a phone the next turn. */
+body:has(.war[data-view=fight]) #notice{right:auto;left:var(--pad)}
+/* Too narrow for three columns, because of the window or of a note beside it: the page follows below the fighter. */
+@media(min-width:51.01rem){
+ .war{container:war/inline-size}
+ @container war (max-width:76rem){
+  .field{grid-template-columns:minmax(17rem,21rem) minmax(0,1fr)}
+  .war-side{display:block;min-height:0;overflow-y:auto}
+  .war-panel{overflow:visible}
+  .war-page,.war-text{display:block;overflow:visible}
+  .war-page .tray{position:sticky;bottom:0}
+  .fighter .ac{display:none}
+  .muster,.aftermath{grid-template-columns:minmax(0,1fr)}
+ }
+}
+/* A phone on its side: every line of height goes to the fight. */
+@media(min-width:51.01rem) and (max-height:32rem){
+ main:has(.war:is([data-view=fight],[data-view=setup],[data-view=end])) .folio-head{display:none}
+ main:has(.war){min-height:0!important}
+ .war-bar{padding-block:.2rem}
+ .war .war-page .tray{position:static}
+ .war-now strong{font-size:1.3rem}
+}
+@media(max-width:70rem){.muster,.aftermath{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:51rem){
+ [data-tab=combat] .folio-head{min-height:6.6rem;padding:1.4rem var(--pad) .7rem}
+ [data-tab=combat] .folio-head h1{font-size:2.1rem}
+ [data-tab=combat] .folio-head .lede{display:none}
+ [data-tab=combat] .folio-head .credit{left:auto;max-width:56%;padding:0 var(--pad) .3rem 0;text-align:end;font-size:.72rem}
+ main:has(.war[data-view=fight]) .folio-head{display:none}
+ .war-bar{position:sticky;top:calc(var(--bar) + var(--ornament-height));gap:.1rem .7rem;padding:.3rem var(--pad)}
+ .war-bar .quiet{flex:none}
+ .war-now strong{font-size:1.35rem}
+ .war-tools{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--pad)*-1);padding:.15rem var(--pad)}
+ .war-tools button{flex:none;padding-inline:.7rem}
+ .war-scroll{overflow:visible;padding-top:.9rem}
+ .field{display:block}
+ .war-list,.war-panel{overflow:visible;padding-inline:var(--pad);border:0}
+ :is(.war[data-view=fight],.war[data-view=setup]){padding-bottom:4.4rem}
+ body:has(.war:is([data-view=fight],[data-view=setup])) #notice{left:auto;right:var(--pad);bottom:calc(var(--dock) + var(--bar-height,3rem) + 4.6rem)}
+ .war:not([data-reading]) :is(.war-panel,.war-page){display:none}
+ .war[data-reading] .war-list{display:none}
+ .now-acting{scroll-margin:calc(var(--bar) + 8rem) 0 calc(var(--dock) + 9rem)}
+ .war-back{display:inline-flex;margin-bottom:.3rem}
+ .war-text{overflow:visible;padding-inline:var(--pad)}
+ .war-page{display:block}
+ .war-page .tray{padding-inline:var(--pad)}
+ /* The next turn stays under the thumb. */
+ :is(.war[data-view=fight],.war[data-view=setup]) .next{position:fixed;z-index:6;inset-inline:var(--pad);margin:0;bottom:calc(var(--dock) + var(--bar-height,3rem) + .5rem);min-height:3.3rem;box-shadow:0 0 0 .5rem var(--leaf),0 0 1.6rem .5rem #000a}
+ :is(.prompts,.death,.limited,.chips,.free-dice) button,.pips button{min-height:var(--target)}
+ .pips button{width:2.4rem}
+ .free-dice input{min-height:var(--target)}
+ .portrait-head .face{width:5rem;height:5rem}
+ .targets li{grid-template-columns:minmax(0,1fr) 6rem}
+ .targets output{grid-column:1;text-align:start;padding-left:2rem}
+ .targets output:empty{display:none}
+ .targets select{grid-column:2;grid-row:1}
+}
+@media print{
+ .war-bar,.war-page .tray,.war-panel,.muster form,.muster .stepper{display:none}
+ .war,.field,.war-page{display:block;height:auto;overflow:visible}
+ .war .fighter{display:grid!important;break-inside:avoid}
+ :is(.war-list,.war-text,.war-scroll){overflow:visible;max-height:none;height:auto;padding:0}
+}

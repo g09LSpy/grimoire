@@ -1,3 +1,4 @@
+import {familyOf} from './pictures.ts'
 import type {Chart,Point,Shape} from './model.ts'
 import {worldPoints} from './geometry.ts'
 
@@ -123,7 +124,11 @@ export function grove(chart:Chart,trace:Point[],family:'Forests'|'Mountains',rad
       const names=forest?(cold?['fir','cedar']:arid?['cedar']:['oak','birch','cedar','fir']):
         (cold?['peak','ridge']:arid?['mesa','crag']:['peak','ridge','crag'])
       const asset=names[Math.floor(random()*names.length)]+'-'+String(1+Math.floor(random()*48)).padStart(2,'0')
-      const s:Shape={id:crypto.randomUUID(),kind:'motif',asset,detail,size:z,points:[[a,b]],angle:random()*8-4,
+      const scenery=forest?(cold?['snowpine']:arid?['palm','cypress']:['oak','oak','pine','cypress']):
+        (cold?['snowpeak']:arid?['mesa','crags']:['peak','peak','crags'])
+      const family=scenery[Math.floor(random()*scenery.length)]
+      const art=family+'-'+(1+Math.floor(random()*familyOf(family+'-1')!.count))
+      const s:Shape={id:crypto.randomUUID(),kind:'motif',asset,art,detail,size:z,points:[[a,b]],
         reveal:Math.max(1,.25/detail),flipX:random()>.5}
       taken.push(s);out.push(s)
     }

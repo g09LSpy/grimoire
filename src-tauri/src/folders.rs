@@ -11,7 +11,9 @@ use tauri::Manager;
 use tempfile::NamedTempFile;
 
 const DIR: &str = "Grimoire.v1";
-const MAX: u64 = 128 * 1024 * 1024;
+// The web view passes a pack as one base64 string, which cannot be longer than 512 MiB.
+// The same limit is in src/sync/storage.ts.
+const MAX: u64 = 320 * 1024 * 1024;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Default)]
