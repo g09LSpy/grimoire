@@ -15,7 +15,7 @@ import {newBuilder} from '../src/features/characters/state.ts'
 import {companyView,health} from '../src/features/characters/company-view.ts'
 import {byLight,daysSince,hooksView,lightWords,setHook,today} from '../src/features/characters/hooks-view.ts'
 import {differences,levelView,raised,riseFrom,typedProblem} from '../src/features/characters/level-view.ts'
-import {award,memberOf,partyRows,ranking,readyFor,rested,restFor,setParty,withParty} from '../src/features/characters/overview.ts'
+import {award,memberOf,partyRows,ranking,readyFor,rested,restFor,setParty,unrested,withParty} from '../src/features/characters/overview.ts'
 import {pageView} from '../src/features/characters/page-view.ts'
 import {damage,recordTrackers} from '../src/features/characters/trackers.ts'
 
@@ -78,6 +78,14 @@ test('a rest for everybody heals, leaves out who is down, and can be read before
   assert.ok(restFor(memberOf(down),long).problem)
   assert.equal(rested(down,long),down)
   assert.equal(memberOf(rested(up,long)).hp,memberOf(up).max.hp)
+})
+
+test('undoing a rest leaves alone what happened after it',async t=>{
+  const data=await library(t),tired=wounded(row('Ada',hero(data,'Fighter',4)),10)
+  const awake=rested(tired,{kind:'long',spend:{},healed:{}}),slept={id:tired.id,was:memberOf(tired).t,after:memberOf(awake).t}
+  assert.equal(memberOf(unrested(awake,slept)).hp,10)
+  const hit=wounded(awake,20)
+  assert.equal(unrested(hit,slept),hit)
 })
 
 test('experience adds up and announces the next level',async t=>{

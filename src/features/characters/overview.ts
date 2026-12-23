@@ -81,3 +81,10 @@ export function rested(row:Row,n:Night):Row{
   const rest=restFor(m,n)
   return rest.problem?row:recordTrackers(row,rest.next,m.max)
 }
+/** What a character had before a rest and right after it. */
+export type Slept={id:string,was:Trackers,after:Trackers}
+/** Takes the rest back, unless something happened to the character since, in another window for example. */
+export function unrested(row:Row,s:Slept):Row{
+  const m=memberOf(row)
+  return m&&JSON.stringify(m.t)===JSON.stringify(s.after)?recordTrackers(row,s.was,m.max):row
+}
