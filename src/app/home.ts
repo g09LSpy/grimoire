@@ -113,7 +113,7 @@ export function home(){
   const whereabouts=`${plateFigure(where,'framed',false)}<p>${text(f.Location,'The party has yet to set out.')}</p>`+
     `<div class="actions">${btn('go','Open maps','Maps')}</div>`
   const location=panel('Party location',whereabouts,'maps')
-  const captures=add('NPCs','NPC')+add('Places','Place')+add('Notes','Note')
+  const captures=btn('reference',icon('dice')+'Meet somebody','NPCs|meet')+add('NPCs','NPC')+add('Places','Place')+add('Notes','Note')
   const capture=panel('Quick capture',`<div class="actions">${captures}</div>`,'notes')
   const evening=tonight(state.vault.records)
   return `<div id="tonight"></div>${evening?'<h2 class="sr">The rest of the campaign</h2>':''}<div class="spread home"><div>

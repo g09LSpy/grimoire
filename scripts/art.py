@@ -5,7 +5,7 @@ Needs Python 3, Pillow and NumPy. Never runs in a normal build, because the fini
   python3 scripts/art.py fetch <work>   get every source in docs/design/art.json into <work>, outside the repository
   python3 scripts/art.py build <work>   make public/art, src/ui/art-plates.ts and the picture part of ASSETS.md
 
-A museum work must be CC0 or public domain in the museum's own record. A Battle for Wesnoth file must have a row in the
+A museum work must be CC0 or public domain in the museum's own record; portraits show sitters it does not name. A Battle for Wesnoth file must have a row in the
 release's copyrights.csv that names a Creative Commons licence and the file's own MD5. Flare's art is CC BY-SA 3.0 as a whole.
 A file from a public repository is read at one fixed commit, whose own licence text must grant CC BY-SA for that folder and must
 not list the file as an exception. A book plate must be public domain in the Biodiversity Heritage Library's own item list.
@@ -214,6 +214,7 @@ def make(p,work):
     if kind=='stage':
         figure=opened(work,p['source'])
         if 'turn' in p: figure=figure.rotate(p['turn'],expand=True)
+        if 'only' in p: figure=paint.only(figure,p['only'])
         if 'crop' in p: figure=paint.crop(figure,p['crop'])
         if 'paper' in p: figure=paint.unpaper(figure,p['paper'],p.get('holes',0))
         figure=figure.convert('RGBA')
@@ -229,6 +230,7 @@ def make(p,work):
         if kind=='tint': im=paint.tint(im,opened(work,p['ground'],1600).convert('RGB'),p)
         if 'scales' in p: im=paint.scales(im,p['scales'],'blue')
         if 'lift' in p: im=paint.lift(im,*p['lift'])
+        if 'dusk' in p: im=paint.dusk(im,p['dusk'])
         if p.get('mirror'): im=ImageOps.mirror(im)
     limit=BUDGET[p['roles'][0]]
     # A smaller sharp picture looks better than a large smeared one.
@@ -244,9 +246,9 @@ def make(p,work):
 
 def cached(p,work):
     """Making every picture takes minutes, so <work> remembers which entries have not changed."""
-    code=hashlib.md5(open(paint.__file__,'rb').read()).hexdigest() if p['make']!='cut' or 'scales' in p else ''
+    code=hashlib.md5(open(paint.__file__,'rb').read()).hexdigest() if p['make']!='cut' or 'scales' in p or 'dusk' in p else ''
     file=f"{work}/{p['id']}.cut.json"
-    key=json.dumps([{k:v for k,v in p.items() if k not in('alt','title','focus','creatures','types','kinds','people','scenes','tabs','emptyTabs')},BUDGET[p['roles'][0]],code],sort_keys=True)
+    key=json.dumps([{k:v for k,v in p.items() if k not in('alt','title','focus','creatures','types','kinds','people','sitter','scenes','tabs','emptyTabs')},BUDGET[p['roles'][0]],code],sort_keys=True)
     if os.path.exists(file) and os.path.exists(f"{ROOT}/public/art/{p['id']}.webp"):
         old=json.load(open(file))
         if old['key']==key: return old['result']
@@ -255,7 +257,7 @@ def cached(p,work):
 def changes(p):
     done={'cut':'cropped and resized','tint':'cropped, resized and tinted over a softened painting','stage':'set on a painted background with new light and shadow, and resized',
         'hero':'turned to night, mirrored and cropped, with a red moon and the recoloured wyrm added'}[p['make']]
-    return done+(', turned' if 'turn' in p else '')+((', brightened' if p['lift'][0]>=1 else ', darkened') if 'lift' in p else '')+(', recoloured' if 'scales' in p else '')+(', mirrored' if p.get('mirror') else '')
+    return done+(', turned' if 'turn' in p else '')+((', brightened' if p['lift'][0]>=1 else ', darkened') if 'lift' in p else '')+(', taken out of a group' if 'only' in p else '')+(', given evening light' if 'dusk' in p else '')+(', recoloured' if 'scales' in p else '')+(', mirrored' if p.get('mirror') else '')
 
 def licence(p,all_sources):
     """The strictest licence among the parts. CC BY-SA parts keep the whole picture CC BY-SA, in the newest version used."""
@@ -279,7 +281,7 @@ def build(work):
     for p,((w,h),size,q) in zip(spec['plates'],done):
         total+=size; s=src[p['source']]
         print(f"{p['id']:<28}{w}x{h}  {size//1024} KB  q{q}")
-        extra=''.join(f',{k}:{ts(p[k])}' for k in('tabs','emptyTabs','scenes','creatures','types','kinds','people') if k in p)
+        extra=''.join(f',{k}:{ts(p[k])}' for k in('tabs','emptyTabs','scenes','creatures','types','kinds','people','sitter') if k in p)
         rows.append(f""" {{id:{ts(p['id'])},file:{ts('/art/'+p['id']+'.webp')},width:{w},height:{h},
   alt:{ts(p['alt'])},
   title:{ts(p.get('title',s['title']))},artist:{ts(s['artist'])},date:{ts(s['date'])},
@@ -299,7 +301,9 @@ def credits(spec):
         s=src[key]; checks=', '.join(f'`{k}` = `{json.dumps(v,ensure_ascii=False)}`' for k,v in s['check'].items())
         used=', '.join(f"`{p['id']}` ({changes(p)}; {licence(p,src)})" for p in made)
         where=f"File `{s['path']}` in [{s['museum']}]({s['image']})" if 'path' in s else f"{s['museum']}. {s['credit']}. [Record]({s['record']}), [original]({s['image']})"
-        groups[list(groups)[s['licence'] in('CC0 1.0','Public domain')]].append(f"- **{s['title']}**. {s['names']}. {s['date']}. {where}\n"
+        # A museum may spell a maker's name in two ways. The app shows the first, so the credit has to hold it too.
+        maker=re.split(r',| \(| and ',s['artist'].removeprefix('after '))[0]; names=s['names'] if maker in s['names'] or maker.startswith('Unknown') else f"{s['artist']}: {s['names']}"
+        groups[list(groups)[s['licence'] in('CC0 1.0','Public domain')]].append(f"- **{s['title']}**. {names}. {s['date']}. {where}\n"
             f"  [{s['licence']}]({LICENCES[s['licence']]}), checked {s['checked']}: {checks}. Used in {used}.")
     text='\n\n'.join(f'### {name}\n'+'\n'.join(rows) for name,rows in groups.items())
     file=f'{ROOT}/ASSETS.md'; old=open(file).read(); a,b='<!-- art:start -->','<!-- art:end -->'

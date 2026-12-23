@@ -23,11 +23,11 @@ export function handoutSources(r:Row):Source[]{
 /** Links lead to other entries, so only their words stay. */
 export const withoutLinks=(text:string)=>text.replace(/\[\[([^\[\]\n]+)\]\]/g,'$1')
 
-export type Handout={title:string,text:string,picture?:string}
+export type Handout={title:string,text:string,picture?:string,/** Who painted it, when it came with the app. */ credit?:string}
 /** Exactly what is printed. */
-export const handoutHtml=({title,text,picture}:Handout)=>
+export const handoutHtml=({title,text,picture,credit}:Handout)=>
   (title.trim()?`<h2>${e(title.trim())}</h2>`:'')+
-  (picture?`<img class="photo" src="${e(picture)}" alt="">`:'')+
+  (picture?`<img class="photo" src="${e(picture)}" alt="">${credit?`<p><small>${e(credit)}</small></p>`:''}`:'')+
   (text.trim()?`<div class="writing">${markdown(withoutLinks(text.trim()))}</div>`:'')
 
 // Ctrl+P before the preview must not print the choices either.
@@ -47,7 +47,7 @@ const paper=(h:Handout)=>`<div class="actions no-print"><button type="button" cl
   <article id="paper" aria-label="Preview of the printed page">${handoutHtml(h)}</article>`
 
 /** Opens the handout dialog. The print rules show an open dialog alone, without its buttons. */
-export function openHandout(r:Row,image?:Blob){
+export function openHandout(r:Row,image?:Blob,credit?:string){
   document.getElementById('handout')?.remove()
   const box=document.createElement('dialog'),sources=handoutSources(r)
   const url=image?URL.createObjectURL(image):undefined
@@ -70,7 +70,7 @@ export function openHandout(r:Row,image?:Blob){
       draft={title:q('#handout-title').value,text:q('#handout-text').value,picture:!!url&&q('#handout-picture').checked,
         chosen:ticks.map(t=>t.checked)}
       if(!draft.text.trim()&&!draft.picture){q('.error').textContent='Choose a text or the picture first.';return}
-      box.innerHTML=paper({...draft,picture:draft.picture?url:undefined})
+      box.innerHTML=paper({...draft,picture:draft.picture?url:undefined,credit})
       box.scrollTop=0
       q('[data-handout=print]').focus()
     }

@@ -8,6 +8,7 @@ A private, offline-first campaign journal for one DM running D&D 2024. TypeScrip
 - **Campaign journal.** People, places, quests, scenes, sessions and preparation, linked to each other. Status and other filters, private notes, version history, player handouts with a preview.
 - **Combat.** The party and the monsters in turn order, with hit points, conditions and their rules, death saves, dice and undo. A fight survives a restart.
 - **Sessions.** Prepare an evening, play it from one page on Campaign with the party, scenes, secrets and a quick note (J), and turn the log into a recap.
+- **NPCs.** Make up a person with a face, a voice, a secret and ties to your campaign. Lock what you like and roll the rest.
 - **Random tables.** Your own, ready-made ones and those of the rule book. A line can roll on another table.
 - **Library.** Monsters, equipment, magic items, spells and rules from SRD 5.2.1, offline.
 - **Homebrew.** A guided form for monsters, spells, items, recipes, species, classes, subclasses, backgrounds, feats, conditions and tables. Your entries work in search, encounters, maps, character sheets, crafting and packs. **Duplicate and modify** starts from an existing entry.

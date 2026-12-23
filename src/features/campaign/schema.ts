@@ -9,7 +9,7 @@ const story='Date|Objectives|*Secrets|*Branching outcomes|*Consequences|Rewards'
 const fields:Record<string,string>={
   Campaign:'Party|Progression',
   NPCs:'Status:Active,Missing,Deceased|Disposition:Ally,Neutral,Hostile|Importance:Minor,Important,Central|'+
-    'Age|Appearance|Personality|Goals|*Secrets|*Background|*Dialogue|Last interaction|Stat block|Equipment',
+    'Pronouns|Age|Appearance|Personality|Goals|*Secrets|*Background|*Dialogue|First words|Last interaction|Stat block|Equipment',
   Places:'Type:Continent,Country,Kingdom,Region,City,Town,Village,Location,Building,Dungeon,Point of interest|'+
     'Ruler|Population|Government|Culture|Resources|Trade|*Secrets|*Current events',
   Lore:'Subject:Religion,Deity,Culture,Government,Politics,Trade,History,Resource|Date|*Secrets',

@@ -3,6 +3,9 @@ import {plates,works} from './art-plates.ts'
 export type Role='header'|'scene'|'plate'|'creature'|'kind'|'portrait'|'ornament'
 /** One original work: who made it, where it came from and on what terms. */
 export type Credit={title:string,artist:string,date:string,from:string,source:string,licence:string,path?:string}
+/** who is 'any' only when the picture does not tell. trades are any of craft, inn, market, farm, water, road, court, temple, guard, scholar, underworld and wild.
+ *  child marks the few portraits of children, who are always 'young'. */
+export type Sitter={who:'she'|'he'|'any',age:'young'|'grown'|'old',species:string[],trades:string[],child?:true}
 /** One finished picture. title, artist and date name its main work. */
 export type Plate={
   id:string, file:string, width:number, height:number, alt:string,
@@ -19,7 +22,9 @@ export type Plate={
   /** Creature types whose mood this picture gives, for creatures without a picture of their own. */
   kinds?:string[],
   /** Class, species and calling words for portraits. */
-  people?:string[]
+  people?:string[],
+  /** Who the portrait could be, for the NPC generator. */
+  sitter?:Sitter
 }
 export {plates,works}
 export const licences:Record<string,string>={

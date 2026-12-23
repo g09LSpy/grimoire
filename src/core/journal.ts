@@ -36,7 +36,7 @@ export function splitNotes(raw:string){
 
 type Indexed={text:string,parts:unknown[]}
 const indexed=new WeakMap<VaultRecord,Indexed>()
-const hidden=(key:string,v:unknown)=>key==='lines'||key==='image'?undefined:v
+const hidden=(key:string,v:unknown)=>key==='lines'||key==='image'||key==='face'&&typeof v==='object'?undefined:v
 // Records are replaced when they change, so their text is made once. The parts catch a row that was edited in place.
 function searchText(r:VaultRecord){
   const parts=[r.title,r.kind,r.body,r.fields,r.tags,r.tags.length,r.notes,r.notes.length]

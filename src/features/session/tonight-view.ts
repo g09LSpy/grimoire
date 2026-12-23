@@ -58,7 +58,7 @@ export function tonightView(s:Scene){
     ${part('scenes','Scenes','',scenes(s))}
     ${fights.length?part('fights','Encounters','',`<ol class="clashes">${fights.map(r=>encounter(s,r)).join('')}</ol>`):''}
     ${part('party','The party','',party(s),adds('Characters','Add character'))}
-    ${known.length?part('people','People and places','',people(known)):''}
+    ${part('people','People and places','',known.length?people(known):nobody('Nobody is planned for tonight.'),`<button type="button" class="quiet" data-action="reference" data-id="NPCs|meet">${icon('dice')}Meet somebody</button>`)}
     </div><aside>
     ${on?part('log','What happens','',log(s)):''}
     ${part('secrets','Secrets and clues',told.length?told.filter(x=>x.told).length+' of '+told.length+' told':'',told.length?`<div class="secrets-told">${told.map((x,i)=>tick('told',names[i],x.text,x.told,linked(x.text))).join('')}</div>`:nobody('None written down for tonight.'))}

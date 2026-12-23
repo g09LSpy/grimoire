@@ -13,6 +13,11 @@ def crop(im,box):
     x,y,w,h=box; W,H=im.size
     return im.crop((round(x*W),round(y*H),round((x+w)*W),round((y+h)*H)))
 
+def only(im,shape):
+    """Keep one figure of a group: whatever lies inside the outline, whose corners are fractions of the picture. A hard outer edge would show, so it is softened."""
+    mask=Image.new('L',im.size); ImageDraw.Draw(mask).polygon([(x*im.width,y*im.height) for x,y in shape],fill=255)
+    im=im.convert('RGBA'); im.putalpha(ImageChops.multiply(im.getchannel('A'),mask.filter(ImageFilter.GaussianBlur(im.width/900)))); return im
+
 def patches(mask,value,share,to):
     """Repaint the joined patches of one value in a mask: to(whether the patch is larger than this share of the mask)."""
     step=max(4,mask.width//150)
@@ -54,6 +59,12 @@ def scales(im,ramp,hide='any'):
     new=np.stack([np.interp(tone,at,stops[:,i]) for i in range(3)],-1)
     out=image(a*(1-skin)+new*skin)
     return Image.merge('RGBA',(*out.split(),im.getchannel('A'))) if im.mode=='RGBA' else out
+
+def dusk(im,light):
+    """Bring a museum portrait to the hour of the painted scenes: the ground sinks into cold teal, the sitter keeps warm light and the corners go dark."""
+    a=pixels(im); W,H=im.size; t=(a@[.3,.59,.11])[...,None]/255; r=radial((W,H),.5,.4,.62,.62)
+    a=screen(a,np.array([14,40,54.])*(1-t)**3*(1-.55*r)); warm=np.array(hexrgb(light),float)/255
+    return image(a*(1-.10*t*r+.10*t*r*warm*1.9)*(.58+.46*r))
 
 def radial(size,cx,cy,rx,ry):
     W,H=size; Y,X=np.mgrid[:H,:W]

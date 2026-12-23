@@ -1,5 +1,20 @@
 # Grimoire
 
+## 0.12.0 · Faces
+
+Before you update, export a full pack in Vault. The people you have open as they are. One thing is new in what is stored: the portrait you choose from the app is a small extra field. 0.11.0 keeps that field, but does not show the portrait.
+
+- **Meet somebody**: a person with a name, look, habit, voice, first words, wish, secret, relationships, stat block and portrait, made up in a moment. Roll every field by itself, or lock what you like and roll the rest. What you type locks itself. Undo and redo go back and forth. **Save** makes the entry in one click, and **Save and meet another** goes straight on.
+- Say where they are met, such as a harbour, an inn or a court, and the work, stat block and portrait follow.
+- **Relationships use your own campaign**: people, characters, places and factions that are there already, linked both ways. The dead and the missing are left in peace.
+- **NPCs opens as a wall of faces**, with search, filters for species, fate, disposition and more, and favourites.
+- **Each person has a page to play from**: the first words on top, then voice, habit, look and wish, the secret under a seal, who they know, your notes, and a button to add them to tonight.
+- **Fill the gaps** completes an entry you wrote before. What it says already stays.
+- 100 portraits to choose from, 54 of them new, or your own picture. A chosen portrait shows wherever the entry had a picture before, also on handouts, with the name of the painter.
+- 48 tables of names, callings and traits came to Prep, all written for Grimoire. A table of your own with the same name takes the place of one of these.
+- Printing a person leaves out the secret and the private notes.
+- Changed places: the name tables of NPCs are under Tables in that chapter. Tags, Pin and Duplicate are on the page of the person, and no longer in the list. The full entry with its history is one click further.
+
 ## 0.11.0 · The evening
 
 Before you update, export a full pack in Vault. Nothing about how your data is stored has changed. Sessions you wrote in older versions open in the new pages, and what you write there still opens in 0.10.0.

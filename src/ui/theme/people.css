@@ -1,0 +1,195 @@
+/* The NPCs chapter: the wall of faces, the page of one person, and the table where somebody new is made up. */
+main:has(.people:is([data-view=meet],[data-view=person])) .folio-head{min-height:7rem;padding-block:.8rem}
+main:has(.people:is([data-view=meet],[data-view=person])) .folio-head h1{font-size:2.2rem}
+main:has(.people:is([data-view=meet],[data-view=person])) .folio-head .lede{display:none}
+.people{min-width:0}
+.people>.tabs{align-items:center;margin-bottom:1.1rem}
+.people .makers{margin-left:auto;padding-block:.25rem}
+.people .makers button{min-height:var(--target);font:400 var(--step0)/1.2 var(--body);color:var(--ink)}
+.people .badge{color:var(--veil-ink);background:rgb(5 15 21/.74);border-color:#e3b56580}
+
+/* The wall. The cards are those of the bestiary. */
+.wall-top{margin-bottom:.4rem}
+.people .index-head{min-height:var(--target);margin-bottom:.4rem}
+.people .count{font-style:italic;color:var(--muted)}
+.person .face img{object-position:50% 22%}
+.person .badges{position:absolute;z-index:1;top:.6rem;left:.6rem;right:3.8rem;display:flex;flex-direction:column;align-items:start;gap:.3rem}
+.person .badges .badge{font-size:.85rem}
+.person .beast-words{padding-right:.8rem}
+.person .beast-words .about{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#more-people{justify-content:center;margin-top:1.4rem}
+.faceless{position:relative;display:grid;place-items:center;width:100%;height:100%;color:var(--veil-gold);background:radial-gradient(circle at 50% 34%,#24505c,#0b1d26 72%)}
+.faceless .icon{grid-area:1/1;width:62%;height:auto;aspect-ratio:1;opacity:.28;stroke-width:.7}
+.faceless b{grid-area:1/1;font:var(--headline-weight) 4.4rem/1 var(--headline)}
+.face .faceless{padding-bottom:22%}
+
+/* The portrait in its frame */
+.sitter{min-width:0}
+.sitter .plate{aspect-ratio:4/5;background:#07131a;border-radius:3px;box-shadow:0 0 0 1px var(--plate-edge),0 0 0 5px var(--leaf),0 0 0 6px var(--rule),0 .8rem 2rem var(--shade);margin:6px}
+.sitter .plate img{object-position:50% 30%}
+.sitter .credit{margin:.7rem 6px 0;min-height:1.3em}
+.face-tools{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 6px 0}
+.face-tools>button:not(.lock){flex:1 1 auto}
+.lock,.die{color:var(--muted)}
+.lock[aria-pressed=true]{color:var(--accent);background:var(--glow);box-shadow:none;border-color:var(--accent)}
+
+/* Meeting somebody */
+.meet{display:grid;grid-template-columns:19rem minmax(0,1fr);gap:1.1rem 2.2rem;align-items:start}
+.meet>*{grid-column:2}
+.meet>.sitter{grid-column:1;grid-row:1/span 7;position:sticky;top:calc(var(--bar) + var(--ornament-height) + .8rem)}
+.meet>.filling{padding:.6rem 1rem;border-inline-start:3px solid var(--accent);background:var(--glow)}
+.meet-bar{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}
+.meet-bar .where{flex:0 1 14rem}
+.meet-bar .hint{flex:1 1 14rem;color:var(--muted);line-height:1.35}
+.meet-bar .step{min-width:var(--target);padding:0}
+.meet .die:hover .icon{rotate:20deg}
+.meet .icon{transition:rotate var(--fade)}
+.trait{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.3rem}
+.trait .tools{display:flex}
+.trait .tools button{min-width:var(--target);padding:0;border-color:transparent;background:none}
+.trait .tools button:hover{color:var(--accent);background:var(--glow)}
+.trait .tools .lock[aria-pressed=true]{background:var(--glow)}
+.trait .tools .lock[aria-pressed=false] .icon{opacity:.6}
+.trait textarea{min-height:var(--target);height:auto;field-sizing:content;resize:none;line-height:1.4}
+.trait.big input{font:var(--headline-weight) var(--step2)/1.2 var(--display);color:var(--title);min-height:3.4rem}
+.trait.big .tools button{min-height:3.4rem}
+.who-line{display:grid;gap:.9rem}
+.short-traits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));gap:.9rem 1.2rem}
+.traits{display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}
+.traits .trait:has([data-person=secret]) label>span{color:var(--accent)}
+.bonds ul{align-items:start;list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem 1.6rem}
+.bonds .actions{margin-top:.6rem}
+.known-ties{white-space:pre-line;color:var(--muted);margin-bottom:.6rem}
+.keep-bar{position:sticky;z-index:4;bottom:var(--bar-height,3rem);display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.4rem;padding:.7rem 0;background:linear-gradient(transparent,var(--paper) .7rem)}
+.keep-bar .error{flex:1 1 12rem}
+.keep-bar .on-phone{display:none}
+.keep-bar .primary:first-of-type{min-width:9rem}
+
+#shell .meet :is(button,input,select,textarea){scroll-margin-bottom:calc(var(--bar-height,4rem) + var(--dock) + 6.5rem)}
+.keep-bar .error{color:var(--title);border-inline-start:3px solid var(--title);padding:.4rem .8rem}
+body:has(.keep-bar) #notice:not(:empty){bottom:calc(var(--dock) + var(--bar-height,4rem) + 5.2rem)}
+.meet .die:disabled{opacity:.35}
+
+/* One person */
+.person-page{display:grid;grid-template-columns:20rem minmax(0,1fr);gap:1.2rem 2.6rem;align-items:start}
+.page-top{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
+.page-top .star{min-width:var(--target);padding:0}
+.page-top .star[aria-pressed=true]{box-shadow:none;border-color:var(--accent)}
+.star[aria-pressed=true] .icon{fill:currentColor}
+.page-top button:disabled{opacity:1;color:var(--muted);border-style:dashed}
+.person-page>.sitter{position:sticky;top:calc(var(--bar) + var(--ornament-height) + .8rem)}
+.standing{display:grid;gap:.5rem;margin:.9rem 6px 0}
+.standing label{grid-template-columns:6.4rem minmax(0,1fr);align-items:center}
+.person-page article{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1rem;max-width:62rem}
+.person-page article>header h2{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1;letter-spacing:-.015em;color:var(--title);overflow-wrap:anywhere}
+.person-page h2:focus{outline:none}
+.person-page .kind{margin-top:.3rem;font:italic 400 var(--step1)/1.3 var(--display);color:var(--muted)}
+.person-page header .badge{margin-top:.4rem;color:var(--gold);background:none}
+.first-words{margin:0;padding:.2rem 0 .2rem 1.2rem;border-inline-start:3px solid var(--accent);font:italic 400 1.5rem/1.35 var(--display);color:var(--ink)}
+.play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 2.2rem}
+.play:empty{display:none}
+.said h3{color:var(--heading);font-size:var(--step1);margin-bottom:.15rem}
+.said .writing{overflow-wrap:anywhere}
+.said>.actions{margin-top:.5rem}
+.sealed{display:flex;gap:1.1rem;align-items:center;padding:1rem 1.2rem;border:1px solid var(--rule);background:var(--panel)}
+.sealed .seal{flex:none;width:4rem}
+.tie-lines{list-style:none;padding:0;display:grid;gap:.35rem}
+.tie-lines li{padding-left:1.1rem;border-left:1px solid var(--rule)}
+/* A name in a sentence reads as a link, with room around it for a finger. */
+.person-page .writing button,.tie-lines button{display:inline;min-height:0;padding:.55rem 0;border:0;background:none;box-shadow:none;font:inherit;color:var(--accent);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px;text-align:start;white-space:normal}
+.person-page .writing button:hover,.tie-lines button:hover{color:var(--ink)}
+.named-in{margin-top:.7rem;color:var(--muted)}
+.notes form{display:flex;align-items:end;gap:.6rem}
+.notes form label{flex:1}
+.notes textarea{min-height:var(--target);field-sizing:content}
+.notes ul{list-style:none;padding:0;margin-top:.6rem}
+.notes li{padding:.55rem 0;border-bottom:1px solid var(--line)}
+.page-end{padding-top:1rem;border-top:1px solid var(--line)}
+
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+.page-end [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+
+/* Choosing a portrait */
+#faces .split>button{white-space:nowrap;flex:none}
+#faces{width:min(64rem,96vw)}
+#faces .toolbar{margin-block:.8rem;align-items:end}
+#faces .toolbar label{flex:0 1 14rem}
+#faces .file-button{flex:0 0 auto;min-height:var(--target);border:1px solid var(--rule);padding-inline:1rem}
+#faces h3{margin:1rem 0 .5rem}
+.faces{list-style:none;padding:3px;display:grid;grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr));gap:.6rem}
+.faces button{width:100%;padding:0;aspect-ratio:4/5;overflow:hidden;border:0;box-shadow:0 0 0 1px var(--plate-edge);background:#07131a}
+.faces button:hover{box-shadow:0 0 0 3px var(--accent)}
+.faces button[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)}
+.faces img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+
+@media(max-width:75rem){
+ .traits,.bonds ul{grid-template-columns:minmax(0,1fr)}
+ .meet{grid-template-columns:15rem minmax(0,1fr);gap:1rem 1.5rem}
+ .person-page{grid-template-columns:15rem minmax(0,1fr);column-gap:1.7rem}
+ .standing label{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:51rem){
+ main:has(.people:is([data-view=meet],[data-view=person])) .folio-head{display:none}
+ .people>.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--pad)*-1);padding-inline:calc(var(--pad) - .6rem) var(--pad)}
+ .people>.tabs>button{flex:none;font-size:1.05rem;padding-inline:.6rem}
+ .people .makers{flex:none}
+ .people .makers button{min-width:var(--target)}
+ .people .makers button>span{display:none}
+ .people .makers button{min-height:var(--target);padding-inline:.6rem;white-space:nowrap;font-size:var(--step-1)}
+ .people .filters{position:relative;gap:.6rem}
+ .people .filters .find{margin-right:8.2rem}
+ .people .filters summary{position:absolute;right:0;top:0;width:7.6rem;height:3rem;justify-content:center;padding:0;border:1px solid var(--rule);color:var(--ink)}
+ .people .filters details[open] .choices{grid-template-columns:1fr 1fr}
+ .people .keys{display:none}
+ .meet,.person-page{grid-template-columns:minmax(0,1fr);gap:.9rem}
+ .meet>*{grid-column:1}
+ .meet>.sitter{grid-row:auto}
+ .meet>.sitter,.person-page>.sitter{position:static}
+ .meet-bar .where{flex:1 1 100%}
+ .meet-bar .roll-all{flex:1}
+ .meet-bar .hint{flex:1 1 100%}
+ .meet>.sitter{display:grid;grid-template-columns:minmax(0,10.5rem) minmax(0,1fr);gap:.4rem .8rem;align-items:end}
+ .meet .face-tools{flex-direction:column;margin:0 0 6px}
+ .meet .face-tools>button{width:100%;flex:none}
+ .meet .sitter .credit{font-size:.78rem}
+ .short-traits{grid-template-columns:minmax(0,1fr);gap:.6rem}
+ .trait.short label{grid-template-columns:6rem minmax(0,1fr);align-items:center}
+ .trait.big input{font-size:1.45rem}
+ .keep-bar{bottom:calc(var(--dock) + var(--bar-height,3rem));flex-wrap:nowrap;margin-inline:calc(var(--pad)*-1);padding:.6rem var(--pad);background:var(--leaf);border-top:1px solid var(--seam)}
+ .keep-bar .error:empty{display:none}
+ .keep-bar:has(.error:not(:empty)){flex-wrap:wrap}
+ .keep-bar .primary:first-of-type{min-width:0;flex:1 1 auto}
+ .keep-bar button{padding-inline:.7rem}
+ .keep-bar .on-phone{display:inline-flex;flex:none;min-width:var(--target);padding:0;color:var(--gold)}
+ /* The name and the first words come before the portrait. */
+ .person-page article{display:contents}
+ .person-page article>*{order:3;min-width:0}
+ .person-page article>header,.person-page .first-words{order:1}
+ .person-page>.sitter{order:2}
+ .person-page>.sitter .plate{max-height:21rem;aspect-ratio:auto;height:21rem}
+ .person-page>.sitter .plate img{object-position:50% 20%}
+ .standing{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .standing select{padding-left:.5rem;font-size:var(--step-1)}
+ .play{grid-template-columns:minmax(0,1fr);gap:.9rem}
+ .first-words{font-size:1.3rem}
+ .sealed{align-items:start;padding:.8rem}
+ .sealed .seal{width:3rem}
+ .page-top .actions{gap:.4rem}
+ .page-top .actions button{padding-inline:.65rem;font-size:var(--step-1)}
+ .faces{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #faces{padding-inline:1.1rem}
+ #faces .split{flex-wrap:nowrap;align-items:start}
+ #faces .toolbar label{flex:1 1 100%}
+ .notes form{flex-wrap:wrap}
+ .notes form label{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){.meet .die:hover .icon{rotate:none}}
+[data-motion=off] .meet .die:hover .icon{rotate:none}
+.chosen-face .plate{width:min(100%,15rem);aspect-ratio:4/5}
+
+/* A phone with very large letters */
+@media(max-width:20rem){
+ .people>.tabs{flex-wrap:wrap}
+ .keep-bar{position:static;flex-wrap:wrap}
+ .meet>.sitter,.standing,#faces .faces{grid-template-columns:minmax(0,1fr)}
+}
