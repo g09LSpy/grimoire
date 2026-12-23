@@ -1,6 +1,6 @@
 # State of Grimoire, foundation phase
 
-What works, how it was checked, and what is still open. This branch is version 0.8.0. It is not released.
+What works, how it was checked, and what is still open. This describes version 0.8.0.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -39,7 +39,7 @@ Ordered by how much it can hurt.
 1. For the next version, set it in package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock and src/core/version.ts. `npm test` fails while they differ.
 2. Run the tests on Node 24, then `npm run build` and the browser tests.
 3. Try the Windows package with a copy of a real vault: upgrade, data folder, unplugged folder, restore. Try the Android package on a device.
-4. The owner approves the merge. **Merging publishes:** a successful build of main puts a version that does not exist yet online as a preview, and installed copies offer it as an update.
+4. The owner approves the merge. **Merging publishes:** a successful build of main puts a version that does not exist yet online as a preview, and a Windows copy offers it when you check for updates in Vault, or at the start if you turned that on.
 
 ## Storage and recovery
 

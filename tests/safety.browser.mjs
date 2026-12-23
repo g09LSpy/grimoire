@@ -267,6 +267,17 @@ const steps={
       assert.equal(await question().count(),0)
       await dialog().waitFor({state:'hidden'})
     }
+    // Nothing can be typed into a form that is being stored. When the save fails, everything is still there.
+    await p.locator('[data-action=new][data-id=Notes]').first().click()
+    await p.locator('#title').fill('Unstored')
+    await p.evaluate(()=>{const real=IDBDatabase.prototype.transaction;window.repair=()=>{IDBDatabase.prototype.transaction=real}
+      IDBDatabase.prototype.transaction=()=>{throw Error('disk full')}})
+    assert.ok(await p.evaluate(()=>{document.querySelector('#modal form').requestSubmit();return document.querySelector('#modal form').inert}))
+    await p.locator('#error').filter({hasText:'disk full'}).waitFor()
+    await p.locator('#body').fill('Typed after the failure')
+    await p.evaluate(()=>window.repair())
+    await saveForm()
+    assert.equal((await records()).find(r=>r.title==='Unstored').body,'Typed after the failure')
     assert.equal((await records()).filter(r=>r.title.startsWith('Quick ')).length,12)
   },
 

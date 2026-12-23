@@ -108,8 +108,15 @@ export function modal(title:string,html:string,save?:()=>void|Promise<void>,labe
   box.querySelector('form')!.onsubmit=async ev=>{
     ev.preventDefault()
     if(!save||state.busy)return
+    const form=ev.target as HTMLFormElement,focused=document.activeElement as HTMLElement|null
     state.busy=true
-    try{await save()}catch(err){error(err)}finally{state.busy=false}
+    // The values are read now. Anything typed from here on would vanish when the form closes.
+    form.inert=true
+    try{await save()}catch(err){error(err)}finally{
+      state.busy=false
+      form.inert=false
+      if(form.contains(focused)&&box.open)focused!.focus()
+    }
   }
   box.showModal()
   box.scrollTop=0
