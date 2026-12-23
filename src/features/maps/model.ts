@@ -104,6 +104,26 @@ export function migrateChart(input:unknown):Chart{
 export const serializeChart=(chart:Chart)=>JSON.stringify(migrateChart(chart))
 export const deserializeChart=(json:string)=>migrateChart(JSON.parse(json))
 
+/** Pictures of old workbench maps as PNG data, by attachment. The app fills this before Maps opens. */
+export const backgrounds=new Map<string,string>()
+
+/** The chart with a picture under everything drawn on it, locked and private like every other old mark. */
+export function underlay(chart:Chart,image:string):Chart{
+  const picture={id:'legacy-picture',name:'Old background',locked:true}
+  // Marks without a layer would fall below the picture, so they get one.
+  // The layers may still be there from a picture that was removed by hand.
+  const sheets=(chart.sheets??[]).filter(l=>l.id!==picture.id),loose=chart.shapes.some(s=>s.layer===undefined)
+  const drawing=(loose||!sheets.length)&&!sheets.some(l=>l.id==='legacy-drawing')?[{id:'legacy-drawing',name:'Drawing'}]:[]
+  const shape:Shape={
+    id:'legacy-background',kind:'custom',layer:picture.id,points:[[chart.cols/2,chart.rows/2]],
+    image,imageWidth:chart.cols,imageHeight:chart.rows,dm:true
+  }
+  return migrateChart({
+    ...chart,sheets:[picture,...drawing,...sheets],
+    shapes:[shape,...chart.shapes.map(s=>s.layer===undefined?{...s,layer:'legacy-drawing'}:s)]
+  })
+}
+
 export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
   if(row.fields.chart!==undefined){
     const chart=migrateChart(row.fields.chart)
@@ -124,7 +144,9 @@ export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
       const kind=kinds.includes(name)?name:'pin'
       return {id:'legacy-'+i,kind,points:pts.map(([x,y]:Point)=>[x/64,y/64]),label:String(label||mode),size:(Number(size)||64)/64,dm:true}
     })
-    return chartOf({...row,fields:{chart:{...chart,cols:f.cols,rows:f.rows,shapes}}},[])
+    const drawn=chartOf({...row,fields:{chart:{...chart,cols:f.cols,rows:f.rows,shapes}}},[])
+    const picture=row.imageId&&backgrounds.get(row.imageId)
+    return picture?underlay(drawn,picture):drawn
   }
   return chart
 }

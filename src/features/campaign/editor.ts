@@ -9,6 +9,10 @@ import {mountChapter} from './chapters.ts'
 
 export {editExtras,bindExtras,readExtras} from './extras.ts'
 export {showExtras} from './view.ts'
+export {addUnderlay,loadBackgrounds,missesPicture} from './map-picture.ts'
+export {openHandout} from './handout.ts'
+export {statusBadge,statusOf,statusSelect,statusesIn,withStatus} from './status.ts'
+export {bindLedger,ledgerView,loadGoods} from './ledger.ts'
 
 // A copy starts unplayed: no fight state, pin or completion.
 export function duplicate(source:Row){
