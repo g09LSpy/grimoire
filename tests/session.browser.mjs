@@ -299,6 +299,18 @@ async function careful(){
   await eve('undo')
   await p.waitForFunction(n=>document.querySelectorAll('.secrets textarea').length===n,have.length+3)
   assert.deepEqual((await secrets()).slice(have.length),['two','three','four'])
+  // Two lines that say the same for a moment stay two lines.
+  const last=secret(have.length+2)
+  await last.fill('two')
+  await saved()
+  await p.waitForTimeout(900)
+  await last.press('End')
+  await last.pressSequentially(' again')
+  await saved()
+  await p.waitForTimeout(900)
+  await p.reload()
+  await p.locator('.titles').waitFor()
+  assert.deepEqual((await secrets()).slice(have.length),['two','three','two again'])
   // Not sent yet, and still there after another page and a reload.
   await p.locator('form[data-form=secret] textarea').pressSequentially('half a sec')
   await go('Campaign')
@@ -307,15 +319,17 @@ async function careful(){
   await p.reload()
   await p.locator('.titles').waitFor()
   assert.equal(await p.locator('form[data-form=secret] textarea').inputValue(),'half a sec')
-  await p.locator('form[data-form=secret] textarea').fill('')
   // Another session, and Back.
   await p.locator('[data-pick=session]').focus()
   await p.locator('[data-pick=session]').selectOption({label:'Session 6: The empty grave · Finished'})
   await both('Session 6: The empty grave')
+  assert.equal(await p.locator('form[data-form] textarea').evaluateAll(list=>list.map(x=>x.value).join('')),'','words for one session do not stand in another')
   assert.equal(await p.evaluate(()=>document.activeElement.dataset.pick),'session')
   await p.goBack()
   await both(title)
   assert.equal(await p.evaluate(()=>document.body.dataset.tab),'sessions')
+  assert.equal(await p.locator('form[data-form=secret] textarea').inputValue(),'half a sec')
+  await p.locator('form[data-form=secret] textarea').fill('')
   // Words of a window that may not save are offered again.
   const first=p,second=await context.newPage()
   second.setDefaultTimeout(8000)
@@ -334,6 +348,20 @@ async function careful(){
   await second.locator('.titles').waitFor()
   assert.equal(await second.locator('.recovered').count(),0)
   await second.close()
+}
+
+/** Two tasks ticked faster than one save. */
+async function ticks(){
+  await p.evaluate(()=>localStorage.clear())
+  await restore([entry('Campaign','The Salt Road'),entry('Prep','Buy candles'),entry('Prep','Draw the map')])
+  await go('Campaign')
+  await p.locator('[data-task]').nth(1).waitFor()
+  await p.evaluate(()=>{for(const box of [...document.querySelectorAll('[data-task]')].slice(0,2))box.click()})
+  await p.waitForFunction(()=>document.querySelectorAll('[data-task]:checked').length===2)
+  await p.waitForTimeout(500)
+  await p.reload()
+  await p.locator('[data-task]').nth(1).waitFor()
+  assert.equal(await p.locator('[data-task]:checked').count(),2)
 }
 
 async function speed(){
@@ -382,7 +410,7 @@ try{
     await context.close()
     console.log(where+' passed')
   }
-  if(!only||only==='speed'){await open(false);await speed()}
+  if(!only||only==='speed'){await open(false);await ticks();await speed()}
   assert.deepEqual(errors,[])
 }catch(err){
   await p.screenshot({path:output+'/session-failed.png'}).catch(()=>{})

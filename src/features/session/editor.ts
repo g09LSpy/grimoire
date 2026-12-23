@@ -19,21 +19,13 @@ import {readiness} from './prepare-view.ts'
 import {tonightView} from './tonight-view.ts'
 
 // Where the DM was, for as long as the app runs.
+const unsaved='Not saved yet. '
 const place={vault:'',id:'',view:'prepare' as View,table:'',/** The page was changed by its own button, so the keyboard goes along. */ focus:false}
 const reason=(err:unknown)=>err instanceof Error?err.message:String(err)
 
 const lists:Record<string,P.Lines>={secret:'Secrets and clues',event:'Events'}
 // Lines of both lists, by a name of their own. An index would point at the neighbour as soon as a line is gone.
 type Named={list:P.Lines,ref:P.Ref}
-function write(row:Row,name:string,text:string,named:Map<string,Named>):Row{
-  if(name==='*body')return P.setBody(row,text)
-  if(name==='*title')return !text.trim()||row.title===text.trim()?row:P.record(row,{},{title:P.oneLine(text)},undefined,{small:false})
-  const [kind,key]=name.split('|')
-  if(key===undefined)return P.setField(row,name,text)
-  const line=named.get(key)
-  // A line that was emptied is still there until the DM leaves it.
-  return !text.trim()?row:line?P.putLine(row,line.list,line.ref,{text}):P.addLines(row,lists[kind],[text])
-}
 /** The session a visit to the Sessions tab opens. */
 function chosen(ctx:Context):Row|undefined{
   const {records}=ctx,find=(id?:string)=>records.find(r=>r.id===id&&r.kind==='Sessions')
@@ -48,6 +40,9 @@ function chosen(ctx:Context):Row|undefined{
 const mounted=new WeakMap<HTMLElement,()=>void>()
 export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sessions'){
   mounted.get(root)?.()
+  // Fields of the session before would hand their words to this one.
+  root.replaceChildren()
+  let alive=true
   const row=where==='Campaign'?P.tonight(ctx.records):chosen(ctx)
   root.className='evening'
   root.dataset.stage=row?P.stageOf(row):'none'
@@ -59,18 +54,44 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
   const rows=()=>desk?.rows()??ctx.records
   const named=new Map<string,Named>()
   let names=0
-  function tokens(list:P.Lines):string[]{
-    const seen=new Map<string,number>(),used=new Set<string>(),r=rows().find(x=>x.id===id)
+  // Names of lines that were removed.
+  const over=new Set<string>()
+  function tokens(list:P.Lines,r=rows().find(x=>x.id===id)):string[]{
+    const seen=new Map<string,number>(),used=new Set<string>(over)
     return !r?[]:P.linesOf(r,list).map(line=>{
       const nth=seen.get(line.raw)??0
       seen.set(line.raw,nth+1)
-      const fits=(all:boolean)=>[...named].find(([key,n])=>n.list===list&&!used.has(key)&&(all?n.ref.raws.includes(line.raw):n.ref.raws[0]===line.raw))?.[0]
-      const key=fits(false)??fits(true)??'n'+names++
+      const free=[...named].filter(([key,n])=>n.list===list&&!used.has(key)),now=free.filter(([,n])=>n.ref.raws[0]===line.raw)
+      const key=(now.find(([,n])=>n.ref.nth===nth)??now[0]??free.find(([,n])=>n.ref.raws.includes(line.raw)))?.[0]??'n'+names++
       if(named.has(key))named.get(key)!.ref.nth=nth
       else named.set(key,{list,ref:{raws:[line.raw],nth}})
       used.add(key)
       return key
     })
+  }
+  /** Lines can come to say the same while they are typed in. Their places tell them apart. */
+  function follow(list:P.Lines,order:string[],r:Row){
+    const seen=new Map<string,number>()
+    P.linesOf(r,list).forEach(({raw},i)=>{
+      const nth=seen.get(raw)??0,ref=named.get(order[i])?.ref
+      seen.set(raw,nth+1)
+      if(!ref)return
+      if(ref.raws[0]!==raw)ref.raws=[raw,...ref.raws].slice(0,20)
+      ref.nth=nth
+    })
+  }
+  function touch(row:Row,key:string,patch:{text?:string,told?:boolean}):Row{
+    const {list,ref}=named.get(key)!,order=tokens(list,row),next=P.putLine(row,list,ref,patch)
+    if(order.includes(key))follow(list,order,next)
+    return next
+  }
+  function write(row:Row,name:string,text:string):Row{
+    if(name==='*body')return P.setBody(row,text)
+    if(name==='*title')return !text.trim()||row.title===text.trim()?row:P.record(row,{},{title:P.oneLine(text)},undefined,{small:false})
+    const [kind,key]=name.split('|')
+    if(key===undefined)return P.setField(row,name,text)
+    // A line that was emptied is still there until the DM leaves it.
+    return !text.trim()?row:named.has(key)?touch(row,key,{text}):P.addLines(row,lists[kind],[text])
   }
   const scene=():Scene=>({row:rows().find(r=>r.id===id)!,rows:rows(),heroes,typed:name=>desk?.typed(name),tokens,lost,
     tables:[...tableLibrary(rows()).sources,...rules],table:place.table||'',rolled,goods})
@@ -100,7 +121,7 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
   }
   let pressed=false,late=false
   function draw(){
-    if(!root.isConnected||!row)return
+    if(!alive||!root.isConnected||!row)return
     // A button may not move away between the press and the click.
     if(pressed){late=true;return}
     late=false
@@ -121,15 +142,16 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
   function status(text=saving){
     saving=text
     const at=root.querySelector('.saving')
-    if(!at)return
-    at.querySelector('span')!.textContent=undo?undo.text:text
+    if(!alive||!at)return
+    at.querySelector('span')!.textContent=!undo?text:text.startsWith(unsaved)?undo.text+' '+text:undo.text
     // The button stays the same one. Leaving a field may not take it away under the mouse.
     const old=at.querySelector('button')
     if(!undo)old?.remove()
     else if(!old)at.insertAdjacentHTML('beforeend','<button type="button" class="quiet" data-eve="undo" data-key="">Put it back</button>')
   }
   const told=(state:'waiting'|'saved'|'failed',text='')=>{
-    status(state==='waiting'?'Saving…':state==='saved'?'Saved':'Not saved yet. '+text)
+    status(state==='waiting'?'Saving…':state==='saved'?'Saved':unsaved+text)
+    if(!alive)return
     const ready=root.querySelector('.ready')
     if(state==='saved'&&ready&&!root.querySelector('.ready :focus'))ready.innerHTML=readiness(scene())
     // The list of all sessions below shows the title too.
@@ -141,6 +163,8 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
   async function save(changes:Change[],added?:Row[],back?:typeof undo){
     // A way back that failed is still there to be tried again.
     await desk!.save(changes,added)
+    // Another session stands here by now, and only has to hear of it.
+    if(!alive){live.refresh?.();return}
     undo=back
     draw()
   }
@@ -173,12 +197,13 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
     ctx.go('Sessions')
   }
   /** Another session in the same place, without drawing the rest of the app. */
+  let choice=0
   async function choose(next:string,view?:View,returned=false){
     const r=rows().find(x=>x.id===next)
     if(!r)return
-    const held=document.activeElement?.matches('[data-pick="session"]')
+    const mine=++choice,held=document.activeElement?.matches('[data-pick="session"]')
     await desk?.close()
-    if(!root.isConnected)return
+    if(!alive||!root.isConnected||mine!==choice)return
     ctx.records=rows()
     ctx.focus=next+(view?'|'+view:'')
     if(!returned)place.focus=!held
@@ -232,16 +257,25 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
         // What the line says when it goes, words typed a moment ago included.
         let gone:P.Line|undefined
         const words=(P.find(scene().row,list,line.ref)?.text??'').slice(0,60)
-        await save([own(r=>{gone=P.find(r,list,line.ref);return gone?P.cutLine(r,list,gone):r})],undefined,
-          {text:'“'+words+'” was removed.',change:own(r=>gone?P.pasteLine(r,list,gone):r)})
+        await save([own(r=>{
+          const order=tokens(list,r)
+          gone=P.find(r,list,line.ref)
+          if(!gone)return r
+          const next=P.cutLine(r,list,gone)
+          follow(list,order.filter(x=>x!==key),next)
+          over.add(key)
+          return next
+        })],undefined,{text:'“'+words+'” was removed.',change:own(r=>gone?P.pasteLine(r,list,gone):r)}).catch(err=>{over.delete(key);throw err})
         break
       }
       case 'words-use':case 'words-drop':{
         const x=lost[Number(key)]
         if(!x)break
         if(op==='words-use'){
-          const [kind,line]=x.name.split('|'),ref={raws:x.raws??[],nth:0}
-          await desk!.save([own(r=>line===undefined?write(r,kind,x.text,named):P.putLine(r,lists[kind],ref,{text:x.text}))])
+          const [kind,line]=x.name.split('|'),ref={raws:x.raws??[],nth:0},was=scene().row
+          const before=kind==='*body'?was.body:kind==='*title'?was.title:P.field(was,kind)
+          await save([own(r=>line===undefined?write(r,kind,x.text):P.putLine(r,lists[kind],ref,{text:x.text}))],undefined,
+            line===undefined?{text:'The words are in.',field:kind,change:own(r=>write(r,kind,before))}:undefined)
         }
         lost=lost.filter(y=>y!==x)
         desk!.lose(lost)
@@ -275,19 +309,21 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
     }
   }
   function submit(form:HTMLFormElement){
-    const input=form.querySelector<HTMLInputElement>('input,textarea')!,text=input.value.trim()
+    const input=form.querySelector<HTMLInputElement>('input,textarea')!,typed=input.value,text=typed.trim()
     if(!text)return
     input.value=''
-    keepDraft(draftKey(input),'')
     const lines=text.split(/\r?\n/).map(P.oneLine).filter(Boolean)
     const work=()=>form.dataset.form==='jot'?save([own(r=>P.jot(r,text))]):
       form.dataset.form==='secret'?save([own(r=>P.addLines(r,'Secrets and clues',lines))]):
       form.dataset.form==='event'?save([own(r=>P.addLines(r,'Events',lines))]):add(form.dataset.key as P.Group,text)
     const key=formKey(form),draft=draftKey(form)
-    guard(()=>work().catch(err=>{
-      // Nothing that was typed may get lost.
+    guard(()=>work().then(()=>{if(draftOf(draft)===typed)keepDraft(draft,'')},err=>{
+      // Nothing that was typed may get lost, also when the next line has begun.
       const now=key&&root.querySelector<HTMLInputElement>(key+' :is(input,textarea)')
-      if(now&&!now.value){now.value=text;keepDraft(draft,text)}
+      if(alive&&now){
+        now.value=now.value?text+(now.tagName==='TEXTAREA'?'\n':' / ')+now.value:text
+        keepDraft(draft,now.value)
+      }
       throw err
     }))
   }
@@ -349,7 +385,7 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
     }
     if(!tick)return
     const on=el.checked,change:Change=tick==='scene'?{id:key,change:r=>revise(r,{fields:{...r.fields,done:on}})}:
-      tick==='here'?own(r=>P.setAbsent(r,key,!on)):own(r=>P.putLine(r,'Secrets and clues',named.get(key)!.ref,{told:on}))
+      tick==='here'?own(r=>P.setAbsent(r,key,!on)):own(r=>touch(r,key,{told:on}))
     guard(()=>save([change]).catch(err=>{if(el.isConnected)el.checked=!on;throw err}))
   }
   root.onpointerdown=()=>{pressed=true}
@@ -359,13 +395,20 @@ export function mountEvening(root:HTMLElement,ctx:Context,where:'Campaign'|'Sess
     pressed=false
     if(late)setTimeout(()=>{if(late)draw()})
   }
-  const stop=()=>{for(const type of ['pointerup','pointercancel'])document.removeEventListener(type,released)}
+  const stop=()=>{alive=false;for(const type of ['pointerup','pointercancel'])document.removeEventListener(type,released)}
   mounted.set(root,stop)
   for(const type of ['pointerup','pointercancel'])document.addEventListener(type,released)
 
-  lost=lostWords(id)
-  desk=openDesk(id,ctx.records,(r,name,text)=>write(r,name,text,named),told,name=>named.get(name.split('|')[1])?.ref.raws)
+  // A window can close between a save and the word that it went well.
+  const here=(x:Lost)=>{
+    const [kind,line]=x.name.split('|')
+    return line!==undefined?P.linesOf(row,lists[kind]).some(l=>l.text===P.oneLine(x.text)):x.text===(kind==='*body'?row.body:kind==='*title'?row.title:P.field(row,kind))
+  }
+  const stored=lostWords(id)
+  lost=stored.filter(x=>!here(x))
+  desk=openDesk(id,ctx.records,write,told,name=>named.get(name.split('|')[1])?.ref.raws)
   place.table||=tableLibrary(rows()).sources[0]?.id??''
+  if(lost.length<stored.length)desk.lose(lost)
   draw()
   if(place.focus)root.querySelector<HTMLElement>('.eve-bar')?.focus({preventScroll:true})
   place.focus=false

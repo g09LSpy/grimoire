@@ -63,13 +63,26 @@ function onKey(ev:KeyboardEvent){
   if(!dialog().open&&!unsaved())palette()
 }
 
-function tickTask(box:HTMLInputElement){
-  const r=byId(box.dataset.task!)!
-  box.disabled=true
-  state.busy=true
-  put(revise(r,{fields:{...r.fields,done:box.checked}}),[],{minor:true})
-    .catch(err=>{box.checked=!box.checked;box.disabled=false;error(err)})
-    .finally(()=>{state.busy=false})
+// Ticks wait for one another. The page is drawn again after each, so they are kept by entry and not by box.
+const ticks=new Map<string,boolean>()
+let ticking=false
+async function tickTasks(){
+  if(ticking)return
+  ticking=true
+  try{
+    while(ticks.size){
+      if(state.busy){await new Promise(done=>setTimeout(done,30));continue}
+      const [id,done]=[...ticks][0],r=byId(id)
+      ticks.delete(id)
+      if(!r)continue
+      state.busy=true
+      try{await put(revise(r,{fields:{...r.fields,done}}),[],{minor:true})}catch(err){
+        const box=document.querySelector<HTMLInputElement>(`[data-task="${CSS.escape(id)}"]`)
+        if(box)box.checked=!done
+        error(err)
+      }finally{state.busy=false}
+    }
+  }finally{ticking=false}
 }
 
 function onChange(ev:Event){
@@ -81,8 +94,8 @@ function onChange(ev:Event){
   }
   if(box.id==='auto-check'){localStorage.setItem(autoKey,box.checked?'yes':'no');return}
   if(!box.dataset.task)return
-  if(state.busy)afterSave(()=>{if(box.isConnected)tickTask(box)})
-  else tickTask(box)
+  ticks.set(box.dataset.task,box.checked)
+  tickTasks()
 }
 
 function registerOfflineWorker(){

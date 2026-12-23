@@ -60,6 +60,17 @@ test('a line is found by what it says, and its words are kept when it is gone',(
   // Another device took the line away meanwhile.
   assert.deepEqual(P.secretsOf(P.putLine(session('Session 1',{[name]:'- [ ] b'}),name,ref,{text:'my words'})).map(l=>l.text),['b','my words'])
 })
+test('a heading typed into a line stays one line, and a removed line does not split its neighbour',()=>{
+  const name='Events',value=r=>r.fields.dossier[name]
+  let row=session('Session 1',{[name]:'wolves'})
+  const ref={raws:['wolves'],nth:0}
+  for(const text of ['# wolves','# wolves came','# wolves came by'])row=P.putLine(row,name,ref,{text})
+  assert.equal(value(row),'wolves came by')
+  row=session('Session 1',{[name]:'- a\n  a2\n- b\n- c\n  c2'})
+  const b=P.eventsOf(row)[1]
+  row=P.putLine(P.cutLine(row,name,b),name,{raws:['- a\n  a2'],nth:0},{text:'short'})
+  assert.equal(value(P.pasteLine(row,name,b)),'- short\n- b\n- c\n  c2')
+})
 test('words that were replaced stay in the history',()=>{
   const long='The company opened the grave at midnight and found nothing in it but a rope.'
   let row=P.setField(session('Session 1'),'Strong start',long,when('10:00'))

@@ -80,7 +80,7 @@ export function openDesk(id:string,rows:Row[],write:(row:Row,name:string,text:st
   }
   const hidden=(ev:Event)=>{if(waiting.size&&(document.hidden||ev.type==='pagehide'))flush().catch(()=>{})}
   const unload=(ev:BeforeUnloadEvent)=>{
-    if(!waiting.size)return
+    if(!waiting.size&&!taking.size)return
     keep()
     flush().catch(()=>{})
     if(kept)return
@@ -99,8 +99,10 @@ export function openDesk(id:string,rows:Row[],write:(row:Row,name:string,text:st
       return false
     }
   }
-  const close=async()=>{
-    if(closed)return
+  let closing:Promise<void>|undefined
+  // Whoever asks later waits for the same end.
+  const close=()=>closing??=end()
+  async function end(){
     closed=true
     await flush().catch(()=>{})
     clearTimeout(timer)

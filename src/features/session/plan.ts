@@ -63,11 +63,11 @@ export function nextTitle(rows:Row[]){
 // ---- Secrets and events: one line each, "- [x] ..." once the players know it, "[21:14] ..." when it was noted at the table.
 // People also wrote headings, paragraphs and indented lists here. Only the line that is changed is ever written again.
 export const oneLine=(s:string)=>s.replace(/\s+/g,' ').trim()
-export type Line={text:string,told:boolean,at:string,/** The lines as they stand in the field. */ raw:string,start:number,size:number}
+export type Line={text:string,told:boolean,at:string,/** The lines as they stand in the field. */ raw:string,start:number,size:number,/** How many lines stand above it. */ above:number}
 export type Lines='Secrets and clues'|'Events'
 const mark=/^(\s*(?:[-*•]\s+)?)(?:\[([ xX])\]\s*|\[(\d{1,2}:\d{2})\]\s*)?/
 export function readLines(value:string):Line[]{
-  const all=value.split(/\r?\n/),found:Line[]=[]
+  const all=value.split(/\r?\n/),found:Omit<Line,'above'>[]=[]
   all.forEach((raw,start)=>{
     if(!raw.trim()||/^\s*#{1,6}\s/.test(raw))return
     const last=found.at(-1)
@@ -81,7 +81,7 @@ export function readLines(value:string):Line[]{
     const [whole,,box,at='']=mark.exec(raw)!
     found.push({text:oneLine(raw.slice(whole.length)),told:!!box&&box!==' ',at,raw,start,size:1})
   })
-  return found.filter(l=>l.text)
+  return found.filter(l=>l.text).map((l,above)=>({...l,above}))
 }
 export const linesOf=(r:Row,name:Lines)=>readLines(field(r,name))
 export const secretsOf=(r:Row)=>linesOf(r,'Secrets and clues')
@@ -107,7 +107,16 @@ const splice=(r:Row,name:Lines,start:number,size:number,put:string[],now?:Date,s
 /** Changes the words or the tick of a line. Words for a line that is gone are added at the end, so that they are not lost. */
 export function putLine(r:Row,name:Lines,ref:Ref,patch:{text?:string,told?:boolean}):Row{
   const line=find(r,name,ref)
-  if(!line)return patch.text===undefined?r:addLines(r,name,[patch.text])
+  // A heading or an empty box is no line of the list, and would not be found again.
+  if(patch.text!==undefined)patch={...patch,text:oneLine(patch.text).replace(/^(#{1,6}\s+)+/,'')}
+  if(patch.text!==undefined&&!readLines(patch.text).length)return r
+  if(!line){
+    if(patch.text===undefined)return r
+    const next=addLines(r,name,[patch.text]),all=linesOf(next,name),{raw}=all.at(-1)!
+    ref.raws=[raw,...ref.raws].slice(0,20)
+    ref.nth=all.filter(l=>l.raw===raw).length-1
+    return next
+  }
   if((patch.text===undefined||oneLine(patch.text)===line.text)&&(patch.told??line.told)===line.told)return r
   const first=line.raw.split('\n')[0],[whole,before]=mark.exec(first)!,told=patch.told??line.told
   const start=name==='Events'?whole:(before.trim()?before:before+'- ')+`[${told?'x':' '}] `
@@ -116,8 +125,11 @@ export function putLine(r:Row,name:Lines,ref:Ref,patch:{text?:string,told?:boole
   return splice(r,name,line.start,line.size,next,undefined,patch.text===undefined)
 }
 export const cutLine=(r:Row,name:Lines,line:Line)=>splice(r,name,line.start,line.size,[],undefined,false)
-/** Puts a line back where it was. */
-export const pasteLine=(r:Row,name:Lines,line:Line)=>splice(r,name,line.start,0,line.raw.split('\n'),undefined,false)
+/** Puts a line back where it was, or between the same neighbours if the lines above it are longer or shorter by now. */
+export function pasteLine(r:Row,name:Lines,line:Line):Row{
+  const list=linesOf(r,name),same=list.filter(l=>l.start<line.start).length===line.above&&!list.some(l=>l.start<line.start&&l.start+l.size>line.start)
+  return splice(r,name,same?line.start:list[line.above]?.start??field(r,name).split(/\r?\n/).length,0,line.raw.split('\n'),undefined,false)
+}
 /** New lines go below everything that is there. A pasted "- [x]" is a secret that was told. */
 export function addLines(r:Row,name:Lines,lines:string[],at='',now?:Date):Row{
   const put=lines.flatMap(s=>{const l=readLines(s.trim().replace(/^#{1,6}\s+/,''))[0];return l?[written(name,{...l,at:at||l.at})]:[]})
