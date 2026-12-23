@@ -1,57 +1,35 @@
-// The homebrew and recipe edit form, and the record it produces.
+// The plain form for rules and glossary entries, which are text only. Everything else has the structured editor.
 import {entry,revise,escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
+import {descriptors} from '../../homebrew/schema.ts'
+import {typesOfTab} from './brew-draft.ts'
 import type {Item} from './data.ts'
-import type {Shelf} from './shelf.ts'
-import {btn,fieldsFor,input,label,numeric,select} from './ui.ts'
-import {craftDetails,existingRecipeNote,newRecipe,recipeNote} from './recipes.ts'
+import {btn,input,label,select} from './ui.ts'
 
-export type Editing={x?:Item,recipe:boolean,copy:boolean,original?:Row,fields:Item,note:string,section:string}
+export type TextDraft={title:string,body:string,group:string,original?:Row,derivedFrom?:string}
+export const textDraft=(group='rules'):TextDraft=>({title:'',body:'',group})
+export const editText=(row:Row):TextDraft=>
+  ({title:row.title,body:row.body,group:String(row.fields.group||'rules'),original:row})
+export const copyText=(x:Item):TextDraft=>
+  ({title:x.title+' (copy)',body:x.body,group:x.group||'rules',derivedFrom:x.id})
 
-// What the form starts from: the entry itself, a copy of it, or a fresh recipe for it.
-export function editing(shelf:Shelf,section:string,x?:Item,recipe=false,copy=false):Editing{
-  const editable=x?.custom&&!copy&&(!recipe||shelf.recipes.includes(x))
-  const original=editable?shelf.row(x.id):undefined
-  const base={x,recipe,copy,original,section}
-  if(recipe&&!original)return {...base,...newRecipe(x!,shelf.craftRules)}
-  return {...base,fields:x??{id:'',title:'',body:'',group:''},note:''}
+export function textForm({title,body,group,original}:TextDraft){
+  const groups=[...new Set(['rules','glossary',group])]
+  return '<form class="panel stack"><div class="split"><h3>'+(original?'Edit':'New')+' rule text</h3>'+btn('back','Back')+'</div>'+
+    '<div class="form-grid">'+input('title','Name',title,false,'required maxlength="180"')+
+    select('group','Category',groups.map(k=>[k,label(k)]),group)+
+    '<label class="wide">Text · Markdown<textarea name="body" rows="9">'+e(body)+'</textarea></label></div>'+
+    '<button class="primary">Save homebrew</button></form>'
 }
 
-function keyInput(recipe:boolean,fields:Item,k:string){
-  const value=Array.isArray(fields[k])?fields[k].join(', '):fields[k]??''
-  const num=numeric.includes(k)&&k!=='initiative'
-  const extra=recipe&&numeric.includes(k)?'required':k==='initiative'?'type="number"':''
-  return input(k,label(k),value,num,extra)
+export function textRecord({original,derivedFrom}:TextDraft,val:(name:string)=>string):Row{
+  const title=val('title').trim(),body=val('body'),group=val('group')
+  if(!title)throw Error('Enter a name.')
+  if(original)return revise(original,{title,body,fields:{...original.fields,group}})
+  return entry('Homebrew',title,body,{group,...(derivedFrom?{derivedFrom}:{})})
 }
 
-function categorySelect({groups}:Shelf,{fields,section}:Editing){
-  return select('group','Category',groups.map(k=>[k,label(k)]),fields.group||section||'rules')
-}
-
-export function formView(shelf:Shelf,state:Editing){
-  const {recipe,copy,fields}=state
-  const guidance=recipe?(state.original?existingRecipeNote:recipeNote(state.note))+craftDetails(shelf.craftRules):''
-  return '<form class="panel stack"><div class="split"><h3>'+(recipe?'Crafting recipe':'Homebrew')+'</h3>'+
-    btn('back','Back')+'</div>'+guidance+
-    '<div class="form-grid">'+input('title','Name',fields.title+(copy?' (copy)':''),false,'required maxlength="180"')+
-    (shelf.tab==='Rules'?categorySelect(shelf,state):'')+
-    fieldsFor(shelf.tab,recipe).map(k=>keyInput(recipe,fields,k)).join('')+
-    '<label class="wide">'+(shelf.monster?'Stat block & actions':'Description')+
-    '<textarea name="body" rows="9">'+e(fields.body)+'</textarea></label></div>'+
-    '<button class="primary">'+(recipe?'Save recipe':'Save homebrew')+'</button></form>'
-}
-
-export function formProblem(recipe:boolean,val:(name:string)=>string){
-  if(!val('title').trim())return 'Enter a name.'
-  if(recipe&&(+val('days')<1||+val('progress')>+val('days')))return 'Check total days and progress.'
-}
-
-export function formRecord(shelf:Shelf,{x,recipe,copy,original,fields}:Editing,val:(name:string)=>string):Row{
-  const title=val('title').trim(),body=val('body')
-  const value=(k:string)=>numeric.includes(k)&&val(k)!==''?Number(val(k)):val(k)
-  const data={
-    ...original?.fields,...Object.fromEntries(fieldsFor(shelf.tab,recipe).map(k=>[k,value(k)])),
-    ...(recipe?{item:fields.item}:shelf.tab==='Rules'?{group:val('group')}:{}),...(copy?{derivedFrom:x!.id}:{})
-  }
-  return original?revise(original,{title,body,fields:data}):entry(recipe?'Recipes':shelf.kind,title,body,data)
-}
+/** Rules can hold nine kinds of homebrew, so a new entry starts with the choice. */
+export const typePicker=(tab:string)=>
+  '<section class="panel stack"><div class="split"><h3>What do you want to make?</h3>'+btn('back','Back')+'</div><div class="actions">'+
+  typesOfTab(tab).map(t=>btn('new-type',descriptors[t].label,t)).join('')+btn('new-type','Rule text','text')+'</div></section>'

@@ -26,8 +26,7 @@ export function newRecipe(x:Item,craftRules:Item[]){
   return {fields,note:priced?srdNote:magic?magicNote:ownNote}
 }
 
-export const recipeNote=(note:string)=>'<p>'+note+' Track materials manually. Delivery creates one item.</p>'
-export const existingRecipeNote=recipeNote(ownNote)
+export const recipeNote=(note:string)=>'<p>'+(note||ownNote)+' Track materials manually. Delivery creates one item.</p>'
 
 export const craftDetails=(craftRules:Item[])=>craftRules
   .map(r=>'<details><summary>'+e(r.title)+'</summary><div class="writing">'+markdown(r.body)+'</div></details>').join('')
@@ -36,5 +35,8 @@ export const unfinished=(recipe:Item)=>+recipe.progress<+recipe.days
 
 // The finished item goes to the hero and the recipe remembers who received it.
 export function deliver(hero:Row,item:Item,recipeRow:Row,days:unknown):Row[]{
-  return [stock(hero,item,1,0),revise(recipeRow,{fields:{...recipeRow.fields,finished:hero.id,progress:days}})]
+  const fields:Row['fields']={...recipeRow.fields,finished:hero.id,progress:days}
+  const brew=fields.brew
+  if(brew&&typeof brew==='object')fields.brew={...brew,progress:days}
+  return [stock(hero,item,1,0),revise(recipeRow,{fields})]
 }

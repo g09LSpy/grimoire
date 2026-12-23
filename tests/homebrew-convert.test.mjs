@@ -94,7 +94,8 @@ test('a hand-written 0.7.0 monster keeps every value',()=>{
     immunities:['Fire'],conditionImmunities:['Charmed'],text:'It purrs before it bites. Bite +4, 1d6+2 piercing.'})
   assert.ok(!issues.some(i=>i.level==='error'))
   const next=put(record,lift(record))
-  assert.deepEqual(foe(custom(next)),{id:record.id,name:'Bog Cat',xp:100,hp:22,count:1,actions:next.body})
+  assert.deepEqual(foe(custom(next)),{id:record.id,name:'Bog Cat',xp:100,hp:22,count:1,actions:next.body,
+    ac:13,initiative:-1,size:'Medium'})
   assert.ok(next.body.includes('It purrs before it bites.'))
 })
 test('values that cannot be read are kept word for word and reported, never guessed',()=>{

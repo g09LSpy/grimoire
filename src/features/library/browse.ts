@@ -1,7 +1,7 @@
 // The searchable list: toolbar, filters and one page of results.
 import {escape as e} from '../../core/journal.ts'
 import type {Item} from './data.ts'
-import {matches} from './lists.ts'
+import {textOf} from './catalog.ts'
 import type {Shelf} from './shelf.ts'
 import {btn,input,label,select} from './ui.ts'
 
@@ -17,10 +17,11 @@ export function filterItems(all:Item[],{section,query,filters}:Search,favourites
   const inSection=(x:Item)=>!section||section==='recipes'||x.id.startsWith(section+'/')||x.group===section
   const fromSource=(x:Item)=>!source||(source==='Favourites'?favourites.includes(x.id):
     source==='Recently used'?used.includes(x.id):Boolean(x.custom)===(source==='Homebrew'))
+  const words=query.trim().toLowerCase(),hurts=damage?.toLowerCase()+' damage'
   const hits=all.filter(x=>
-    inSection(x)&&matches(x,query.trim().toLowerCase())&&fromSource(x)&&
+    inSection(x)&&textOf(x).includes(words)&&fromSource(x)&&
     ['cr','type','size','group'].every(k=>!filters[k]||String(x[k])===filters[k])&&
-    (!damage||x.body.toLowerCase().includes(damage.toLowerCase()+' damage'))&&(!ability||x.body.includes(ability)))
+    (!damage||textOf(x).includes(hurts))&&(!ability||x.body.includes(ability)))
   if(source==='Recently used')hits.sort((a,b)=>used.indexOf(a.id)-used.indexOf(b.id))
   return hits
 }
@@ -44,7 +45,7 @@ function header(shelf:Shelf,section:string){
   const {tab,monster,gear}=shelf
   return '<div class="split"><h3>'+e(section?label(section):tab+' library')+'</h3><div class="actions">'+
     btn('new',monster?'New monster':gear?'New item':'New rule')+
-    (gear?btn('category','Recipes','recipes')+btn('packs','Inventory'):'')+btn('clear','Show all')+'</div></div>'
+    (gear?btn('category','Recipes','recipes')+btn('new-type','New recipe','recipe')+btn('packs','Inventory'):'')+btn('clear','Show all')+'</div></div>'
 }
 
 export function browseView(shelf:Shelf,{section,query,filters}:Search){

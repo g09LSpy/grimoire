@@ -1,12 +1,30 @@
+// Library entries in one shape, whether they come from the SRD files or from campaign homebrew.
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {revise} from '../../core/journal.ts'
+import {descriptors,typeOf} from '../../homebrew/schema.ts'
+import {experience} from '../../homebrew/calc.ts'
 
-export const categories=['monsters','equipment','magic-items','spells','conditions','rules','glossary','classes','species','backgrounds','feats','tables']
+export const categories=['monsters','equipment','magic-items','spells','conditions','rules','glossary','classes','subclasses',
+  'species','backgrounds','feats','tables']
 export const tabOf=(k:string)=>k==='monsters'?'Monsters':['equipment','magic-items'].includes(k)?'Gear':'Rules'
 export type Item={title:string,id:string,body:string,group:string,[key:string]:any}
+
+// The SRD prints each subclass at the end of its class.
+const subclassHeading=/^### .+? Subclass: (.+)$/m
+export function subclassesOf(classes:{title:string,body:string}[]){
+  return classes.flatMap(c=>{
+    const heading=subclassHeading.exec(c.body)
+    if(!heading)return []
+    const title=heading[1].trim()
+    return [{id:'subclasses/'+title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),title,parent:c.title,
+      body:c.body.slice(heading.index+heading[0].length).trim(),group:'subclasses'}]
+  })
+}
+
 const parsed=new Map<string,Item[]>()
 export async function category(k:string){
   if(!categories.includes(k))throw Error('Unknown reference category')
+  if(k==='subclasses'&&!parsed.has(k))parsed.set(k,subclassesOf(await category('classes')))
   if(!parsed.has(k)){
     const res=await fetch('/rules/'+k+'.json')
     if(!res.ok)throw Error('Cannot read '+k)
@@ -27,7 +45,8 @@ export function hydrate(r:Item):Item{
   }
   if(k==='magic-items'){
     const line=b.split('\n')[0]
-    const rarity=line.match(/\b(Very Rare|Common|Uncommon|Rare|Legendary|Artifact)\b/g)?.join(', ')
+    // An underscore counts as a letter for \b, and the line ends with one.
+    const rarity=line.replaceAll('_',' ').match(/\b(Very Rare|Common|Uncommon|Rare|Legendary|Artifact)\b/g)?.join(', ')
     return {...r,group:line.slice(1).split(/,| \(/)[0],rarity,attunement:line.match(/Requires Attunement[^)]*/i)?.[0]}
   }
   if(k==='equipment'){
@@ -37,11 +56,41 @@ export function hydrate(r:Item):Item{
   }
   return {...r,group:k}
 }
-export const custom=(r:Row):Item=>({...r.fields,id:r.id,title:r.title,body:r.body,group:String(r.fields.group||r.fields.type||'Custom'),custom:true})
-export const foe=(x:Item)=>({id:x.id,name:x.title,xp:Number(x.xp)||0,hp:Number(x.hp)||0,count:1,actions:x.body})
-export async function monsters(rows:Row[]){
-  return [...await category('monsters'),...rows.filter(x=>x.kind==='Monsters').map(custom)].map(foe)
+
+// Entries older than 0.7.0 wrote AC, HP and CR as free text.
+function olderNumbers(f:Record<string,any>){
+  const first=(a:unknown,b:unknown)=>a===undefined||a===''?b:a
+  const number=(v:unknown)=>Number(/^\s*\d+/.exec(String(v??''))?.[0]??NaN)||''
+  const cr=String(first(f.cr,f.CR)??'')
+  return {cr,ac:first(f.ac,number(f.AC)),hp:first(f.hp,number(f.HP)),xp:first(f.xp,experience(cr)??'')}
 }
+
+// Rows are replaced when they change, so a row's entry is built once.
+const customs=new WeakMap<Row,Item>()
+export function custom(r:Row):Item{
+  const known=customs.get(r)
+  if(known)return known
+  const {brew:_structured,...flat}=r.fields as Record<string,any>
+  const type=r.kind==='Homebrew'?typeOf(r):undefined
+  const group=String((type&&descriptors[type].group)||flat.group||flat.type||'Custom')
+  const item:Item={...flat,...(r.kind==='Monsters'?olderNumbers(flat):{}),id:r.id,title:r.title,body:r.body,group,custom:true}
+  customs.set(r,item)
+  return item
+}
+
+const plainNumber=(v:unknown)=>v===undefined||v===''||!Number.isFinite(Number(v))?undefined:Number(v)
+/** What an encounter keeps of a creature. It is a copy, so a prepared fight does not change by itself. */
+export const foe=(x:Item)=>{
+  const optional={ac:plainNumber(x.ac),initiative:plainNumber(x.initiative),size:typeof x.size==='string'?x.size:undefined}
+  return {
+    id:x.id,name:x.title,xp:Number(x.xp)||0,hp:Number(x.hp)||0,count:1,actions:x.body,
+    ...Object.fromEntries(Object.entries(optional).filter(([,v])=>v!==undefined))
+  }
+}
+export const creatures=async(rows:Row[])=>[...await category('monsters'),...rows.filter(x=>x.kind==='Monsters').map(custom)]
+export const conditionItems=async(rows:Row[])=>
+  [...await category('conditions'),...rows.filter(x=>x.kind==='Homebrew').map(custom).filter(x=>x.group==='conditions')]
+export const monsters=async(rows:Row[])=>(await creatures(rows)).map(foe)
 export const craft=(price:number)=>({days:Math.max(1,Math.ceil(price/1000)),cost:Math.floor(price/2)})
 export type Stack={id:string,title:string,qty:number}
 export function stock(hero:Row,item:Pick<Item,'id'|'title'>,delta:number,copper:number){

@@ -14,7 +14,6 @@ export const select=(key:string,label:string,opts:string[][],v='')=>'<label>'+e(
 
 export const choices=(rows:{id:string,title:string}[])=>rows.map(x=>[x.id,x.title])
 
-export const numeric=['xp','ac','hp','initiative','price','charges','days','cost','progress']
 export const recipeFields=['materials','tools','cost','days','progress']
 export const monsterFields=['type','size','alignment','cr','xp','ac','hp','initiative','speed','scores','saves','skills',
   'senses','languages','resistances','immunities','vulnerabilities']

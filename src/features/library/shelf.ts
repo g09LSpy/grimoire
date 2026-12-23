@@ -20,8 +20,9 @@ export async function openShelf({tab,records}:Context){
   const used=recentFoes(rows('Prep'))
   const items=await shelfItems(records,kind,groups)
   const craftRules=tab==='Gear'?await craftReferences():[]
-  const row=(id:string)=>records.find(r=>r.id===id)!
-  const find=(id:string):Item=>[...items,...recipes].find(x=>x.id===id)!
+  const rowsById=new Map(records.map(r=>[r.id,r])),byId=new Map([...recipes,...items].map(x=>[x.id,x]))
+  const row=(id:string)=>rowsById.get(id)!
+  const find=(id:string):Item=>byId.get(id)!
   return {
     tab,monster:tab==='Monsters',gear:tab==='Gear',kind,groups,rows,row,find,
     heroes,recipes,campaign,favourites,used,items,craftRules
