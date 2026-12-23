@@ -16,6 +16,7 @@ import {closedPanel} from './tracker-panel.ts'
 import {recoverTrackers} from './tracker-session.ts'
 import {steps,tabs} from './steps/index.ts'
 import {totals} from './steps/abilities.ts'
+import {carried} from './steps/equipment.ts'
 import {bindSpells} from './steps/spells.ts'
 import {portraitAllowed,shrinkPortrait} from './portrait.ts'
 
@@ -88,6 +89,8 @@ export function mount(root:HTMLElement,rows:Row[],host:Host){
       .map(s=>'<p class="hero-note">'+e(s)+'</p>').join('')
     const box=root.querySelector('#totals')
     if(box)box.innerHTML=totals(b.hero)
+    const shield=root.querySelector('#carried')
+    if(shield)shield.textContent=carried(b.hero)
   }
 
   const banner=()=>'<section class="hero-banner"><h2>'+e(b.title||'New character')+'</h2><div class="actions">'+

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {entry,revise} from '../src/core/journal.ts'
 import {blank,heroRecord} from '../src/features/characters/draft.ts'
-import {derive} from '../src/features/characters/engine.ts'
+import {derive,useHomebrew} from '../src/features/characters/engine.ts'
 import {loadCatalog} from '../src/features/characters/lists.ts'
 import {isWorkbenchSheet,rebuild} from '../src/features/characters/rebuild.ts'
 import {newBuilder} from '../src/features/characters/state.ts'
@@ -270,4 +270,26 @@ test('taps are saved together, kept through a crash and never laid over a newer 
   assert.equal(await recoverTrackers(rows),undefined)
   assert.equal(rows[0].fields.hero.current,'7')
   assert.equal(notes.size,0)
+})
+
+test('homebrew classes bring their own hit die to the tracker',t=>{
+  t.after(()=>useHomebrew())
+  const levels=['Tidecaller','Tidecaller','Wizard']
+  assert.deepEqual(T.hitDice(levels),{d8:2,d6:1})
+  const classOf=name=>name==='Tidecaller'?{die:12,saves:[],primary:'WIS'}:undefined
+  useHomebrew({classOf,subclassOf:()=>undefined,armorOf:()=>undefined,weaponBonus:()=>0})
+  const {t:trackers,max}=start({levels})
+  assert.deepEqual(max.dice,{d12:2,d6:1})
+  assert.equal(T.shortRest({...trackers,hp:1},max,{d12:1},5).next.dice.d12,1)
+})
+
+test('homebrew conditions join the choices once, with a name the sheet can store',()=>{
+  const own=(title,group='conditions')=>entry('Homebrew',title,'Text',{group})
+  const rows=[own('Salt-blind'),own('salt-BLIND'),own('prone'),own('Cold, wet'),own('Rope Dancer','feats'),entry('Notes','Tired')]
+  const choices=T.conditionChoices(rows)
+  assert.deepEqual(choices.slice(T.conditionNames.length),[{name:'Salt-blind',id:rows[0].id},{name:'Cold wet',id:rows[3].id}])
+  assert.deepEqual(choices.slice(0,T.conditionNames.length).map(c=>c.name),T.conditionNames)
+  const {t}=start(),on=T.toggleCondition(t,choices.at(-1).name)
+  assert.equal(T.hasCondition(on,'Cold wet'),true)
+  assert.equal(T.toggleCondition(on,'Cold wet').conditions,'')
 })

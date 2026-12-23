@@ -11,7 +11,7 @@ export type Brew={group:string,title:string,body:string,parent:string}
 
 export const blank=()=>({
   type:'PC',player:'',levels:['Fighter'],species:'Human',background:'Soldier',subclass:'',scores:standard.slice(),
-  bonus:[2,1,0,0,0,0],armor:'Unarmored',shield:false,weapon:'Longsword',weaponAbility:'STR',casting:'INT',
+  bonus:[2,1,0,0,0,0],armor:'Unarmored',shield:false,shieldItem:'',shieldBonus:2,weapon:'Longsword',weaponAbility:'STR',casting:'INT',
   portrait:'',temporary:'',movement:'',hitDice:'',progress:'',attuned:'',defenses:'',goals:'',relationships:'',
   equipment:'',mastery:'',languages:'Common',conditions:'',resources:'',features:'',current:'',secrets:'',hooks:'',beats:'',
   proficient:[] as string[],expertise:[] as string[],feats:[] as string[],spells:[] as string[],history:[] as string[],

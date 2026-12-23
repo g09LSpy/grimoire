@@ -57,11 +57,13 @@ export function setWeapon(c:Hero,weapon:string,data:Catalog){
   c.weaponAbility=monk?(mods.DEX>mods.STR?'DEX':'STR'):weaponAttack(item,mods)!.ability
 }
 
-/** Homebrew shields bring their own bonus. An SRD shield, or none, clears it. */
-export function setShield(c:Hero,on:boolean,bonus?:number){
+/** `own` is a homebrew shield. Without it the ordinary shield is meant. */
+export function setShield(c:Hero,on:boolean,own?:{title:string,bonus:number}){
   c.shield=on
-  if(on&&bonus!==undefined)c.overrides.shield=bonus
-  else delete c.overrides.shield
+  c.shieldItem=on&&own?own.title:''
+  c.shieldBonus=on&&own?own.bonus:2
+  // An older sheet may hold the bonus of the previous shield as a manual adjustment.
+  delete c.overrides.shield
 }
 
 export type Dice={formula:string,low:number,high:number}

@@ -24,17 +24,15 @@ function shieldBonus(b:Builder,id:string){
   const brew=ownShields(b).find(r=>r.id===id)?.brew
   return brew?.type==='item'?armorClass(brew):undefined
 }
-// The sheet only stores that a shield is carried, so its name goes into the equipment notes.
 export function carryShield(b:Builder,id:string){
-  const c=b.hero,title=ownShields(b).find(r=>r.id===id)?.title
-  if(!title)return
-  setShield(c,true,shieldBonus(b,id))
-  if(!c.equipment.split('\n').includes(title))c.equipment=[c.equipment,title].filter(Boolean).join('\n')
+  const title=ownShields(b).find(r=>r.id===id)?.title
+  if(title)setShield(b.hero,true,{title,bonus:shieldBonus(b,id)??2})
 }
+export const carried=(c:Hero)=>c.shield&&c.shieldItem?'Carrying '+c.shieldItem:''
 const shields=(b:Builder)=>{
   const own=ownShields(b)
   return own.length?'<div class="actions">'+own.map(r=>
-    button('shield:'+r.id,'Carry '+r.title+' ('+plus(shieldBonus(b,r.id)??0)+' AC)')).join('')+'</div>':''
+    button('shield:'+r.id,'Carry '+r.title+' ('+plus(shieldBonus(b,r.id)??0)+' AC)')).join('')+'</div><p id="carried" role="status">'+e(carried(b.hero))+'</p>':''
 }
 
 /** Attack and damage with the chosen ability, magic bonus included. */

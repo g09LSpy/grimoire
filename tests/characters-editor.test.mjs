@@ -188,6 +188,7 @@ test('homebrew armor, shields and weapons give the right numbers',async t=>{
   assert.equal(derive(b.hero).ac,20)
   applyInput(b,'shield','',true)
   assert.equal(derive(b.hero).ac,22)
+  assert.equal(b.hero.shieldItem,'')
   applyInput(b,'weapon',"Ferrywoman's Gaff",false)
   assert.equal(b.hero.weaponAbility,'STR')
   assert.equal(derive(b.hero).attack,2+3+1)
@@ -197,6 +198,36 @@ test('homebrew armor, shields and weapons give the right numbers',async t=>{
   assert.equal(derive(b.hero).attack,2+4+1)
   applyInput(b,'weapon','Dagger',false)
   assert.match(weaponLine(b),/^\+6 to hit · 1d4 \+ 4 Piercing/)
+})
+
+test('a homebrew shield stays on the sheet by name, and older sheets keep their number',async t=>{
+  t.mock.method(globalThis,'fetch',reference)
+  const board=armor('Ferry Board',{category:'Shield',ac:2},{bonus:1}),b=newBuilder([board])
+  b.data=await loadCatalog([board])
+  t.after(()=>useHomebrew())
+  b.hero.scores=Array(6).fill(10);b.hero.bonus=Array(6).fill(0);b.hero.equipment='Rope'
+  applyAction(b,'shield',board.id,()=>'')
+  assert.deepEqual([b.hero.shield,b.hero.shieldItem,b.hero.overrides,b.hero.equipment],[true,'Ferry Board',{},'Rope'])
+  const again=read(JSON.parse(JSON.stringify(heroRecord({...b,title:'Ada'}).fields.hero)))
+  assert.equal(derive(again).ac,13)
+  // The number noted on the sheet holds when the library entry is gone. The library's own number wins when it is known.
+  useHomebrew()
+  assert.equal(derive(again).ac,13)
+  useHomebrew({...homebrewSource([],[]),shieldOf:name=>name==='Ferry Board'?4:undefined})
+  assert.equal(derive(again).ac,14)
+  assert.equal(derive({...again,overrides:{shield:5}}).ac,15)
+  applyInput(b,'shield','',false)
+  assert.deepEqual([b.hero.shieldItem,derive(b.hero).ac],['',10])
+  // Sheets from before the field, plain and with the bonus as a manual adjustment.
+  const {shieldItem,shieldBonus,...older}=blank()
+  const plain=read({...older,shield:true,scores:Array(6).fill(10),bonus:Array(6).fill(0)})
+  assert.deepEqual([plain.shieldItem,derive(plain).ac],['',12])
+  const adjusted=read({...plain,shieldItem:undefined,overrides:{shield:3}})
+  assert.equal(derive(adjusted).ac,13)
+  b.hero=adjusted
+  useHomebrew()
+  applyAction(b,'shield',board.id,()=>'')
+  assert.deepEqual([derive(b.hero).ac,b.hero.overrides],[13,{}])
 })
 
 test('every homebrew option type can be chosen and is explained in its step',async t=>{

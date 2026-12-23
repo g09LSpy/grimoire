@@ -2,7 +2,8 @@
 // Pure functions: they return new values and never touch the page. Rules: SRD 5.2.1, playing the game.
 import {revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {classes,type derive} from './engine.ts'
+import {custom} from '../library/data.ts'
+import {classFacts,type derive} from './engine.ts'
 import type {Hero} from './draft.ts'
 
 export type Reset='none'|'short'|'long'
@@ -18,6 +19,19 @@ export type Limits={hp:number,slots:number[],pact:number,pactLevel:number,dice:R
 
 export const conditionNames=['Blinded','Charmed','Deafened','Frightened','Grappled','Incapacitated','Invisible','Paralyzed',
   'Petrified','Poisoned','Prone','Restrained','Stunned','Unconscious']
+/** Every condition the tracker offers: the rules' own, then the campaign's. `id` opens a homebrew entry.
+ * A sheet stores conditions as one line with commas, so a comma inside a name has to go. */
+export function conditionChoices(rows:Row[]):{name:string,id?:string}[]{
+  const all:{name:string,id?:string}[]=conditionNames.map(name=>({name}))
+  const taken=new Set(conditionNames.map(name=>name.toLowerCase()))
+  for(const row of rows){
+    if(row.kind!=='Homebrew'||custom(row).group!=='conditions')continue
+    const name=row.title.replace(/\s*,\s*/g,' ').trim(),key=name.toLowerCase()
+    if(name&&!taken.has(key))all.push({name,id:row.id})
+    taken.add(key)
+  }
+  return all
+}
 // The workbench's own fields that have no rule behind them. They become counters.
 const ownFields=['AP','Ascension']
 
@@ -32,7 +46,7 @@ const text=(v:unknown)=>typeof v==='string'||typeof v==='number'?String(v):''
 export function hitDice(levels:string[]){
   const pool:Record<string,number>={}
   for(const name of levels){
-    const key='d'+(Object.hasOwn(classes,name)?classes[name].die:8)
+    const key='d'+(classFacts(name)?.die??8)
     pool[key]=(pool[key]||0)+1
   }
   return pool

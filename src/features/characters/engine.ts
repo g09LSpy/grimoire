@@ -30,6 +30,8 @@ export type Homebrew={
   subclassOf:(name:string)=>{parent:string,casting?:Casting}|undefined
   /** `ac` includes the magic bonus. No `cap` means the full Dexterity modifier counts. */
   armorOf:(name:string)=>{ac:number,cap?:number}|undefined
+  /** What a homebrew shield adds now. Without it the bonus noted on the character counts. */
+  shieldOf?:(name:string)=>number|undefined
   weaponBonus:(name:string)=>number
 }
 const none:Homebrew={classOf:()=>undefined,subclassOf:()=>undefined,armorOf:()=>undefined,weaponBonus:()=>0}
@@ -113,6 +115,10 @@ function casterLevels(counts:Record<string,number>,subclass:string){
   const thirds=full||half?Math.floor(third/3):third>=3?Math.ceil(third/3):0
   return {level:full+Math.ceil(half/2)+thirds,pact}
 }
+function shieldAc(c:any){
+  const title=String(c.shieldItem||'')
+  return title?homebrew.shieldOf?.(title)??number(c.shieldBonus,2):2
+}
 const number=(value:unknown,fallback=0):number=>typeof value==='number'&&Number.isFinite(value)?value:fallback
 export function derive(c:any){
   const levels:string[]=Array.isArray(c.levels)&&c.levels.length?c.levels.slice(0,20):['']
@@ -155,7 +161,7 @@ export function derive(c:any){
   const pact=w?(w>=17?4:w>=11?3:w>=2?2:1)+' × level '+Math.min(5,Math.ceil(w/2)):''
   const weapon=homebrew.weaponBonus(String(c.weapon||''))
   const modifier=(key:string)=>number(mods[key],mods[first.primary])
-  return {level,pb,mods,hp:value('hp',maximum),ac:value('ac',base+(c.shield?value('shield',2):0)),saves,skills:checks,
+  return {level,pb,mods,hp:value('hp',maximum),ac:value('ac',base+(c.shield?value('shield',shieldAc(c)):0)),saves,skills:checks,
     passive:value('passive',10+checks.Perception),attack:value('attack',pb+modifier(c.weaponAbility)+weapon),
     dc:value('dc',8+pb+modifier(c.casting)),slots,pact,initiative:value('initiative',mods.DEX+(has('feats','Alert')?pb:0))}
 }
