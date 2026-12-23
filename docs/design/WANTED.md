@@ -9,7 +9,7 @@ Slots left empty because nothing good with a licence we can check was found. `sr
 | Goliath, dragonborn and gnome portraits | Few. One grey-skinned woman stands for all goliaths, one painting in two colours is both dragonborn, and one little old man is the gnome |
 | Ordinary people with dark skin | Six new ones. More women, and any old people, are wanted |
 | Old women | Three in all: a wise woman, a grandmother and an elf priestess |
-| Items | 255 pictures cover all 44 kinds of gear. The exact items still without one are listed below and show a stand-in of their kind |
+| Items | 254 pictures cover all 44 kinds of gear. The exact items still without one are listed below and show a stand-in of their kind |
 | Tailor's shop | None. No painting of cloth and shears was found that was good enough |
 | Unicorn | A calm one. Dürer's shows an abduction, so it was dropped |
 
