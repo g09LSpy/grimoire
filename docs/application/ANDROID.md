@@ -21,4 +21,4 @@ The old app cannot save a pack on Android: its web view ignores downloads. If a 
 
 ## Test
 
-Run the workflow by hand on a branch. The job `android-update` starts an emulator, installs a build, brings in an invented campaign through the file chooser, saves a full pack through the save dialog, reads that pack, tries an update with a foreign signature, updates in place and compares every record. It uses throwaway keys and an x86-64 build with the inspector on. The published ARM64 file itself is not started anywhere.
+Run the workflow by hand on a branch. The job `android-update` starts an emulator, installs a build, brings in an invented campaign through the file chooser, saves a full pack through the save dialog, reads that pack, tries an update with a foreign signature, updates in place and compares every record. It passed on 23 December 2026 with Android 14. It uses throwaway keys and an x86-64 build with the inspector on. The published ARM64 file itself is not started anywhere.
