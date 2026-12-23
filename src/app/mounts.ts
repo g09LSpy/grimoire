@@ -29,6 +29,12 @@ async function mountFeature(stale:()=>boolean){
     notify,
     dirty:v=>{state.featureDirty=v},
     open:id=>{const r=byId(id);if(r)show(r);else notify('Entry unavailable')},
+    fight:async id=>{
+      await act('go','Prep')
+      await act('edit',id)
+      // The entry form is long. The fight is what was asked for.
+      document.getElementById('round')?.closest('label')?.scrollIntoView({block:'start'})
+    },
     go:tab=>{act('go',tab).catch(error)},
     save:(changed,added=[])=>saveFeature(ctx.records,changed,added)
   }

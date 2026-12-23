@@ -68,8 +68,7 @@ details[data-row][open]{padding-bottom:1rem}
 #brew-preview{scroll-margin-top:calc(var(--bar) + 1rem)}
 #brew-preview .creature>header h2{font-size:2.2rem}
 @media(min-width:66.01rem){
- #brew-preview{position:sticky;top:calc(var(--bar) + var(--ornament-height) + 1rem);max-height:calc(100dvh - var(--bar) - 6rem);overflow:auto;padding:0 .3rem 0 1.2rem;border-left:1px solid var(--line)}
- .columns:has(#brew-form)>div:has(#brew-preview){align-content:stretch;height:100%}
+ .brew-side{align-self:start;position:sticky;top:calc(var(--bar) + var(--ornament-height) + 1rem);max-height:calc(100dvh - var(--bar) - 6rem);overflow:auto;padding:0 .3rem 0 1.2rem;border-left:1px solid var(--line)}
  .columns:has(#brew-form){align-items:stretch}
 }
 

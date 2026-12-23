@@ -2,12 +2,13 @@
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {fromOfficial,lift,type Lifted} from '../../homebrew/convert.ts'
 import type {Brew,BrewOf,Item as Gear} from '../../homebrew/schema.ts'
+import {isPicture} from './pictures.ts'
 import {categories,category,custom,tabOf,type Item} from './data.ts'
 
 const tabs:Record<string,string>={Monsters:'Monsters',Gear:'Gear',Recipes:'Gear',Homebrew:'Rules'}
 /** The library tab a record is shown in, or undefined for a campaign record. */
 export const tabOfRecord=(r:{kind:string}):string|undefined=>Object.hasOwn(tabs,r.kind)?tabs[r.kind]:undefined
-export const homebrewItems=(rows:Row[])=>rows.filter(tabOfRecord).map(custom)
+export const homebrewItems=(rows:Row[])=>rows.filter(r=>tabOfRecord(r)&&!isPicture(r)).map(custom)
 
 const texts=new WeakMap<Item,string>()
 /** Searchable text in lower case, made once per entry. */

@@ -1,8 +1,10 @@
 // The searchable list: shelves, filters and one page of results.
 import {escape as e} from '../../core/journal.ts'
+import {challenge} from '../../homebrew/calc.ts'
 import {challenges,sizes} from '../../homebrew/schema.ts'
 import {forCreature} from '../../ui/art.ts'
 import {filterBar,list,type Choice,type ListRow} from '../../ui/components.ts'
+import {bestiaryFrame,type BestiarySearch} from './bestiary.ts'
 import {statuses} from '../campaign/status.ts'
 import type {Item} from './data.ts'
 import {textOf} from './catalog.ts'
@@ -11,7 +13,7 @@ import type {Shelf} from './shelf.ts'
 import {btn,label,price} from './ui.ts'
 
 export type Filters=Record<string,string>
-export const filterKeys=['source','cr','type','size','group','status','ability','damage']
+export const filterKeys=['source','crFrom','crTo','cr','kind','type','size','group','status','ability','damage']
 const damageTypes='Acid Bludgeoning Cold Fire Force Lightning Necrotic Piercing Poison Psychic Radiant Slashing Thunder'
 const abilities=['Spellcasting','Legendary Actions','Reactions','Multiattack','Bonus Actions']
 
@@ -23,8 +25,16 @@ export function filterItems(all:Item[],{section,query,filters}:Search,favourites
   const fromSource=(x:Item)=>!source||(source==='Favourites'?favourites.includes(x.id):
     source==='Recently used'?used.includes(x.id):Boolean(x.custom)===(source==='Homebrew'))
   const words=query.trim().toLowerCase(),hurts=damage?.toLowerCase()+' damage'
+  const from=filters.crFrom?challenge(filters.crFrom):undefined,to=filters.crTo?challenge(filters.crTo):undefined
+  // A range that was entered the wrong way round still means the range.
+  const [least,most]=from!==undefined&&to!==undefined&&from>to?[to,from]:[from??-1,to??Infinity]
+  const rated=(x:Item)=>{
+    if(from===undefined&&to===undefined)return true
+    const cr=challenge(String(x.cr??''))
+    return cr>=least&&cr<=most
+  }
   const hits=all.filter(x=>
-    inSection(x)&&textOf(x).includes(words)&&fromSource(x)&&
+    inSection(x)&&rated(x)&&(!filters.kind||kindOf(x)===filters.kind)&&textOf(x).includes(words)&&fromSource(x)&&
     ['cr','type','size','group','status'].every(k=>!filters[k]||String(x[k])===filters[k])&&
     (!damage||textOf(x).includes(hurts))&&(!ability||x.body.includes(ability)))
   if(source==='Recently used')hits.sort((a,b)=>used.indexOf(a.id)-used.indexOf(b.id))
@@ -45,7 +55,11 @@ export function filterChoices({items,monster,gear}:Shelf,filters:Filters):Choice
   const status=values('status').length?[filter('status',inOrder(values('status'),statuses))]:[]
   const source=filter('source',['SRD 5.2.1','Homebrew','Favourites',...(monster?['Recently used']:[])])
   if(monster){
-    return [source,filter('cr',inOrder(values('cr'),challenges)),filter('type',inOrder(values('type'))),
+    const ratings=inOrder(values('cr').filter(cr=>challenges.includes(cr)),challenges)
+    const range=(name:string,word:string):Choice=>({name,label:word,value:filters[name],
+      options:[['',word],...ratings.map((cr):[string,string]=>[cr,word+' '+cr])]})
+    const kind:Choice={name:'kind',label:'Type',value:filters.kind,options:[['','Type'],...types.map((t):[string,string]=>[t,label(t)])]}
+    return [source,range('crFrom','CR from'),range('crTo','CR to'),kind,
       filter('size',inOrder(values('size'),sizes)),filter('damage',damageTypes.split(' ')),filter('ability',abilities),...status]
   }
   return [source,...(gear?[filter('group',inOrder(values('group')))]:[]),...status]
@@ -64,8 +78,9 @@ function shelves({gear,groups}:Shelf,section:string){
     tab('category',k,label(k),k===section,' data-action="rules" data-id="'+k+'"')).join('')+'</nav>'
 }
 
-export function browseView(shelf:Shelf,{section,query,filters}:Search){
-  const {monster,gear}=shelf
+export function browseView(shelf:Shelf,search:BestiarySearch){
+  const {monster,gear}=shelf,{section,query,filters}=search
+  if(monster)return bestiaryFrame(shelf,search)
   const bar=filterBar({
     id:'filter',query,placeholder:'Search names and text',choices:section==='recipes'?[]:filterChoices(shelf,filters)
   })
@@ -74,7 +89,7 @@ export function browseView(shelf:Shelf,{section,query,filters}:Search){
     '<section class="index" aria-label="Library list">'+bar+
     '<div class="split index-head"><p class="count" id="count" aria-live="polite"></p><div class="actions">'+
     '<span id="narrowed" hidden>'+btn('clear','Show all',section,'quiet')+'</span>'+
-    btn('new',monster?'New monster':gear?'New item':'New rule')+'</div></div>'+
+    btn('new',gear?'New item':'New rule')+'</div></div>'+
     '<div id="matches"></div>'+
     '<p class="credit">SRD 5.2.1, Wizards of the Coast LLC, CC BY 4.0. See Legal. Options beyond the SRD are yours to add.</p></section>'+
     '<div class="beside"></div><section class="reading" id="reading" tabindex="-1" aria-label="Entry"></section></div></div>'
@@ -84,7 +99,7 @@ export const isNarrowed=({query,filters}:Search)=>Boolean(query.trim()||Object.v
 
 const levels=(x:Item)=>x.level===0?'Cantrip':x.level?'Level '+x.level:''
 /** "Large Dragon", or whatever the entry says about itself. */
-const creatureKind=(x:Item)=>x.custom?[x.size,x.type].filter(Boolean).join(' '):String(x.creature??'').replace(/, [^,()]+$/,'')
+export const creatureKind=(x:Item)=>x.custom?[x.size,x.type].filter(Boolean).join(' '):String(x.creature??'').replace(/, [^,()]+$/,'')
 const plainGroup=(x:Item)=>String(x.group??'').replace(/ \(.*/,'')
 
 function about(shelf:Shelf,section:string,x:Item){
@@ -100,7 +115,7 @@ function about(shelf:Shelf,section:string,x:Item){
   return [kind,text].filter(Boolean).join(' · ')
 }
 
-function rowOf(shelf:Shelf,section:string,x:Item,shown?:string):ListRow{
+export function rowOf(shelf:Shelf,section:string,x:Item,shown?:string):ListRow{
   const {monster,gear,favourites}=shelf
   const row:ListRow={
     title:(favourites.includes(x.id)?'★ ':'')+x.title,badge:x.status||undefined,current:x.id===shown,
@@ -112,8 +127,13 @@ function rowOf(shelf:Shelf,section:string,x:Item,shown?:string):ListRow{
   return {...row,figure:levels(x)||undefined}
 }
 
-const types=['aberration','beast','celestial','construct','dragon','elemental','fey','fiend','giant','humanoid','monstrosity','ooze','plant','undead']
-export const kindOf=(x:Item)=>types.find(t=>String(x.type??'').toLowerCase().includes(t))??'monstrosity'
+export const types=['aberration','beast','celestial','construct','dragon','elemental','fey','fiend','giant','humanoid','monstrosity','ooze','plant','undead']
+const kinds=new WeakMap<Item,string>()
+export function kindOf(x:Item){
+  let kind=kinds.get(x)
+  if(!kind)kinds.set(x,kind=types.find(t=>String(x.type??'').toLowerCase().includes(t))??'monstrosity')
+  return kind
+}
 const originOf=(x:Item)=>typeof x.derivedFrom==='string'&&x.derivedFrom.startsWith('monsters/')?x.derivedFrom:''
 /** The picture of this very creature. A copy of an SRD creature keeps the one it was made from. */
 export const ownPicture=(x:Item)=>x.custom?forCreature(originOf(x))??forCreature(x.title):forCreature(x.id)
