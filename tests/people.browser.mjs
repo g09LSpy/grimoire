@@ -186,6 +186,7 @@ async function saving(){
   const draft=await values()
   // What is on the table outlives a visit elsewhere and a reload.
   await go('Notes');await go('NPCs')
+  await view('meet')
   assert.deepEqual(await values(),draft)
   await p.reload()
   await go('NPCs')

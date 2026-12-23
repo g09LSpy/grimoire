@@ -136,6 +136,8 @@ async function gallery(where){
 
 async function openCard(title,id){
   await go('Monsters')
+  // After a reload the chapter comes a moment later than its name. Only then can be seen what lies open.
+  await p.locator('.library[data-view]').waitFor()
   if(await p.locator('.gallery').count()===0){if(await at('back').isVisible())await lib('back');else await lib('show-as','gallery')}
   await p.locator('#filter').fill(title)
   await p.locator('#matches .beast-open'+(id?'[data-key="'+id+'"]':'')).first().click()
