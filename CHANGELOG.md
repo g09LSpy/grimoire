@@ -9,7 +9,7 @@ Before you update, export a full pack in Vault. Nothing about how your data is s
 - **Jot it down with J**, or the Jot button at the bottom, on every page. It also works in the middle of a fight or beside an unsaved form.
 - **The recap writes itself** from your notes, the scenes played, the secrets told, the fights and the rewards. You change it as you like. It never replaces your own text unless you ask, and then you can take it back.
 - **Prepare the next session** takes along the secrets nobody found, the scenes nobody saw and the fights nobody fought.
-- **Random tables in Prep.** Roll with one tap. A line can roll on another table with [[Tavern name]] and roll dice with {2d6}. 36 tables come with the app, all written for Grimoire. Make one yours to change it. Tables of your homebrew and the rule book are there too.
+- **Random tables in Prep.** Roll with one tap. A line can roll on another table with [[Tavern name]] and roll dice with {2d6}. 33 tables come with the app, all written for Grimoire. Make one yours to change it. Tables of your homebrew and the rule book are there too.
 - **A second look at encounters.** Beside the XP budget, Combat, Prep and Sessions warn when the Challenge Ratings together can kill, when one creature is too much, or when there are too many foes. The benchmark is by Michael E. Shea of Sly Flourish.
 - Who is away tonight is also away in the next fight.
 - Changed places: while a session is planned, the party, its scenes and the open quests stand in the session part of the Campaign page. The Now playing bar shows a session only after it began.
