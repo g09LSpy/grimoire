@@ -16,6 +16,10 @@
  h2,.creature>header h2,.folio-head h1{font-size:20pt}
  .scroll-table,.writing:has(table),.sheet,dialog .sheet{overflow:visible;max-height:none}
  [data-theme] .initial::first-letter{background:none;box-shadow:none;color:#672017;padding:0 .08em 0 0}
+ /* Of the library only the open entry goes on paper. */
+ .library :is(.shelves,.index,.beside,.return,.deed-box){display:none!important}
+ main:has(.library),.library,.library .triptych,#feature{display:block!important;height:auto!important;min-height:0!important}
+ .library .reading{display:block!important;overflow:visible;padding:0}
  body:has(dialog[open]) #shell:not(:has(dialog[open])){display:none}
  dialog[open]{position:static;width:auto;max-height:none;overflow:visible;border:0}
 }

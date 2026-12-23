@@ -43,12 +43,17 @@ export const sectionHead=(title:string,note='',toolsHtml='',level:2|3=2)=>
 
 export const thumb=(p?:Plate,glyph='')=>p?`<span class="thumb">${image(p,'')}</span>`:glyph?`<span class="thumb glyph">${icon(glyph)}</span>`:''
 
-export type ListRow={title:string,about?:string,figure?:string,figureLabel?:string,figureTitle?:string,plate?:Plate,glyph?:string,current?:boolean,attrs?:Attrs}
+export type ListRow={
+  title:string, about?:string, figure?:string, figureLabel?:string, figureTitle?:string, plate?:Plate, glyph?:string,
+  /** Address of the entry's own picture. It wins over a plate. */ picture?:string,
+  /** A word set apart, such as a status. */ badge?:string, current?:boolean, attrs?:Attrs}
+const ownPicture=(src:string)=>`<span class="thumb"><img src="${e(src)}" alt="" loading="lazy" decoding="async"></span>`
 /** A row that opens something. It is a button. Pass data-action and data-id in attrs. */
 export function listRow(r:ListRow){
   const label=r.figureLabel?`<abbr${attrs({title:r.figureTitle})}>${e(r.figureLabel)}</abbr> `:''
-  return `<button type="button" class="entry${r.plate||r.glyph?'':' plain'}"${attrs({...r.attrs,'aria-current':r.current?'true':undefined})}>
-    ${thumb(r.plate,r.glyph)}<span class="name">${e(r.title)}</span><span class="about">${e(r.about??'')}</span>
+  return `<button type="button" class="entry${r.picture||r.plate||r.glyph?'':' plain'}"${attrs({...r.attrs,'aria-current':r.current?'true':undefined})}>
+    ${r.picture?ownPicture(r.picture):thumb(r.plate,r.glyph)}<span class="name">${e(r.title)}</span>
+    <span class="about">${e(r.about??'')}${r.badge?` <span class="badge">${e(r.badge)}</span>`:''}</span>
     ${r.figure?`<span class="figure">${label}${e(r.figure)}</span>`:''}</button>`
 }
 export const list=(rows:ListRow[])=>`<ul class="entries">${rows.map(r=>`<li>${listRow(r)}</li>`).join('')}</ul>`
@@ -79,15 +84,17 @@ export function abilityTable(a:Abilities){
 
 export type Passage={name?:string,text:string}
 export type StatBlock={
-  name:string, kind:string, ac:string|number, initiative?:string, hp:string|number, speed:string, abilities:Abilities,
-  facts?:Fact[], sections?:{title:string,lead?:string,passages:Passage[]}[], source?:string
+  name:string, kind:string, ac?:string|number, initiative?:string, hp?:string|number, speed?:string, abilities?:Abilities,
+  facts?:Fact[], sections?:{title:string,lead?:string,passages:Passage[]}[], source?:string,
+  /** Buttons under the name. */ actionsHtml?:string,
+  /** Finished markup in place of facts and sections. */ detailHtml?:string
 }
 /** The 2024 layout: name, kind, AC to Speed, abilities, details, then traits and actions in the order given. */
 export function statBlock(s:StatBlock){
   const passage=(p:Passage)=>`<p>${p.name?`<b class="run">${e(p.name)}.</b> `:''}${e(p.text)}</p>`
-  return `<article class="creature"><header><h2>${e(s.name)}</h2><p class="kind">${e(s.kind)}</p></header>
-    ${statLine([['AC',s.ac],['Initiative',s.initiative],['HP',s.hp],['Speed',s.speed]])}${abilityTable(s.abilities)}
-    ${factList(s.facts??[])}<div class="passages">${(s.sections??[]).filter(x=>x.passages.length).map(x=>`<section><h3>${e(x.title)}</h3>
+  return `<article class="creature"><header><h2>${e(s.name)}</h2><p class="kind">${e(s.kind)}</p></header>${s.actionsHtml??''}
+    ${statLine([['AC',s.ac],['Initiative',s.initiative],['HP',s.hp],['Speed',s.speed]])}${s.abilities?abilityTable(s.abilities):''}
+    ${s.detailHtml??''}${factList(s.facts??[])}<div class="passages">${(s.sections??[]).filter(x=>x.passages.length).map(x=>`<section><h3>${e(x.title)}</h3>
     ${x.lead?`<p class="lead">${e(x.lead)}</p>`:''}${x.passages.map(passage).join('')}</section>`).join('')}</div>
     ${s.source?`<footer>${e(s.source)}</footer>`:''}</article>`
 }
@@ -97,6 +104,18 @@ export function itemCard(i:ItemCard){
   return `<article class="item"><h3>${e(i.name)}</h3><p class="kind">${e(i.kind)}${i.attunement?`, <span class="attune">${e(i.attunement)}</span>`:''}</p>
     ${i.price||i.weight?`<p class="price">${e(i.price??'')}${i.weight?`<small>${e(i.weight)}</small>`:''}</p>`:''}
     ${factList(i.facts??[])}${i.text?`<p class="body">${e(i.text)}</p>`:''}${i.actionsHtml?`<div class="actions">${i.actionsHtml}</div>`:''}</article>`
+}
+
+export type EntryPage={
+  name:string, eyebrow?:string, kind?:string, price?:string, weight?:string, stats?:Fact[], source?:string,
+  actionsHtml?:string, detailHtml?:string
+}
+/** An item, a spell or a page of the rules, in the same hand as a stat block. */
+export function entryPage(p:EntryPage){
+  const price=p.price||p.weight?`<p class="price">${e(p.price??'')}${p.weight?`<small>${e(p.weight)}</small>`:''}</p>`:''
+  return `<article class="creature leaf"><header>${p.eyebrow?`<p class="eyebrow">${e(p.eyebrow)}</p>`:''}<h2>${e(p.name)}</h2>
+    ${p.kind?`<p class="kind">${e(p.kind)}</p>`:''}${price}</header>${p.actionsHtml??''}
+    ${facts(p.stats??[]).length?statLine(p.stats!):''}${p.detailHtml??''}${p.source?`<footer>${e(p.source)}</footer>`:''}</article>`
 }
 
 /** Opening words with a painted first letter. */
@@ -126,15 +145,16 @@ export const pills=(name:string,items:[value:string,label:string][],current:stri
     `<label><input type="radio" name="${e(name)}" value="${e(v)}"${v===current?' checked':''}><span>${e(text)}</span></label>`).join('')}</fieldset>`
 
 export type Choice={name:string,label:string,options:[value:string,label:string][],value?:string}
-export type FilterBar={placeholder:string,query?:string,choices:Choice[],count?:string,open?:boolean}
+export type FilterBar={placeholder:string,query?:string,choices:Choice[],count?:string,open?:boolean,id?:string}
 /** Search with its filters. On a phone the filters fold behind one button that says how many are on. */
 export function filterBar(f:FilterBar){
   const on=f.choices.filter(c=>c.value).length
   const choice=(c:Choice)=>`<label>${e(c.label)}<select name="${e(c.name)}">${c.options.map(([v,text])=>
     `<option value="${e(v)}"${v===(c.value??'')?' selected':''}>${e(text)}</option>`).join('')}</select></label>`
   return `<form class="filters" role="search"><label class="find"><span class="sr">${e(f.placeholder)}</span>${icon('search')}
-    <input type="search" name="q" value="${e(f.query??'')}" placeholder="${e(f.placeholder)}" autocomplete="off"></label>
-    <details${f.open?' open':''}><summary>${icon('filter')}Filters${on?` (${on})`:''}</summary><div class="choices">${f.choices.map(choice).join('')}</div></details>
+    <input type="search" name="q"${attrs({id:f.id})} value="${e(f.query??'')}" placeholder="${e(f.placeholder)}" autocomplete="off"></label>
+    ${f.choices.length?`<details${f.open?' open':''}><summary>${icon('filter')}<span>Filters${on?` (${on})`:''}</span></summary>
+    <div class="choices">${f.choices.map(choice).join('')}</div></details>`:''}
     ${f.count===undefined?'':`<p class="count" aria-live="polite">${e(f.count)}</p>`}</form>`
 }
 

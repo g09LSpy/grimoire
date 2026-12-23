@@ -2,8 +2,9 @@
 import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {foe,stock,type Item,type Stack} from './data.ts'
+import {copper,price} from './ui.ts'
 import {deliver,unfinished} from './recipes.ts'
-import type {Shelf} from './shelf.ts'
+import {favouritesOf,type Shelf} from './shelf.ts'
 
 type Form={
   val:(name:string)=>string,
@@ -28,25 +29,27 @@ function finish(shelf:Shelf,recipe:Item,id:string,hero:Row,form:Form){
   return deliver(hero,item,shelf.row(id),recipe.days)
 }
 
+const badAmount='Enter an amount such as 12 gp 3 sp, or whole copper pieces.'
 function fund(owner:Row,{val}:Form){
-  const purse=+val('funds')
-  if(!val('funds')||!Number.isSafeInteger(purse)||purse<0)throw Error('Enter whole copper pieces.')
+  const purse=copper(val('funds'))
+  if(!Number.isSafeInteger(purse))throw Error(badAmount)
   return [revise(owner,{fields:{...owner.fields,purse}})]
 }
 
 function acquire(hero:Row,x:Item,buying:boolean,{val}:Form){
-  const qty=+val('qty'),price=buying?+val('amount'):0
-  if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(price)||price<0||buying&&!val('amount')){
-    throw Error('Enter a quantity and valid price.')
+  const qty=+val('qty'),each=buying?copper(val('amount')):0
+  if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(each)){
+    throw Error('Enter a quantity and valid price, such as 2 gp 5 sp.')
   }
-  return [stock(hero,x,qty,-price*qty)]
+  return [stock(hero,x,qty,-each*qty)]
 }
 
 function sell(owner:Row,item:Pick<Item,'id'|'title'>,form:Form){
-  const price=form.prompt('Sale price in copper pieces')
-  if(price===null)return
-  if(!/^\d+$/.test(price))throw Error('Enter whole copper pieces.')
-  return [stock(owner,item,-1,+price)]
+  const answer=form.prompt('Sale price, such as 2 gp 5 sp')
+  if(answer===null)return
+  const paid=copper(answer)
+  if(!Number.isSafeInteger(paid))throw Error(badAmount)
+  return [stock(owner,item,-1,paid)]
 }
 
 export function recordChanges(shelf:Shelf,op:string,id:string,form:Form):Row[]|undefined{
@@ -65,5 +68,20 @@ export function recordChanges(shelf:Shelf,op:string,id:string,form:Form):Row[]|u
       const item=carried()
       return [stock(owner,item,-1,0),stock(row(val('other')),item,1,0)]
     }
+  }
+}
+
+/** What to say once the change is saved. `changes` are the records as they were saved. */
+export function doneMessage(shelf:Shelf,op:string,id:string,{val}:Form,changes:Row[]){
+  const x=shelf.find(id),hero=changes[0],some=val('qty')+' × '+x?.title
+  switch(op){
+    case 'star':return x.title+(favouritesOf(hero).includes(id)?' is now a favourite':' is no longer a favourite')
+    case 'add':return x.title+' added to '+hero.title
+    case 'give':return some+' given to '+hero.title
+    case 'buy':return hero.title+' bought '+some+'. '+price(hero.fields.purse)+' left'
+    case 'sell':return hero.title+' sold one item and has '+price(hero.fields.purse)
+    case 'move':return 'One item handed to '+changes[1].title
+    case 'fund':return hero.title+' has '+price(hero.fields.purse)
+    case 'finish':return (shelf.find(x.item)?.title??'The item')+' delivered to '+hero.title
   }
 }

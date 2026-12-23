@@ -39,6 +39,26 @@
  .heroes .hero-tabs button{flex:1 1 auto;padding-inline:.5rem}
  .heroes .hero-checks{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr))}
 }
+.heroes .hero-face{display:flex;gap:1rem;align-items:center}
+.heroes .hero-face>div:last-child{min-width:0}
+.heroes .hero-face .portrait{flex:none;width:5.5rem;height:6.6rem}
+.heroes .hero-face .kind{font-style:italic;color:var(--muted)}
+.heroes .hero-card .hero-stats{display:grid;grid-template-columns:repeat(4,auto)}
+.heroes .hero-card .hero-stats>div:nth-child(4n+1){padding-left:0;border:0}
+/* The trackers used at the table: name on the left, marks on the right. */
+.trackers .row{gap:.3rem 1rem;padding-block:.55rem}
+.trackers .row>.actions{gap:.35rem;justify-content:flex-end}
+.trackers .row .actions button{min-width:var(--target);padding-inline:.6rem}
+@container party (min-width:62rem){
+ .trackers>div:has(>.row){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3rem;align-items:center}
+}
+.trackers .toolbar{padding:.7rem 0 .9rem;border-bottom:1px solid var(--line)}
+.trackers .toolbar label{flex:0 1 8rem}
+.trackers details>.actions{padding:.3rem 0 .8rem}
+.trackers details>.actions button[aria-pressed=true]{background:var(--glow);border-color:var(--accent)}
+.trackers .counter-form .form-grid{margin-bottom:.8rem}
+.trackers .hero-note{padding:1rem 1.1rem}
+.trackers .hero-note ul{padding-left:1.2rem}
 @media print{
  body:has(.heroes .hero-sheet) :is(:has(.hero-sheet),.heroes)>:not(.hero-sheet):not(:has(.hero-sheet)){display:none!important}
  .heroes:has(.hero-sheet){display:block;container-type:normal}
