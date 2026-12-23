@@ -7,7 +7,7 @@ import {framePicture,openWindow,takePictures} from './frame.ts'
 import {findPlates,groups,ownFace,plateName,type Group,type Shape} from './own.ts'
 
 export type Target={
-  title:string,/** Where it will be seen. */ note:string,shape:Shape,most:number,
+  title:string,/** Where it will be seen. */ note:string,shape:Shape,most:number,strip?:boolean,
   now?:{src:string,plate?:Plate},/** The DM's own picture that is there now, to frame it again. */ own?:Blob,
   /** The word on the button that takes the choice back. Left out when nothing was chosen. */ undo?:string,
   /** The group of paintings to begin with. */ group:Group|'',
@@ -29,8 +29,8 @@ export function choosePicture(t:Target):Promise<Picked|undefined>{
     <section class="picture-shelf"><h3>Or take one that is here already</h3>
       <div class="toolbar"><label>Show<select name="group">${t.yours.length?'<option value="yours">Your own pictures</option>':''}<option value="">All paintings of the app</option>${groups.filter(([id])=>id!=='ornament').map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label>
       <label class="grow">Search<input type="search" name="q" autocomplete="off" placeholder="dragon, forest, wizard"></label></div>
-      <div class="found"></div></section>`,'picture-title')
-  const error=box.querySelector('.error')!,found=box.querySelector('.found')!
+      <div class="picture-found"></div></section>`,'picture-title')
+  const error=box.querySelector('.error')!,found=box.querySelector('.picture-found')!
   const group=box.querySelector<HTMLSelectElement>('[name=group]')!,query=box.querySelector<HTMLInputElement>('[name=q]')!
   let shown=step,busy=false
   group.value=t.group
@@ -53,7 +53,7 @@ export function choosePicture(t:Target):Promise<Picked|undefined>{
       busy=true
       error.textContent=''
       try{
-        const asset=await framePicture(file,{title:t.title,shape:t.shape,most:t.most})
+        const asset=await framePicture(file,{title:t.title,shape:t.shape,most:t.most,strip:t.strip})
         if(asset&&box.open)finish({face:ownFace(asset.id),asset})
       }catch(err){error.textContent=err instanceof Error?err.message:String(err)}
       finally{busy=false}

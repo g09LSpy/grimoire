@@ -4,7 +4,7 @@ import {escape as e} from '../../core/journal.ts'
 import {icon} from '../../ui/components.ts'
 import {cut,fitted,shapes,type Look,type Shape} from './own.ts'
 
-export type Framing={title:string,shape:Shape,/** The longest side that is kept, in pixels. */ most:number}
+export type Framing={title:string,shape:Shape,/** The longest side that is kept, in pixels. */ most:number,/** The chapter shows a banner as a narrow strip on a wide screen. */ strip?:boolean}
 const largest=60*1024*1024
 /** Working on more than this costs memory and shows nothing extra. */
 const workSide=4000
@@ -29,18 +29,18 @@ export function openWindow(html:string,label:string,cls=''){
 
 const tool=(op:string,glyph:string,label:string)=>`<button type="button" data-frame="${op}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`
 /** Gives the finished picture, or nothing when the DM thinks better of it. */
-export async function framePicture(file:Blob,{title,shape,most}:Framing):Promise<Asset|undefined>{
+export async function framePicture(file:Blob,{title,shape,most,strip}:Framing):Promise<Asset|undefined>{
   const bitmap=await decode(file)
   const box=openWindow(`<h2 id="frame-title">Frame the picture</h2><p class="muted">${e(title)}</p>
     <div class="stage" tabindex="0" role="img" aria-label="Preview. Drag to move the picture, or use the arrow keys. Plus and minus zoom."><canvas></canvas>
-      <span class="phone-part" hidden><small>On a phone</small></span></div>
+      <div class="seen" hidden>${strip?'<span class="strip-part"><small>On a wide screen</small></span>':'<span class="phone-part"><small>On a phone</small></span>'}</div></div>
     <div class="toolbar"><fieldset class="pills"><legend class="sr">Shape</legend>${Object.entries(shapes).map(([id,s])=>
       `<label><input type="radio" name="shape" value="${id}"${id===shape?' checked':''}><span>${s.label}</span></label>`).join('')}</fieldset></div>
     <div class="toolbar"><label class="zoom">Zoom<input type="range" name="zoom" min="1" max="5" step="0.01" value="1"></label>
       ${tool('turn','turn','Turn a quarter')}${tool('mirror','mirror','Mirror')}</div>
     <p class="error" role="alert"></p>
     <div class="actions"><button type="button" class="primary" data-frame="keep">Use this picture</button><button type="button" data-frame="cancel">Cancel</button></div>`,'frame-title','frame-window')
-  const stage=box.querySelector<HTMLElement>('.stage')!,canvas=box.querySelector('canvas')!,phone=box.querySelector<HTMLElement>('.phone-part')!
+  const stage=box.querySelector<HTMLElement>('.stage')!,canvas=box.querySelector('canvas')!,seen=box.querySelector<HTMLElement>('.seen')!
   const zoom=box.querySelector<HTMLInputElement>('[name=zoom]')!
   const look:Look={zoom:1,x:.5,y:.5}
   let turns=0,mirrored=false,source=document.createElement('canvas')
@@ -72,7 +72,7 @@ export async function framePicture(file:Blob,{title,shape,most}:Framing):Promise
       const {w,h}=part()
       canvas.style.aspectRatio=w+'/'+h
       canvas.style.setProperty('--shape',String(w/h))
-      phone.hidden=shape!=='banner'
+      seen.hidden=shape!=='banner'
     })
   }
   /** Moves by a part of what is seen. The middle stays where the picture still fills the frame. */

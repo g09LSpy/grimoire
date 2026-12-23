@@ -91,7 +91,7 @@ export function plateName(p:Plate){
 /** Pictures of the app in the group with these letters in their name or in what they show. */
 export function findPlates(group:Group|'',query:string){
   const words=query.toLowerCase().split(/\s+/).filter(Boolean)
-  return plates.filter(p=>(!group||groupOf(p)===group)&&words.every(w=>[plateName(p),p.alt,...p.people??[]].join(' ').toLowerCase().includes(w)))
+  return plates.filter(p=>(!group||groupOf(p)===group)&&words.every(w=>[plateName(p),p.alt,...[p.people,p.creatures,p.items,p.shops].flatMap(list=>list??[])].join(' ').toLowerCase().replaceAll('-',' ').includes(w)))
 }
 
 // ---- Shapes

@@ -28,6 +28,8 @@ function yours(){
   })
 }
 
+/** These chapters keep the room for their lists. */
+const strips=['header-monsters','header-gear','header-rules','header-maps','header-combat']
 type Found=Omit<Target,'yours'|'note'>&{name:string,note?:string}
 async function find(key:string):Promise<Found|undefined>{
   const id=artId(key),row=isOfficial(key)?pictureRows(state.vault.records).get(key):byId(key),own=blobOf(row)
@@ -35,7 +37,7 @@ async function find(key:string):Promise<Found|undefined>{
     const was=original(id),now=plate(id)
     if(!was||!now)return
     const group=groupOf(was),name=(group==='chapters'?'the ':'')+plateName(was)+(group==='chapters'?' chapter':'')
-    return {name,title:group==='chapters'?'Picture over '+plateName(was):plateName(was),shape:shapeOf(was),most:group==='chapters'?1920:1400,now:{src:now.file,plate:now},own,
+    return {name,title:group==='chapters'?'Picture over '+plateName(was):plateName(was),shape:shapeOf(was),most:group==='chapters'?1920:1400,strip:strips.includes(id),now:{src:now.file,plate:now},own,
       undo:isReplaced(id)?'Bring back the first picture':undefined,group:group==='ornament'?'':group,
       note:group==='chapters'?'It opens the chapter. The title stands on its left side.':'It changes wherever the app shows this picture.'}
   }

@@ -35,7 +35,7 @@ export function mountBook(root:HTMLElement,rows:Row[]){
   const draw=()=>{
     const all=results(rows),left=all.length-place.shown
     book.innerHTML=all.length?`<ul class="tiles">${all.slice(0,place.shown).join('')}</ul>${left>0?`<div class="actions"><button type="button" data-book="more">Show more (${left} left)</button></div>`:''}`:
-      `<p class="empty">${place.group==='yours'&&!place.query?'You have not changed a picture yet.':'Nothing by that name.'}</p>`
+      `<p class="empty">${place.group==='yours'&&!place.query?'You have not changed a picture yet.':'No picture of the app by that name. Something without a picture gets one on its own page.'}</p>`
   }
   draw()
   root.querySelector<HTMLInputElement>('#book-query')!.oninput=ev=>{

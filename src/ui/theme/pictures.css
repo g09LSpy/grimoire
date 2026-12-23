@@ -23,9 +23,14 @@
 .frame-window .stage{position:relative;display:grid;place-items:center;height:min(52vh,30rem);margin-block:.8rem;background:#07131a;cursor:grab;touch-action:none;user-select:none;container-type:size}
 .frame-window .stage:active{cursor:grabbing}
 .frame-window canvas{width:min(100cqw,calc(100cqh*var(--shape,1)));height:auto;box-shadow:0 0 0 1px var(--plate-edge)}
-/* On a phone a banner is nearly square: only its middle is seen. */
-.phone-part{position:absolute;inset-block:0;left:50%;translate:-50%;aspect-ratio:3/2;height:min(100cqh,calc(100cqw/3));margin-block:auto;border-inline:2px dashed #fbf0da;pointer-events:none}
-.phone-part small{position:absolute;top:.3rem;left:.5rem;padding:.1rem .4rem;color:#fbf0da;background:#07131ad9}
+/* A banner is cut again by the screen: a phone shows its middle, and some chapters only a strip. */
+.seen{position:absolute;inset-inline:0;top:50%;translate:0 -50%;aspect-ratio:3;max-height:100cqh;margin-inline:auto;pointer-events:none}
+.seen[hidden]{display:none}
+.phone-part,.strip-part{position:absolute;border:0 dashed #fbf0da}
+.phone-part{inset-block:0;left:25%;right:25%;border-inline-width:2px}
+.strip-part{inset-inline:0;top:35%;bottom:35%;border-block-width:2px}
+.seen small{position:absolute;top:.3rem;left:.5rem;padding:.1rem .4rem;color:#fbf0da;background:#07131ad9}
+.strip-part small{left:auto;right:.5rem}
 .frame-window .toolbar{align-items:center;margin-block:.6rem}
 .frame-window .zoom{flex:1 1 14rem}
 .frame-window .zoom input{min-height:var(--target)}
