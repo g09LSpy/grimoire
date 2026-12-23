@@ -1,5 +1,19 @@
 # Grimoire
 
+## 0.11.0 · The evening
+
+Before you update, export a full pack in Vault. Nothing about how your data is stored has changed. Sessions you wrote in older versions open in the new pages, and what you write there still opens in 0.10.0.
+
+- **Sessions prepares an evening step by step**: a strong start, scenes, secrets and clues, places, people, encounters, rewards and threads, with a list of what is ready. Type a name to make a new entry, or pick one you have. Everything saves by itself, and what you remove can be put back.
+- **Campaign is the page to play from.** Begin the session, and it shows the strong start, scenes and secrets to tick off, encounters with a button to run them, the party with hit points, AC and passive Perception, open threads, and a line for notes with the time.
+- **Jot it down with J**, or the Jot button at the bottom, on every page. It also works in the middle of a fight or beside an unsaved form.
+- **The recap writes itself** from your notes, the scenes played, the secrets told, the fights and the rewards. You change it as you like. It never replaces your own text unless you ask, and then you can take it back.
+- **Prepare the next session** takes along the secrets nobody found, the scenes nobody saw and the fights nobody fought.
+- **Random tables in Prep.** Roll with one tap. A line can roll on another table with [[Tavern name]] and roll dice with {2d6}. 36 tables come with the app, all written for Grimoire. Make one yours to change it. Tables of your homebrew and the rule book are there too.
+- **A second look at encounters.** Beside the XP budget, Combat, Prep and Sessions warn when the Challenge Ratings together can kill, when one creature is too much, or when there are too many foes. The benchmark is by Michael E. Shea of Sly Flourish.
+- Who is away tonight is also away in the next fight.
+- Changed places: while a session is planned, the party, its scenes and the open quests stand in the session part of the Campaign page. The Now playing bar shows a session only after it began.
+
 ## 0.10.0 · Combat
 
 Before you update, export a full pack in Vault. Nothing about how your data is stored has changed, and running fights of older versions go on. **If you use Grimoire on two devices, update both before the next fight.** An older version that saves an encounter in Prep drops the characters and the turn from its fight.

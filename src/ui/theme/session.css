@@ -41,6 +41,7 @@
 .planned p,.clash p{font-size:var(--step-1);line-height:1.35;color:var(--muted)}
 .moves{display:flex;flex:none}
 .moves button{min-width:var(--target);padding:0;color:var(--muted)}
+.secrets>li>.quiet,.log-edit>li>.quiet{color:var(--muted);min-width:var(--target);padding:0}
 .moves .icon,.evening .quiet>.icon:only-child{width:1.05rem;height:1.05rem}
 .secrets{counter-reset:secret}
 .secrets li,.log-edit li{display:flex;align-items:start;gap:.5rem;padding:.2rem 0}
@@ -75,6 +76,7 @@
 .opening p{white-space:pre-line;font:400 1.28rem/1.45 var(--display)}
 .evening .scenes{padding-top:.2rem}
 .evening .scene .plate{height:9rem}
+.evening .scene h3 .quiet{min-height:var(--target)}
 .evening .scene[data-done]{opacity:.62}
 .evening .scene .tick{width:max-content}
 .company{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.5rem 1.6rem}
@@ -141,6 +143,7 @@ main:has(#tonight[data-stage="In play"]) .folio-head.paired{grid-template-column
  #tonight[data-stage="In play"] .spread{display:flex;flex-direction:column}
  #tonight[data-stage="In play"] .spread>:is(.parts,aside){display:contents}
  #tonight[data-stage="In play"] .part[data-part=log]{order:-1}
- main:has(#tonight[data-stage="In play"]) .folio-head{min-height:5rem;padding-top:1rem}
+ main:has(#tonight[data-stage="In play"]) .folio-head{min-height:5rem;padding-block:1rem 2.9rem}
 }
 @media print{:is(.eve-bar .actions,.add,.moves,.jot,.saving,.tables-page .toolbar,.evening [data-eve]){display:none}}
+@media(hover:none){.keys{display:none}}

@@ -23,7 +23,7 @@ export function searchTables(sources:Source[],query:string){
     return words.every(w=>text.includes(w))
   })
 }
-const size=(s:Source)=>s.table?s.table.dice??'':readLines(s.body??'').length+' lines'
+const size=(s:Source)=>s.table?s.table.dice??'':(n=>n===1?'made of others':n+' lines')(readLines(s.body??'').length)
 function result(rows:Row[],source?:Source){
   const [now,...before]=memory.results
   if(!now)return `<div class="cast"><p class="empty">Pick a table to roll on it.</p></div>`

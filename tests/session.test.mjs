@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {entry} from '../src/core/journal.ts'
+import {remapRecord} from '../src/app/remap.ts'
+import {openState,castOf} from '../src/features/combat/cast.ts'
+import {recap} from '../src/features/campaign/engine.ts'
+import * as P from '../src/features/session/plan.ts'
+
+const when=s=>new Date('2026-05-01T'+s+':00')
+const session=(title,dossier={},more={})=>entry('Sessions',title,'',{dossier,...more})
+
+test('tonight is what is in play, or else the earliest session that is planned',()=>{
+  const old=session('Session 1',{Stage:'Finished'}),later=session('Session 4',{Stage:'Planning',Date:'2026-06-02'}),
+    soon=session('Session 3',{Stage:'Planning',Date:'2026-05-12'}),undated=session('Session 2',{Stage:'Planning'})
+  assert.equal(P.tonight([old]),undefined)
+  assert.equal(P.tonight([old,undated,later,soon]),soon)
+  const on=P.begin(later,when('19:00'))
+  assert.equal(P.tonight([old,undated,on,soon]),on)
+  assert.equal(P.lastSession([old,undated,soon]),old)
+})
+test('the last session is the one that ended last, whatever was edited since',()=>{
+  const one=P.finish(P.begin(session('Session 1'),when('19:00')),when('22:00')),two=P.finish(P.begin(session('Session 2'),when('19:30')),when('23:00'))
+  const edited=P.setField(one,'Rewards','A corrected sum',when('23:59'))
+  assert.equal(P.lastSession([edited,two]),two)
+})
+test('titles go on counting',()=>{
+  assert.equal(P.nextTitle([]),'Session 1')
+  assert.equal(P.nextTitle([session('Session 9: Old'),session('Session 12: The bell')]),'Session 13')
+  assert.equal(P.nextTitle([session('The beginning')]),'Session 2')
+})
+test('secrets and events survive writing and reading, also when an older version or a person wrote them',()=>{
+  const text='- [x] The grave is empty\n- [ ] Oda cannot swim\n* loose line\n\nplain'
+  assert.deepEqual(P.readSecrets(text),[{text:'The grave is empty',told:true},{text:'Oda cannot swim',told:false},{text:'loose line',told:false},{text:'plain',told:false}])
+  assert.equal(P.writeSecrets(P.readSecrets(text)),'- [x] The grave is empty\n- [ ] Oda cannot swim\n- [ ] loose line\n- [ ] plain')
+  assert.deepEqual(P.readEvents('[21:14] They ran\nNo time here'),[{at:'21:14',text:'They ran'},{at:'',text:'No time here'}])
+  assert.equal(recap('[21:14] They ran\nNo time here'),'• They ran\n• No time here')
+})
+test('an evening of small changes takes one place in the history',()=>{
+  let row=P.setField(session('Session 1'),'Strong start','Fire',when('10:00'))
+  const written=row.history.length
+  for(let i=1;i<9;i++)row=P.jot(row,'Event '+i,when('10:0'+i))
+  assert.equal(row.history.length,written)
+  assert.equal(P.eventsOf(row).length,8)
+  let long=entry('Sessions','Session 2','careful words')
+  for(let i=0;i<9;i++)long=P.jot({...long,revision:long.revision},'Later '+i,new Date(when('10:00').getTime()+i*20*60000))
+  assert.ok(long.history.length<=4,'bursts take at most two places beside the current and the first')
+  assert.equal(long.history.at(-1).fields.dossier,undefined,'the first version is still there')
+})
+test('planning links entries, and moving one leaves the other groups alone',()=>{
+  const [a,b,c]=['A','B','C'].map(t=>entry('Scenes',t)),npc=entry('NPCs','Oda'),rows=[a,b,c,npc]
+  let row=session('Session 1',{},{relations:[{role:'Parent',id:'arc'}]})
+  for(const r of [a,npc,b,c])row=P.plan(row,r.id)
+  assert.equal(P.plan(row,a.id),row)
+  row=P.shift(row,rows,'scenes',a.id,1)
+  assert.deepEqual(P.planned(row,rows,'scenes').map(r=>r.title),['B','A','C'])
+  assert.deepEqual(P.planned(row,rows,'people'),[npc])
+  assert.equal(row.fields.relations[0].role,'Parent')
+  assert.equal(P.shift(row,rows,'scenes',c.id,1),row)
+  row=P.unplan(row,a.id)
+  assert.deepEqual(P.planned(row,rows,'scenes').map(r=>r.title),['B','C'])
+})
+test('the next session takes along what was not told, played or fought, once',()=>{
+  const played={...entry('Scenes','Played'),fields:{done:true}},open=entry('Scenes','Open'),fight=entry('Prep','Ambush','',{foes:[]}),over=entry('Prep','Won','',{foes:[],fight:{ended:'x',units:[]}})
+  let from=session('Session 1',{Stage:'Finished','Secrets and clues':'- [x] Told\n- [ ] Untold'})
+  for(const r of [played,open,fight,over])from=P.plan(from,r.id)
+  const rows=[from,played,open,fight,over],next=P.nextSession(rows)
+  assert.equal(next.title,'Session 2')
+  assert.deepEqual(P.secretsOf(next),[{text:'Untold',told:false}])
+  assert.deepEqual(next.fields.relations.map(l=>l.id),[open.id,fight.id])
+  assert.equal(next.revision,1)
+  assert.equal(next.history,undefined)
+  const again=P.carryOver(next,from,rows)
+  assert.equal(again.fields.dossier['Secrets and clues'],next.fields.dossier['Secrets and clues'])
+  assert.equal(again.fields.relations.length,2)
+})
+test('a recap tells what was noted, played, told, fought and won',()=>{
+  const scene={...entry('Scenes','The ferry'),fields:{done:true}},fight=entry('Prep','Ogres','',{foes:[{id:'monsters/ogre',name:'Ogre',hp:68,xp:450,count:2,actions:''}],
+    fight:{round:4,turn:'',ended:'yes',units:[{key:'monsters/ogre#1',hp:0},{key:'monsters/ogre#2',hp:12}]}})
+  let row=session('Session 1',{'Secrets and clues':'- [x] Oda cannot swim\n- [ ] Hidden',Rewards:'80 gp'},{citations:[{id:'magic-items/potion',title:'Potion of Healing'},{id:'rules/x',title:'No item'}]})
+  row=P.jot(P.plan(P.plan(row,scene.id),fight.id),'They jumped aboard',when('20:10'))
+  const text=P.compose(row,[row,scene,fight])
+  assert.equal(text,'- They jumped aboard\n\n**Scenes:** The ferry\n\n**What came to light**\n- Oda cannot swim\n\n**Fights**\n- Ogres: 4 rounds, 450 XP\n\n**Rewards:** Potion of Healing, 80 gp')
+  assert.equal(P.compose(session('Empty'),[]),'')
+})
+test('who is away tonight is away in the next fight, and survives an import under a new id',()=>{
+  const mira=entry('Characters','Mira'),sable=entry('Characters','Sable'),prep=entry('Prep','Ambush','',{foes:[]})
+  const row=P.setAbsent(session('Session 1',{Stage:'Planning'}),sable.id,true),rows=[mira,sable,prep,row]
+  assert.deepEqual(openState(prep,rows,castOf(rows)).fight.absent,[sable.id])
+  assert.deepEqual(P.absentOf(remapRecord(row,'copy',new Map([[sable.id,'new']]),()=>undefined)),['new'])
+  assert.deepEqual(P.absentOf(P.setAbsent(row,sable.id,false)),[])
+})
+test('damaged fields do no harm',()=>{
+  const row={...session('Odd'),fields:{dossier:'text',table:[1],relations:'none',citations:{}}}
+  assert.deepEqual([P.stageOf(row),P.absentOf(row),P.secretsOf(row),P.eventsOf(row),P.planned(row,[row],'scenes'),P.compose(row,[row])],['',[],[],[],[],''])
+  assert.equal(P.fought(row,[entry('Prep','x','',{foes:[],fight:'broken'})]).length,0)
+})

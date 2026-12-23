@@ -38,7 +38,7 @@ function lastTime(s:Scene){
 export function prepareView(s:Scene){
   const fights=planned(s.row,s.rows,'fights'),party=partyOf(s),away=new Set(absentOf(s.row)),cites=citations(s.row).filter(c=>/^(equipment|magic-items)\//.test(c.id))
   return `<div class="spread"><div class="parts">
-    ${part('start','Strong start','What happens in the first minute?',area(s,'Strong start','Strong start','The bridge is on fire, and someone is laughing.',3),eve('roll-start',icon('dice')+'Roll one'))}
+    ${part('start','Strong start','What happens in the first minute?',area(s,'Strong start','Strong start','The bridge is on fire, and someone is laughing.',3,true),eve('roll-start',icon('dice')+'Roll one'))}
     ${part('scenes','Scenes','What might happen? Most evenings need three to five.',linked(s,'scenes')+adder(s,'scenes','Add a scene','The toll at the drowned gate'))}
     ${part('secrets','Secrets and clues',secretsOf(s.row).length+' of about '+wanted,secrets(s))}
     ${part('places','Places','Somewhere worth remembering',linked(s,'places',true)+adder(s,'places','Add a place','The salt chapel'))}

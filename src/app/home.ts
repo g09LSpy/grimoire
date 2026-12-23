@@ -6,6 +6,7 @@ import {pictureUrl,savedPortrait} from '../ui/picture.ts'
 import {emptyState,plateFigure,sectionHead,type PageHeader} from '../ui/components.ts'
 import {add,btn,icon,panel} from './markup.ts'
 import {state,all,campaign} from './state.ts'
+import {plain} from '../features/session/parts.ts'
 import {eventsOf,lastSession as lastPlayed,planned,tonight} from '../features/session/plan.ts'
 
 const text=(v:unknown,alt:string)=>e(v||alt)
@@ -66,10 +67,7 @@ function nextSession(){
   return panel('Next session',body,'prep').replace('</section>',actions+'</section>')
 }
 
-const lines=(text:unknown,most=130)=>{
-  const plain=display(text||'').replace(/[*_#>\[\]]/g,'').replace(/\s+/g,' ').trim()
-  return plain.length>most?plain.slice(0,most).replace(/\s\S*$/,'')+'…':plain
-}
+const lines=(text:unknown,most=130)=>plain(display(text||''),most)
 
 // Coming scenes with a picture that suits their words. Without a match the card has none.
 // Those of the next session stand above, on its own part of the page.

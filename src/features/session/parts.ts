@@ -17,7 +17,8 @@ export type Scene={
   tables:Source[],table:string,rolled?:Rolled,/** Titles of the rule book for the rewards. */ goods:string[]
 }
 export const plain=(text:string,most=130)=>{
-  const s=text.replace(/\[\[([^\]]+)\]\]/g,'$1').replace(/[*_#>`]/g,'').replace(/\s+/g,' ').trim()
+  // The lines of a list become sentences.
+  const s=text.replace(/^\s*[-*•]\s+(.*?)\s*$/gm,(_,line)=>/[.!?…:]$/.test(line)?line:line+'.').replace(/\[\[([^\]]+)\]\]/g,'$1').replace(/[*_#>`]/g,'').replace(/\s+/g,' ').trim()
   return s.length>most?s.slice(0,most).replace(/\s\S*$/,'')+'…':s
 }
 /** A button of the page itself. The others, with data-action, belong to the app. */
@@ -27,8 +28,8 @@ export const link=(r:Row,cls='quiet')=>`<button type="button" class="${cls}" dat
 export const tick=(kind:string,key:string,label:string,on:boolean,inner='')=>
   `<label class="tick"><input type="checkbox" data-tick="${e(kind)}" data-key="${e(key)}"${on?' checked':''}><span>${e(label)}${inner}</span></label>`
 export const textOf=(s:Scene,name:string)=>s.typed(name)??(name==='*body'?s.row.body:name==='*title'?s.row.title:field(s.row,name))
-export const area=(s:Scene,name:string,label:string,hint='',rows=3)=>
-  `<label><span class="field-name">${e(label)}</span><textarea data-field="${e(name)}" rows="${rows}" placeholder="${e(hint)}">${e(textOf(s,name))}</textarea></label>`
+export const area=(s:Scene,name:string,label:string,hint='',rows=3,quiet=false)=>
+  `<label><span class="${quiet?'sr':'field-name'}">${e(label)}</span><textarea data-field="${e(name)}" rows="${rows}" placeholder="${e(hint)}">${e(textOf(s,name))}</textarea></label>`
 export const part=(id:string,title:string,note:string,body:string,tools='')=>
   `<section class="part" data-part="${id}"><div class="section-head"><h2 tabindex="-1">${e(title)}</h2>${note?`<span class="note">${e(note)}</span>`:''}${tools?`<div class="tools">${tools}</div>`:''}</div>${body}</section>`
 

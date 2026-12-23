@@ -89,10 +89,10 @@ export function record(row:Row,fields:Fields,patch:Partial<Row>={},now=new Date(
 export const setField=(row:Row,name:string,value:string,now?:Date)=>
   field(row,name)===value?row:record(row,{dossier:{...dossier(row),[name]:value}},{},now)
 export const setSecrets=(row:Row,change:(list:Secret[])=>Secret[])=>setField(row,'Secrets and clues',writeSecrets(change(secretsOf(row))))
-export const setEvents=(row:Row,change:(list:Event[])=>Event[])=>setField(row,'Events',writeEvents(change(eventsOf(row))))
+export const setEvents=(row:Row,change:(list:Event[])=>Event[],now?:Date)=>setField(row,'Events',writeEvents(change(eventsOf(row))),now)
 /** Several lines become several events with the same time. */
 export const jot=(row:Row,what:string,now=new Date())=>
-  setEvents(row,list=>[...list,...what.split(/\r?\n/).filter(s=>s.trim()).map(s=>({at:clock(now),text:s}))])
+  setEvents(row,list=>[...list,...what.split(/\r?\n/).filter(s=>s.trim()).map(s=>({at:clock(now),text:s}))],now)
 export function setAbsent(row:Row,id:string,away:boolean){
   const rest=absentOf(row).filter(x=>x!==id)
   return record(row,{table:{...tableOf(row),absent:away?[...rest,id]:rest}})
@@ -164,7 +164,8 @@ export const foughtText=(f:Fought)=>f.row.title+': '+[count(f.rounds,'round'),f.
 export function compose(r:Row,rows:Row[]):string{
   const list=(items:string[])=>items.map(s=>'- '+s).join('\n')
   const scenes=planned(r,rows,'scenes').filter(x=>x.fields.done).map(x=>x.title),told=secretsOf(r).filter(s=>s.told).map(s=>s.text)
-  const fights=fought(r,rows).map(foughtText),rewards=field(r,'Rewards').trim()
+  const fights=fought(r,rows).map(foughtText),items=Array.isArray(r.fields.citations)?r.fields.citations.filter(c=>/^(equipment|magic-items)\//.test(String(c?.id))).map(c=>String(c.title)):[]
+  const rewards=[...planned(r,rows,'rewards').map(x=>x.title),...items,...field(r,'Rewards').split(/\r?\n/).map(oneLine).filter(Boolean)].join(', ')
   return [
     list(eventsOf(r).map(x=>x.text)),
     scenes.length?'**Scenes:** '+scenes.join(', '):'',

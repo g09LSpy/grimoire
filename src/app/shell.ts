@@ -31,7 +31,7 @@ function tools(){
 function nowBar({now}:Frame){
   const place=[now.location,now.date].filter(Boolean).join(' · ')
   return `<div class="now"><strong>Now playing</strong><span>${e(now.session||'No active session')}</span>`+
-    `<span class="muted">${e(place)}</span>${now.campaignId?btn('jot',icon('edit')+'Jot<span class="wide-only">&nbsp;it down</span>','','quiet'):''}${btn(now.action,'Set scene',now.campaignId,'quiet')}</div>`
+    `<span class="muted">${e(place)}</span>${now.campaignId?btn('jot',icon('edit')+'<span>Jot<span class="wide-only"> it down</span></span>','','quiet'):''}${btn(now.action,'Set scene',now.campaignId,'quiet')}</div>`
 }
 
 function watchBar(){

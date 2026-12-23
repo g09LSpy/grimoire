@@ -17,13 +17,13 @@ export function recapView(s:Scene){
     <details data-fold="draft"><summary>What it would say</summary><div class="writing">${markdown(draft)}</div></details>`
   return `<div class="spread"><div class="parts">
     ${part('log','What happened','In your own order. Times stay out of the recap.',log(s))}
-    ${part('recap','The recap','What you will read out next time',build+area(s,'*body','Recap','The company crossed the river at dusk…',9))}
-    ${part('next','Next steps','What will they do now? Ask them before they go home.',area(s,'Next steps','Next steps','They want to follow the grave digger.',3))}
+    ${part('recap','The recap','What you will read out next time',build+area(s,'*body','Recap','The company crossed the river at dusk…',9,true))}
+    ${part('next','Next steps','What will they do now? Ask them before they go home.',area(s,'Next steps','Next steps','They want to follow the grave digger.',3,true))}
     </div><aside>
     ${part('scenes','Scenes played','',scenes.length?scenes.map(r=>tick('scene',r.id,r.title,!!r.fields.done)).join(''):nobody('No scenes were planned.'))}
     ${part('secrets','Secrets told','The others come along to the next session',secrets.length?secrets.map((x,i)=>tick('told',String(i),x.text,x.told)).join(''):nobody('None were written down.'))}
     ${fights.length?part('fights','Fights','',`<ul class="lines">${fights.map(f=>`<li>${link(f.row)}<small>${e(foughtText(f).slice(f.row.title.length+2))}</small></li>`).join('')}</ul>`):''}
-    ${part('rewards','Rewards','',area(s,'Rewards','Rewards','What they went home with',2))}
+    ${part('rewards','Rewards','',area(s,'Rewards','Rewards','What they went home with',2,true))}
     ${part('threads','New threads','',planned(s.row,s.rows,'threads').map(r=>`<p>${link(r)}</p>`).join('')+adder(s,'threads','Add a thread','Who lit the beacon?'))}
     <div class="actions finish">${stage==='Finished'?eve('next',icon('sessions')+'Prepare the next session','','primary'):eve('finish','Finish the session','','primary')}</div>
     </aside></div>`
