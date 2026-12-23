@@ -1,6 +1,6 @@
 # State of Grimoire, foundation phase
 
-What works, how it was checked, and what is still open. The heading in the changelog is 0.8.0. The packages still say 0.7.0 until the release steps below are done.
+What works, how it was checked, and what is still open. This branch is version 0.8.0. It is not released.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 
@@ -32,12 +32,14 @@ Ordered by how much it can hurt.
 10. Homebrew whose name or text was changed in 0.7.0 is read again from its text when you open it here. Check its numbers before saving. Earlier values stay in the entry's history.
 11. The Windows installer is not signed. The updater checks the file against the number GitHub publishes, not against a signature.
 
+12. Small ones: if a window crashes and is opened again within a minute on a browser without Web Locks, its unsaved tracker values are offered only after that minute. After two failed saves in a row the message may blame another window. Text typed in a player handout preview is dropped without a question.
+
 ## Release steps
 
-1. Set the version in package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock and src/core/version.ts. `npm test` fails while they differ.
+1. For the next version, set it in package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock and src/core/version.ts. `npm test` fails while they differ.
 2. Run the tests on Node 24, then `npm run build` and the browser tests.
 3. Try the Windows package with a copy of a real vault: upgrade, data folder, unplugged folder, restore. Try the Android package on a device.
-4. The owner approves the merge. A successful build of main publishes a version that does not exist yet as a preview.
+4. The owner approves the merge. **Merging publishes:** a successful build of main puts a version that does not exist yet online as a preview, and installed copies offer it as an update.
 
 ## Storage and recovery
 
