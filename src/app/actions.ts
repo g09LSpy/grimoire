@@ -86,7 +86,7 @@ export async function act(action:string,id=''){
     case 'status':showStatus(id);state.page=0;break
     case 'close':closeDialog();return
     case 'theme':toggleTheme();break
-    case 'go':if(id==='Maps')await tools.loadBackgrounds(state.vault.records,imageOf);state.current=id;state.page=0;closeDialog();window.scrollTo(0,0);break
+    case 'go':if(id==='Maps')await tools.loadBackgrounds(state.vault.records,imageOf);state.current=id;state.page=0;showStatus('');closeDialog();window.scrollTo(0,0);break
     case 'next':state.page++;break
     case 'back':state.page--;break
     case 'search':return palette()

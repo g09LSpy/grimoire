@@ -290,6 +290,41 @@ async function maps(){
   await shot(prefix+'map')
   const row=await record('Old harbour')
   assert.ok(row.imageId&&!row.fields.chart,'opening a map must not change it')
+  // Saved by an earlier version without its picture: the entry offers to put it back.
+  const count=await p.locator('#page button.row').filter({hasText:'Old harbour'}).count()
+  assert.equal(count,1)
+  // The title sits in a folded panel on a phone. Any edit will do to make the map worth saving.
+  await p.locator('#mapTitle').evaluate(el=>{el.value='Old harbour ';el.dispatchEvent(new Event('input',{bubbles:true}))})
+  await p.getByRole('button',{name:'Save map',exact:true}).first().click()
+  await p.locator('#notice').filter({hasText:'Atlas saved'}).waitFor()
+  assert.equal((await record('Old harbour')).fields.chart.shapes[0].id,'legacy-background')
+  await p.evaluate(()=>new Promise((resolve,reject)=>{
+    const open=indexedDB.open('grimoire-dm')
+    open.onsuccess=()=>{
+      const tx=open.result.transaction('records','readwrite'),store=tx.objectStore('records'),all=store.getAll()
+      all.onsuccess=()=>{
+        const r=all.result.find(x=>x.title==='Old harbour')
+        r.fields.chart.shapes.shift()
+        store.put(r,r.id)
+      }
+      tx.oncomplete=()=>{open.result.close();resolve()}
+      tx.onerror=reject
+    }
+  }))
+  await p.reload()
+  await go('Maps')
+  await openEntry('Old harbour')
+  await dialog().locator('[data-action=underlay]').click()
+  await p.waitForFunction(()=>document.querySelector('#modal[open]')&&!document.querySelector('#modal [data-action=underlay]'))
+  const [first]=(await record('Old harbour')).fields.chart.shapes
+  assert.deepEqual([first.id,first.dm],['legacy-background',true])
+  // The picture itself can go on a handout.
+  await dialog().locator('[data-action=handout]').click()
+  await p.locator('#handout-picture').check()
+  await p.locator('#handout [type=submit]').click()
+  await p.locator('#handout [data-handout=print]').click()
+  await p.waitForFunction(()=>window.prints===1&&document.querySelector('#paper img').naturalWidth===2400)
+  await p.locator('#handout [data-handout=close]').click()
 }
 
 // A new visit: everything is still there without the journal file.

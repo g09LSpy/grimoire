@@ -96,7 +96,7 @@ export function alreadyImported(drafts: Known[], existing: Known[]): string[] {
     const all = [r, ...(r.history ?? []) as Known[]].filter(v => object(v?.fields))
     // A rebuilt character and a converted map keep their original for good, also when old versions have gone.
     const originals = all.flatMap(v => {
-      const { chart, originalCharacter, originalBody, ...rest } = v.fields
+      const { chart, checkpoints: _, originalCharacter, originalBody, ...rest } = v.fields
       if (object(originalCharacter)) {
         return [signature({ ...v, body: typeof originalBody === 'string' ? originalBody : v.body }, originalCharacter)]
       }

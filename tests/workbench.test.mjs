@@ -11,7 +11,7 @@ import {filterGear,ledgerView} from '../src/features/campaign/ledger.ts'
 import {missesPicture} from '../src/features/campaign/map-picture.ts'
 import {facetsOf,statusBadge,statusOf,statusesIn,withStatus} from '../src/features/campaign/status.ts'
 import {amount,coins,gearTotals,pounds,printSummary,printTotals} from '../src/features/campaign/totals.ts'
-import {backgrounds,chartOf,migrateChart} from '../src/features/maps/model.ts'
+import {backgrounds,chartOf,migrateChart,underlay} from '../src/features/maps/model.ts'
 
 const tagged=(kind,title,tags,fields={})=>({...entry(kind,title,'',fields),tags})
 
@@ -101,7 +101,7 @@ test('a journal that is imported again is recognised, also after edits, and only
   const vault=[...first]
   vault[0]=edited
   vault[hero]={...first[hero],body:'More',fields:{...first[hero].fields,AC:1,hero:{},originalCharacter:first[hero].fields,originalBody:first[hero].body}}
-  vault[map]={...first[map],fields:{...first[map].fields,chart:{shapes:[]}}}
+  vault[map]={...first[map],fields:{...first[map].fields,chart:{shapes:[]},checkpoints:[]}}
   const again=await load([...journal,['Notes','Canon','Brand new','x'],journal[1]])
   const known=alreadyImported(again,vault)
   assert.ok(known.slice(0,journal.length).every(k=>k==='Already in your grimoire'))
@@ -139,6 +139,7 @@ test('an old background lies locked and private under the marks, and old maps wi
   assert.deepEqual(marks.map(({layer,...s})=>s),plain.shapes)
   assert.ok(marks.every(s=>s.layer==='legacy-drawing'))
   assert.deepEqual(migrateChart(chart),chart)
+  assert.deepEqual(underlay({...chart,shapes:marks},picture.image),chart)
   assert.equal(missesPicture(map),false)
   assert.equal(missesPicture({...map,fields:{...map.fields,chart:plain}}),true)
   assert.equal(missesPicture({...map,fields:{...map.fields,chart}}),false)

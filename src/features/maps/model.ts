@@ -111,13 +111,15 @@ export const backgrounds=new Map<string,string>()
 export function underlay(chart:Chart,image:string):Chart{
   const picture={id:'legacy-picture',name:'Old background',locked:true}
   // Marks without a layer would fall below the picture, so they get one.
-  const drawing=chart.shapes.some(s=>s.layer===undefined)||!chart.sheets?.length?[{id:'legacy-drawing',name:'Drawing'}]:[]
+  // The layers may still be there from a picture that was removed by hand.
+  const sheets=(chart.sheets??[]).filter(l=>l.id!==picture.id),loose=chart.shapes.some(s=>s.layer===undefined)
+  const drawing=(loose||!sheets.length)&&!sheets.some(l=>l.id==='legacy-drawing')?[{id:'legacy-drawing',name:'Drawing'}]:[]
   const shape:Shape={
     id:'legacy-background',kind:'custom',layer:picture.id,points:[[chart.cols/2,chart.rows/2]],
     image,imageWidth:chart.cols,imageHeight:chart.rows,dm:true
   }
   return migrateChart({
-    ...chart,sheets:[picture,...drawing,...chart.sheets??[]],
+    ...chart,sheets:[picture,...drawing,...sheets],
     shapes:[shape,...chart.shapes.map(s=>s.layer===undefined?{...s,layer:'legacy-drawing'}:s)]
   })
 }

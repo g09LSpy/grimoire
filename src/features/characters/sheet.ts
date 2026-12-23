@@ -18,7 +18,7 @@ export function resources(h:Hero,d:Derived,row?:Row){
   const remark=h.hitDice.trim()&&!readDice(h.hitDice,max)?'Hit Dice · '+h.hitDice:''
   const overridden=Object.keys(h.overrides)
   return paragraph('Saves · '+A.map(a=>a+' '+plus(d.saves[a])).join('  '))+
-    [...trackerLines(trackers,max),remark,h.movement&&'Movement '+h.movement,
+    [trackerLines(trackers,max).join(' · '),remark,h.movement&&'Movement '+h.movement,
      h.defenses,h.progress,h.attuned&&'Attuned · '+h.attuned,h.goals,h.relationships,
      overridden.length?'Manual overrides · '+overridden.join(', '):'',
      h.languages,h.resources].filter(Boolean).map(paragraph).join('')

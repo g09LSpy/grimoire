@@ -87,7 +87,8 @@ export function rebuild(r:Row,data:Catalog):Rebuilt{
   levels(c,f,notes)
   training(c,f)
   const text=(key:string)=>isSet(f[key])?String(f[key]):''
-  // Do not fill in a species, background or origin feat the sheet never named.
+  // Do not fill in a species, background, origin feat or weapon the sheet never named.
+  c.weapon=''
   c.species=text('Species')||text('Race')
   c.background=text('Background')
   if(!c.background)c.feats=[]
