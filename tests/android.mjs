@@ -24,16 +24,26 @@ async function until(what,find,ms=60000){
     await wait(700)
   }
 }
-/** Taps something of Android itself, such as the file dialog, by its text. */
-async function tap(text){
+/** Taps something of Android itself, such as the file dialog, by its text or description. */
+async function tap(text,ms){
   const [x,y]=await until('“'+text+'” on the screen',()=>{
     adb('shell','uiautomator','dump','/sdcard/screen.xml')
     const nodes=adb('shell','cat','/sdcard/screen.xml').match(/<node [^>]*>/g)??[]
-    const node=nodes.find(n=>text.test(/ text="([^"]*)"/.exec(n)[1])&&/ enabled="true"/.test(n))
+    const node=nodes.find(n=>[/ text="([^"]*)"/,/ content-desc="([^"]*)"/].some(part=>text.test(part.exec(n)?.[1]??''))&&/ enabled="true"/.test(n))
     const box=node&&/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node)?.slice(1).map(Number)
     return box&&[(box[0]+box[2])>>1,(box[1]+box[3])>>1]
-  })
+  },ms)
   adb('shell','input','tap',String(x),String(y))
+}
+
+/** The file dialog may open on its list of recent files. */
+async function tapInDownloads(text){
+  try{return await tap(text,8000)}catch{}
+  await tap(/^Show roots$/)
+  await wait(1000)
+  await tap(/^Downloads?$/)
+  await wait(1000)
+  await tap(text)
 }
 
 let device
@@ -81,7 +91,7 @@ try{
   step='import through the file chooser of Android'
   await act(page,'import')
   await page.locator('#source').click()
-  await tap(/^campaign\.grimoirepack$/)
+  await tapInDownloads(/^campaign\.grimoirepack$/)
   await page.waitForFunction(()=>document.querySelector('#source').files.length===1)
   await page.getByRole('button',{name:'Review entries'}).click()
   await page.getByRole('button',{name:'Add selected entries'}).click()
@@ -101,7 +111,7 @@ try{
 
   step='save a full pack where the DM chooses'
   await act(page,'full')
-  await tap(/^save$/i)
+  await tapInDownloads(/^save$/i)
   await page.waitForFunction(()=>/Saved and checked/.test(document.querySelector('#notice').textContent))
   shot('3-saved')
   const name=adb('shell','ls','/sdcard/Download').split(/\s+/).find(f=>/^Grimoire-\d+\.grimoirepack/.test(f))
@@ -128,7 +138,7 @@ try{
   try{
     adb('shell','uiautomator','dump','/sdcard/screen.xml')
     console.log('On the screen: '+[...adb('shell','cat','/sdcard/screen.xml').matchAll(/ text="([^"]+)"/g)].map(m=>m[1]).join(' | '))
-    console.log(adb('logcat','-d','-t','4000').split('\n').filter(l=>/grimoire|Tauri|chromium|AndroidRuntime/i.test(l)).slice(-60).join('\n'))
+    console.log(adb('logcat','-d','-t','4000').split('\n').filter(l=>/grimoire|Tauri|chromium| E AndroidRuntime/i.test(l)).slice(-60).join('\n'))
   }catch(err){console.log('No screen: '+err.message)}
   try{shot('failed');fs.writeFileSync(join(shots,'logcat.txt'),adb('logcat','-d','-t','3000'))}catch{}
   process.exitCode=1
