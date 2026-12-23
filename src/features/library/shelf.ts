@@ -19,7 +19,7 @@ export async function openShelf({tab,records,assets}:Context){
   const rows=(k:string)=>records.filter(r=>r.kind===k)
   const heroes=rows('Characters'),recipes=recipeItems(records),campaign=rows('Campaign')[0]
   const favourites=favouritesOf(campaign)
-  const used=recentFoes(rows('Prep'))
+  const used=tab==='Monsters'?recentFoes(rows('Prep')):[]
   const items=await shelfItems(records,kind,groups)
   const craftRules=tab==='Gear'?await craftReferences():[]
   const rowsById=new Map(records.map(r=>[r.id,r])),byId=new Map([...recipes,...items].map(x=>[x.id,x]))
@@ -27,7 +27,7 @@ export async function openShelf({tab,records,assets}:Context){
   const find=(id:string):Item=>byId.get(id)!
   const blobs=new Map(assets.map(a=>[a.id,a.blob]))
   /** The picture the DM gave an entry. */
-  const pictures=pictureRows(tab==='Monsters'?records:[])
+  const pictures=pictureRows(tab==='Rules'?[]:records)
   const imageOf=(x:Item)=>(x.custom?rowsById:pictures).get(x.id)?.imageId
   const picture=(x:Item)=>pictureUrl(blobs.get(imageOf(x)??''))
   return {

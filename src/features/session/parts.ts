@@ -10,7 +10,7 @@ import {pictureOf} from '../campaign/ui.ts'
 import type {Hero} from '../combat/model.ts'
 import type {Rolled,Source} from '../tables/roll.ts'
 import type {Lost} from './desk.ts'
-import {absentOf,field,groups,isEncounter,type Group,type Lines} from './plan.ts'
+import {absentOf,field,suits,type Group,type Lines} from './plan.ts'
 
 export type Scene={
   row:Row,rows:Row[],/** Hit points and the like, once they are loaded. */ heroes?:Map<string,Hero>,
@@ -51,7 +51,7 @@ export function known(s:Scene,group:Group,query=''){
   const offer=(title:string)=>{if(title.toLowerCase().includes(q))found.add(title)}
   for(const r of s.rows){
     if(found.size>=mostKnown)break
-    if(groups[group].includes(r.kind)&&!r.fields.done&&!taken.has(r.id)&&(group!=='fights'||isEncounter(r)))offer(r.title)
+    if(suits(r,group)&&!r.fields.done&&!taken.has(r.id))offer(r.title)
   }
   if(group==='rewards')for(const t of s.goods){if(found.size>=mostKnown)break;offer(t)}
   return [...found]

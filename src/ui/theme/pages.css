@@ -34,12 +34,10 @@
 .triptych .beside .credit{position:absolute;z-index:1;inset:auto 1.4rem .8rem;color:var(--ink)}
 .triptych.no-plate{grid-template-columns:minmax(19rem,24rem) minmax(0,1fr)}
 .triptych .return,.no-plate .beside{display:none}
-/* A smaller window keeps the painting in a slimmer column, and lets go of plain scenery first. */
+/* A smaller window keeps the painting in a slimmer column. */
 @media(max-width:82rem) and (min-width:64.01rem){
- .triptych:not(.no-plate,.scenery){grid-template-columns:20rem 12rem minmax(0,1fr)}
+ .triptych:not(.no-plate){grid-template-columns:20rem 12rem minmax(0,1fr)}
  .triptych .index{padding-right:1rem}
- .triptych.scenery{grid-template-columns:minmax(17rem,22rem) minmax(0,1fr)}
- .triptych.scenery .beside{display:none}
 }
 @media(max-width:64rem){
  .triptych{grid-template-columns:minmax(17rem,22rem) minmax(0,1fr)}
@@ -153,7 +151,6 @@
  .library .index{gap:.35rem;padding-top:.7rem}
  .library .entry.plain{min-height:3.5rem}
  main:has(.triptych[data-reading]) .folio-head,.library:has([data-reading]) .shelves{display:none}
- .library .triptych.scenery[data-reading] .beside{display:none}
  .library .triptych .beside .plate{height:15rem}
  .deed-box .toolbar label{flex:1 1 8rem}
  .library .triptych .beside .plate.tall::after{background:linear-gradient(transparent 60%,var(--paper))}

@@ -103,6 +103,8 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'fight':state.focus=id;state.current='Combat';state.page=0;closeDialog();window.scrollTo(0,0);break
     // The planner of a session: "id" or "id|recap".
     case 'session':state.focus=id;state.current='Sessions';state.page=0;closeDialog();window.scrollTo(0,0);break
+    // A shop or a kept treasure, in Gear.
+    case 'trade':state.focus=id;state.current='Gear';state.page=0;closeDialog();window.scrollTo(0,0);break
     case 'underlay':return addPicture(r)
     case 'handout':return handout(r)
     case 'details':return edit(r.kind,r,true)

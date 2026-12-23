@@ -1,6 +1,6 @@
 // One entry: its page, the picture beside it and what can be done with it.
 import {escape as e} from '../../core/journal.ts'
-import {classPortrait,plate,plateFor,portraits,type Plate} from '../../ui/art.ts'
+import {classPortrait,plateFor,portraits,type Plate} from '../../ui/art.ts'
 import {plateFigure} from '../../ui/components.ts'
 import {statusBadge} from '../campaign/status.ts'
 import {kindFigure} from './bestiary.ts'
@@ -11,18 +11,26 @@ import {brewOf,officialBrew,structured} from './catalog.ts'
 import type {Item} from './data.ts'
 import {pageOf,sheetOf} from './pages.ts'
 import type {Shelf} from './shelf.ts'
+import {itemFigure} from '../gear/face.ts'
+import {basesOf,versions,worthOf} from '../gear/worth.ts'
 import {btn,choices,input,price,select} from './ui.ts'
 
-function recipeActions({heroes,row}:Shelf,x:Item){
-  if(x.finished)return '<p>Delivered to '+e(row(x.finished)?.title||'former party member')+'</p>'
-  if(!heroes.length)return '<p>Add a character before delivery.</p>'
-  return '<div class="toolbar">'+select('hero','Recipient',choices(heroes))+btn('finish','Complete & deliver',x.id,'primary')+'</div>'
+const receivers=({campaign,heroes}:Shelf)=>[...campaign?[[campaign.id,'Party stash']]:[],...choices(heroes)]
+function recipeActions(shelf:Shelf,x:Item){
+  const {row}=shelf
+  const to=x.finished?row(x.finished):undefined
+  if(x.finished)return '<p>Delivered to '+e(to?.kind==='Campaign'?'the party stash':to?.title||'former party member')+'</p>'
+  if(!receivers(shelf).length)return '<p>Add a character before delivery.</p>'
+  return '<div class="toolbar">'+select('hero','Recipient',receivers(shelf))+btn('finish','Complete & deliver',x.id,'primary')+'</div>'
 }
 
-function gearActions({heroes}:Shelf,x:Item){
-  if(!heroes.length)return '<p>Add a character to give or sell this.</p>'
-  return '<div class="toolbar">'+select('hero','Recipient',choices(heroes))+input('qty','Quantity',1,true)+
-    input('amount','Price each',price(x.price),false,'placeholder="2 gp 5 sp"')+
+function gearActions(shelf:Shelf,x:Item){
+  const to=receivers(shelf),all=versions(x),bases=basesOf(x,shelf.items.filter(i=>i.id.startsWith('equipment/')))
+  if(!to.length)return '<p>Add a character to give or sell this.</p>'
+  const which=(all.length>1?select('as','Which one',all.map(v=>[v.as??'',v.as??x.title])):'')+(bases.length>1?select('base','Made from',bases.map(b=>[b.id,b.title])):'')
+  const first=worthOf(x,all[0]),each=first!==undefined&&bases.length>1?first+(bases[0].price??0):first
+  return (which?'<div class="toolbar which">'+which+'</div>':'')+'<div class="toolbar">'+select('hero','For',to)+input('qty','Quantity',1,true,'inputmode="numeric"')+
+    input('amount','Price each',price(each),false,'placeholder="2 gp 5 sp"')+
     btn('give','Give',x.id)+btn('buy','Buy',x.id,'primary')+'</div>'
 }
 
@@ -58,7 +66,7 @@ function manage(shelf:Shelf,x:Item,recipe:boolean){
   const own=x.custom?edit+btn('notes','Notes & history',x.id):''
   const star=campaign?btn('star',favourites.includes(x.id)?'Unfavourite':'Favourite',x.id):''
   const craft=shelf.gear&&!recipe?btn('recipe','Create recipe',x.id):''
-  const face=shelf.monster?pictureButtons(shelf,x):''
+  const face=shelf.monster||shelf.gear&&!recipe?pictureButtons(shelf,x):''
   return '<div class="actions deeds">'+(recipe?own:star+craft+face+(blocked?'':btn('copy','Duplicate and modify',x.id))+own)+'</div>'
 }
 
@@ -97,10 +105,13 @@ function plateOf(shelf:Shelf,x:Item):Plate|undefined{
 }
 
 export function besideView(shelf:Shelf,x:Item){
+  if(shelf.gear){
+    // A recipe shows what it makes.
+    const made=isRecipe(shelf,x)?shelf.find(x.item):x
+    return made?itemFigure(made,shelf.picture(made)):''
+  }
   const own=shelf.picture(x)
   if(own)return '<figure class="plate-block"><div class="plate tall"><img src="'+e(own)+'" alt="'+e(x.title)+'"></div></figure>'
   const plate=plateOf(shelf,x)
   return !plate&&shelf.monster?kindFigure(x):plateFigure(plate,'tall')
 }
-/** Nobody has painted the items, so their chapter shows the market they come from. A phone leaves it out. */
-export const sceneryView=(shelf:Shelf)=>shelf.gear?plateFigure(plate('scene-market'),'tall'):''

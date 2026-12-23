@@ -1,6 +1,9 @@
 // Sums over a chapter: what is carried, what it is worth and what the prints will take.
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
+import {holdingOf,type Stack} from '../gear/holding.ts'
+import {versions,worthOf} from '../gear/worth.ts'
+import {custom,type Item} from '../library/data.ts'
 import {plainName} from './status.ts'
 
 /** Blank or unreadable is zero. "1,5" and "1/2" are read as people write them. */
@@ -53,10 +56,11 @@ export function pounds(value:unknown):number|undefined{
 export type Goods={title:string,weight?:unknown,price?:unknown}
 export type OwnerTotal={owner:string,items:number,weight:number,value:number,purse:number,unknown:string[]}
 const nobody='No owner'
+const stash='Party stash'
 const workbenchFields=['Owner','Quantity','Weight','Value']
 export const isWorkbenchGear=(r:Row)=>r.kind==='Gear'&&workbenchFields.some(k=>k in r.fields)
 
-/** Per owner: gear entries of the workbench plus every character's inventory and purse. Values are in copper.
+/** Per owner: gear entries of the workbench plus the party's stash and every character's inventory and purse. Values are in copper.
  * An entry that lies in somebody's inventory is counted there only. `lookup` finds official items by ID. */
 export function gearTotals(rows:Row[],lookup:(id:string)=>Goods|undefined=()=>undefined):OwnerTotal[]{
   const totals=new Map<string,OwnerTotal>(),carried=new Set<string>(),byId=new Map(rows.map(r=>[r.id,r]))
@@ -74,16 +78,18 @@ export function gearTotals(rows:Row[],lookup:(id:string)=>Goods|undefined=()=>un
   const gear=(r:Row)=>'Weight' in r.fields||'Value' in r.fields?
     {weight:amount(r.fields.Weight),copper:Math.round(amount(r.fields.Value)*100)}:
     {weight:pounds(r.fields.weight),copper:typeof r.fields.price==='number'?r.fields.price:undefined}
-  for(const hero of rows.filter(r=>r.kind==='Characters')){
-    const pack=Array.isArray(hero.fields.pack)?hero.fields.pack:[],purse=amount(hero.fields.purse)
+  const valued=(x:Item|undefined,s:Stack)=>s.worth??(!x||!('body' in x)||!s.as&&versions(x).length>1?undefined:worthOf(x,s.as))
+  for(const holder of rows.filter(r=>r.kind==='Characters'||r.kind==='Campaign')){
+    const {pack}=holdingOf(holder),purse=holder.kind==='Campaign'?holdingOf(holder).purse:amount(holder.fields.purse)
     if(!pack.length&&!purse)continue
-    const to=ownerOf(hero.title)
+    const to=ownerOf(holder.kind==='Campaign'?stash:holder.title)
     to.purse+=purse
     for(const stack of pack){
-      const own=byId.get(stack?.id),official=own?undefined:lookup(String(stack?.id))
+      const own=byId.get(stack.id),official=own?undefined:lookup(stack.id)
       if(own)carried.add(own.id)
-      const {weight,copper}=own?gear(own):{weight:pounds(official?.weight),copper:official?.price as number|undefined}
-      count(to,own?.title??official?.title??String(stack?.title??'Unknown item'),amount(stack?.qty),weight,copper)
+      const plain=own?gear(own):{weight:pounds(official?.weight),copper:official?.price as number|undefined}
+      const copper=plain.copper??valued(own?.kind==='Gear'?custom(own):official as Item|undefined,stack),weight=plain.weight??(official||own?undefined:0)
+      count(to,stack.as??own?.title??official?.title??String(stack.title??'Unknown item'),amount(stack.qty),weight,copper)
     }
   }
   for(const r of rows.filter(r=>isWorkbenchGear(r)&&!carried.has(r.id))){

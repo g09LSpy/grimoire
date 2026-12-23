@@ -1,16 +1,16 @@
-// The DM's own picture of a creature. Homebrew holds it itself. An SRD creature has no record to hold it,
-// so one record per picture points to the creature. Older versions show that record as a line of text.
+// The DM's own picture of a creature or an item. Homebrew holds it itself. An SRD entry has no record to hold it,
+// so one record per picture points to the entry. Older versions show that record as a line of text.
 import {entry,revise} from '../../core/journal.ts'
 import type {Asset,VaultRecord as Row} from '../../sync/vault.ts'
 import type {Item} from './data.ts'
 
 export const pictureGroup='pictures'
-/** The id of the SRD creature this record holds a picture of. */
+/** The id of the SRD entry this record holds a picture of. */
 export const picturedId=(row:Row)=>
   row.kind==='Homebrew'&&row.fields.group===pictureGroup&&typeof row.fields.pictureOf==='string'?row.fields.pictureOf:undefined
 export const isPicture=(row:Row)=>picturedId(row)!==undefined
 
-/** Picture records by creature. After an import there may be two for one creature: one with a picture goes first, then the newest. */
+/** Picture records by entry. After an import there may be two for one: one with a picture goes first, then the newest. */
 export function pictureRows(rows:Row[]){
   const found=new Map<string,Row>()
   const better=(a:Row,b:Row)=>Boolean(a.imageId)===Boolean(b.imageId)?a.updatedAt>b.updatedAt:Boolean(a.imageId)
@@ -23,7 +23,7 @@ export function pictureRows(rows:Row[]){
   return found
 }
 
-/** The records to save when a creature gets another picture, or none when `imageId` is left out. */
+/** The records to save when an entry gets another picture, or none when `imageId` is left out. */
 export function pictureChange(rows:Row[],x:Item,imageId?:string):Row[]{
   if(x.custom)return [revise(rows.find(r=>r.id===x.id)!,{imageId})]
   const held=rows.filter(r=>picturedId(r)===x.id)
@@ -31,7 +31,7 @@ export function pictureChange(rows:Row[],x:Item,imageId?:string):Row[]{
   if(!imageId)return held.filter(r=>r.imageId).map(r=>revise(r,{imageId:undefined}))
   const row=pictureRows(rows).get(x.id)
   if(row)return [revise(row,{imageId})]
-  const made=entry('Homebrew','Picture of '+x.title,'Your own picture of '+x.title+'. It is shown on the page of this creature in Monsters.',
+  const made=entry('Homebrew','Picture of '+x.title,'Your own picture of '+x.title+'. It is shown on its page in '+(x.id.startsWith('monsters/')?'Monsters':'Gear')+'.',
     {group:pictureGroup,pictureOf:x.id})
   return [{...made,imageId}]
 }
