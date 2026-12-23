@@ -67,7 +67,8 @@ function references(records: VaultRecord[]) {
     seen.add(r.id)
     validateRow(r)
     for (const prior of r.history ?? []) {
-      check(validObject(prior) && !Object.hasOwn(prior as object, 'history'), 'Invalid history entry')
+      // An import before 0.8.0 left `history: undefined` on older versions. It holds nothing, and JSON leaves it out.
+      check(validObject(prior) && (prior as VaultRecord).history === undefined, 'Invalid history entry')
       validateRow(prior as VaultRecord)
     }
     visit(r)

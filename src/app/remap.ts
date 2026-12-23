@@ -53,14 +53,16 @@ function relinkChart(chart:unknown,copies:Copies){
 
 // `image` maps an attachment ID and records that the attachment is wanted.
 export function remapRecord(r:Row,id:string,copies:Copies,image:(key?:string)=>string|undefined):Row{
+  const {history,...rest}=r
   return {
-    ...r,
+    ...rest,
     campaignId:r.campaignId?copies.get(r.campaignId)||r.campaignId:undefined,
     fields:relinkFields(r,copies),
     id,
     imageId:image(r.imageId),
     notes:r.notes.map(n=>({...n,imageId:image(n.imageId)})),
-    history:(r.history as Row[]|undefined)?.map(h=>remapRecord(h,id,copies,image))
+    // No empty key: a version that seems to have versions of its own cannot be exported.
+    ...(history?{history:(history as Row[]).map(h=>remapRecord(h,id,copies,image))}:{})
   }
 }
 
