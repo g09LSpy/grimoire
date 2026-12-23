@@ -32,12 +32,14 @@ const paces:Pace[]=[
   {until:20,gold:5000,magic:.8,rarity:{Rare:2,'Very Rare':3,Legendary:1}}]
 const paceOf=(level:number)=>paces.find(p=>level<=p.until)??paces.at(-1)!
 const need=(level:number)=>level>=20?30000:experience[level]-experience[level-1]
+/** Far more than twelve heroes find, and few enough to read. */
+const mostMagic=30
 export type Budget={/** In copper. */ value:number,magic:number,rarity:[Tier,number][],share:number,level:number}
 export function budgetOf({party,size,xp=0,generosity}:Ask):Budget{
   const levels=party.length?party:[1],level=Math.round(levels.reduce((a,b)=>a+b,0)/levels.length)
   const share=(size==='fight'?xp/levels.reduce((n,l)=>n+need(l),0):part[size])*generosity/100
   const total=(of:(p:Pace)=>number)=>levels.reduce((n,l)=>n+of(paceOf(l)),0)*share
-  return {value:Math.round(total(p=>p.gold)*100),magic:total(p=>p.magic),rarity:Object.entries(paceOf(level).rarity) as [Tier,number][],share,level}
+  return {value:Math.round(total(p=>p.gold)*100),magic:Math.min(mostMagic,total(p=>p.magic)),rarity:Object.entries(paceOf(level).rarity) as [Tier,number][],share,level}
 }
 const often=(n:number)=>n>=.95?`about ${Math.round(n)} magic item${Math.round(n)===1?'':'s'}`:n<.03?'hardly ever a magic item':`a magic item about one time in ${Math.max(2,Math.round(1/n))}`
 /** The reasoning in words, so that the DM can disagree with it. */
@@ -124,7 +126,7 @@ export function rollTreasure(c:Chance,ask:Ask,before:Line[]=[],value:(s:Stack)=>
     }
   }
   const wanted=Math.max(0,Math.floor(b.magic)+(rng()<b.magic%1?1:0)-kept.filter(l=>l.kind==='magic').length)
-  for(let i=0;i<Math.min(wanted,12);i++){
+  for(let i=0;i<wanted;i++){
     const l=magicLine(c,weighted(c,b.rarity)!,ask.place,ids([...kept,...made]))
     if(l)made.push(l)
   }

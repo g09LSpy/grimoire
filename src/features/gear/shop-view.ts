@@ -4,6 +4,7 @@ import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {shopPlate} from '../../ui/art.ts'
 import {credit,icon} from '../../ui/components.ts'
 import {price} from '../library/ui.ts'
+import {sceneOf} from '../campaign/ui.ts'
 import {valuesOf} from '../people/record.ts'
 import {picture} from './face.ts'
 import {holdingOf,type Stack} from './holding.ts'
@@ -14,7 +15,11 @@ import {packList} from './stash-view.ts'
 import {shopKinds,type ShopKind} from './words.ts'
 
 const scene=(k:ShopKind)=>shopPlate(k)??shopPlate(k==='tailor'?'market':k==='fence'?'tavern':'general')
-const front=(k:ShopKind)=>{const p=scene(k);return `<span class="face">${picture({plate:p})}</span>`}
+/** A shop that is kept may have a picture of its own. */
+const front=(k:ShopKind,r?:Row)=>{
+  const p=(r&&sceneOf(r,''))??scene(k)
+  return `<span class="face">${picture({plate:p})}</span>`
+}
 const about=(s:Shop)=>kindName(s.kind)+' · '+townName(s.town)
 
 export function streetView(store:Store){
@@ -23,7 +28,7 @@ export function streetView(store:Store){
   return `<div class="split"><p class="count">${shops.length===1?'1 shop':shops.length+' shops'}</p>${act('new-shop',icon('dice')+'Make up a shop','','primary')}</div>
     <ul class="street">${shops.map(r=>{
       const s=shopOf(r)!,keeper=keeperOf(r,store.rows)
-      return `<li><button type="button" class="shopfront" data-gear="shop" data-key="${e(r.id)}">${front(s.kind)}<span class="beast-words"><span class="name">${e(r.title)}</span><span class="about">${e(about(s))}${keeper?`<br>${e(keeper.title)}`:''}</span></span></button></li>`
+      return `<li><button type="button" class="shopfront" data-gear="shop" data-key="${e(r.id)}">${front(s.kind,r)}<span class="beast-words"><span class="name">${e(r.title)}</span><span class="about">${e(about(s))}${keeper?`<br>${e(keeper.title)}`:''}</span></span></button></li>`
     }).join('')}</ul>`
 }
 
@@ -57,7 +62,7 @@ export function newShopView(store:Store,d:ShopDraft,keeper:Keeper,back:boolean){
 export function shopView(store:Store,r:Row,buyerId:string,evening?:{title:string,has:boolean}){
   const s=shopOf(r)!,keeper=keeperOf(r,store.rows),owners=[...store.campaign?[store.campaign]:[],...store.heroes]
   const buyer=owners.find(o=>o.id===buyerId)??owners[0],purse=buyer?holdingOf(buyer).purse:0
-  const p=scene(s.kind),v=keeper&&valuesOf(keeper)
+  const own=sceneOf(r,''),p=own??scene(s.kind),v=keeper&&valuesOf(keeper)
   const good=(g:Good,i:number)=>{
     const now=asked(g,s.rate)
     return goodsRow(store,g,{key:'g'+i,figureHtml:money(now,'you name it')+(s.rate!==100&&g.price?`<small><s>${e(price(g.price))}</s></small>`:''),
@@ -68,8 +73,8 @@ export function shopView(store:Store,r:Row,buyerId:string,evening?:{title:string
     return act('sell-here','Sell'+(each===undefined?'':' for '+price(Math.min(each,s.till))),key,'','Sell '+store.name(x)+' to the shop')
   }
   return `<div class="shop"><div class="page-top">${act('back','‹ All shops')}<div class="actions">${evening?act('tonight',e((evening.has?'In ':'Plan for ')+evening.title),r.id,'','',{disabled:evening.has}):''}
-      ${act('open',"Notes and history",r.id)}</div></div>
-    <header class="shop-head"><div class="shop-scene plate">${front(s.kind)}</div><div class="shop-title"><h2 tabindex="-1">${e(r.title)}</h2><p class="kind">${e(about(s))}</p></div></header>
+      <button type="button" data-action="picture" data-id="${e(r.id)}">${own?'Change picture':'Your own picture'}</button>${act('open',"Notes and history",r.id)}</div></div>
+    <header class="shop-head"><div class="shop-scene plate">${front(s.kind,r)}</div><div class="shop-title"><h2 tabindex="-1">${e(r.title)}</h2><p class="kind">${e(about(s))}</p></div></header>
     <aside class="counter"><section class="who">${s.oddity?`<p class="oddity">${e(s.oddity)}</p>`:''}${r.body.trim()?`<div class="writing">${markdown(r.body)}</div>`:''}
       ${keeper?`<div class="keeper"><p class="eyebrow">Behind the counter</p><p><button type="button" class="link" data-action="reference" data-id="${e(keeper.kind+'|'+keeper.id)}">${e(keeper.title)}</button></p><p>${e([v!.species,v!.calling].filter(Boolean).join(', '))}</p>${v!.voice?`<p><small>Voice</small> ${e(v!.voice)}</p>`:''}${v!.words?`<p class="says">“${e(v!.words.replace(/^[“"]|[”"]$/g,''))}”</p>`:''}</div>`:''}
       ${act('keeper',keeper?'Somebody else behind the counter':'Put somebody behind the counter',r.id,'quiet')}</section>

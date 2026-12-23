@@ -57,7 +57,7 @@ export function faceOf(shelf:Pick<Shelf,'picture'>,x:Item):{src?:string,plate?:P
   const plate=pictureOf(x)
   return plate?{plate}:{plate:forKind(kindOf(x)),kind:true}
 }
-const image=(p:Plate)=>`<img src="${e(p.file)}" width="${p.width}" height="${p.height}" alt="" loading="lazy" decoding="async" style="--focus-at:${e(p.focus)}">`
+const image=(p:Plate)=>`<img src="${e(p.file)}"${p.own?'':` width="${p.width}" height="${p.height}"`} alt="" loading="lazy" decoding="async" style="--focus-at:${e(p.focus)}">`
 const symbol=(x:Item)=>`<span class="sigil">${icon('type-'+kindOf(x))}</span>`
 export function facePicture(shelf:Pick<Shelf,'picture'>,x:Item){
   const {src,plate,kind}=faceOf(shelf,x)

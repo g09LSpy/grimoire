@@ -13,7 +13,7 @@ const isPlain=(v:unknown):v is Fields=>!!v&&typeof v==='object'&&!Array.isArray(
 /** "1,234" is read as people write it. Undefined when it is not an amount. */
 function amountIn(v:unknown):number|undefined{
   if(v===undefined||v===null||v==='')return 0
-  const n=typeof v==='number'?v:typeof v==='string'?Number(v.replaceAll(/,(?=\d{3})/g,'')):NaN
+  const n=typeof v==='number'?v:typeof v==='string'?Number(v.replaceAll(/,(?=\d{3}(?!\d))/g,'')):NaN
   return n>=0&&Number.isSafeInteger(Math.round(n))?Math.round(n):undefined
 }
 const text=(v:unknown)=>typeof v==='string'&&v?v:undefined

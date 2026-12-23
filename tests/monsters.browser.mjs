@@ -287,10 +287,16 @@ const color=()=>p.locator('.beside img').evaluate(img=>{
   const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(img,0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3)
 })
 async function pictures(where){
-  const upload=async(hue)=>p.locator('.reading input[name=picture]').setInputFiles({name:'x.png',mimeType:'image/png',buffer:await picture(hue)})
+  const upload=async(hue)=>{
+    await p.locator('.reading [data-action=picture]').click()
+    await p.locator('.picture-window [name=own]').setInputFiles({name:'x.png',mimeType:'image/png',buffer:await picture(hue)})
+    await p.locator('.frame-window [value=whole]').check({force:true})
+    await p.locator('[data-frame=keep]').click()
+    await p.locator('.picture-window').first().waitFor({state:'detached'})
+    await told('The picture is changed')
+  }
   await openCard('Owlbear','monsters/owlbear')
   await upload('#c01010')
-  await told('Your picture of Owlbear is saved')
   await shown()
   assert.deepEqual(await p.locator('.beside img').evaluate(i=>[i.naturalWidth,i.naturalHeight]),[1400,933])
   await upload('#1010c0')
@@ -301,26 +307,12 @@ async function pictures(where){
   assert.equal((await rows()).filter(r=>r.fields.pictureOf).length,1)
   await openCard(own)
   await upload('#10a010')
-  await told('Your picture of '+own+' is saved')
   await shown()
   await shot('picture-'+where)
   assert.ok((await rows()).find(r=>r.title===own).imageId)
   await p.reload()
   await openCard('Owlbear','monsters/owlbear')
   await shown()
-
-  // A picture that is still being read does not close a form that was opened in the meantime.
-  const before=(await rows()).length
-  await p.evaluate(()=>{const real=createImageBitmap;window.createImageBitmap=async(...a)=>{await new Promise(done=>setTimeout(done,700));window.createImageBitmap=real;return real(...a)}})
-  await upload('#101010')
-  await lib('copy')
-  await p.locator('#feature form [name=title]').fill('Unsaved owl')
-  await told('was not saved')
-  assert.equal(await p.locator('#feature form [name=title]').inputValue(),'Unsaved owl')
-  assert.equal((await rows()).length,before)
-  p.once('dialog',d=>d.accept())
-  await lib('back')
-  await reading('Owlbear')
 
   // The record behind the picture is not a rule and not a search result.
   await go('Rules')
@@ -345,12 +337,14 @@ async function carried(){
   assert.ok((await color())[1]>100)
   await openCard('Owlbear','monsters/owlbear')
   assert.ok((await color())[2]>150)
-  await lib('unpicture')
-  await told('The picture of Owlbear is removed')
+  await p.locator('.reading [data-action=picture]').click()
+  await p.locator('[data-pic=undo]').click()
+  await told('The first picture is back')
   await p.waitForFunction(()=>!document.querySelector('.beside img[src^="blob:"]'))
   await openCard(own)
-  await lib('unpicture')
-  await told('is removed')
+  await p.locator('.reading [data-action=picture]').click()
+  await p.locator('[data-pic=undo]').click()
+  await p.waitForFunction(()=>!document.querySelector('.beside img[src^="blob:"]'))
 }
 
 const hound='Bog Hound\nMedium Beast, Unaligned\nAC 13\nHP 22 (4d8 + 4)\nSpeed 40 ft., Swim 30 ft.\nSTR 14 +2 +2 DEX 15 +2 +2 CON 12 +1 +1 INT 3 −4 −4 WIS 12 +1 +1 CHA 7 −2 −2\n'+

@@ -1,7 +1,7 @@
 // The party in numbers: who is with it, what each can take and notice, and who is best at what. No DOM.
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {revise} from '../../core/journal.ts'
-import {plates,slug,type Plate} from '../../ui/art.ts'
+import {plates,shown,slug,type Plate} from '../../ui/art.ts'
 import {statusOf} from '../campaign/status.ts'
 import {pictureOf,plateOf} from '../campaign/ui.ts'
 import {read,type Hero} from './draft.ts'
@@ -43,7 +43,7 @@ export function plateFor(row:Row):Plate|undefined{
     const points=(kin&&p.sitter?.species.includes(kin)?4:0)+(calling&&p.people.includes(calling)?3:0)+(p.id==='portrait-'+calling?.5:0)
     if(points>most){most=points;best=[p]}else if(points&&points===most)best.push(p)
   }
-  return best[[...row.id].reduce((n,x)=>n+x.charCodeAt(0),0)%Math.max(1,best.length)]
+  return shown(best[[...row.id].reduce((n,x)=>n+x.charCodeAt(0),0)%Math.max(1,best.length)])
 }
 export const pictureFor=(row:Row)=>pictureOf(row)??plateFor(row)?.file
 

@@ -1,78 +1,87 @@
+// The DM's own pictures: which entry holds one, what it replaces, and that packs and older versions keep it.
+import 'fake-indexeddb/auto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blank,migrateChart,serializeChart} from '../src/features/maps/model.ts'
-import {dress,familyOf,isGround,keep,picture,ready,withPictures} from '../src/features/maps/pictures.ts'
-import {grounds,painted} from '../src/features/maps/painted.ts'
-import {catalogue} from '../src/features/maps/catalogue.ts'
-import {textures,brush} from '../src/features/maps/terrain.ts'
-import {tipFor,tips} from '../src/features/maps/tips.ts'
-import {render} from '../src/features/maps/render.ts'
-import {bounds} from '../src/features/maps/geometry.ts'
+import {entry} from '../src/core/journal.ts'
+import {exportPack,importPack} from '../src/packs/pack.ts'
+import {headerFor,forCreature,forItem,portraits,classPortrait,plates,setInstead,isReplaced,original,emptyFor,plate} from '../src/ui/art.ts'
+import {pageHeader,plateFigure} from '../src/ui/components.ts'
+import {artKey,chosenPictures,cut,faceIn,findPlates,fitted,giveFace,groupOf,groups,ownFace,pictureChanges,plateName,replacements,shapeOf,shapes} from '../src/features/pictures/own.ts'
 
-const dot='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
-const stroke=(extra={})=>({id:'a',kind:'paint',points:[[3,3],[6,4],[9,3]],weight:2,color:'#7f9a4b',...extra})
+const png=()=>new Blob([Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,13])],{type:'image/png'})
+const held=id=>({id,blob:png()})
+test.afterEach(()=>setInstead(new Map()))
 
-test('painted stamps and grounds are saved next to something every earlier version can draw',()=>{
-  const known=new Set(catalogue.filter(c=>!c.id.startsWith('art-')).map(c=>c.id))
-  for(const p of painted){
-    assert.ok(known.has(p.engraving),p.name)
-    const s=dress({id:'m',kind:'motif',points:[[1,1]],asset:'art-'+p.name+'-1'})
-    assert.deepEqual([s.asset,s.art],[p.engraving,p.name+'-1'])
+test('an own picture stands wherever the app shows that painting, and goes back',()=>{
+  const was=headerFor('Maps'),asset=held('a1')
+  const [row]=pictureChanges([],artKey(was.id),'Maps',ownFace(asset.id))
+  setInstead(replacements([row],[asset]))
+  assert.match(headerFor('Maps').file,/^blob:/)
+  assert.equal(headerFor('Maps').id,was.id)
+  assert.ok(isReplaced(was.id))
+  assert.equal(original(was.id),was)
+  // Nobody else's name stands under the DM's picture.
+  assert.doesNotMatch(pageHeader({title:'Maps',plate:headerFor('Maps')}),new RegExp(was.artist))
+  assert.doesNotMatch(plateFigure(headerFor('Maps')),/credit/)
+  const [gone]=pictureChanges([row],artKey(was.id),'Maps','')
+  assert.equal(gone.id,row.id)
+  setInstead(replacements([gone],[asset]))
+  assert.equal(headerFor('Maps'),was)
+})
+test('every place that takes a painting takes the one put in its place',()=>{
+  const ids=[forCreature('Hydra').id,forItem('Flame Tongue').id,classPortrait('Wizard').id,emptyFor('Campaign').id]
+  const asset=held('a1'),rows=ids.flatMap(id=>pictureChanges([],artKey(id),id,ownFace('a1')))
+  setInstead(replacements(rows,[asset]))
+  for(const p of [forCreature('Hydra'),forItem('Flame Tongue'),classPortrait('Wizard'),emptyFor('Campaign'),portraits('wizard').find(p=>p.id===ids[2]),plate(ids[0])])assert.ok(p.own,p.id)
+  assert.ok(plates.every(p=>!p.own),'the credits still name every painter')
+})
+test('another painting of the app keeps its own painter',()=>{
+  const was=headerFor('Maps'),other=headerFor('Combat')
+  setInstead(replacements(pictureChanges([],artKey(was.id),'Maps',other.id),[]))
+  const now=headerFor('Maps')
+  assert.deepEqual([now.file,now.artist,now.licence,now.id],[other.file,other.artist,other.licence,was.id])
+})
+test('a picture that is missing, or for a painting that no longer exists, changes nothing',()=>{
+  const was=headerFor('Maps')
+  const rows=[...pictureChanges([],artKey(was.id),'Maps',ownFace('lost')),...pictureChanges([],'art/gone','Gone','own:a1')]
+  assert.equal(replacements(rows,[held('a1')]).size,0)
+})
+test('an entry of the vault holds its picture itself, and a sheet shows the new one',()=>{
+  const row=entry('Characters','Bram','',{hero:{levels:['Wizard'],portrait:'data:image/jpeg;base64,AA=='},face:{plate:'portrait-wizard'}})
+  const [next]=pictureChanges([row],row.id,row.title,ownFace('p1'))
+  assert.deepEqual([next.imageId,next.fields.face,next.fields.hero.portrait,next.fields.hero.levels],['p1',undefined,'',['Wizard']])
+  assert.equal(faceIn(next),'own:p1')
+  assert.equal(faceIn(giveFace(next,'portrait-bard')),'portrait-bard')
+  assert.equal(faceIn(giveFace(next,'')),'')
+  assert.throws(()=>pictureChanges([],row.id,'x','own:p1'),/no longer there/)
+})
+test('the list of own pictures leaves out maps and what was taken back',()=>{
+  const place={...entry('Places','Inn'),imageId:'p1'},map={...entry('Atlas','Old map'),imageId:'p2'}
+  const [hydra]=pictureChanges([],'monsters/hydra','Hydra','own:p3'),[off]=pictureChanges(pictureChanges([],'monsters/ogre','Ogre','own:p4'),'monsters/ogre','Ogre','')
+  assert.deepEqual(chosenPictures([place,map,hydra,off,entry('Notes','Plain')]).map(k=>[k.key,k.title]).sort(),[['monsters/hydra','Hydra'],[place.id,'Inn']].sort())
+})
+test('a pack carries replaced paintings, also into a vault beside others',async()=>{
+  const camp=entry('Campaign','Salt'),id=crypto.randomUUID(),key=artKey(headerFor('Maps').id)
+  camp.campaignId=camp.id
+  const row={...pictureChanges([],key,'Maps',ownFace(id))[0],campaignId:camp.id}
+  const back=await importPack(await exportPack({records:[camp,row],assets:[held(id)],version:1},true))
+  assert.equal(replacements(back.records,back.assets).size,1)
+})
+test('every painting of the app has a name, a group and a shape',()=>{
+  const names=new Set(groups.map(([id])=>id))
+  for(const p of plates){
+    assert.ok(plateName(p).length>1&&names.has(groupOf(p))&&shapes[shapeOf(p)],p.id)
   }
-  for(const [id,g] of Object.entries(grounds)){
-    assert.ok(textures.includes(g.texture),id)
-    const s=dress(stroke({texture:'art-'+id}))
-    assert.deepEqual([s.texture,s.skin],[g.texture,id])
+  assert.equal(groups.reduce((n,[id])=>n+findPlates(id,'').length,0),plates.length)
+  assert.ok(findPlates('creatures','hydra').length)
+  assert.deepEqual(findPlates('','no such thing at all'),[])
+})
+test('a cut keeps its shape and stays within the picture',()=>{
+  for(const [w,h] of [[4000,3000],[300,2000],[1,1]])for(const {ratio} of Object.values(shapes))for(const zoom of [1,2.5,5])for(const at of [-1,0,.5,1,2]){
+    const c=cut(w,h,{ratio,zoom,x:at,y:at})
+    assert.ok(c.x>=0&&c.y>=0&&c.x+c.w<=w+1e-6&&c.y+c.h<=h+1e-6,[w,h,ratio,zoom,at].join())
+    assert.ok(Math.abs(c.w/c.h-(ratio??w/h))<1e-6)
   }
-  assert.equal(familyOf('oak-9'),undefined)
-  assert.equal(familyOf('__proto__-1'),undefined)
-  assert.equal(isGround('constructor'),false)
-  const plain=stroke()
-  assert.equal(dress(plain),plain)
-})
-
-test('a map carries exactly the own pictures that it uses and reads them back',()=>{
-  const id=keep(dot)
-  assert.equal(keep(dot),id)
-  assert.equal(picture(id),dot)
-  assert.throws(()=>keep('https://example.invalid/a.png'))
-  assert.throws(()=>keep('data:image/svg+xml;base64,PHN2Zy8+'))
-  const chart=withPictures({...blank(),shapes:[{id:'s',kind:'custom',points:[[2,2]],art:id},stroke({skin:id})]})
-  assert.deepEqual(chart.pictures,{[id]:dot})
-  assert.equal(withPictures(chart),chart)
-  assert.equal(withPictures({...chart,shapes:[]}).pictures,undefined)
-  const back=migrateChart(JSON.parse(serializeChart(chart)))
-  assert.deepEqual(back.pictures,chart.pictures)
-  const svg=render(back)
-  // Once for each use as a stamp or ground, never as a link to a file or a site.
-  assert.ok(svg.includes(dot))
-  assert.doesNotMatch(svg,/href="(?!data:|#)/)
-})
-
-test('a map with a picture that is not a picture is refused',()=>{
-  const chart={...blank(),shapes:[]}
-  for(const pictures of [{'own-1':'https://example.invalid/a.png'},{'own-1':'data:image/svg+xml;base64,PHN2Zy8+'},{'a"b':dot},[dot],'x',null])
-    assert.throws(()=>migrateChart({...chart,pictures}),JSON.stringify(pictures))
-  for(const extra of [{skin:'../x'},{art:'"><script>'},{tip:4}])assert.throws(()=>migrateChart({...chart,shapes:[stroke(extra)]}))
-})
-
-test('an unknown tip or picture from a later version still draws',()=>{
-  const chart=migrateChart({...blank(),shapes:[stroke({tip:'stardust',skin:'moon'}),{id:'m',kind:'motif',points:[[1,1]],asset:painted[0].engraving,art:'griffin-1'}]})
-  assert.equal(ready(chart.shapes),undefined)
-  assert.match(render(chart),/<path/)
-})
-
-test('every tip draws lines and taps inside its box, the same way each time',()=>{
-  for(const {id} of tips)for(const points of [stroke().points,[[5,5]]]){
-    const s=stroke({tip:id,points}),defs=new Map(),art=brush(s,defs,false)
-    assert.ok(art.length>20,id)
-    assert.doesNotMatch(art+[...defs.values()].join(''),/NaN|undefined|Infinity/,id)
-    assert.equal(brush(s,new Map(),false),art)
-    const [l,t,r,b]=bounds(s)
-    for(const [,x,y] of art.matchAll(/[ML](-?[\d.]+)[ ,](-?[\d.]+)/g))assert.ok(+x>=l&&+x<=r&&+y>=t&&+y<=b,`${id} leaves its box at ${x} ${y}`)
-  }
-  assert.equal(tipFor('leaves','coast'),undefined)
-  assert.equal(tipFor('wash','erase'),undefined)
-  assert.equal(tipFor('rough','cutout'),'rough')
-  assert.equal(tipFor('nonsense','paint'),undefined)
+  assert.deepEqual(cut(200,100,{zoom:1,x:.5,y:.5}),{x:0,y:0,w:200,h:100})
+  assert.deepEqual([fitted(4000,2000,1920),fitted(10,20,1400),fitted(9000,1,100)],[[1920,960],[10,20],[100,1]])
 })

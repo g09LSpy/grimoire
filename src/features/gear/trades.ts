@@ -94,7 +94,10 @@ export function takeBack({before,after}:Undo,now:Row[]):Change[]{
   }
   return before.map(b=>({id:b.id,change:r=>{
     const next=quietly(r,Object.fromEntries(kept.map(k=>[k,b.fields[k]])))
-    return b.fields.hoard?{...next,body:b.body}:next
+    if(!b.fields.hoard)return next
+    // Only the list at the top goes back. What the DM wrote since stays.
+    const now=after.find(a=>a.id===b.id)!,text=(x:Row)=>String((x.fields.hoard as {text?:unknown}|undefined)?.text??'')
+    return {...next,body:r.body===now.body?b.body:text(now)&&r.body.startsWith(text(now))?text(b)+r.body.slice(text(now).length):r.body}
   }}))
 }
 export {isLoose}

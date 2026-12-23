@@ -146,7 +146,7 @@ button.row:hover strong{color:var(--accent)}
 }
 [data-theme=light] .initial::first-letter{
  padding:.17em .26em .13em;margin:.06em .16em .02em .03em;font-size:3.5em;color:#fff8e4;
- background:linear-gradient(#7f1a0ed9,#7f1a0ed9) center/64% 78% no-repeat,url(/art/ornament-initial.webp) center/cover;
+ background:linear-gradient(#7f1a0ed9,#7f1a0ed9) center/64% 78% no-repeat,var(--initial,url(/art/ornament-initial.webp)) center/cover;
  box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--seam);
 }
 

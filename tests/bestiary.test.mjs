@@ -9,7 +9,11 @@ import {homebrewItems,lookup} from '../src/features/library/catalog.ts'
 import {countOf,encounterName,fightNow,runningFight,withFoes} from '../src/features/library/combat-link.ts'
 import {custom,hydrate} from '../src/features/library/data.ts'
 import {neighbour} from '../src/features/library/keys.ts'
-import {fitted,isPicture,pictureChange,pictureRows} from '../src/features/library/pictures.ts'
+import {isPicture,pictureRows} from '../src/features/library/pictures.ts'
+import {fitted as fit,pictureChanges} from '../src/features/pictures/own.ts'
+// As the window for pictures calls it.
+const pictureChange=(rows,x,id)=>pictureChanges(rows,x.id,x.title,id?'own:'+id:'')
+const fitted=(w,h)=>fit(w,h,1400)
 import {pageOf,sheetOf} from '../src/features/library/pages.ts'
 import {rollInto,rollIt,rollsIn,skillRolls,trayView} from '../src/features/library/stat-rolls.ts'
 import {average} from '../src/homebrew/calc.ts'

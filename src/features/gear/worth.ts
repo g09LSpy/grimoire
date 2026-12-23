@@ -101,11 +101,11 @@ const split=(text:string)=>text.split(/,\s*(?:or |and )?|\s+or\s+/).map(s=>s.tri
 export function basesOf(x:Item,equipment:Item[]):Item[]{
   const said=/^_(Weapon|Armor) \(([^()]+)\)/.exec(x.body)
   if(!said||x.custom)return []
-  const [,what,text]=said,[wanted,except='']=text.split(/,? except /i),words=split(wanted.replace(/^Any /,'')).map(w=>w.replace(/^Any /,''))
+  const [,what,text]=said,[wanted,except='']=text.split(/,? except /i),not=split(except),words=split(wanted.replace(/^Any /,'')).map(w=>w.replace(/^Any /,''))
   const fits=(item:Item)=>words.some(w=>w===item.title||w+' Armor'===item.title||
     (what==='Weapon'?/^(Simple|Martial|Melee|Ranged)/.test(w)&&w.split(' ').every(p=>['Weapon','Weapons'].includes(p)||item.group.includes(p)):item.group.startsWith(w+' Armor')))
   const own=what==='Weapon'?/Weapons$/:/Armor \(/
-  return equipment.filter(i=>own.test(i.group)&&fits(i)&&!except.includes(i.title))
+  return equipment.filter(i=>own.test(i.group)&&fits(i)&&!not.includes(i.title))
 }
 /** "+1 Weapon" made from a longsword is a "+1 Longsword", and a Flame Tongue a "Flame Tongue (Longsword)". */
 export function madeFrom(x:Item,v:Version,base:Item):Version{

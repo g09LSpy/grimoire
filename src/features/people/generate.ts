@@ -1,8 +1,9 @@
 // Makes up a person, one field at a time or all at once. Pure: chance and the entries of the campaign come from outside.
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {plates,type Plate} from '../../ui/art.ts'
+import {plates,shown,type Plate} from '../../ui/art.ts'
 import {roll,type Library} from '../tables/roll.ts'
 import {starters} from '../tables/starter.ts'
+import {ownFace,ownId} from '../pictures/own.ts'
 import {newBond,type Bond} from './bonds.ts'
 import {familyTable,nameTable,species} from './names.ts'
 import {callingTable,trades,traitTables} from './words.ts'
@@ -20,9 +21,7 @@ export type Draft={
 export const pronouns=['she/her','he/him','they/them']
 export const ages=['Young','Middle-aged','Old']
 const ageOf:Record<string,string>={young:'Young',grown:'Middle-aged',old:'Old'}
-/** The DM's own picture, by the id of its attachment. */
-export const ownFace=(imageId:string)=>'own:'+imageId
-export const ownId=(face:string)=>face.startsWith('own:')?face.slice(4):undefined
+export {ownFace,ownId}
 
 export type Chance={
   library:Library,rows:Row[],/** Species of the DM's own homebrew. */ homebrew?:string[],
@@ -76,7 +75,7 @@ const newStats=(c:Chance,d:Draft)=>weighted(c,(statBlocks[d.trade]??[['Commoner'
 
 // ---- Faces
 export const faces=plates.filter(p=>p.sitter)
-export const faceOf=(id:string):Plate|undefined=>faces.find(p=>p.id===id)
+export const faceOf=(id:string):Plate|undefined=>shown(faces.find(p=>p.id===id))
 /** How well a picture suits somebody. 0 means another species, or plainly somebody else. */
 export function suits(p:Plate,d:Draft,strictAge=false):number{
   const s=p.sitter!,{species:kind,who,age}=d.values

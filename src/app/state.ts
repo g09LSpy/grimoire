@@ -1,6 +1,8 @@
 // The one store shared by the app modules: what is loaded, what is on screen and what is unsaved.
 import {merge,project} from '../core/scope.ts'
 import {buildIndex} from '../core/journal.ts'
+import {setInstead} from '../ui/art.ts'
+import {replacements} from '../features/pictures/own.ts'
 import * as storage from '../sync/storage.ts'
 import type {SaveOptions,Vault,VaultRecord as Row,Asset} from '../sync/vault.ts'
 
@@ -32,6 +34,7 @@ export function selectVault(value:Vault,id:string){
   state.full=value
   state.vault=project(value,id)
   state.active=campaign()?.id||''
+  setInstead(replacements(state.vault.records,state.vault.assets))
   state.search=buildIndex(state.vault.records)
   localStorage.setItem('campaign-id',state.active)
 }

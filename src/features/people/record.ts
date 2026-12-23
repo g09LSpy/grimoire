@@ -3,6 +3,7 @@
 import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {dossier,links} from '../campaign/engine.ts'
+import {giveFace,withFace} from '../pictures/own.ts'
 import {linkedText,subject,type Bond} from './bonds.ts'
 import {blankDraft,keys,ownFace,ownId,type Draft,type Key,type Values} from './generate.ts'
 
@@ -69,16 +70,7 @@ function withBonds(r:Row,fields:Fields,bonds:Bond[],rows:Row[]){
   }
   if(relations.length)fields.relations=relations
 }
-function withFace(fields:Fields,face:string){
-  if(face&&!ownId(face))fields.face={plate:face}
-  else delete fields.face
-}
-/** Another portrait for an entry, and nothing else. */
-export function giveFace(r:Row,face:string):Row{
-  const fields={...r.fields}
-  withFace(fields,face)
-  return revise(r,{fields,imageId:ownId(face)})
-}
+export {giveFace}
 
 /** A new entry, or the one the draft was opened from with only what was changed. */
 export function save(draft:Draft,rows:Row[]):Row{
