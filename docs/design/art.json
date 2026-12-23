@@ -15182,53 +15182,6 @@
    ]
   },
   {
-   "id": "item-red-book",
-   "make": "item",
-   "source": "aic-1690",
-   "roles": [
-    "item"
-   ],
-   "alt": "A red leather book with gilded corners",
-   "cut": {
-    "keep": [
-     [
-      [
-       0.04,
-       0.04
-      ],
-      [
-       0.96,
-       0.04
-      ],
-      [
-       0.96,
-       0.96
-      ],
-      [
-       0.04,
-       0.96
-      ]
-     ]
-    ]
-   },
-   "look": {
-    "bed": "stone",
-    "colour": "#3e5058",
-    "seed": 76,
-    "turn": 8,
-    "fit": [
-     0.8,
-     0.84
-    ]
-   },
-   "items": [
-    "tome-of-leadership-and-influence"
-   ],
-   "gear": [
-    "book"
-   ]
-  },
-  {
    "id": "item-tome-of-clear-thought",
    "make": "item",
    "source": "aic-13145",
@@ -22771,22 +22724,6 @@
    "credit": "Mr. and Mrs. Martin A. Ryerson Collection",
    "record": "https://www.artic.edu/artworks/16439",
    "image": "https://www.artic.edu/iiif/2/e8f3fd3f-2098-1c68-1867-b5dccb21018e/full/1686,/0/default.jpg",
-   "check": {
-    "is_public_domain": true,
-    "copyright_notice": null
-   },
-   "checked": "2026-12-23"
-  },
-  "aic-1690": {
-   "licence": "CC0 1.0",
-   "title": "Qur'an",
-   "artist": "Islamic",
-   "names": "Egypt",
-   "date": "Ottoman Egypt (1517–1867), c.1816",
-   "museum": "Art Institute of Chicago, 1895.305:dup1",
-   "credit": "Gift of Mrs. H. O. Stone to Antiquarian Society",
-   "record": "https://www.artic.edu/artworks/1690",
-   "image": "https://www.artic.edu/iiif/2/f5673175-c887-2b52-9de6-5641ad24a053/full/1686,/0/default.jpg",
    "check": {
     "is_public_domain": true,
     "copyright_notice": null

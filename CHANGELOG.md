@@ -17,7 +17,7 @@ Before you update, export a full pack in Vault. Everything you have opens as it 
 
 Before you update, export a full pack in Vault. Everything you have opens as it is. What is new sits in extra fields: the party stash in the campaign, a shop in its place, a treasure in its note. **If you use Grimoire on two devices, update both.** 0.13.0 does not show a stash, a shop or a treasure.
 
-- **Gear opens on illustrated cards.** 255 paintings and photographs of real objects, a shelf for each kind, search, rarity and price. A thing without a picture of its own borrows one of its kind and says so, or shows a symbol. **Add your picture** works on every item.
+- **Gear opens on illustrated cards.** 254 paintings and photographs of real objects, a shelf for each kind, search, rarity and price. A thing without a picture of its own borrows one of its kind and says so, or shows a symbol. **Add your picture** works on every item.
 - **Shops**: choose the kind of shop, the size of the town and the prices, and the shelves are filled. Give it a keeper from your NPCs, haggle, sell to it, buy from it, restock. What you put on the shelves by hand stays there.
 - **Treasure**: coins, gems, art and magic items for one foe or for a hoard, by level. Change or roll each line, then give it to the party, to one character, or keep it as a note for later. A hoard is handed out once, until you say it may be found again.
 - **Party stash**: what the party owns together, with its own purse, who carries what, and splitting the coins. Undo takes the last trade back.

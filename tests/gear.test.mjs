@@ -257,10 +257,16 @@ test('a keeper keeps the other ties to the shop, and new stock leaves what was p
   assert.ok(newStock(chance(),{kind:'smithy',town:'village'},many,4).length>=16,'full shelves still get something new')
 })
 
+test('a treasure for a very large party holds as many magic items as it says',()=>{
+  const ask={party:Array(12).fill(20),size:'hoard',generosity:200,place:''},{magic}=budgetOf(ask)
+  assert.ok(magic>12&&magic<=30)
+  assert.ok(rollTreasure(chance(),ask,[],()=>100).filter(l=>l.kind==='magic').length>=Math.floor(magic)-1)
+})
+
 test('a worth written as words is read, and one that cannot be read is kept',()=>{
-  const pack=[{id:'loot:1',title:'Ruby',qty:1,worth:'2,500'},{id:'loot:2',title:'Pearl',qty:1,worth:'a lot'},{id:'loot:3',title:'Rock',qty:1,worth:''}]
+  const pack=[{id:'loot:1',title:'Ruby',qty:1,worth:'2,500'},{id:'loot:2',title:'Pearl',qty:1,worth:'a lot'},{id:'loot:3',title:'Rock',qty:1,worth:''},{id:'loot:4',title:'Bone',qty:1,worth:'1,2345'}]
   const after=putIn('m',{id:'rope',title:'Rope',qty:1}).change(entry('Characters','M','',{pack})).fields.pack
-  assert.deepEqual(after.slice(0,3).map(s=>[s.worth,s.worthText]),[[2500,undefined],[undefined,'a lot'],[undefined,undefined]])
+  assert.deepEqual(after.slice(0,4).map(s=>[s.worth,s.worthText]),[[2500,undefined],[undefined,'a lot'],[undefined,undefined],[undefined,'1,2345']])
 })
 
 test('homebrew under a new name keeps its value, and a workbench entry its price in gold',()=>{
@@ -275,6 +281,9 @@ test('the list in a kept treasure follows its goods, also after a price has chan
   let note=entry('Notes','T',hoardText(lines,()=>500),{hoard:{lines,place:'',text:hoardText(lines,()=>500)}})
   note=setHoard({...note,body:note.body+'\nMine.'},{lines:lines.slice(1)},()=>900)
   assert.equal(note.body,hoardText(lines.slice(1),()=>900)+'\nMine.')
+  // Taking a deal back leaves what was written since.
+  const later={...note,body:note.body+'\nThe cat saw it.'},undo=undoOf('',[note.id],[{...note,...setHoard(note,{lines},()=>500)}],[note])
+  assert.equal(takeBack(undo,[later])[0].change(later).body,hoardText(lines,()=>500)+'\nMine.\nThe cat saw it.')
   assert.equal(hoardOf(setHoard(setHoard(note,{given:'2026-01-01'}),{given:undefined})).given,undefined)
   assert.equal(hoardOf(duplicate(setHoard(note,{given:'2026-01-01'}))).given,undefined)
 })
