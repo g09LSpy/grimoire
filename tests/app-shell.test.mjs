@@ -6,6 +6,8 @@ import {importRows,assignCampaigns} from '../src/app/remap.ts'
 import {formFields,viewFields,isLong,setFieldValues,titleValue,bodyValue,tagsValue} from '../src/app/fields.ts'
 import {tabs,recordKinds} from '../src/app/tabs.ts'
 import {entry} from '../src/core/journal.ts'
+import {lift,store} from '../src/homebrew/convert.ts'
+import {linkedTable,samples} from './homebrew-samples.mjs'
 
 const record=(id,kind,extra={})=>({...entry(kind,id),id,...extra})
 const keep=draft=>draft.map(r=>({include:true,title:r.title,kind:r.kind}))
@@ -34,6 +36,36 @@ test('import copies rewrite record links, map links and image IDs',()=>{
   assert.equal(copy.notes[0].imageId,undefined)
   assert.deepEqual(out.assets.map(a=>a.id),['new0','new1'])
   assert.deepEqual(draft[1].fields.relations,[{id:'map'},{id:'gone'}])
+})
+
+test('import copies keep homebrew links, running fights and map tokens together',()=>{
+  const brewed=(id,kind,title,brew)=>record(id,kind,{...store(undefined,title,brew),id})
+  const draft=[brewed('gear','Gear','Gaff',samples.item.brew),brewed('oil','Recipes','Oil',{...samples.recipe.brew,output:'gear'}),
+    brewed('second','Homebrew','Treasure',linkedTable),
+    brewed('first','Homebrew','Reeds',{...samples.table.brew,rows:[{min:1,max:6,text:'x',table:'second'}]}),
+    brewed('foe','Monsters','Lurker',samples.monster.brew),
+    record('prep','Prep',{fields:{foes:[{id:'foe',name:'Lurker',count:1}],fight:{units:[{key:'foe#1',hp:3},{key:'monsters/rat#1'},null]}}}),
+    record('map','Atlas',{fields:{chart:{shapes:[{entityId:'foe'},{entityId:'monsters/rat'}]}}})]
+  const existing=new Set(draft.map(r=>r.id))
+  const {rows}=importRows({draft,choices:keep(draft),existing,conflicts:'copy'},[],counter())
+  const [gear,oil,second,first,foe,prep,map]=rows
+  assert.deepEqual([oil.fields.item,oil.fields.brew.output],[gear.id,gear.id])
+  assert.equal(first.fields.brew.rows[0].table,second.id)
+  assert.equal(draft[3].fields.brew.rows[0].table,'second')
+  assert.equal(prep.fields.foes[0].id,foe.id)
+  assert.deepEqual(prep.fields.fight.units,[{key:foe.id+'#1',hp:3},{key:'monsters/rat#1'},null])
+  assert.deepEqual(map.fields.chart.shapes,[{entityId:foe.id},{entityId:'monsters/rat'}])
+})
+
+test('homebrew renamed during import keeps text and structure in step, and damaged data passes through',()=>{
+  const tide=record('c','Homebrew',store(undefined,'Tidecaller',samples.class.brew))
+  tide.title='Tidecaller'
+  const bad=record('b','Homebrew',{fields:{group:'tables',brew:{schema:1,type:'table',rows:'none'}}})
+  const choices=[{include:true,title:'Wavecaller',kind:'Homebrew'},{include:true,title:'b',kind:'Homebrew'}]
+  const {rows}=importRows({draft:[tide,bad],choices,existing:new Set(),conflicts:'skip'},[])
+  assert.match(rows[0].body,/Core Wavecaller Traits/)
+  assert.deepEqual([lift(rows[0]).status,lift(rows[0]).drift],['stored',[]])
+  assert.deepEqual(rows[1].fields,bad.fields)
 })
 
 test('skip leaves existing and unchecked entries out, and applies edited titles and types',()=>{

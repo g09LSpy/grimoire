@@ -1,5 +1,8 @@
 // Turning reviewed import drafts into vault records: new IDs, rewritten links, campaign ownership.
 import type {VaultRecord as Row,Asset} from '../sync/vault.ts'
+import {lift,relink,store} from '../homebrew/convert.ts'
+import {usable} from '../homebrew/validate.ts'
+import type {Brew} from '../homebrew/schema.ts'
 
 export type Choice={include:boolean, title:string, kind:string}
 export type ImportPlan={
@@ -25,14 +28,26 @@ function relinkFields(r:Row,copies:Copies){
   for(const key of linkFields)if(key in fields)fields[key]=target(fields[key])
   if(Array.isArray(fields.favourites))fields.favourites=fields.favourites.map(target)
   if(r.kind==='Atlas')relinkChart(fields.chart,copies)
+  if(['Recipes','Homebrew'].includes(r.kind)&&usable(fields.brew))fields.brew=relink(fields.brew as Brew,id=>copies.get(id)??id)
+  relinkFight(fields.fight,copies)
   return fields
+}
+
+// Each fighter is known by its creature's id and a number, so a copied encounter keeps its running fight.
+function relinkFight(fight:unknown,copies:Copies){
+  const units=fight&&typeof fight==='object'&&'units' in fight?fight.units:undefined
+  if(!Array.isArray(units))return
+  for(const u of units)if(u&&typeof u.key==='string'){
+    const cut=u.key.lastIndexOf('#'),id=copies.get(u.key.slice(0,cut))
+    if(id)u.key=id+u.key.slice(cut)
+  }
 }
 
 function relinkChart(chart:unknown,copies:Copies){
   if(!chart||typeof chart!=='object'||!('shapes' in chart)||!Array.isArray(chart.shapes))return
   if('parent' in chart&&typeof chart.parent==='string')chart.parent=copies.get(chart.parent)??chart.parent
   for(const s of chart.shapes)if(s&&typeof s==='object'){
-    for(const k of ['link','pinId'])if(copies.has(s[k]))s[k]=copies.get(s[k])
+    for(const k of ['link','pinId','entityId'])if(copies.has(s[k]))s[k]=copies.get(s[k])
   }
 }
 
@@ -47,6 +62,14 @@ export function remapRecord(r:Row,id:string,copies:Copies,image:(key?:string)=>s
     notes:r.notes.map(n=>({...n,imageId:image(n.imageId)})),
     history:(r.history as Row[]|undefined)?.map(h=>remapRecord(h,id,copies,image))
   }
+}
+
+// Some homebrew prints its own name in its text, so both are written again together.
+function renamed(row:Row,title:string):Row{
+  const found=row.fields.brew===undefined?undefined:lift(row)
+  if(found?.status!=='stored'||found.drift.length)return row
+  const {fields,body}=store(row,title,found.brew)
+  return {...row,fields,body}
 }
 
 export function importRows({draft,choices,existing,conflicts}:ImportPlan,pending:Asset[],newId=()=>crypto.randomUUID() as string){
@@ -64,7 +87,8 @@ export function importRows({draft,choices,existing,conflicts}:ImportPlan,pending
     if(!include||(existing.has(r.id)&&conflicts==='skip'))return
     const copy=remapRecord(r,copies.get(r.id)!,copies,image)
     // A single-line input cannot hold line breaks, so an untouched title keeps its stored form.
-    rows.push({...copy,kind,title:title===r.title.replace(/[\r\n]/g,'')?r.title:title})
+    const kept=title===r.title.replace(/[\r\n]/g,'')
+    rows.push({...(kept?copy:renamed(copy,title)),kind,title:kept?r.title:title})
   })
   const assets=pending.filter(a=>used.has(a.id)).map(a=>({...a,id:assetIds.get(a.id)!}))
   return {rows,assets}
