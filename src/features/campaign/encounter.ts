@@ -1,7 +1,8 @@
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {escape as e,markdown} from '../../core/journal.ts'
 import {budget,levels,foes,type Foe} from './engine.ts'
-import {monsters} from './lists.ts'
+import {conditionItems,creatures,foe,type Item} from '../library/data.ts'
+import {signed} from '../../homebrew/calc.ts'
 
 type Unit={key:string,name:string,hp:number,temp:number,initiative:number,conditions:string}
 type Fight={party:string,round:number,units:Unit[]}
@@ -24,7 +25,11 @@ function guidance(list:Foe[],party:string){
     return base+(labels[b.findIndex(cost=>xp<=cost)]||'Above high')+' · '+budgets+' (SRD 5.2.1 budgets)'
   }catch{return base+'Check party levels.'}
 }
-const foeDetails=(f:Foe)=>`<details><summary>${f.count} × ${e(f.name)} · ${e(f.hp)} HP</summary>`+
+// Encounters saved before 0.8 hold no Armor Class or initiative bonus.
+type Stats=Foe&{ac?:number,initiative?:number}
+const statsOf=(f:Stats)=>[typeof f.ac==='number'?'AC '+f.ac:'',typeof f.initiative==='number'?'Initiative '+signed(f.initiative):'',
+  f.xp+' XP'].filter(Boolean).join(' · ')
+const foeDetails=(f:Foe)=>`<details><summary>${f.count} × ${e(f.name)} · ${e(f.hp)} HP · ${e(statsOf(f))}</summary>`+
   `<div class="writing">${markdown(String(f.actions))}</div></details>`
 const unitRow=(u:Unit)=>`<div class="row"><strong>${e(u.initiative)} · ${e(u.name)}</strong>`+
   `${u.hp?e(u.hp)+' HP + '+e(u.temp):'Defeated'} ${e(u.conditions)}</div>`
@@ -39,51 +44,111 @@ export function combat(r:Row,rows:Row[]){
   const c=state(r,rows)
   return `<details ${foes(r).length?'open':''}><summary>Encounter builder & tracker</summary><div class="stack">
   <label>Party levels · one per character<input id="party-levels" value="${e(c.party)}" placeholder="3, 3, 4, 4"></label>
+  <input id="find-creature" type="search" aria-label="Find a creature" placeholder="Find a creature by name">
   <select id="creature" aria-label="Creature"><option>Loading monsters…</option></select>
   <button type="button" id="add-creature" disabled>Add creature</button>
   <strong id="xp-guidance" role="status"></strong>
   <div id="roster"></div>
   <label>Round<input id="round" type="number" min="1" value="${e(c.round)}"></label>
-  <button type="button" id="new-round">Next round</button>
+  <div class="actions"><button type="button" id="new-round">Next round</button>
+  <button type="button" id="roll-initiative">Roll missing initiative</button></div>
   <div id="fighters"></div></div></details>`
 }
 const rosterRow=(f:Foe)=>`<div class="row"><label>${e(f.name)} ×`+
   `<input type="number" min="1" max="100" required value="${f.count}"></label><button type="button">Remove</button></div>`+
-  `<details><summary>Stat block</summary><div class="writing">${markdown(String(f.actions))}</div></details>`
+  `<small>${e(f.hp+' HP · '+statsOf(f))}</small><div data-source></div><details><summary>Stat block</summary><div class="writing">${markdown(String(f.actions))}</div></details>`
+
+/** What the library says now, when it differs from the copy in the encounter. Details an old copy never had do not count. */
+export function changedSource(f:Foe,source?:Item){
+  if(!source)return
+  const now=foe(source) as Record<string,unknown>,kept=f as unknown as Record<string,unknown>
+  return Object.keys(now).some(k=>k!=='count'&&k in kept&&now[k]!==kept[k])?{...now,count:f.count} as Foe:undefined
+}
+/** Conditions named in the free text, for looking up their rules. */
+export function namedConditions(text:string,all:Item[]){
+  const words=text.toLowerCase().split(/[,;/]+/).map(s=>s.trim())
+  return all.filter(x=>words.some(w=>w===x.title.toLowerCase()||w.startsWith(x.title.toLowerCase()+' ')))
+}
+const conditionRules=(text:string,all:Item[])=>namedConditions(text,all)
+  .map(x=>`<details><summary>${e(x.title)} · rules</summary><div class="writing">${markdown(x.body)}</div></details>`).join('')
+
 export function bindCombat(r:Row,rows:Row[]){
   const c=state(r,rows),list=structuredClone(foes(r))
   const q=(id:string)=>document.getElementById(id) as HTMLInputElement
   const picker=q('creature'),add=q('add-creature'),party=q('party-levels')
-  monsters(rows).then(data=>{
-    picker.innerHTML=data.map((f,i)=>`<option value="${i}">${e(f.name)} · ${e(f.xp)} XP</option>`).join('')
-    add.disabled=!data.length
-    add.onclick=()=>{list.push({...data[+picker.value]});refresh()}
+  let library:Map<string,Item>|undefined,conditions:Item[]=[]
+  creatures(rows).then(data=>{
+    library=new Map(data.map(x=>[x.id,x]))
+    const fill=()=>{
+      const query=q('find-creature').value.trim().toLowerCase()
+      const found=data.filter(x=>x.title.toLowerCase().includes(query))
+      picker.innerHTML=found.map(x=>`<option value="${e(x.id)}">${e(x.title)} · ${e(Number(x.xp)||0)} XP`+
+        `${x.custom?' · Homebrew':''}</option>`).join('')||'<option value="">No matching creature</option>'
+      add.disabled=!found.length
+    }
+    q('find-creature').oninput=fill
+    fill()
+    add.onclick=()=>{list.push(foe(library!.get(picker.value)!));refresh()}
+    showSources()
   }).catch(()=>picker.innerHTML='<option>Cannot load monsters</option>')
+  conditionItems(rows).then(all=>{conditions=all;track()}).catch(()=>{})
   const update=()=>q('xp-guidance').textContent=guidance(list,party.value)
   party.oninput=update
   q('new-round').onclick=()=>q('round').stepUp()
+  q('roll-initiative').onclick=()=>{
+    for(const u of c.units)if(!u.initiative){
+      const f:Stats|undefined=list.find(x=>u.key.startsWith(x.id+'#'))
+      u.initiative=1+Math.floor(Math.random()*20)+(f?.initiative??0)
+    }
+    track()
+  }
   const tracked=new Map(c.units.map(u=>[u.key,u]))
   function track(){
-    const units:Unit[]=[],counts=new Map<string,number>()
+    const units:Unit[]=[],kinds:Stats[]=[],counts=new Map<string,number>()
     for(const f of list)for(let i=0;i<f.count;i++){
       const n=(counts.get(f.id)??0)+1,key=f.id+'#'+n
       counts.set(f.id,n)
       if(!tracked.has(key))tracked.set(key,{key,name:f.name+' '+n,hp:f.hp,temp:0,initiative:0,conditions:''})
       units.push(tracked.get(key)!)
+      kinds.push(f)
     }
     c.units=units
     const box=q('fighters')
-    box.innerHTML=units.map(u=>`<details><summary>${e(u.name)} · ${u.hp?e(u.hp)+' HP':'Defeated'}</summary><div class="form-grid">
-      <label>Initiative<input type="number" value="${e(u.initiative)}"></label>
+    const opened=new Set([...box.querySelectorAll('details[data-unit]')].flatMap(d=>(d as HTMLDetailsElement).open?[(d as HTMLElement).dataset.unit]:[]))
+    const headline=(u:Unit,f:Stats)=>u.name+' · '+(typeof f.ac==='number'?'AC '+f.ac+' · ':'')+(u.hp?u.hp+' HP':'Defeated')
+    const bonus=(f:Stats)=>typeof f.initiative==='number'?' (bonus '+signed(f.initiative)+')':''
+    const choices='<option value="">Choose…</option>'+conditions.map(x=>`<option>${e(x.title)}</option>`).join('')
+    box.innerHTML=units.map((u,i)=>`<details data-unit="${e(u.key)}"${opened.has(u.key)?' open':''}><summary>${e(headline(u,kinds[i]))}</summary>
+      <div class="form-grid">
+      <label>Initiative${bonus(kinds[i])}<input type="number" value="${e(u.initiative)}"></label>
       <label>Hit points<input type="number" min="0" value="${e(u.hp)}"></label>
       <label>Temporary HP<input type="number" min="0" value="${e(u.temp)}"></label>
-      <label>Conditions<input value="${e(u.conditions)}"></label></div></details>`).join('')
-    box.querySelectorAll('details').forEach((el,i)=>{
-      const [init,hp,temp,conditions]=el.querySelectorAll('input')
+      <label>Conditions<input value="${e(u.conditions)}"></label>
+      <label>Add condition<select>${choices}</select></label></div><div data-rules>${conditionRules(u.conditions,conditions)}</div></details>`).join('')
+    box.querySelectorAll<HTMLElement>('details[data-unit]').forEach((el,i)=>{
+      const [init,hp,temp,state]=el.querySelectorAll('input')
+      const pick=el.querySelector('select')!
       el.oninput=()=>{
-        Object.assign(units[i],{initiative:+init.value,hp:+hp.value,temp:+temp.value,conditions:conditions.value})
-        el.querySelector('summary')!.textContent=units[i].name+' · '+(+hp.value?hp.value+' HP':'Defeated')
+        if(pick.value){
+          const now=state.value.split(',').map(s=>s.trim()).filter(Boolean)
+          state.value=[...new Set([...now,pick.value])].join(', ')
+          pick.value=''
+        }
+        Object.assign(units[i],{initiative:+init.value,hp:+hp.value,temp:+temp.value,conditions:state.value})
+        el.querySelector('summary')!.textContent=headline(units[i],kinds[i])
+        el.querySelector('[data-rules]')!.innerHTML=conditionRules(state.value,conditions)
       }
+    })
+  }
+  // An edited or deleted library entry is only pointed out. The copy changes when the DM asks for it.
+  function showSources(){
+    if(!library)return
+    q('roster').querySelectorAll('[data-source]').forEach((el,i)=>{
+      const f=list[i],now=changedSource(f,library!.get(f.id))
+      el.innerHTML=now?'<small>The library entry has changed since it was added.</small> <button type="button">Use the new version</button>'
+        :library!.has(f.id)?'':'<small>No longer in the library. This copy keeps working.</small>'
+      const button=el.querySelector('button')
+      if(button)button.onclick=()=>{list[i]=now!;refresh()}
     })
   }
   function refresh(){
@@ -94,7 +159,7 @@ export function bindCombat(r:Row,rows:Row[]){
       list[i].count=+x.value;update();track()
     })
     box.querySelectorAll('.row button').forEach((x,i)=>x.addEventListener('click',()=>{list.splice(i,1);refresh()}))
-    update();track()
+    update();track();showSources()
   }
   refresh()
   return (v:Record<string,unknown>)=>{

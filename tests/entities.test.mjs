@@ -28,3 +28,16 @@ test('token placement respects footprints, existing tokens, privacy and floor',(
   assert.throws(()=>tokens([giant],{...chart,cols:2},[0,0]))
   assert.equal(chart.shapes.length,1)
 })
+test('encounters from the tracker give tokens by id, for homebrew and SRD creatures',()=>{
+  const toad={id:'monsters/giant-toad',title:'Giant Toad',size:'Large',body:'',group:''}
+  const encounter=entry('Prep','Marsh','3 × Wolf',{foes:[
+    {id:giant.id,name:'Old name',count:2},{id:toad.id,name:toad.title,count:1},
+    {id:'monsters/x',name:'Sized',count:1,size:'Huge'},{id:'deleted',name:'Gone',count:1,size:'Tiny'},{id:'bad',name:'Bad',count:0}]})
+  const rows=roster(encounter,records,[toad])
+  assert.deepEqual(rows.map(r=>r.title),['Colossus','Colossus','Giant Toad','Sized','Gone'])
+  const placed=tokens(rows,{cols:20,rows:20,shapes:[]},[5,5])
+  assert.deepEqual(placed.map(s=>s.size),[3,3,2,3,.5])
+  assert.equal(placed[2].entityId,toad.id)
+  encounter.fields.foes=[{id:wolf.id,name:'Wolf',count:501}]
+  assert.throws(()=>roster(encounter,records),/500/)
+})
