@@ -12,7 +12,7 @@ person:[
 ['Related','Was once engaged to @. Neither of them talks about it.'],
 ['Ally','Would lie to anybody for @, and has.'],
 ['Enemy','Blames @ for a fire that killed somebody dear.'],
-['Related','Is a cousin of @, and hopes nobody notices the likeness.'],
+['Related','Is a cousin of @ by marriage, and hopes nobody finds out.'],
 ['Ally','Sends @ a letter every month. The answers have stopped.'],
 ['Enemy','Plays cards with @ every week, and knows that @ cheats.'],
 ['Related','Learned the trade from @, and then took half the customers along.'],
@@ -60,8 +60,9 @@ new:[
 
 const kindOf=(r:Row):Kind|undefined=>r.kind==='NPCs'?'person':r.kind==='Characters'?'hero':r.kind==='Places'?'place':r.kind==='Factions'?'faction':undefined
 const mark=(t:string)=>/[[\]\n]/.test(t)
-/** Entries somebody can be tied to. The dead and the lost are left in peace. */
-export const ties=(rows:Row[],self='')=>rows.filter(r=>kindOf(r)&&r.id!==self&&r.title.trim()&&!mark(r.title)&&!r.fields.done&&dossier(r).Status!=='Deceased')
+const known=(rows:Row[],self:string)=>rows.filter(r=>kindOf(r)&&r.id!==self&&r.title.trim()&&!mark(r.title))
+/** Entries somebody can be tied to. The dead and the missing are left in peace. */
+export const ties=(rows:Row[],self='')=>known(rows,self).filter(r=>!r.fields.done&&!['Deceased','Missing'].includes(String(dossier(r).Status)))
 
 export type BondNeeds={rows:Row[],rng:()=>number,/** A first name for somebody who does not exist yet. */ stranger:()=>string,self?:string}
 /** `taken` are the ties that are there already: no two about the same one, and none twice. */
@@ -84,11 +85,24 @@ const word=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
 const names=(title:string)=>new RegExp(`(?<![\\p{L}\\p{N}])${word(title)}(?![\\p{L}\\p{N}])`,'u')
 /** The entry a sentence is about: the one it was made for, or else the longest name that stands in it. */
 export function subject(b:Pick<Bond,'text'|'target'>,rows:Row[],self=''):Row|undefined{
-  const known=ties(rows,self).filter(r=>b.text.includes(r.title)&&names(r.title).test(b.text))
-  return known.find(r=>r.id===b.target)??known.sort((x,y)=>y.title.length-x.title.length)[0]
+  let rest=b.text
+  const found:Row[]=[]
+  // The longest name first, so that "Oda Brand the Elder" is not taken for Oda Brand.
+  for(const r of known(rows,self).filter(r=>b.text.includes(r.title)).sort((x,y)=>y.title.length-x.title.length)){
+    if(!names(r.title).test(rest))continue
+    found.push(r)
+    rest=rest.replace(new RegExp(names(r.title),'gu'),m=>'\0'.repeat(m.length))
+  }
+  return found.find(r=>r.id===b.target)??found[0]
 }
 /** The sentence with the name as a link, as it is kept. */
 export function linkedText(b:Pick<Bond,'text'|'target'>,rows:Row[],self=''):string{
   const text=b.text.replace(/\s+/g,' ').trim(),row=subject({...b,text},rows,self)
-  return !row||text.includes('[['+row.title+']]')?text:text.replace(names(row.title),()=>'[['+row.title+']]')
+  if(!row||text.includes('[['+row.title+']]'))return text
+  let done=false
+  // What stands between brackets is a link already.
+  return text.split(/(\[\[[^\]]*\]\])/).map(part=>{
+    if(done||part.startsWith('[['))return part
+    return part.replace(names(row.title),()=>{done=true;return '[['+row.title+']]'})
+  }).join('')
 }

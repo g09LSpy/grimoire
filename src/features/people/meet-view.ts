@@ -14,15 +14,13 @@ const traits:Key[]=['look','habit','voice','words','motive','secret']
 export const other='…'
 
 const locked=(d:Draft,key:string)=>d.locks.includes(key as Key)||!!d.bonds.find(b=>b.key===key)?.locked
-const lockName=(on:boolean,label:string)=>on?`${label} is kept. Let it change again`:`Keep this ${label.toLowerCase()}`
-export const lockButton=(d:Draft,key:string,label:string)=>{const on=locked(d,key);return npc('lock',icon(on?'lock':'unlock'),key,'lock',lockName(on,label),{'aria-pressed':String(on),'data-label':label})}
+export const lockButton=(d:Draft,key:string,label:string)=>{const on=locked(d,key);return npc('lock',icon(on?'lock':'unlock'),key,'lock',label+': keep',{'aria-pressed':String(on)})}
 export function setLock(b:HTMLElement,on:boolean){
   b.setAttribute('aria-pressed',String(on))
-  b.title=lockName(on,b.dataset.label!)
-  b.setAttribute('aria-label',b.title)
   b.innerHTML=icon(on?'lock':'unlock')
 }
-const tools=(d:Draft,key:string,label:string,op='reroll')=>`<span class="tools">${npc(op,icon('dice'),key,'die',`Roll another ${label.toLowerCase()}`)}${lockButton(d,key,label)}</span>`
+const die=(d:Draft,key:string,label:string,op='reroll',words='')=>npc(op,icon('dice')+words,key,'die',label+': roll another',{disabled:locked(d,key)})
+const tools=(d:Draft,key:string,label:string)=>`<span class="tools">${die(d,key,label)}${lockButton(d,key,label)}</span>`
 
 const optionsOf=(list:string[],value:string)=>[...new Set([...value.trim()&&!list.includes(value)?[value]:[],...list])]
 export const speciesOptions=(homebrew:string[],value:string)=>[...optionsOf([...known,...homebrew],value),other]
@@ -32,7 +30,7 @@ const line=(d:Draft,key:Key)=>`<div class="trait" data-trait="${key}"><label><sp
 const passage=(d:Draft,key:Key)=>`<div class="trait" data-trait="${key}"><label><span>${labels[key]}</span><textarea data-person="${key}" rows="2" placeholder="${e(hints[key]??'')}">${e(d.values[key])}</textarea></label>${tools(d,key,labels[key])}</div>`
 
 export const bondsView=(d:Draft)=>d.bonds.map(b=>`<li class="trait" data-trait="${e(b.key)}"><label><span class="sr">Relationship</span><textarea data-person="${e(b.key)}" rows="2">${e(b.text)}</textarea></label>
-  <span class="tools">${npc('reroll-bond',icon('dice'),b.key,'die','Roll another relationship')}${lockButton(d,b.key,'Relationship')}${npc('drop-bond',icon('close'),b.key,'','Remove this relationship')}</span></li>`).join('')
+  <span class="tools">${die(d,b.key,'Relationship','reroll-bond')}${lockButton(d,b.key,'Relationship')}${npc('drop-bond',icon('close'),b.key,'','Remove this relationship')}</span></li>`).join('')
 export const faceView=(d:Draft,own:(face:string)=>string|undefined)=>{
   const plate=faceOf(d.values.face)
   return portrait(d.values.name,d.values.species,plate?.file??own(d.values.face),plate)
@@ -49,7 +47,7 @@ export function meetView(d:Draft,m:Meeting){
       ${npc('undo',icon('back'),'','step','Back to the one before',{disabled:!m.back})}${npc('redo',icon('forward'),'','step','Forward again',{disabled:!m.forward})}
       <p class="hint"><small>What is locked stays. What you type or choose locks itself. <span class="keys"><kbd>R</kbd> rolls.</span></small></p></div>
     <div class="sitter"><figure class="plate-block" id="sitter">${faceView(d,m.own)}</figure>
-      <div class="face-tools">${npc('reroll',icon('dice')+'<span>Another</span>','face','die','Roll another portrait')}${lockButton(d,'face','Portrait')}${npc('faces','Choose')}</div></div>
+      <div class="face-tools">${die(d,'face','Portrait','reroll','<span>Another</span>')}${lockButton(d,'face','Portrait')}${npc('faces','Choose')}</div></div>
     <div class="who-line">
       <div class="trait big" data-trait="name"><label><span>Name</span><input data-person="name" maxlength="600" autocomplete="off" value="${e(v.name)}"></label>${tools(d,'name','Name')}</div>
       <div class="short-traits">${pick(d,'species',speciesOptions(m.homebrew,v.species))}${pick(d,'who',optionsOf(pronouns,v.who))}${pick(d,'age',optionsOf(ages,v.age))}</div>
@@ -59,5 +57,5 @@ export function meetView(d:Draft,m:Meeting){
       ${m.ties?`<p class="known-ties">${e(m.ties)}</p>`:''}<ul id="bonds">${bondsView(d)}</ul>
       <div class="actions">${npc('add-bond',icon('plus')+'Another relationship')}</div></section>
     ${line(d,'stats')}
-    <div class="keep-bar">${npc('save',m.filling?'Save what is new':'Save','','primary')}${m.filling?npc('leave','Leave it as it was'):npc('save-next','Save and meet another')}${npc('roll-all',icon('dice'),'','on-phone',m.filling?'Roll the rest':'Somebody else')}<p class="error" role="alert"></p></div></div>`
+    <div class="keep-bar">${npc('save',m.filling?'Save what is new':'Save','','primary')}${m.filling?npc('leave','Leave it as it was'):npc('save-next','Save and meet another')}${npc('roll-all',icon('dice'),'','on-phone',m.filling?'Roll the rest':'Somebody else')}<p class="error" role="alert"></p></div><p class="sr" id="rolled" aria-live="polite"></p></div>`
 }

@@ -14,26 +14,26 @@ Elf:[
 Dwarf:[
 'Asgerd Bothild Dotta Embla Frideborg Grimhild Hallgerd Ingunn Jorid Kolfinna Magnhild Norna Ragna Sunnhild Tordis Unn Valka Yrsa',
 'Asmund Brusi Drumli Egil Finnbogi Grettir Hord Ingvald Kettil Lodin Modolf Narfi Ottar Runolf Skapti Torvald Ubbi Vigfus',
-'Anvilsong Boulderback Coalbeard Deepdelver Emberforge Flintlock Greyhammer Halfhelm Ironkettle Lampwright Mossbeard Oreseeker Slatehand Stonebrow Tunnelward Whetstone'],
+'Anvilsong Boulderback Coalbeard Deeplantern Emberforge Flintlock Greyhammer Halfhelm Ironkettle Lampwright Mossbeard Oreseeker Slatehand Stonebrow Tunnelward Whetstone'],
 Halfling:[
 'Annis Betony Clover Dilly Emmet Fennel Gilly Hettie Ivy Jessamy Linnet Marigold Nan Peg Primrose Susan Tibby Winnie',
 'Barnaby Colm Diggory Ebbo Fitch Gaffer Hodge Jem Kip Lob Mossy Ned Oddo Perkin Robin Sprig Tam Wat',
-'Applecart Barleymow Butterchurn Cobbleby Dumplin Fernhollow Gooseberry Hazelnook Honeypot Kettleby Larder Mushroomer Puddifoot Sweetapple Teacake Warmhearth'],
+'Applecart Barleymow Butterchurn Cobbleby Dumplin Fernhollow Gooseberry Hazelnook Honeycrust Kettleby Larder Mushroomer Puddlewick Sweetapple Teacake Warmhearth'],
 Gnome:[
 'Bellkin Cogsie Dimity Ettabeth Fizzet Glimmy Inkle Jinny Kettlewick Lumina Nibsy Oddlin Pinwheel Quillie Sprocket Tinsel Whimsy Zibby',
 'Bixby Cobbin Dabbert Erkle Fidget Gimlet Hobkin Jaspin Knobbert Lunk Mizzen Nockle Ozbert Pottle Ratchet Snibbin Tumbler Widget',
-'Bafflestone Brasspenny Copperkettle Doublebolt Everwind Fiddlewright Gearloose Halfcandle Lenswright Mainspring Nutwhistle Pepperpot Sparkgem Tickwell Turnscrew Cogsworthy'],
+'Bumblewright Brasspenny Copperwhisk Doublebolt Everwind Fiddlewright Gearloose Halfcandle Lenswright Mainspring Nutwhistle Pepperpot Sparkgem Tickwell Turnscrew Cogmender'],
 Orc:[
 'Agru Borga Dakka Ezgra Garna Hroka Izhe Karga Lurza Mokra Nazga Orgha Rukha Shurga Tazra Urka',
-'Azgor Bruk Durgan Gorrash Hakko Jurg Kromm Lugar Morg Nargol Orgul Raggo Skarn Tolg Uggar Zhurk',
+'Azgor Bruk Durgan Gorrash Hakko Jurg Kromm Lugar Morrak Nargol Orgul Raggo Skarn Tolg Uggar Zhurk',
 'Ashmane Bonewhistle Farwalker Grimhearth Hillbreaker Longmarch Mudhorn Ninescars Oxblood Rainspear Redhorn Salteater Stormdrum Thundertread'],
 Goliath:[
 'Ahuna Belaki Dovanna Enuki Hanaru Iluma Kolane Makoa Nuvara Oruma Paloni Ravuka Solane Tavahi Ulani Yamura',
 'Ahotan Boruk Danuvi Ekahau Haruk Iovan Kaluto Makarun Novak Orumak Palukan Rovako Sunavi Tolun Uvako Yorun',
 'Avalanche-Born Cloudwalker Dawnwatch Eaglefriend Firstsnow Greatstride Hailcatcher Icebreaker Lastfire Peakspeaker Ridgerunner Stonesleeper Tenfall Windshoulder'],
 Tiefling:[
-'Asterra Belladine Carmine Delphira Evadne Isaura Jezmine Lunara Nyxanne Ophira Velvet Zerenia Mercy Sorrow Patience Regret',
-'Ambrose Cassivar Dorian Erebin Hadrien Ismael Lazarin Maldor Nicanor Orlok Valerian Xanthos Reason Vesper Candle Silence',
+'Asterra Belladine Carmine Delphira Evadne Isaura Jezmine Lunara Nyxanne Ophira Velvet Zerenia Mercy Solace Patience Regret',
+'Ambrose Cassivar Dorian Erebin Hadrien Ismael Lazarin Maldor Nicanor Orsino Valerian Xanthos Reason Vesper Candle Silence',
 'Ashenmoor Blackthorne Cindervale Duskmantle Emberlane Fallowgrave Hollowhorn Nettleworth Ravensgate Sablewood Smoulder Vex Wickham Wormwood'],
 Dragonborn:[
 'Azhara Brixa Cethra Drazenna Ezhira Ghaleth Ixara Jazhin Kezzira Mazhra Orixa Qeshra Sazhira Tyraxa Vashti Xirella Yzhena Zarketh',

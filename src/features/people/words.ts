@@ -72,7 +72,7 @@ Pilgrim
 Toll keeper
 Bounty hunter
 Carter
-Surveyor of the king's roads
+Surveyor of the king’s roads
 Fortune teller
 Exile
 Player from a troupe that went on ahead
@@ -81,7 +81,7 @@ water:`
 Ferry pilot
 Net mender
 Harbour master
-Ship's carpenter
+Ship’s carpenter
 Smuggler with a respectable boat
 Lighthouse keeper
 Pearl diver
@@ -96,7 +96,7 @@ Tax collector
 Herald
 Court painter
 Magistrate
-Lady's or lord's companion
+Lady’s or lord’s companion
 Taster of the food
 Falconer
 Envoy from a small country
@@ -187,7 +187,7 @@ Flour, or something like it, in every fold.
 Stands very straight, like somebody who was once told off for slouching.
 Walks with a stick, and forgets to use it.
 A scar across both hands, as if from a rope.
-Wears a dead man's coat. The hole is still in the back.
+Wears a dead man’s coat. The hole is still in the back.
 Freckled like a trout.
 Small burns up both arms, old and new.
 A tattoo of a door on the inside of the wrist.
@@ -268,12 +268,12 @@ Chuckles in the middle of words.
 Sighs first. Then speaks.
 Deep voice, short sentences, long looks.
 High and bright, and higher when lying.
-Speaks of "we", and never says who that is.
-Calls everybody "friend", and means it less each time.
+Speaks of “we”, and never says who that is.
+Calls everybody “friend”, and means it less each time.
 Rolls the R, and enjoys it.
 Swallows the last word of every sentence.
 Mild as milk, also when making threats.
-Starts over: "No. Let me say that again."
+Starts over: “No. Let me say that again.”
 Talks with both hands. The voice only helps out.
 Lands hard on one word in every sentence.`],
 words:['The first thing somebody says',`
@@ -284,11 +284,11 @@ words:['The first thing somebody says',`
 “You have the look of people who break things and pay for them later.”
 “Oh good. Witnesses.”
 “I had a dream about you. You were shorter.”
-“Mind the step. The last one didn't.”
+“Mind the step. The last one didn’t.”
 “Before you ask: yes, it is real, and no, you may not touch it.”
 “Not so loud. The walls here belong to somebody.”
 “You are the third lot this week. The first two had better boots.”
-“Hold this. Don't look at it.”
+“Hold this. Don’t look at it.”
 “I will tell you everything. I just need a moment to decide what that is.”
 “You there, with the honest face. Come and be useful.”
 “My mother said never to trust a stranger. My mother was a stranger, mostly.”
@@ -327,7 +327,7 @@ To be forgiven by the temple, or to be told why not.
 To open a small shop where nobody asks questions.
 To prove that the drowned village was no accident.
 To get hold of a cure that is not for sale.
-To make a name that will outlive a father's name.
+To make a name that will outlive a father’s name.
 To keep the peace here one more winter.
 To see the sea before it is too late.
 To get a stolen heirloom back without anybody hearing that it was stolen.
@@ -336,7 +336,7 @@ To retire, if only the last job would end.
 To be left alone. Really alone.
 To find out what is making the well sing.
 To hold on to a small lie until the harvest is in.
-To gather enough coin to buy somebody's freedom.
+To gather enough coin to buy somebody’s freedom.
 To find an apprentice who will not run away.
 To be asked to stay for dinner, somewhere, by somebody.
 To collect the reward on a head, and to know first whether it is deserved.
@@ -349,7 +349,7 @@ To beat death at something small, every day.
 To send the strangers away before they wake what sleeps here.
 To find a good home for something dangerous.`],
 secret:['What somebody hides. Something to find out',`
-Sold a map of the town's defences, and has been paid only half.
+Sold a map of the town’s defences, and has been paid only half.
 Is not the person whose name is on the door. That one is under the floor.
 Can read minds a little, and hates it.
 Has been dead once, and remembers it.
@@ -366,9 +366,9 @@ Cannot read, and signed something important.
 Was never a soldier. The medals belonged to a friend.
 Saw the murder, and is being paid to have seen somebody else.
 Is slowly turning to stone. It began with the toes.
-Keeps a dragon's egg warm, and thinks it is a very fine rock.
+Keeps a dragon’s egg warm, and thinks it is a very fine rock.
 Let the prisoner go, and would do it again.
-Has the missing page. It is about the party's patron.
+Has the missing page. It is about the party’s patron.
 Is a spy who has not had an order for eleven years.
 Waters the beer, the medicine and the holy water.
 Swore an oath to a creature in the lake, and it calls in small favours.
@@ -382,7 +382,7 @@ Carries a cursed coin, and gives it away every week. It always comes back.
 Rigged the lots that sent somebody else to the mines.
 Has been marking the houses of the old faith, for a stranger who pays well.
 Is only here to keep a certain door closed.
-Once saved the villain's life, and is owed for it.
+Once saved the villain’s life, and is owed for it.
 Found the missing crown, and uses it as a doorstop.
 Does not age. It is getting hard to hide.
 Made up the ghost to keep people away. Lately it answers.

@@ -100,10 +100,11 @@ async function meeting(){
     const before=await values()
     await npc('reroll',k)
     now=await values()
-    if(k!=='stats')assert.notEqual(now[k],before[k],k)
+    assert.notEqual(now[k],before[k],k)
     for(const other of ['look','habit','voice','words','motive','secret'])if(other!==k)assert.equal(now[other],before[other])
     await npc('lock',k)
     assert.equal(await at('lock',k).getAttribute('aria-pressed'),'true')
+    assert.ok(await at('reroll',k).isDisabled(),k+' is locked and still rolls')
   }
   await npc('lock','face')
   const all=await values(),pictured=await face()
@@ -124,6 +125,8 @@ async function meeting(){
   await p.keyboard.press('End')
   await p.keyboard.type(' And a red scarf')
   assert.equal((await values()).look,later.look+' And a red scarf')
+  // A press on the lock right after it means: keep this.
+  await npc('lock','look')
   assert.equal(await at('lock','look').getAttribute('aria-pressed'),'true')
   // The very next click lands, although the field still has the cursor.
   await npc('reroll','motive')
@@ -149,6 +152,8 @@ async function meeting(){
   await field('calling').click()
   assert.equal((await values()).species,'Talking fox')
   await p.locator('#sitter').getByText('No portrait of a talking fox').waitFor()
+  assert.equal(await p.locator('select[data-person=species]').count(),1)
+  await p.waitForTimeout(1600)
   await npc('lock','species')
   await p.locator('[name=where]').selectOption('water')
   await npc('roll-all')
@@ -184,7 +189,7 @@ async function saving(){
   assert.deepEqual(await values(),draft)
   await p.reload()
   await go('NPCs')
-  await npc('tab','meet')
+  await view('meet')
   assert.deepEqual(await values(),draft)
   await field('name').fill('Hild Saltmarsh')
   await field('words').fill('Mind the step.')
@@ -221,9 +226,80 @@ async function saving(){
   await p.locator('.person-page h2').filter({hasText:'Pell Quarry'}).waitFor()
   assert.ok((await stored('Pell Quarry')).imageId)
 }
+/** What went wrong once: text that was typed at a bad moment, in the wrong place or by somebody else. */
+async function careful(){
+  // While it is saved nothing can be typed, so nothing lands with the next person.
+  await npc('tab','meet')
+  await field('name').fill('Quick Typist')
+  const words=await field('words').inputValue()
+  await at('save-next').click({noWaitAfter:true})
+  await field('words').click({force:true,timeout:1500}).catch(()=>{})
+  await p.keyboard.type('LATE')
+  await said('Quick Typist is saved')
+  const kept=(await stored('Quick Typist')).fields.dossier['First words'],next=await values()
+  assert.ok(kept===words)
+  assert.ok(!next.words.includes(words))
+  // The person on the table waits while an entry is filled in, also through a reload, and so do half filled entries.
+  await field('name').fill('Precious')
+  await npc('tab','people')
+  await npc('view',(await stored('Reed')).id)
+  await npc('fill')
+  await field('habit').fill('Counts gulls.')
+  await p.reload()
+  await go('NPCs')
+  await p.locator('.filling').filter({hasText:'Reed'}).waitFor()
+  await npc('tab','people')
+  await npc('view',(await stored('Oda Brand')).id)
+  await npc('fill')
+  await npc('tab','people')
+  await npc('view',(await stored('Reed')).id)
+  // Meanwhile the entry itself gets a secret. That one stays.
+  await p.locator('.page-top [data-action=edit]').click()
+  await p.locator('[data-dossier=Secrets]').fill('Never left the harbour.')
+  await p.locator('#modal [type=submit]').click()
+  await p.locator('.sealed').filter({hasText:'Never left the harbour'}).waitFor()
+  // A small change just before does not stand in the way of the save.
+  await p.locator('[data-standing=Disposition]').selectOption('Ally')
+  await npc('fill')
+  assert.deepEqual([await field('habit').inputValue(),await field('secret').inputValue()],['Counts gulls.','Never left the harbour.'])
+  await npc('save')
+  await view('person')
+  const reed=(await stored('Reed')).fields.dossier
+  assert.deepEqual([reed.Secrets,reed.Personality,reed.Disposition,reed.Status],['Never left the harbour.','Counts gulls.','Ally','Missing'])
+  // The stat block is a button the first time too.
+  await p.locator('#person-stats button').waitFor()
+  // On paper there is no secret and no private note.
+  await p.emulateMedia({media:'print'})
+  assert.doesNotMatch(await p.locator('body').innerText(),/Never left the harbour/)
+  await p.emulateMedia({media:'screen'})
+  // A portrait of the app, and straight after it their own.
+  await npc('faces')
+  await p.locator('#faces [data-face][aria-pressed=false]').first().click()
+  await said('is changed')
+  await npc('faces')
+  await p.locator('#faces [name=own]').setInputFiles(await own())
+  await p.waitForFunction(()=>/^(blob|data):/.test(document.querySelector('.sitter img')?.src))
+  const row=await stored('Reed')
+  assert.ok(row.imageId&&!row.fields.face)
+  await npc('tab','meet')
+  assert.equal(await field('name').inputValue(),'Precious')
+  // The entry of Oda is still half filled in. Leave it as it was.
+  await npc('tab','people')
+  await npc('view',(await stored('Oda Brand')).id)
+  await npc('fill')
+  await npc('leave')
+  await view('person')
+  // With the keyboard: the focus does not fall off the page.
+  await at('tab','meet').focus()
+  await p.keyboard.press('Enter')
+  await view('meet')
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.key),'meet')
+}
 async function person(){
   await npc('tab','people')
   await npc('view',(await stored('Hild Saltmarsh')).id)
+  await npc('pin')
+  await p.locator('[data-npc=pin]').filter({hasText:'Pinned'}).waitFor()
   await npc('star')
   await p.waitForFunction(()=>document.querySelector('.page-top .star').getAttribute('aria-pressed')==='true')
   await p.locator('[data-standing=Status]').selectOption('Missing')
@@ -240,7 +316,7 @@ async function person(){
   assert.ok(await at('tonight').isDisabled())
   assert.ok((await stored('Session 7: The toll')).fields.relations.some(l=>l.id===row.id))
   await npc('faces')
-  await p.locator('#faces [data-face]').nth(1).click()
+  await p.locator('#faces [data-face][aria-pressed=false]').first().click()
   await said('is changed')
   assert.notEqual((await stored('Hild Saltmarsh')).fields.face.plate,row.fields.face.plate)
   // A name in a sentence leads to that person.
@@ -359,10 +435,13 @@ async function speed(){
   assert.ok(Math.max(...searched)<250&&rolled<250)
 }
 try{
+  // GRIMOIRE_STEPS=wall,person runs only those, while one is being worked on.
+  const only=process.env.GRIMOIRE_STEPS?.split(',')
   for(const phone of [false,true]){
     await open(phone)
     await restore(base())
-    for(const step of [meeting,portraits,saving,person,gaps,wall,elsewhere]){
+    if(only){await go('NPCs');await npc('tab','meet')}
+    for(const step of [meeting,portraits,saving,careful,person,gaps,wall,elsewhere].filter(s=>!only||only.includes(s.name))){
       await step().catch(async err=>{await shot('failed');throw Error((phone?'phone':'desktop')+' · '+step.name+': '+err.message,{cause:err})})
       console.log((phone?'phone':'desktop')+' · '+step.name+' passed')
     }

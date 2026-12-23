@@ -6,7 +6,7 @@ import {dossier,links} from '../campaign/engine.ts'
 import {citations,referenceButton} from '../campaign/references.ts'
 import {backlinks} from '../campaign/relations.ts'
 import {choicesOf,keys as dossierKeys,name as nameOf} from '../campaign/schema.ts'
-import {statusBadge} from '../campaign/status.ts'
+import {statusBadge,statusOf} from '../campaign/status.ts'
 import {pictureOf} from '../campaign/ui.ts'
 import {labels} from './meet-view.ts'
 import {npc,plateOf,portrait} from './parts.ts'
@@ -37,17 +37,23 @@ function standing(r:Row){
 }
 // Whatever else the entry holds. Settings start with a small letter and are not for reading.
 const hidden=['partyMap','originalBody','lines','starred','spotlight','done']
+const places=['Species','Race','Occupation','Motive','Motives','Relationships','Pronouns','Age','Appearance','Personality','Secrets']
 function rest(r:Row){
   const seen=shown(r)
-  const own=Object.entries(r.fields).filter(([k,v])=>!hidden.includes(k)&&typeof v!=='object'&&!seen.has(k))
+  const own=Object.entries(r.fields).filter(([k,v])=>!hidden.includes(k)&&(typeof v!=='object'||places.includes(k))&&!seen.has(k))
   const details=Object.entries(dossier(r)).filter(([k])=>!seen.has('d:'+k)&&!chosen.includes(k))
-  return [...own,...details].filter(([,v])=>String(v??'').trim()).map(([k,v])=>`<div><dt>${e(k)}</dt><dd>${markdown(String(v))}</dd></div>`).join('')
+  return [...own,...details].filter(([,v])=>plain(v).trim()).map(([k,v])=>`<div><dt>${e(k)}</dt><dd>${markdown(plain(v))}</dd></div>`).join('')
 }
 function notes(r:Row,draft:string){
   const sorted=r.notes.map((n,i)=>({n,i})).sort((a,b)=>+b.n.pinned-+a.n.pinned)
-  return `<section class="said notes"><h3>Private notes</h3><form data-form="note"><label><span class="sr">A note about ${e(r.title)}</span><textarea name="note" rows="2" placeholder="What did they promise? Who heard it?">${e(draft)}</textarea></label><button>Keep the note</button></form>
+  return `<section class="said notes private"><h3>Private notes</h3><form data-form="note"><label><span class="sr">A note about ${e(r.title)}</span><textarea name="note" rows="2" placeholder="What did they promise? Who heard it?">${e(draft)}</textarea></label><button>Keep the note</button></form>
     ${sorted.length?`<ul>${sorted.slice(0,6).map(({n})=>`<li>${prose(n.text)}<small>${n.pinned?'Pinned · ':''}${e(new Date(n.at).toLocaleString())}${n.imageId?' · with a picture':''}</small></li>`).join('')}</ul>${sorted.length>6?`<p><small>${sorted.length-6} more in the full entry.</small></p>`:''}`:''}</section>`
 }
+
+export const statsView=(text:string,known?:Beside['stats'])=>`<h3>${labels.stats}</h3>${known?`<div class="actions"><button type="button" data-action="reference" data-id="Monsters|${e(known.id)}">${icon('combat')}${e(known.title)}</button></div>`:prose(text)}`
+const tagsOf=(r:Row)=>{const list=r.tags.filter(t=>t!==statusOf(r.tags));return list.length?`<p class="tags"><span class="sr">Tags: </span>${list.map(t=>`<span class="badge">${e(t)}</span>`).join('')}</p>`:''}
+/** Lists and the like, from other programs, in a line of words. */
+const plain=(v:unknown):string=>Array.isArray(v)?v.map(plain).join(', '):typeof v==='object'&&v?Object.entries(v).map(([k,x])=>k+': '+plain(x)).join(', '):String(v??'')
 
 export function pageView(r:Row,b:Beside){
   const v=valuesOf(r),plate=plateOf(r),empty=r.fields.hero?[]:gaps(r),more=rest(r)
@@ -58,15 +64,15 @@ export function pageView(r:Row,b:Beside){
       ${empty.length?npc('fill',icon('dice')+'Fill the gaps',r.id,'',`Not written yet: ${empty.map(k=>labels[k].toLowerCase()).join(', ')}`):''}
       <button type="button" data-action="edit" data-id="${e(r.id)}">${icon('edit')}Edit</button></span></div>
     <div class="sitter"><figure class="plate-block">${portrait(r.title,v.species,pictureOf(r),plate)}</figure><div class="face-tools">${r.fields.hero?'':npc('faces','Change the portrait')}</div>${standing(r)}</div>
-    <article><header>${line?`<p class="eyebrow">${e(line)}</p>`:''}<h2 tabindex="-1">${e(r.title||'Untitled')}</h2>${v.calling.trim()?`<p class="kind">${e(v.calling)}</p>`:''}${statusBadge(r.tags)}</header>
+    <article><header>${line?`<p class="eyebrow">${e(line)}</p>`:''}<h2 tabindex="-1">${e(r.title||'Untitled')}</h2>${v.calling.trim()?`<p class="kind">${e(v.calling)}</p>`:''}${statusBadge(r.tags)}${tagsOf(r)}</header>
       ${v.words.trim()?`<blockquote class="first-words">${markdown(v.words)}</blockquote>`:''}
       ${r.review.length?`<p>2024 review needed · ${e(r.review.join(', '))}</p>`:''}
       ${r.body.trim()?prose(r.body):''}
       <div class="play">${trait(labels.voice,v.voice)}${trait(labels.habit,v.habit)}${trait(labels.look,v.look)}${trait(labels.motive,v.motive)}</div>
-      ${v.secret.trim()?`<section class="said sealed">${waxSeal('S')}<div><h3>Secret</h3>${prose(v.secret)}</div></section>`:''}
+      ${v.secret.trim()?`<section class="said sealed private">${waxSeal('S')}<div><h3>Secret</h3>${prose(v.secret)}</div></section>`:''}
       ${ties(r,b.rows)}
-      ${v.stats.trim()?`<section class="said"><h3>${labels.stats}</h3>${b.stats?`<div class="actions"><button type="button" data-action="reference" data-id="Monsters|${e(b.stats.id)}">${icon('combat')}${e(b.stats.title)}</button></div>`:prose(v.stats)}</section>`:''}
+      ${v.stats.trim()?`<section class="said" id="person-stats">${statsView(v.stats,b.stats)}</section>`:''}
       ${more?`<section class="said"><h3>More about them</h3><dl class="facts">${more}</dl></section>`:''}
       ${notes(r,b.note)}
-      <div class="actions page-end"><button type="button" data-action="open" data-id="${e(r.id)}">Full entry and history</button><button type="button" data-action="handout" data-id="${e(r.id)}">Player handout</button>${npc('copy','Duplicate',r.id)}</div></article></div>`
+      <div class="actions page-end"><button type="button" data-action="open" data-id="${e(r.id)}">Full entry and history</button><button type="button" data-action="handout" data-id="${e(r.id)}">Player handout</button>${npc('copy','Duplicate',r.id)}${npc('pin',r.fields.spotlight?'Pinned':'Pin',r.id,'','Pin on the Campaign page',{'aria-pressed':String(!!r.fields.spotlight)})}</div></article></div>`
 }

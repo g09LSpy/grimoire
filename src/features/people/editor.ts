@@ -13,40 +13,58 @@ import {neighbour} from '../library/keys.ts'
 import {draftOf,keepDraft,patiently} from '../session/note.ts'
 import {plan,stageOf,tonight} from '../session/plan.ts'
 import {tableLibrary} from '../tables/sources.ts'
-import {addBond,follow,lock,newPerson,ownId,reroll,rerollBond,rollAll,tradeOf,type Chance,type Draft,type Key} from './generate.ts'
-import {cards,chunk,galleryView,isPerson,match,more,narrowed,wall,type Search} from './gallery-view.ts'
+import {addBond,faceOf,follow,lock,newPerson,ownId,reroll,rerollBond,rollAll,sit,tradeOf,type Chance,type Draft,type Key} from './generate.ts'
+import {cards,chunk,galleryView,isPerson,match,more,narrowed,offered,wall,type Search} from './gallery-view.ts'
 import {chooseFace} from './faces.ts'
-import {bondsView,faceView,meetView,other,setLock,speciesOptions} from './meet-view.ts'
+import {bondsView,faceView,labels,meetView,other,setLock,speciesOptions} from './meet-view.ts'
 import {npc} from './parts.ts'
-import {pageView} from './page-view.ts'
-import {fillDraft,giveFace,save as record,tiesText,valuesOf} from './record.ts'
+import {pageView,statsView} from './page-view.ts'
+import {fillDraft,giveFace,rebase,save as record,tiesText,valuesOf} from './record.ts'
 
 type View='people'|'meet'|'tables'
 const start=():Search=>({query:'',filters:{},cards:chunk})
-// For as long as the app runs, so that a visit to another chapter loses nothing. The person that is being made up also
-// outlives a reload.
-const memory={vault:'',view:'' as View|'',search:start(),/** Nobody was known yet, so the generator opened by itself. */ unasked:false,draft:undefined as Draft|undefined,/** The person that waits while an entry is filled in. */ aside:undefined as Draft|undefined,past:[] as Draft[],future:[] as Draft[],
-  own:new Map<string,Asset>(),recent:new Map<string,string[]>(),scroll:0,/** Said after the page is drawn again. */ focus:''}
+// For as long as the app runs, so that a visit to another chapter loses nothing. What is being made up also outlives a
+// reload, for each campaign apart: see `store`.
+type Kept={view:View|'',draft?:Draft,/** The new person that waits while an entry is filled in. */ aside?:Draft,/** Entries that were left half filled in, by id. */ fills:Record<string,Draft>}
+const nothing=():Kept=>({view:'',fills:{}})
+const memory={place:'',...nothing() as Kept,search:start(),/** Nobody was known yet, so the generator opened by itself. */ unasked:false,past:[] as Draft[],future:[] as Draft[],
+  own:new Map<string,Asset>(),recent:new Map<string,string[]>(),scroll:0,/** Gets the focus after the page is drawn again. */ focus:''}
+const shelf=()=>'people/'+memory.place.split('\n')[1]
+const store=()=>keepDraft(shelf(),JSON.stringify({view:memory.view,draft:memory.draft,aside:memory.aside,fills:memory.fills}))
+/** Another campaign has people of its own. A campaign that was only just begun keeps what is on the table. */
+function enter(campaign:string){
+  const place=bridge.vault()+'\n'+campaign
+  if(memory.place===place)return
+  const begun=!!campaign&&memory.place===bridge.vault()+'\n'&&!!memory.draft
+  memory.place=place
+  if(begun)return store()
+  Object.assign(memory,nothing(),{draft:undefined,aside:undefined,search:start(),unasked:false,past:[],future:[],scroll:0,focus:''})
+  memory.own.clear()
+  let kept=nothing()
+  try{kept={...kept,...JSON.parse(draftOf(shelf()))}}catch{/* None was kept. */}
+  // A picture that was not saved ended with the window.
+  for(const d of [kept.draft,kept.aside,...Object.values(kept.fills)]){
+    const id=d&&ownId(d.values.face)
+    if(id&&!bridge.picture(id)){d.values.face=d.base?.face??'';d.locks=d.locks.filter(k=>k!=='face'||d.values.face)}
+  }
+  Object.assign(memory,kept)
+}
 const mostSteps=60
 let stop=()=>{}
 
 export function mountPeople(root:HTMLElement,ctx:Context){
   stop()
-  if(memory.vault!==bridge.vault()){
-    Object.assign(memory,{vault:bridge.vault(),view:'',search:start(),draft:undefined,aside:undefined,past:[],future:[],scroll:0})
-    memory.own.clear()
-    try{memory.draft=JSON.parse(draftOf('person'))}catch{/* None was kept. */}
-    // A picture that was not saved ended with the window.
-    if(memory.draft&&ownId(memory.draft.values.face)&&!bridge.picture(ownId(memory.draft.values.face)))memory.draft.values.face=''
-  }
-  let rows=ctx.records,shownId='',busy=false,typing=''
+  enter(ctx.records.find(r=>r.kind==='Campaign')?.id??'')
+  let rows=ctx.records,shownId='',busy=false,typing='',/** The field that was locked a moment ago by typing in it. */ justLocked={key:'',at:0}
   const people=()=>rows.filter(isPerson),byId=(id:string)=>rows.find(r=>r.id===id)
   const $=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)
   const report=(err:unknown)=>ctx.notify(err instanceof Error?err.message:String(err))
   const homebrew=()=>rows.filter(r=>r.kind==='Homebrew'&&(r.fields.brew as {type?:unknown}|undefined)?.type==='species').map(r=>r.title)
   const chance=():Chance=>({library:tableLibrary(rows).library,rows:rows.filter(r=>r.id!==memory.draft?.from),homebrew:homebrew(),recent:memory.recent})
   const own=(face:string)=>{const id=ownId(face);return id?pictureUrl(memory.own.get(id)?.blob??bridge.picture(id)):undefined}
-  const now=async()=>rows=await patiently(()=>bridge.saveRows([]))
+  // A later save is compared with what was opened, so that has to move along with every small save.
+  const know=(now:Row[])=>rows=ctx.records=now
+  const now=async()=>know(await patiently(()=>bridge.saveRows([])))
 
   root.addEventListener('focusout',()=>{typing=''})
 
@@ -62,6 +80,7 @@ export function mountPeople(root:HTMLElement,ctx:Context){
     root.oninput=root.onchange=root.onsubmit=null
     watcher.disconnect()
     typing=''
+    const was=document.activeElement as HTMLInputElement|null,held=was&&root.contains(was)?was:undefined
     const person=shownId?byId(shownId):undefined
     if(!person)shownId=''
     if(person)drawPerson(person)
@@ -70,16 +89,26 @@ export function mountPeople(root:HTMLElement,ctx:Context){
       frame('<p>Names and other lists to roll on. All tables, also those that make up the people here, are in Prep under Random tables. One of your own with the same name takes the place of a table that comes with the app.</p><div id="chapter"></div>')
       mountChapter($('#chapter')!,'NPCs',['Tables'],rows)
     }else drawWall()
+    if(!held)return
+    // The page is new, but the keyboard stays where it was.
+    const again=held.dataset.npc?`[data-npc="${held.dataset.npc}"][data-key="${CSS.escape(held.dataset.key??'')}"]:not(:disabled)`:held.name?`[name="${held.name}"]`:''
+    const place=again&&$(again)||$('.person-page h2')||$('.people>.tabs [aria-current]')
+    place?.focus({preventScroll:true})
   }
   function go(view:View){
     if(memory.view==='people'&&!shownId)memory.scroll=window.scrollY
     memory.view=view
+    store()
     if(shownId){shownId='';ctx.follow()}
     draw()
     window.scrollTo(0,view==='people'?memory.scroll:Math.min(window.scrollY,top()))
   }
   /** Where this chapter begins, below the painting. */
   const top=()=>root.getBoundingClientRect().top+window.scrollY-(document.querySelector('.bar')?.getBoundingClientRect().height??0)
+
+  const short=(name:string)=>name.length>40?name.slice(0,38).trimEnd()+'…':name
+  const at=(op:string)=>$(`[data-npc="${op}"]`)
+  const isLocked=(d:Draft,key:string)=>d.locks.includes(key as Key)||!!d.bonds.find(b=>b.key===key)?.locked
 
   // ---- Everybody
   const watcher=new IntersectionObserver(seen=>{if(seen.some(x=>x.isIntersecting))moreCards()},{rootMargin:'900px'})
@@ -98,6 +127,7 @@ export function mountPeople(root:HTMLElement,ctx:Context){
     watch()
   }
   function drawWall(){
+    memory.search.filters=offered(people(),memory.search.filters)
     frame(galleryView(people(),memory.search))
     if(!$('.people-wall'))return
     const search=()=>{
@@ -138,13 +168,13 @@ export function mountPeople(root:HTMLElement,ctx:Context){
     root.onsubmit=ev=>{ev.preventDefault();void note(r.id).catch(report)}
     if(name&&!stats)category('monsters').then(list=>{
       stats=list.map(x=>({id:x.id,title:x.title}))
-      // Only when nothing is being typed there: the page is drawn again for one button.
-      if(root.isConnected&&shownId===r.id&&!known&&!root.contains(document.activeElement))draw()
+      const box=$('#person-stats'),found=stats.find(x=>x.title.toLowerCase()===name)
+      if(box&&shownId===r.id&&!known&&found)box.innerHTML=statsView(name,found)
     }).catch(()=>{/* The name of the stat block stays plain text. */})
   }
   /** Changes one entry without a redraw of the app. */
   async function change(id:string,edit:(r:Row)=>Row,message:string){
-    rows=await patiently(()=>bridge.saveRows([{id,change:edit}]))
+    know(await patiently(()=>bridge.saveRows([{id,change:edit}])))
     if(message)ctx.notify(message)
   }
   async function note(id:string){
@@ -187,10 +217,16 @@ export function mountPeople(root:HTMLElement,ctx:Context){
       memory.future=[]
     }
     memory.draft=next
-    keepDraft('person',JSON.stringify(next))
+    store()
   }
   function drawMeet(){
-    if(memory.draft?.from&&!byId(memory.draft.from))memory.draft=undefined
+    for(const id of Object.keys(memory.fills))if(!byId(id))delete memory.fills[id]
+    const open=memory.draft?.from
+    if(open&&!byId(open)){
+      Object.assign(memory,{draft:memory.aside,aside:undefined,past:[],future:[]})
+      store()
+      ctx.notify('The entry you were filling in is gone')
+    }else if(open)put(rebase(memory.draft!,byId(open)!),false)
     if(!memory.draft)put(newPerson(chance()),false)
     const d=memory.draft!,filled=d.from?byId(d.from):undefined
     frame(meetView(d,{homebrew:homebrew(),own,filling:filled?.title,ties:filled?tiesText(filled).replace(/\[\[([^\]]+)\]\]/g,'$1'):undefined,back:!!memory.past.length,forward:!!memory.future.length}))
@@ -201,6 +237,7 @@ export function mountPeople(root:HTMLElement,ctx:Context){
   function sync(before?:Draft){
     const d=memory.draft!
     if(before&&(before.bonds.length!==d.bonds.length||before.bonds.some((b,i)=>b.key!==d.bonds[i].key)))$('#bonds')!.innerHTML=bondsView(d)
+    listSpecies()
     for(const box of root.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('[data-person]')){
       const key=box.dataset.person!,value=d.bonds.find(b=>b.key===key)?.text??d.values[key as Key]??''
       if(box instanceof HTMLSelectElement&&![...box.options].some(o=>o.value===value)){
@@ -212,6 +249,9 @@ export function mountPeople(root:HTMLElement,ctx:Context){
     for(const b of root.querySelectorAll<HTMLElement>('[data-npc=lock]')){
       const key=b.dataset.key!,on=d.locks.includes(key as Key)||!!d.bonds.find(x=>x.key===key)?.locked
       if((b.getAttribute('aria-pressed')==='true')!==on)setLock(b,on)
+      // What is kept does not roll, so its die rests.
+      const die=root.querySelector<HTMLButtonElement>(`.die[data-key="${CSS.escape(key)}"]`)
+      if(die)die.disabled=on
     }
     if(!before||before.values.face!==d.values.face||before.values.species!==d.values.species)$('#sitter')!.innerHTML=faceView(d,own)
     const where=$<HTMLSelectElement>('[name=where]')
@@ -219,6 +259,8 @@ export function mountPeople(root:HTMLElement,ctx:Context){
     $<HTMLButtonElement>('[data-npc=undo]')!.disabled=!memory.past.length
     $<HTMLButtonElement>('[data-npc=redo]')!.disabled=!memory.future.length
   }
+  /** For who listens to the page instead of looking at it. */
+  const told=(text:string)=>{const box=$('#rolled');if(box)box.textContent=text}
   function apply(next:Draft){
     const before=memory.draft
     typing=''
@@ -236,9 +278,13 @@ export function mountPeople(root:HTMLElement,ctx:Context){
   function onType(ev:Event){
     const box=ev.target as HTMLInputElement,key=box.dataset.person,d=memory.draft!
     if(!key||box instanceof HTMLSelectElement)return
+    $('.keep-bar .error')!.textContent=''
+    if(typing!==key&&!isLocked(d,key))justLocked={key,at:0}
+    justLocked.at=justLocked.key===key?Date.now():0
     const next=lock(d,key,true),bond=next.bonds.find(b=>b.key===key)
     if(bond)bond.text=box.value
     else next.values[key as Key]=box.value
+    if(key==='calling')next.trade=tradeOf(chance().library,box.value)
     // One step back for everything typed in a field in one go.
     put(next,typing!==key)
     typing=key
@@ -262,73 +308,96 @@ export function mountPeople(root:HTMLElement,ctx:Context){
   }
   /** Something that is on no list, such as a talking fox. */
   function ownSpecies(box:HTMLSelectElement){
-    const input=document.createElement('input')
+    const input=document.createElement('input'),before=memory.draft!
     Object.assign(input,{maxLength:200,placeholder:'A talking fox',value:''})
     input.dataset.person='species'
     box.replaceWith(input)
     input.focus()
     input.onchange=()=>{const d=memory.draft!;if(d.values.species.trim())apply(follow(chance(),d,'species'))}
     input.onblur=()=>{
-      if(input.value.trim()||!input.isConnected)return
-      const value=memory.draft!.values.species
-      box.innerHTML=speciesOptions(homebrew(),value).map(x=>`<option value="${e(x)}">${x===other?'Something else':e(x)}</option>`).join('')
-      box.value=value
-      input.replaceWith(box)
+      if(!input.isConnected||!memory.draft)return
+      if(!input.value.trim()&&!memory.draft.values.species.trim()){
+        const back=lock(memory.draft,'species',before.locks.includes('species'))
+        back.values.species=before.values.species
+        put(back,false)
+      }
+      sync(memory.draft)
     }
+  }
+  /** Puts the list back once the field for something else is left. */
+  function listSpecies(){
+    const input=$<HTMLInputElement>('input[data-person=species]')
+    if(!input||input===document.activeElement)return
+    const box=document.createElement('select'),value=memory.draft!.values.species
+    box.dataset.person='species'
+    box.innerHTML=speciesOptions(homebrew(),value).map(x=>`<option value="${e(x)}">${x===other?'Something else':e(x)}</option>`).join('')
+    input.replaceWith(box)
   }
   async function keep(another:boolean){
     if(busy)return
-    const error=$('.keep-bar .error')!
+    const error=$('.keep-bar .error')!,button=another?'save-next':'save'
     error.textContent=''
-    const d=memory.draft!,was={...memory}
     busy=true
+    // Nothing can be typed until this is over, so no word ends up with the next person.
+    root.inert=true
     try{
       await now()
-      const row=record(d,rows),asset=memory.own.get(row.imageId??''),added=asset&&!bridge.picture(asset.id)?[asset]:[]
+      const d=memory.draft!,was={...memory},row=record(d,rows)
+      const asset=memory.own.get(row.imageId??''),added=asset&&!bridge.picture(asset.id)?[asset]:[]
+      const twin=!d.from&&people().some(r=>r.title.toLowerCase()===row.title.toLowerCase())
       // The save draws the page again, so what comes next has to be ready by then.
-      memory.past=[]
-      memory.future=[]
-      memory.draft=undefined
-      if(d.from)memory.draft=memory.aside
-      if(d.from)memory.aside=undefined
-      keepDraft('person',memory.draft?JSON.stringify(memory.draft):'')
+      Object.assign(memory,{past:[],future:[],draft:undefined})
+      if(d.from){
+        const {[d.from]:_,...fills}=memory.fills
+        Object.assign(memory,{draft:memory.aside,aside:undefined,fills})
+      }
       if(another){
-        const bare:Draft={...d,locks:[],from:undefined}
-        put(newPerson({...chance(),rows:[...rows,row]},bare.where),false)
+        put(newPerson({...chance(),rows:[...rows,row]},d.where),false)
         memory.focus='[data-npc=save-next]'
       }else{
-        memory.view='people'
-        memory.search=start()
-        memory.focus='.person-page h2'
+        Object.assign(memory,{view:'people',search:start(),focus:'.person-page h2'})
         ctx.follow(row.id)
       }
+      store()
       try{await ctx.save([row],added)}catch(err){
-        Object.assign(memory,{view:was.view,draft:d,aside:was.aside,past:was.past,future:was.future,search:was.search,focus:''})
-        keepDraft('person',JSON.stringify(d))
+        Object.assign(memory,{...was,focus:''})
+        store()
         if(!another)ctx.follow()
         throw err
       }
-      ctx.notify(row.title+' is saved')
-    }catch(err){error.textContent=err instanceof Error?err.message:String(err)}
-    finally{busy=false}
+      const name=short(row.title)
+      ctx.notify(twin?name+' is saved. There is another '+name+' already, and links go by name.':name+' is saved')
+    }catch(err){
+      root.inert=false
+      error.textContent=err instanceof Error?err.message:String(err)
+      ;(memory.draft?.values.name.trim()?at(button):$('[data-person=name]'))?.focus()
+    }
+    finally{busy=false;root.inert=false}
   }
   function fill(r:Row){
-    const d=fillDraft(r)
-    d.trade=tradeOf(chance().library,d.values.calling)
-    if(memory.draft&&!memory.draft.from)memory.aside=memory.draft
-    memory.draft=undefined
-    memory.past=[]
-    memory.future=[]
-    put(rollAll({...chance(),rows:rows.filter(x=>x.id!==r.id)},d),false)
+    const open=memory.draft
+    // What lies on the table is put aside, never thrown away.
+    if(open&&!open.from)memory.aside=open
+    else if(open&&open.from!==r.id)memory.fills={...memory.fills,[open.from!]:open}
+    if(open?.from!==r.id){
+      const kept=memory.fills[r.id],d=kept??fillDraft(r)
+      memory.past=[]
+      memory.future=[]
+      if(!kept)d.trade=tradeOf(chance().library,d.values.calling)
+      memory.draft=undefined
+      put(kept??rollAll({...chance(),rows:rows.filter(x=>x.id!==r.id)},d),false)
+      delete memory.fills[r.id]
+    }
     go('meet')
   }
   async function portraitOf(r:Row){
     chooseFace(fillDraft(r),r.title,(face,asset)=>void (async()=>{
       if(asset){
         await now()
+        memory.focus='[data-npc=faces]'
         await ctx.save([giveFace(byId(r.id)!,face)],[asset])
       }else await change(r.id,x=>giveFace(x,face),'')
-      ctx.notify('The portrait of '+r.title+' is changed')
+      ctx.notify('The portrait of '+short(r.title)+' is changed')
       if(root.isConnected&&shownId===r.id)draw()
     })().catch(report))
   }
@@ -340,21 +409,31 @@ export function mountPeople(root:HTMLElement,ctx:Context){
       case 'tab':return go(key as View)
       case 'meet':return go('meet')
       case 'view':return view(key)
-      case 'back':if(ctx.entry())ctx.back();else leave();return
+      case 'back':
+        // A favourite that is being saved would send Back away.
+        await now()
+        if(!shownId||!root.isConnected)return
+        if(ctx.entry())ctx.back();else leave()
+        return
       case 'more':return moreCards()
       case 'clear':memory.search=start();return draw()
+      case 'pin':
       case 'star':{
-        await change(key,r=>{const {starred:_,...fields}=r.fields;return revise(r,{fields:r.fields.starred?fields:{...fields,starred:true}})},'')
-        const on=String(!!byId(key)?.fields.starred)
+        const flag=op==='pin'?'spotlight':'starred'
+        await change(key,r=>{const {[flag]:_,...fields}=r.fields;return revise(r,{fields:r.fields[flag]?fields:{...fields,[flag]:true}})},'')
+        const on=String(!!byId(key)?.fields[flag])
+        if(op==='pin'){const b=at('pin')!;b.textContent=on==='true'?'Pinned':'Pin';b.setAttribute('aria-pressed',on);return}
         // Only this button changes. The wall is not drawn again under the pointer.
         root.querySelectorAll(`[data-npc=star][data-key="${CSS.escape(key)}"]`).forEach(b=>b.setAttribute('aria-pressed',on))
         return
       }
       case 'copy':{
+        if(busy)return
+        busy=true
         const copy=duplicate(byId(key)!)
         memory.focus='.person-page h2'
         ctx.follow(copy.id)
-        await ctx.save([copy])
+        try{await ctx.save([copy])}catch(err){memory.focus='';ctx.follow(key);throw err}finally{busy=false}
         ctx.notify('This is the copy')
         return
       }
@@ -372,14 +451,29 @@ export function mountPeople(root:HTMLElement,ctx:Context){
           if(asset)memory.own.set(asset.id,asset)
           const next=lock(memory.draft!,'face',true)
           next.values.face=face
-          apply(next)
+          // Whoever is not decided yet becomes the one in the picture.
+          apply(sit(chance(),next))
         })
-      case 'roll-all':return apply(rollAll(chance(),d!))
-      case 'reroll':return apply(reroll(chance(),d!,key as Key))
-      case 'reroll-bond':return apply(rerollBond(chance(),d!,key))
+      case 'roll-all':{
+        apply(rollAll(chance(),d!))
+        const v=memory.draft!.values
+        return told([v.name,v.species,v.calling].join(', '))
+      }
+      case 'reroll':{
+        const k=key as Key,next=reroll(chance(),d!,k)
+        if(next.values[k]===d!.values[k])return ctx.notify(k==='face'?'No other portrait suits. Choose shows them all.':'There is nothing else to roll here.')
+        apply(next)
+        return told(labels[k]+': '+(k==='face'?faceOf(next.values.face)?.alt??'none':next.values[k]))
+      }
+      case 'reroll-bond':apply(rerollBond(chance(),d!,key));return told('Relationship: '+memory.draft!.bonds.find(b=>b.key===key)?.text)
       case 'add-bond':return apply(addBond(chance(),d!))
       case 'drop-bond':apply({...d!,bonds:d!.bonds.filter(b=>b.key!==key)});return $('[data-npc=add-bond]')?.focus()
-      case 'lock':return apply(lock(d!,key,!(d!.locks.includes(key as Key)||d!.bonds.find(b=>b.key===key)?.locked)))
+      case 'lock':{
+        // Typing locks a field by itself. Whoever types and then presses the lock means to keep it.
+        const meant=justLocked.key===key&&Date.now()-justLocked.at<1500
+        justLocked={key:'',at:0}
+        return meant&&isLocked(d!,key)?undefined:apply(lock(d!,key,!isLocked(d!,key)))
+      }
       case 'undo':return step(memory.past,memory.future)
       case 'redo':return step(memory.future,memory.past)
       case 'save':return keep(false)
@@ -387,7 +481,7 @@ export function mountPeople(root:HTMLElement,ctx:Context){
       case 'leave':{
         const id=d!.from!
         Object.assign(memory,{draft:memory.aside,aside:undefined,past:[],future:[],view:'people'})
-        keepDraft('person',memory.draft?JSON.stringify(memory.draft):'')
+        store()
         return view(id)
       }
     }
@@ -402,7 +496,7 @@ export function mountPeople(root:HTMLElement,ctx:Context){
   function onKey(ev:KeyboardEvent){
     if(!root.isConnected){stop();return}
     const active=document.activeElement as HTMLElement|null
-    if(ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return
+    if(busy||ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return
     const search=$<HTMLInputElement>('[name=q]')
     if(active===search&&ev.key==='ArrowDown'){const first=$('#crowd .beast-open');if(first){ev.preventDefault();first.focus()}return}
     if(writing(active))return

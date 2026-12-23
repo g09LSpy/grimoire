@@ -2,12 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {entry} from '../src/core/journal.ts'
-import {gaps,fillDraft,giveFace,plateOf,save,valuesOf} from '../src/features/people/record.ts'
+import {gaps,fillDraft,giveFace,rebase,plateOf,save,valuesOf} from '../src/features/people/record.ts'
 import {addBond,faceOf,faces,follow,keys,lock,newPerson,ownFace,reroll,rerollBond,rollAll,suits} from '../src/features/people/generate.ts'
 import {linkedText} from '../src/features/people/bonds.ts'
 import {wordTables} from '../src/features/people/words.ts'
 import {nameTables} from '../src/features/people/names.ts'
-import {starters} from '../src/features/tables/starter.ts'
 import {tableLibrary} from '../src/features/tables/sources.ts'
 
 const seeded=seed=>()=>{seed=seed*16807%2147483647;return (seed-1)/2147483646}
@@ -28,11 +27,12 @@ test('every field can be locked, and then nothing moves it',()=>{
   for(const key of keys)for(const seed of many.slice(0,20)){
     const c=chance(seed),d=lock(newPerson(c),key,true),all=rollAll(c,d)
     assert.equal(all.values[key],d.values[key],key)
-    for(const other of keys)if(other!==key)assert.equal(reroll(c,d,other).values[key],d.values[key],other+' moved '+key)
+    for(const other of keys)assert.equal(reroll(c,d,other).values[key],d.values[key],other+' moved '+key)
   }
   const c=chance(),d=newPerson(c),kept=lock(d,d.bonds[0].key,true),all=rollAll(c,kept)
   assert.equal(all.bonds[0].text,d.bonds[0].text)
   assert.notEqual(all.bonds[1].text,d.bonds[1].text)
+  assert.deepEqual(rerollBond(c,kept,d.bonds[0].key).bonds[0],kept.bonds[0])
   const whole=keys.reduce((x,k)=>lock(x,k,true),d)
   assert.deepEqual(rollAll(c,whole).values,d.values)
 })
@@ -40,7 +40,7 @@ test('every field can be rolled again, and only what follows from it changes too
   const may={species:['name','face'],who:['name','face'],age:['face'],calling:['stats','face']}
   for(const key of keys)for(const seed of many.slice(0,20)){
     const c=chance(seed),d=newPerson(c),next=reroll(c,d,key)
-    if(key!=='face'&&key!=='stats')assert.notEqual(next.values[key],d.values[key],key)
+    if(key!=='face')assert.notEqual(next.values[key],d.values[key],key)
     for(const other of keys)if(other!==key&&!(may[key]??[]).includes(other))assert.equal(next.values[other],d.values[other],key+' changed '+other)
     assert.deepEqual(next.bonds,d.bonds)
   }
@@ -114,10 +114,43 @@ test('a portrait of the app and a picture of the DM take each other’s place',(
   assert.deepEqual([plateOf(giveFace(b,'')),giveFace(b,'').imageId],['',undefined])
 })
 test('the word lists hold no copies and no holes',()=>{
-  for(const t of [...wordTables,...nameTables]){
-    const lines=(t.body??'').split('\n').filter(l=>l.trim())
-    assert.equal(new Set(lines).size,lines.length,t.title)
+  for(const [title,,body] of [...wordTables,...nameTables]){
+    const lines=body.split('\n').filter(l=>l.trim())
+    assert.ok(lines.length>=8,title)
+    assert.equal(new Set(lines).size,lines.length,title)
   }
+})
+test('a portrait that is kept decides who is free to change',()=>{
+  for(const seed of many){
+    const c=chance(seed),d=lock(newPerson(c),'face',true),plate=faceOf(d.values.face)
+    if(!plate)continue
+    const next=rollAll(c,d)
+    assert.equal(next.values.face,plate.id)
+    assert.ok(suits(plate,next,true),next.values.species+' '+plate.id)
+  }
+})
+test('what was written while the gaps were open goes first',()=>{
+  const old=entry('NPCs','Hild','',{Species:'Dwarf'}),c=chance(),d=rollAll(c,fillDraft(old))
+  const now={...old,fields:{Species:'Dwarf',dossier:{Secrets:'Typed later.'}}},r=save(d,[now])
+  assert.equal(r.fields.dossier.Secrets,'Typed later.')
+  assert.ok(r.fields.dossier.Dialogue)
+  assert.ok(rebase(d,now).locks.includes('secret'))
+  assert.equal(rebase(d,old),d)
+})
+test('a value that is no text is neither a gap nor replaced',()=>{
+  const old=entry('NPCs','Hild','',{Relationships:['Sister of Reed'],dossier:{Secrets:{a:1}},face:'rubbish'}),c=chance()
+  assert.ok(!gaps(old).includes('secret'))
+  const r=save(rollAll(c,fillDraft(old),1),[old])
+  assert.deepEqual([r.fields.Relationships,r.fields.dossier.Secrets],[['Sister of Reed'],{a:1}])
+  assert.ok(r.fields.Ties)
+})
+test('the longest name is the one that is meant, and lines stay lines',()=>{
+  const elder=entry('NPCs','Oda Brand the Elder'),all=[...rows,elder]
+  assert.equal(linkedText({text:'Hates Oda Brand the Elder.',target:rows[0].id},all),'Hates [[Oda Brand the Elder]].')
+  assert.equal(linkedText({text:'Hates [[Oda Brand the Elder]].',target:rows[0].id},all),'Hates [[Oda Brand the Elder]].')
+  const d=newPerson(chance())
+  d.bonds=[{key:'a',role:'Related',text:'One.\nTwo.'}]
+  assert.equal(save(d,rows).fields.Relationships,'One.\nTwo.')
 })
 test('a person is made in a few milliseconds in a campaign of 10,000',()=>{
   const big=Array.from({length:10000},(_,i)=>entry(i%2?'NPCs':'Places','Name '+i)),c=chance(5,{rows:[]})

@@ -33,6 +33,11 @@ export function choices(people:Row[],filters:Record<string,string>):Choice[]{
     {name:'only',label:'Show',value:filters.only,options:[['','Everybody'],['starred','Favourites'],['spotlight','Pinned']]},
     {name:'sort',label:'Order',value:filters.sort,options:[['','Newest first'],['name','By name']]}]
 }
+/** Leaves out what can no longer be chosen, such as a fate that nobody has any more. */
+export const offered=(people:Row[],filters:Record<string,string>)=>{
+  const open=choices(people,filters)
+  return Object.fromEntries(Object.entries(filters).filter(([k,v])=>open.some(c=>c.name===k&&c.options.some(o=>o[0]===v))))
+}
 export function match(people:Row[],{query,filters}:Search):Row[]{
   let hits=[...people].sort(filters.sort==='name'?(a,b)=>byWord(a.title,b.title):newest)
   if(query.trim())hits=buildIndex(hits)(query,hits.length)

@@ -12,6 +12,10 @@ const places:Record<Exclude<Key,'name'|'face'>,string[]>={
   voice:['d:Dialogue','Voice and dialogue'],words:['d:First words'],motive:['Motive','Motives','d:Goals'],secret:['d:Secrets','Secrets'],stats:['d:Stat block']}
 const text=(v:unknown)=>typeof v==='string'||typeof v==='number'?String(v):''
 const at=(r:Row,place:string)=>text(place.startsWith('d:')?dossier(r)[place.slice(2)]:r.fields[place])
+const raw=(r:Row,place:string)=>place.startsWith('d:')?dossier(r)[place.slice(2)]:r.fields[place]
+const holds=(v:unknown)=>typeof v==='object'&&v!==null&&Object.keys(v).length>0
+/** Something is written there that is no text, such as a list from another program. It is shown as it is and never replaced. */
+const odd=(r:Row,key:Key)=>key!=='name'&&key!=='face'&&!found(r,key)&&places[key].some(p=>holds(raw(r,p)))
 const found=(r:Row,key:keyof typeof places)=>places[key].find(p=>at(r,p).trim())
 /** The name of a picture that comes with the app. */
 export const plateOf=(r:Row)=>text((r.fields.face as {plate?:unknown}|undefined)?.plate)
@@ -24,14 +28,25 @@ export function valuesOf(r:Row):Values{
   return {...v,species:v.species||text(sheet)}
 }
 /** The fields that the page of a person shows by itself, so that everything else can be listed under them. */
-export const shown=(r:Row)=>new Set([...(Object.keys(places) as (keyof typeof places)[]).map(k=>found(r,k)).filter(Boolean),'Relationships'])
+export const shown=(r:Row)=>new Set([...(Object.keys(places) as (keyof typeof places)[]).map(k=>found(r,k)).filter(Boolean),...tiesText(r)?['Relationships']:[]])
 
 /** An entry with gaps, ready to be filled. What it says already is locked. */
 export function fillDraft(r:Row):Draft{
   const values=valuesOf(r)
-  return {...blankDraft(),values,locks:keys.filter(k=>values[k].trim()),from:r.id,base:{...values}}
+  return {...blankDraft(),values,locks:keys.filter(k=>values[k].trim()||odd(r,k)),from:r.id,base:{...values}}
 }
-export const gaps=(r:Row)=>{const v=valuesOf(r);return keys.filter(k=>!v[k].trim())}
+export const gaps=(r:Row)=>{const v=valuesOf(r);return keys.filter(k=>!v[k].trim()&&!odd(r,k))}
+/** A draft that lay open while its entry changed. What the entry says now goes first. */
+export function rebase(d:Draft,r:Row):Draft{
+  const now=valuesOf(r),base=d.base??now,moved=keys.filter(k=>now[k]!==base[k])
+  if(!moved.length)return d
+  const next={...d,values:{...d.values},base:{...now},locks:d.locks.filter(k=>!moved.includes(k)||now[k].trim())}
+  for(const k of moved){
+    next.values[k]=now[k]
+    if(now[k].trim()&&!next.locks.includes(k))next.locks.push(k)
+  }
+  return next
+}
 
 type Fields=Record<string,unknown>
 function write(fields:Fields,details:Record<string,string>,place:string,value:string){
@@ -41,8 +56,10 @@ function write(fields:Fields,details:Record<string,string>,place:string,value:st
 function withBonds(r:Row,fields:Fields,bonds:Bond[],rows:Row[]){
   const list=bonds.filter(b=>b.text.trim())
   if(!list.length)return
-  const lines=list.map(b=>linkedText(b,rows,r.id)),relations=[...links(r)]
-  fields.Relationships=[tiesText(r).trimEnd(),...lines].filter(Boolean).join('\n')
+  const lines=list.flatMap(b=>b.text.split('\n').filter(s=>s.trim()).map(text=>linkedText({...b,text},rows,r.id))),relations=[...links(r)]
+  // A list from another program stays as it is, and the new ties go beside it.
+  const place=holds(r.fields.Relationships)?'Ties':'Relationships'
+  fields[place]=[place==='Ties'?text(r.fields.Ties):tiesText(r).trimEnd(),...lines].filter(Boolean).join('\n')
   for(const b of list){
     const id=subject(b,rows,r.id)?.id
     if(id&&!relations.some(l=>l.id===id&&l.role===b.role))relations.push({role:b.role,id})
@@ -61,15 +78,16 @@ export function giveFace(r:Row,face:string):Row{
 }
 
 /** A new entry, or the one the draft was opened from with only what was changed. */
-export function save(d:Draft,rows:Row[]):Row{
-  const old=d.from?rows.find(r=>r.id===d.from):undefined
-  if(d.from&&!old)throw Error('This entry was deleted while you filled it in.')
+export function save(draft:Draft,rows:Row[]):Row{
+  const old=draft.from?rows.find(r=>r.id===draft.from):undefined
+  if(draft.from&&!old)throw Error('This entry was deleted while you filled it in.')
+  const d=old?rebase(draft,old):draft
   const v=d.values,name=v.name.replace(/\s+/g,' ').trim()
   if(!name)throw Error('Give them a name first.')
   const made=old??entry('NPCs',name,'',{}),fields:Fields={...made.fields},details={...dossier(made)}
   const changed=(k:Key)=>!old||v[k]!==d.base?.[k]
   for(const k of Object.keys(places) as (keyof typeof places)[]){
-    if(!changed(k)||!old&&!v[k].trim())continue
+    if(!changed(k)||!old&&!v[k].trim()||old&&odd(old,k))continue
     write(fields,details,old?found(old,k)??places[k][0]:places[k][0],v[k].trim())
   }
   if(!old)Object.assign(details,{Status:'Active',Importance:'Minor'})

@@ -67,11 +67,11 @@ function newName(c:Chance,v:Values){
   return family?first+' '+draw(c,familyTable(kind)):first
 }
 const statBlocks:Record<string,[string,number][]>={
-  market:[['Commoner',5],['Spy',1]],inn:[['Commoner',4],['Tough',1]],craft:[['Commoner',1]],farm:[['Commoner',5],['Scout',1]],
+  market:[['Commoner',5],['Spy',1]],inn:[['Commoner',4],['Tough',1]],craft:[['Commoner',5],['Tough',1]],farm:[['Commoner',5],['Scout',1]],
   road:[['Commoner',2],['Scout',2],['Bandit',1]],water:[['Commoner',2],['Pirate',2],['Pirate Captain',.4]],court:[['Noble',4],['Commoner',2],['Spy',1],['Knight',.6]],
   temple:[['Priest Acolyte',4],['Priest',2],['Cultist',.5]],guard:[['Guard',5],['Warrior Infantry',2],['Warrior Veteran',1],['Guard Captain',1]],
   scholar:[['Commoner',4],['Mage',1]],underworld:[['Bandit',3],['Spy',2],['Tough',2],['Bandit Captain',.6],['Assassin',.2]],wild:[['Scout',4],['Commoner',2],['Druid',1]]}
-const newStats=(c:Chance,d:Draft)=>weighted(c,(statBlocks[d.trade]??[['Commoner',1]] as [string,number][]))!
+const newStats=(c:Chance,d:Draft)=>weighted(c,(statBlocks[d.trade]??[['Commoner',4],['Scout',1],['Tough',1]] as [string,number][]).filter(([s])=>s!==d.values.stats))!
 
 // ---- Faces
 export const faces=plates.filter(p=>p.sitter)
@@ -131,7 +131,14 @@ function set(c:Chance,d:Draft,key:Key){
     default:v[key]=draw(c,traitTables[key],v[key],20)
   }
 }
-const bondNeeds=(c:Chance,d:Draft)=>({rows:c.rows,rng:dice(c),self:d.from,stranger:()=>draw(c,'Given name')})
+/** Somebody of the same people who does not exist yet, so the name may not be that of an entry. */
+function stranger(c:Chance,d:Draft){
+  const table=nameTable(kindOf(d.values)??'Human',dice(c)()<.5?'she':'he'),taken=new Set([d.values.name,...c.rows.map(r=>r.title)].map(s=>s.toLowerCase()))
+  let name=draw(c,table)
+  for(let tries=0;tries<8&&taken.has(name.toLowerCase());tries++)name=draw(c,table)
+  return name
+}
+const bondNeeds=(c:Chance,d:Draft)=>({rows:c.rows,rng:dice(c),self:d.from,stranger:()=>stranger(c,d)})
 const copy=(d:Draft):Draft=>({...d,values:{...d.values},locks:[...d.locks],bonds:d.bonds.map(b=>({...b}))})
 
 // What no longer fits when something else changes: a dwarf with an elf's name, or a grandmother with a young face.
@@ -148,14 +155,30 @@ export function follow(c:Chance,from:Draft,key:Key):Draft{
   }
   return d
 }
+/** Another roll for one field. What is locked stays, here too. */
 export function reroll(c:Chance,from:Draft,key:Key):Draft{
   const d=copy(from)
+  if(d.locks.includes(key))return d
   set(c,d,key)
   return follow(c,d,key)
 }
+/** Brings species, pronouns and age in step with a portrait that is kept, as far as they are free. */
+export function sit(c:Chance,from:Draft):Draft{
+  const d=copy(from),s=faceOf(d.values.face)?.sitter,v=d.values,free=(k:Key)=>!d.locks.includes(k),was=v.species+v.who
+  if(!s)return d
+  if(free('species')&&!s.species.includes(v.species.toLowerCase()))
+    v.species=weighted(c,species.filter(x=>s.species.includes(x.toLowerCase())).map((x):[string,number]=>[x,common[x]]))??v.species
+  if(free('who')&&s.who!=='any'&&!v.who.startsWith(s.who+'/'))v.who=pronouns.find(p=>p.startsWith(s.who+'/'))!
+  if(free('age'))v.age=ageOf[s.age]
+  if(free('name')&&v.species+v.who!==was)set(c,d,'name')
+  return d
+}
 export function rollAll(c:Chance,from:Draft,ties=from.bonds.length):Draft{
-  const d=copy(from),free=(k:Key)=>!d.locks.includes(k)
-  for(const k of ['species','who','age','calling','name','look','habit','voice','words','motive','secret','stats','face'] as Key[])if(free(k))set(c,d,k)
+  let d=copy(from)
+  const free=(k:Key)=>!d.locks.includes(k)
+  for(const k of ['species','who','age'] as Key[])if(free(k))set(c,d,k)
+  if(!free('face'))d=sit(c,d)
+  for(const k of ['calling','name','look','habit','voice','words','motive','secret','stats','face'] as Key[])if(free(k))set(c,d,k)
   const sitter=faceOf(d.values.face)?.sitter
   if(free('face')&&free('age')&&sitter)d.values.age=ageOf[sitter.age]
   const kept=d.bonds.filter(b=>b.locked)
@@ -171,7 +194,7 @@ export function rollAll(c:Chance,from:Draft,ties=from.bonds.length):Draft{
 }
 export function rerollBond(c:Chance,from:Draft,key:string):Draft{
   const d=copy(from)
-  d.bonds=d.bonds.map(b=>b.key===key?{...newBond(bondNeeds(c,d),d.bonds),key}:b)
+  d.bonds=d.bonds.map(b=>b.key===key&&!b.locked?{...newBond(bondNeeds(c,d),d.bonds),key}:b)
   return d
 }
 export function addBond(c:Chance,from:Draft):Draft{

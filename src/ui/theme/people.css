@@ -5,7 +5,7 @@ main:has(.people:is([data-view=meet],[data-view=person])) .folio-head .lede{disp
 .people{min-width:0}
 .people>.tabs{align-items:center;margin-bottom:1.1rem}
 .people .makers{margin-left:auto;padding-block:.25rem}
-.people .makers button{min-height:2.5rem;font:400 var(--step0)/1.2 var(--body);color:var(--ink)}
+.people .makers button{min-height:var(--target);font:400 var(--step0)/1.2 var(--body);color:var(--ink)}
 .people .badge{color:var(--veil-ink);background:rgb(5 15 21/.74);border-color:#e3b56580}
 
 /* The wall. The cards are those of the bestiary. */
@@ -54,7 +54,7 @@ main:has(.people:is([data-view=meet],[data-view=person])) .folio-head .lede{disp
 .trait.big input{font:var(--headline-weight) var(--step2)/1.2 var(--display);color:var(--title);min-height:3.4rem}
 .trait.big .tools button{min-height:3.4rem}
 .who-line{display:grid;gap:.9rem}
-.short-traits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem 1.2rem}
+.short-traits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));gap:.9rem 1.2rem}
 .traits{display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}
 .traits .trait:has([data-person=secret]) label>span{color:var(--accent)}
 .bonds ul{align-items:start;list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem 1.6rem}
@@ -64,6 +64,11 @@ main:has(.people:is([data-view=meet],[data-view=person])) .folio-head .lede{disp
 .keep-bar .error{flex:1 1 12rem}
 .keep-bar .on-phone{display:none}
 .keep-bar .primary:first-of-type{min-width:9rem}
+
+#shell .meet :is(button,input,select,textarea){scroll-margin-bottom:calc(var(--bar-height,4rem) + var(--dock) + 6.5rem)}
+.keep-bar .error{color:var(--title);border-inline-start:3px solid var(--title);padding:.4rem .8rem}
+body:has(.keep-bar) #notice:not(:empty){bottom:calc(var(--dock) + var(--bar-height,4rem) + 5.2rem)}
+.meet .die:disabled{opacity:.35}
 
 /* One person */
 .person-page{display:grid;grid-template-columns:20rem minmax(0,1fr);gap:1.2rem 2.6rem;align-items:start}
@@ -101,7 +106,11 @@ main:has(.people:is([data-view=meet],[data-view=person])) .folio-head .lede{disp
 .notes li{padding:.55rem 0;border-bottom:1px solid var(--line)}
 .page-end{padding-top:1rem;border-top:1px solid var(--line)}
 
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+.page-end [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+
 /* Choosing a portrait */
+#faces .split>button{white-space:nowrap;flex:none}
 #faces{width:min(64rem,96vw)}
 #faces .toolbar{margin-block:.8rem;align-items:end}
 #faces .toolbar label{flex:0 1 14rem}
