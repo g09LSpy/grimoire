@@ -208,6 +208,9 @@ main:has(.heroes:is([data-view=page],[data-view=rise],[data-view=builder])) .fol
  .threads article>:not(header){grid-column:1/-1}
  .six{grid-template-columns:repeat(3,minmax(0,1fr))}
  .hero-page .vitals dd{font-size:1.7rem}
+ /* The numbers come before the portrait. */
+ .hero-page article>:is(.call,.figures){order:1}
+ .person-page.hero-page>.sitter .plate{height:15rem}
  .hero-page>.sitter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
  .hero-page>.sitter figure{grid-column:1/-1}
  .choice .said{margin-left:0;flex-basis:100%;text-align:start}

@@ -13,7 +13,7 @@ let p
 const button=key=>p.locator(`[data-hero="${key}"]`).first()
 const starting=key=>p.locator(`[data-hero^="${key}"]`).first()
 const hero=key=>button(key).click()
-const characters=()=>p.locator('[data-action="go"][data-id="Characters"]').first().click()
+const characters=()=>p.locator('[data-action="go"][data-id="Characters"]:visible').first().click()
 const page=()=>p.locator('.hero-page').waitFor()
 const party=()=>p.locator('.banners').waitFor()
 const card=name=>p.locator('.hero-banner-card').filter({hasText:name})

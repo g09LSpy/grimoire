@@ -258,8 +258,8 @@ test('every homebrew option type can be chosen and is explained in its step',asy
   assert.doesNotMatch(warned,/Custom classes|subclass|increases/)
   const html=Object.fromEntries(steps.map(([name,view])=>[name,view(b)]))
   assert.match(html.Training,/Choose 2 skills: Athletics, Nature, Survival/)
-  assert.match(html.Levels,/Tidecaller 7[\s\S]*Tides 3[\s\S]*Level 3 · Tidecaller Subclass/)
-  assert.match(html.Levels,/Path of the Ebb 7[\s\S]*Level 7 · Slack Tide/)
+  assert.match(html['Levels & choices'],/Features so far[\s\S]*Undertow[\s\S]*Tidecaller 1/)
+  assert.match(html['Levels & choices'],/Slack Tide[\s\S]*Path of the Ebb 7/)
   const moths=spellData(b.data,b.hero).spells.find(s=>s.title==='Lantern of Moths')
   assert.deepEqual([moths.level,moths.school,moths.ritual,moths.concentration],[2,'Conjuration',true,true])
   // The class borrows the Druid list, so its name filters those spells too.
