@@ -62,6 +62,12 @@ test('the overview escapes what the DM typed and survives a damaged sheet',async
   assert.doesNotMatch(hooksView([setHook(rows[0],{hooks:'<script>y</script>'})],''),/<script>/)
 })
 
+test('two characters with one first name are told apart',async t=>{
+  const data=await library(t),speaker=(title,languages)=>row(title,{...hero(data,'Fighter'),languages})
+  const html=companyView([speaker('Ann Reed','Elvish'),speaker('Ann Vale','Elvish'),speaker('Bo Marsh','Elvish')],data,{},()=>'')
+  assert.match(html,/Ann Reed, Ann Vale, Bo</)
+})
+
 test('the highest bonus is found, ties included',async t=>{
   const data=await library(t),a=memberOf(row('A',hero(data,'Fighter'))),b=memberOf(row('B',hero(data,'Fighter')))
   const [r]=ranking([a,b],['STR'],(m,k)=>m.d.saves[k])

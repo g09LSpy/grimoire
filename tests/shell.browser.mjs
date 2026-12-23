@@ -13,11 +13,11 @@ await context.addInitScript(()=>{
   const Real=IntersectionObserver
   window.IntersectionObserver=class{
     constructor(told){
-      let late=[],timer
-      this.real=new Real(list=>{late.push(...list);clearTimeout(timer);timer=setTimeout(()=>{const all=late;late=[];told(all,this)},300)})
+      this.late=[]
+      this.real=new Real(list=>{this.late.push(...list);clearTimeout(this.timer);this.timer=setTimeout(()=>told(this.late.splice(0),this),300)})
     }
     observe(el){this.real.observe(el)}
-    disconnect(){this.real.disconnect()}
+    disconnect(){clearTimeout(this.timer);this.late=[];this.real.disconnect()}
   }
 })
 const p=await context.newPage()
