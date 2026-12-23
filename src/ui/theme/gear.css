@@ -221,3 +221,7 @@ main:has(.gear) .folio-head .lede{display:none}
 @media(max-width:20rem){.goods,.carrier .goods{grid-template-columns:minmax(0,1fr)}.goods-actions{grid-column:1;flex-wrap:wrap}.gear-nav{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.loot .goods{animation:none}.carrier summary strong::before{transition:none}}
 [data-motion=off] .loot .goods{animation:none}
+@media print{
+ body .gear button.link{display:inline!important;color:inherit;text-decoration:none}
+ .gear :is(.buyer,.haggle,.asks,.why,.adders,.waiting,.last-deal,.stepper){display:none!important}
+}
