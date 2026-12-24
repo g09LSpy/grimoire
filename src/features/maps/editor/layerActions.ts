@@ -1,4 +1,4 @@
-import {publicShapes} from '../render.ts'
+import {isPrivateLayer,publicShapes} from '../render.ts'
 import {change,edit,updateSheet,visitFloor} from './edits.ts'
 import {activeSheet,layerClosed,uuid,type Session} from './session.ts'
 
@@ -12,7 +12,9 @@ function newLayer(ed:Session){
 }
 function renameLayer(ed:Session){
   const name=ed.el('sheetName').value.trim()
-  if(ed.active&&name)updateSheet(ed,{name})
+  const layer=activeSheet(ed)
+  // A new name does not open a private layer to the players.
+  if(layer&&name)updateSheet(ed,{name,dm:isPrivateLayer(layer)||undefined})
 }
 // The copy keeps groups and sites together, but not links to other records.
 function cloneLayer(ed:Session){
@@ -36,15 +38,18 @@ function reorderLayer(ed:Session,key:string){
 function mergeBase(ed:Session){
   const {active:id,chart}=ed
   if(!id||layerClosed(ed))return ed.message('Show and unlock the layer first.')
+  // Marks that leave a private layer keep their secret.
+  const secret=chart.sheets?.some(l=>l.id===id&&isPrivateLayer(l))
   ed.active=''
   change(ed,{
     sheets:chart.sheets?.filter(l=>l.id!==id),
-    shapes:chart.shapes.map(s=>s.layer===id?{...s,layer:undefined}:s)
+    shapes:chart.shapes.map(s=>s.layer===id?{...s,layer:undefined,dm:secret||s.dm}:s)
   })
 }
 function assign(ed:Session){
   if(layerClosed(ed))return ed.message('Choose a visible, unlocked layer.')
-  edit(ed,s=>({...s,layer:ed.active||undefined}))
+  const secret=new Set(ed.chart.sheets?.filter(isPrivateLayer).map(l=>l.id))
+  edit(ed,s=>({...s,layer:ed.active||undefined,dm:s.dm||secret.has(s.layer??'')||undefined}))
 }
 
 export const layerActions:Actions={

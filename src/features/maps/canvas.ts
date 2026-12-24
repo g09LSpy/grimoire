@@ -61,7 +61,8 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
     if((r-f*h)**2+(z-f*w)**2<=radius**2)return true
     if((Y>y+b)!==(V>y+b)&&r<h*z/w)inside=!inside
   }
-  return inside
+  // An open line only encloses ground by accident. It is hit on the line, never inside it.
+  return polygon&&inside
 }
 
 function prepare(chart:Chart,shore:boolean,brushed:boolean){

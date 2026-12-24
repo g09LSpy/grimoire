@@ -2,6 +2,7 @@ import {escape as e} from '../../../core/journal.ts'
 import {floorScene} from '../floors.ts'
 import {recap} from '../journey.ts'
 import type {Shape} from '../model.ts'
+import {isPrivateLayer} from '../render.ts'
 import {highlight,moveCamera} from './camera.ts'
 import {button,choices,options} from './markup.ts'
 import {activeSheet,chosen,type Session} from './session.ts'
@@ -38,6 +39,7 @@ export function sheetUI(ed:Session){
   el('layerBlend').value=current?.blend??'normal'
   el('sheetOpacity').value=String(current?.opacity??1)
   el('sheetHidden').checked=!!current?.hidden
+  el('sheetPrivate').checked=!!current&&isPrivateLayer(current)
   el('sheetLocked').checked=!!current?.locked
 }
 
