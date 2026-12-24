@@ -1,4 +1,4 @@
-import {worldPoints} from './geometry.ts'
+import {outlineIn,worldPoints} from './geometry.ts'
 import type {Chart,Point,Shape} from './model.ts'
 
 // Painted coasts. Every stroke of land is a field that is positive on land. Adding takes the higher value and cutting the
@@ -181,20 +181,29 @@ function field(box:Box,step:number,shapes:Shape[]){
   if(start)g.v.set(start.v)
   fill(g,shapes.slice(start?.shapes.length??0))
   kept.delete(key)
-  if(g.v.length<120000)kept.set(key,{shapes,v:g.v})
-  while(kept.size>64)kept.delete(kept.keys().next().value!)
+  // Together at most as much as 64 single tiles took before.
+  kept.set(key,{shapes,v:g.v})
+  let room=8e6
+  for(const {v} of kept.values())room-=v.length
+  for(const [name,{v}] of kept){if(room>=0)break;kept.delete(name);room+=v.length}
   return g
 }
 
-/** Closed rings around everything above the level. The rim of the grid counts as sea. */
-function rings({x,y,w,h,step,v}:Grid,level=0):Point[][]{
-  const at=(i:number,j:number)=>i<=0||j<=0||i>=w-1||j>=h-1?-far:v[j*w+i]-level
+// The follower of each edge of the grid. Every ring clears its own steps, so one list serves all levels and all tiles.
+let next=new Int32Array(0)
+/** Closed rings around everything above the level, or below it with side -1. The rim of the grid counts as outside. */
+function rings({x,y,w,h,step,v}:Grid,level=0,side=1):Point[][]{
+  const at=(i:number,j:number)=>i<=0||j<=0||i>=w-1||j>=h-1?-far:side*v[j*w+i]-level
   // An edge of the grid is crossed once on the way in and once on the way out, so each has one follower.
-  const next=new Int32Array(2*w*h).fill(-1),starts:number[]=[]
+  if(next.length<2*w*h)next=new Int32Array(2*w*h).fill(-1)
+  const middle=(i:number,j:number)=>at(i,j)+at(i+1,j)+at(i+1,j+1)+at(i,j+1)
+  const starts:number[]=[]
   const link=(a:number,b:number)=>{next[a]=b;starts.push(a)}
-  for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){
-    const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1)
-    const kind=(a>0?1:0)|(b>0?2:0)|(c>0?4:0)|(d>0?8:0)
+  for(let j=0;j<h-1;j++)for(let i=0,ahead=0;i<w-1;i++){
+    // The right side of one square is the left side of the next.
+    const near=ahead,u=i+1
+    ahead=u>=w-1?0:(j>0&&side*v[j*w+u]-level>0?2:0)|(j<h-2&&side*v[(j+1)*w+u]-level>0?4:0)
+    const kind=ahead|(near&2?1:0)|(near&4?8:0)
     if(!kind||kind===15)continue
     const n=2*(j*w+i),top=n,left=n+1,bottom=n+2*w,right=n+3
     switch(kind){
@@ -210,8 +219,8 @@ function rings({x,y,w,h,step,v}:Grid,level=0):Point[][]{
       case 12:link(right,left);break
       case 13:link(right,top);break
       case 14:link(top,left);break
-      case 5:if(a+b+c+d>0){link(left,bottom);link(right,top)}else{link(left,top);link(right,bottom)};break
-      case 10:if(a+b+c+d>0){link(top,left);link(bottom,right)}else{link(top,right);link(bottom,left)}
+      case 5:if(middle(i,j)>0){link(left,bottom);link(right,top)}else{link(left,top);link(right,bottom)};break
+      case 10:if(middle(i,j)>0){link(top,left);link(bottom,right)}else{link(top,right);link(bottom,left)}
     }
   }
   const point=(e:number):Point=>{
@@ -229,7 +238,7 @@ function rings({x,y,w,h,step,v}:Grid,level=0):Point[][]{
 }
 /** Rounded through the middle of each piece, so that no corner of the grid shows. */
 function path(all:Point[][],step:number){
-  const digits=Math.max(2,Math.min(8,Math.ceil(-Math.log10(step))+1)),f=(n:number)=>String(+n.toFixed(digits))
+  const digits=10**Math.max(2,Math.min(8,Math.ceil(-Math.log10(step))+1)),f=(n:number)=>Math.round(n*digits)/digits
   return all.map(ring=>{
     const middle=(i:number)=>{const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length];return f((a+c)/2)+' '+f((b+d)/2)}
     let d='M'+middle(ring.length-1)
@@ -238,7 +247,7 @@ function path(all:Point[][],step:number){
   }).join('')
 }
 
-/** The distance to the coast for each sample, negative on land. */
+/** The distance to the coast for each sample, negative on land. It works with squares until the end. */
 function distances(g:Grid,coast:Point[][]):Grid{
   const {x,y,w,h,step,v}=g,nx=new Float32Array(w*h),ny=new Float32Array(w*h),d=new Float32Array(w*h).fill(Infinity)
   for(const ring of coast)for(let k=0;k<ring.length;k++){
@@ -247,14 +256,14 @@ function distances(g:Grid,coast:Point[][]):Grid{
     const j1=Math.min(h-1,Math.ceil((Math.max(ay,by)-y)/step)+1)
     for(let j=Math.max(0,Math.floor((Math.min(ay,by)-y)/step)-1);j<=j1;j++)for(let i=i0;i<=i1;i++){
       const px=x+i*step-ax,py=y+j*step-ay,at=length?Math.max(0,Math.min(1,(px*dx+py*dy)/length)):0
-      const q=Math.hypot(px-at*dx,py-at*dy),n=j*w+i
+      const q=(px-at*dx)**2+(py-at*dy)**2,n=j*w+i
       if(q<d[n]){d[n]=q;nx[n]=ax+at*dx;ny[n]=ay+at*dy}
     }
   }
   // Each sample takes over the nearest point of a neighbour, down the grid and back up.
   const take=(i:number,j:number,n:number,m:number)=>{
     if(d[m]===Infinity)return
-    const q=Math.hypot(x+i*step-nx[m],y+j*step-ny[m])
+    const q=(x+i*step-nx[m])**2+(y+j*step-ny[m])**2
     if(q<d[n]){d[n]=q;nx[n]=nx[m];ny[n]=ny[m]}
   }
   for(const way of [1,-1]){
@@ -268,7 +277,7 @@ function distances(g:Grid,coast:Point[][]):Grid{
       for(let i=w-2;i>=0;i--)take(i,j,j*w+i,j*w+i+1)
     }
   }
-  for(let n=0;n<d.length;n++)d[n]=v[n]>0?-Math.min(far,d[n]):Math.min(far,d[n])
+  for(let n=0;n<d.length;n++){const q=Math.min(far,Math.sqrt(d[n]));d[n]=v[n]>0?-q:q}
   return {...g,v:d}
 }
 
@@ -295,7 +304,7 @@ export function shoreArt(chart:Chart,shapes:Shape[],{box,step}:View,defs:Map<str
   const wide=Math.max(step,reach/24),around=field([box[0]-reach,box[1]-reach,box[2]+reach,box[3]+reach],wide,shapes)
   const away=distances(around,rings(around))
   // Everything within this distance of the coast: at sea and all land, or on land and all sea.
-  const sea=(level:number,side=1)=>path(rings({...away,v:away.v.map(n=>level-side*n)}),wide)
+  const sea=(level:number,side=1)=>path(rings(away,-level,-side),wide)
   // Lines stay thin when the map is enlarged, and thinner than the margin of the tile.
   const line=(width:number)=>+Math.min(width*k,step*2).toPrecision(3)
   const draw=(d:string,extra:string)=>d?`<path d="${d}" ${extra}/>`:''
@@ -318,7 +327,7 @@ export function shoreArt(chart:Chart,shapes:Shape[],{box,step}:View,defs:Map<str
     first=false
     const p=worldPoints(s)
     out+=isStroke(s)?p.length===1?`<circle cx="${p[0][0]}" cy="${p[0][1]}" r="${width/2}" fill="${ink}"/>`:
-      draw('M'+p.join('L'),`fill="none" stroke="${ink}" stroke-width="${width}"`):draw('M'+(s.smooth?curve(p):p).join('L')+'Z',`fill="${ink}"`)
+      draw('M'+p.join('L'),`fill="none" stroke="${ink}" stroke-width="${width}"`):draw(outlineIn(s.smooth?curve(p):p,false,box),`fill="${ink}"`)
   }
   // Shade along the inside of the coast. It comes from the distances, because the outline also runs around the tile itself.
   const shades=Math.round(steps/3)

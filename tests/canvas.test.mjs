@@ -23,9 +23,9 @@ test('map picking respects local stamp size, rotation, polygon bounds and stroke
   assert(hitShape({...road,kind:'paint',weight:6},[3,3.8]))
 })
 
-test('camera caches completed tiles, draws at device scale and rejects outdated decodes',async t=>{
-  // Only the asynchronous paint protocol is simulated here. Pixel fidelity
-  // is exercised separately in the browser fixture.
+// Only the asynchronous paint protocol is simulated here. Pixel fidelity
+// is exercised separately in the browser fixture.
+function fakePage(t){
   const pending=[],surfaces=[]
   function substitute(key,value){
     const old=Object.getOwnPropertyDescriptor(globalThis,key)
@@ -43,7 +43,11 @@ test('camera caches completed tiles, draws at device scale and rejects outdated 
   substitute('window',{devicePixelRatio:2})
   substitute('Image',class{decode(){return new Promise(resolve=>pending.push(resolve))}})
   const stage={prepend(c){this.canvas=c},querySelector(){return null},clientWidth:960,clientHeight:576}
-  const a=surface(stage)
+  return {pending,stage}
+}
+
+test('camera caches completed tiles, draws at device scale and rejects outdated decodes',async t=>{
+  const {pending,stage}=fakePage(t),a=surface(stage)
   const city={...blank(),shapes:settlement('Briar','Citadel')}
   a.draw(city,[-20,-12,20,12],'#ffffff',1,'a')
   const {dataset,log}=stage.canvas
@@ -74,4 +78,34 @@ test('camera caches completed tiles, draws at device scale and rejects outdated 
   await new Promise(r=>setImmediate(r))
   assert.equal(dataset.ready,'true')
   assert(log.length>paints)
+})
+
+test('a zoom draws its tiles together, keeps a picture on screen and never piles up work',async t=>{
+  const {pending,stage}=fakePage(t),a=surface(stage),{dataset,log}=stage.canvas
+  const chart={...blank(),shapes:settlement('Briar','Citadel')},turn=()=>new Promise(done=>setImmediate(done))
+  const at=(zoom,look='same')=>a.draw(chart,[20-20/zoom,12-12/zoom,20+20/zoom,12+12/zoom],'#ffffff',1,'zoom '+zoom+look,true,false,look)
+  at(1)
+  assert.equal(pending.length,1,'one drawing for every tile in view')
+  assert(Number(dataset.rasters)>1)
+  pending.shift()();await turn()
+  assert.equal(dataset.ready,'true')
+  let zoom=1
+  for(let i=0;i<40;i++){
+    const before=log.length
+    at(zoom*=1.1)
+    assert(log.length>before,'something is shown at every step')
+    assert(pending.length<=1,'one drawing at a time while the zoom moves')
+  }
+  while(dataset.ready!=='true'){pending.splice(0).forEach(done=>done());await new Promise(done=>setTimeout(done,10))}
+  assert(Number(dataset.rasters)<60,'sizes that only pass by are skipped')
+  const shown=log.length
+  at(zoom,'a layer is hidden now')
+  assert.equal(dataset.ready,'true','tiles with the same marks stay')
+  at(zoom*3,'another look')
+  assert.equal(log.length-shown>0,true)
+  const stale=log.length
+  assert.equal(dataset.ready,'false')
+  at(zoom*3,'yet another look')
+  assert.equal(log.length,stale,'nothing from before a change of layers stands in')
+  pending.splice(0).forEach(done=>done())
 })

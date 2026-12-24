@@ -1,6 +1,7 @@
 import {simplifyView} from '../detail.ts'
 import {bounds,makeIndex,worldPoints} from '../geometry.ts'
 import type {Point,Shape} from '../model.ts'
+import {tell} from '../readout.ts'
 import {publicShapes} from '../render.ts'
 import {hasShore,shoreReach} from '../shore.ts'
 import {legendArt} from '../table.ts'
@@ -61,9 +62,10 @@ function frame(ed:Session){
   svg.style.cursor=ed.tool.value==='pan'?'grab':'crosshair'
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
-  ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true,hasShore(ed.floorView))
-  el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
-  el('resolution').textContent='Grid · '+Number((chart.scale*step(ed)).toPrecision(4))+' '+chart.unit
+  ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true,hasShore(ed.floorView),
+    [ed.revision,...ed.hidden,'/',...ed.locked].join('|'))
+  tell(el('zoom'),zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
+  tell(el('resolution'),'Grid · '+Number((chart.scale*step(ed)).toPrecision(4))+' '+chart.unit)
   if(nodeMode(ed)&&ed.stage.querySelector('#handles'))highlight(ed)
 }
 

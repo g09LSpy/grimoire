@@ -19,6 +19,34 @@ export function smoothPath(p:Point[],closed=false):string {
   return path+(closed?'Z':'')
 }
 
+/** The outline of an area for a view of one part of it. Every stretch that stays beyond one side of the box becomes a single
+ *  line there. What lies inside the box is the same to the last digit, and a coast of thousands of points becomes a few. */
+export function outlineIn(p:Point[],smooth:boolean,[l,t,r,b]:Box):string{
+  let n=p.length
+  if(smooth&&n>1&&p[0][0]===p[n-1][0]&&p[0][1]===p[n-1][1])n--
+  smooth&&=n>2
+  // The sides of the box that a point lies beyond, as bits.
+  const side=(x:number,y:number)=>(x<l?1:x>r?2:0)|(y<t?4:y>b?8:0)
+  let path='M'+p[0],beyond=0,end:Point|undefined
+  for(let i=0;i<n;i++){
+    const from=p[i],to=p[(i+1)%n]
+    let away=side(from[0],from[1])&side(to[0],to[1]),x=0,y=0,u=0,v=0
+    if(smooth){
+      // The same curve as smoothPath. It stays within its four control points.
+      const a=p[(i+n-1)%n],d=p[(i+2)%n]
+      x=from[0]+(to[0]-a[0])/6;y=from[1]+(to[1]-a[1])/6
+      u=to[0]-(d[0]-from[0])/6;v=to[1]-(d[1]-from[1])/6
+      away&=side(x,y)&side(u,v)
+    }
+    if(end&&beyond&away){beyond&=away;end=to;continue}
+    if(end){path+='L'+end;end=undefined}
+    if(away){beyond=away;end=to}
+    else if(smooth)path+='C'+x+','+y+' '+u+','+v+' '+to
+    else if(i<n-1)path+='L'+to
+  }
+  return path+'Z'
+}
+
 // Iterative Ramer?Douglas?Peucker. Use distance to the finite segment so
 // reversing direction along a straight road does not erase its turnaround.
 export function simplify(p:Point[],tolerance:number):Point[]{
