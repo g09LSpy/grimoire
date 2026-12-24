@@ -23,7 +23,7 @@ try{
   await desk.locator('[data-town=empty]').click()
   const sharp=()=>page.locator('canvas.city-ground[data-ready=true]').waitFor({state:'attached'})
   await sharp()
-  const at=async(u,v)=>{const b=await page.locator('.atlas-overlay').boundingBox();return [b.x+u/40*b.width,b.y+v/26*b.height]}
+  const at=async(u,v)=>{const o=page.locator('.atlas-overlay'),b=await o.boundingBox(),[l,t,w,h]=await o.evaluate(s=>{const q=s.viewBox.baseVal;return [q.x,q.y,q.width,q.height]});return [b.x+(u-l)/w*b.width,b.y+(v-t)/h*b.height]}
   const drag=async(...points)=>{
     const [first,...rest]=await Promise.all(points.map(p=>at(...p)))
     await page.mouse.move(...first);await page.mouse.down()

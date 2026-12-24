@@ -126,6 +126,12 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   // Undo can take the first town away, or bring it back, and changes the house that is open.
   const houses=installHouses(ed),follow=ed.refreshStack
   ed.refreshStack=()=>{ed.fill=!!ed.chart.city;follow();town.draw();houses.refresh()}
+  // The view has the shape of its room, so it follows when the room changes. A click would miss its house otherwise.
+  const room=new ResizeObserver(()=>{
+    if(!stage.isConnected)room.disconnect()
+    else if(ed.fill)moveCamera(ed,ed.cx,ed.cy,ed.zoom,true)
+  })
+  room.observe(stage)
   // A drawn town is there to walk through. Drawing is one key away.
   if(ed.chart.city)usePen(ed,'pan')
   offerDraft(ed)

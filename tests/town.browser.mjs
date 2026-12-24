@@ -46,7 +46,7 @@ try{
   // Back to the whole town, then click one house. It opens, can be named, and leads inside.
   await page.locator('[data-map=fit]').first().evaluate(b=>b.click())
   await sharp()
-  const at=async(u,v)=>{const b=await page.locator('.atlas-overlay').boundingBox();return [b.x+u/64*b.width,b.y+v/34*b.height]}
+  const at=async(u,v)=>{const o=page.locator('.atlas-overlay'),b=await o.boundingBox(),[l,t,w,h]=await o.evaluate(s=>{const q=s.viewBox.baseVal;return [q.x,q.y,q.width,q.height]});return [b.x+(u-l)/w*b.width,b.y+(v-t)/h*b.height]}
   const click=async n=>{const [u,v]=houses[n].b[0];await page.mouse.click(...await at(u,v))}
   const card=page.locator('.town-card')
   await click(2450)
@@ -73,6 +73,11 @@ try{
   await page.waitForFunction(()=>/Widow Tam/.test(document.querySelector('.town-card').textContent))
   await page.mouse.click(...await at(.3,33.6))
   await card.waitFor({state:'hidden'})
+  // The window changes, and a click still finds the house.
+  await page.setViewportSize({width:1500,height:700});await page.waitForTimeout(300);await sharp()
+  await click(2450)
+  assert.match(await card.textContent(),/The Loud Goose/)
+  await page.setViewportSize({width:1400,height:900});await page.waitForTimeout(300)
   // Players zoom through the same town without the notes.
   await page.locator('[data-map=present]').first().evaluate(b=>b.click())
   const table=page.locator('dialog.map-table')
