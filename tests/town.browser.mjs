@@ -13,6 +13,7 @@ const plan={...emptyPlan(),houses,names:[{id:'t',t:'Rowton',k:'city',p:[[32,16]]
   roads:[{id:'r',k:'main',p:[[0,16.05],[64,16.05]],w:.3}],trees:Array.from({length:8000},(_,i)=>i%4===0?i%61+1:i%4===1?i%29+1:i%4===2?.25:0)}
 houses[2450]={...houses[2450],name:'The Loud Goose',info:'Good soup',note:'The host is a wizard',link:'inn'}
 const set=[{id:'t',title:'Rowton',chart:{...blank('City'),cols:64,rows:34,unit:'ft',scale:75,grid:false,city:plan}},{id:'inn',title:'Goose, ground floor',chart:{...blank('Building interior'),parent:'t'}}]
+set.push({id:'veiled',title:'Veiled',chart:{...set[0].chart,parent:'t',shapes:[{id:'f',kind:'fog',points:[[0,0],[64,34]],dm:true}]}})
 const port=Number(process.env.GRIMOIRE_TEST_PORT)||4790,errors=[]
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined}),server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
 try{
@@ -69,6 +70,30 @@ try{
   await click(700)
   await card.locator('[data-town=inside]').click()
   await page.waitForFunction(()=>document.querySelector('#mapTitle')?.value==='Widow Tam')
+  // What is under fog cannot be read in player view: no name, and no moment without fog.
+  const phone=await (await browser.newContext({viewport:{width:400,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block',userAgent:'Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36'})).newPage()
+  phone.setDefaultTimeout(20000)
+  await phone.goto('http://127.0.0.1:'+port+'/')
+  await phone.locator('nav [data-id=Maps]').waitFor({state:'attached'})
+  await phone.evaluate(()=>document.querySelector('nav [data-id=Maps]').click())
+  const veiled=[{...set.at(-1),chart:{...set.at(-1).chart,parent:undefined}}]
+  await phone.locator('[data-open]').setInputFiles({name:'v.grimoiremaps',mimeType:'application/zip',buffer:Buffer.from(await (await packSet(veiled)).arrayBuffer())})
+  await phone.locator('#atlas canvas.city-ground[data-ready=true]').waitFor({state:'attached'})
+  const bright=await phone.evaluate(async()=>{
+    document.querySelector('[data-view=table]').click()
+    let most=0
+    for(let i=0;i<30;i++){
+      await new Promise(requestAnimationFrame)
+      const ground=document.querySelector('dialog canvas.city-ground'),names=document.querySelector('dialog canvas.city-names')
+      if(!ground?.width)continue
+      const c=document.createElement('canvas'),x=c.getContext('2d');c.width=200;c.height=400
+      x.drawImage(ground,0,0,200,400);x.drawImage(names,0,0,200,400)
+      const {data}=x.getImageData(0,0,200,400)
+      for(let k=0;k<data.length;k+=4)most=Math.max(most,data[k+3]?data[k+1]:0)
+    }
+    return most
+  })
+  assert.ok(bright<70,'the fog hides the town and its names in every frame: '+bright)
   assert.deepEqual(errors,[])
   console.log('drawn town passed')
 }finally{await browser.close();await server.close()}

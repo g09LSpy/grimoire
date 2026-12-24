@@ -2,7 +2,8 @@
 import {smoothPath} from '../geometry.ts'
 import {escape} from '../../../core/journal.ts'
 import type {Point} from '../model.ts'
-import {corners,houseBox,roofs,type Plan} from './plan.ts'
+import {picture} from '../pictures.ts'
+import {corners,houseBox,lookOf,roofs,type Plan} from './plan.ts'
 
 const flat:Record<string,string>={grass:'#8a9c55',meadow:'#93a557',heath:'#8d8a48',forest:'#6d6f42',dirt:'#b39468',mud:'#76603f',sand:'#dcc48c',gravel:'#a59b88',rock:'#8f8878',cave:'#6e665d',
   snow:'#e4eaee',ice:'#a9cedb',swamp:'#66703f',cobble:'#cbbd9d',flagstone:'#d3c6a6',marble:'#ddd6c8',planks:'#9b7046',brick:'#a5634a',lava:'#c4521f',water:'#4a8ea0',sea:'#4f7a86',deep:'#346278',
@@ -22,15 +23,21 @@ export function planSvg(plan:Plan,cols:number,rows:number,feet:number,names=true
   // Houses of one colour share a path, so that a city stays a small drawing.
   const shade=new Map<string,string[]>()
   for(const h of plan.houses){
-    const look=plan.looks[h.d??'']??Object.values(plan.looks)[0]
+    const {color:roof}=lookOf(plan,h)
     for(const b of h.b){
-      const color=safe(look?.roofs[(h.c??0)%look.roofs.length],'#a5523c'),round=['cone','dome','spire'].includes(roofs[b[6]])
+      const color=safe(roof,'#a5523c'),round=['cone','dome','spire'].includes(roofs[b[6]])
       if(!shade.has(color))shade.set(color,[])
       shade.get(color)!.push(round?`M${n(b[0]-b[2]/2)},${n(b[1])}a${n(b[2]/2)},${n(b[2]/2)} 0 1 0 ${n(b[2])},0a${n(b[2]/2)},${n(b[2]/2)} 0 1 0 ${n(-b[2])},0`:'M'+at(corners(b))+'Z')
     }
   }
   for(const [color,d] of shade)out.push(`<path d="${d.join('')}" fill="${color}" stroke="#3a241c" stroke-width="${n(2*ft)}"/>`)
   for(const w of plan.walls){const d='M'+at(w.p)+(w.closed?'Z':'');line(d,'#4b3b30',w.w+3*ft);line(d,'#c3b495',w.w)}
+  // Each picture is there once, however many landmarks show it.
+  for(const id of new Set(plan.stamps.map(s=>s.art))){
+    const art=picture(id)
+    if(art)out.push(`<defs><image id="town-${escape(id)}" href="${art}" x="-.5" y="-.5" width="1" height="1"/></defs>`)
+  }
+  for(const s of plan.stamps)if(picture(s.art))out.push(`<use href="#town-${escape(s.art)}" transform="translate(${n(s.x)} ${n(s.y)}) rotate(${n(s.a??0)}) scale(${n(s.w)})"/>`)
   let crowns=''
   for(let i=0;i<plan.trees.length;i+=4){const [x,y,w]=plan.trees.slice(i,i+3),r=n(w/2);crowns+=`M${n(x-w/2)},${n(y)}a${r},${r} 0 1 0 ${n(w)},0a${r},${r} 0 1 0 ${n(-w)},0`}
   if(crowns)out.push(`<path d="${crowns}" fill="#4f6b36" stroke="none"/>`)

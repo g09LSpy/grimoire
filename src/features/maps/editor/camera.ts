@@ -122,8 +122,8 @@ export function magnify(ed:Session,x:number,y:number,factor:number){
   moveCamera(ed,u+(cx-u)*zoom/z,v+(cy-v)*zoom/z,z)
 }
 /** Zoom towards a place on the screen in a flowing move. Every turn of the wheel adds to the move that is going on. */
-export function glide(ed:Session,x:number,y:number,factor:number){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return magnify(ed,x,y,factor)
+export function glide(ed:Session,x:number,y:number,factor:number,rest=()=>{}){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){magnify(ed,x,y,factor);return rest()}
   const goal=Math.min(closest(ed),Math.max(1,(ed.glide?.goal??ed.zoom)*factor)),running=!!ed.glide
   const move={goal,x,y}
   ed.glide=move
@@ -138,7 +138,7 @@ export function glide(ed:Session,x:number,y:number,factor:number){
     magnify(ed,g.x,g.y,Math.exp(done?left:left*part))
     // Moving the camera in any other way ends the glide.
     ed.glide=done?undefined:g
-    if(!done)requestAnimationFrame(step)
+    if(done)rest();else requestAnimationFrame(step)
   }
   requestAnimationFrame(step)
 }
