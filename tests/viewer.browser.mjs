@@ -156,6 +156,8 @@ try{
   await ready()
   const low=await p.locator('.atlas-stage').boundingBox(),[mx,my]=await at(12,8),bottom=low.y+low.height-45
   await touch('touchStart',[mx,my]);for(let i=1;i<=10;i++)await touch('touchMove',[mx,my+(bottom-my)*i/10]);await touch('touchEnd')
+  // The map follows in the next frame.
+  for(let i=0;i<40&&(await at(12,8))[1]<bottom-20;i++)await p.waitForTimeout(50)
   assert.ok((await at(12,8))[1]>low.y+low.height*.75,'the mark is low on the screen')
   await tap(12,8)
   await p.locator('.map-card').filter({hasText:'The mayor lies'}).waitFor()
