@@ -1,5 +1,19 @@
 # Grimoire
 
+## 0.20.0 · Laptop and phone in step
+
+Before you update, export a full pack in Vault. The vault itself is stored as before. What sync remembers and its backups are kept beside it.
+
+- **Sync between the laptop and the phone**, under **Vault**. Pair them once with a code of eight digits. There is no account and no cloud, and everything that is sent is encrypted.
+- **It needs no home network and no internet.** Both on the same Wi-Fi, the laptop on the hotspot of the phone, or a USB cable with USB tethering on: each of them works.
+- **When it happens:** when you open the phone app while Grimoire is open on the laptop, and when you choose **Sync now**. It waits while a form or unsaved work is open.
+- **Both devices keep a full copy.** Changes go both ways. Different changes in one entry are put together, and notes of both stay.
+- **When both changed the same thing, you choose.** Until then each device keeps its own, and everything else goes on. The version you do not choose stays in the history of the entry.
+- **Deletions are synced.** If the other device changed what you deleted, you are asked, for a set of maps as one question. You are also asked when many entries would disappear at once, for example after a restored snapshot.
+- **A backup before every sync that changes something.** Each device keeps the last five, under **Recovery**, apart from the 20 everyday snapshots.
+- Not synced: theme, unsaved drafts and your personal stamps. Pictures in entries and maps are.
+- Both devices need the same version of Grimoire's data format. If they differ, sync says so and changes nothing.
+
 ## 0.19.0 · Maps on the phone
 
 Before you update, export a full pack in Vault. Nothing is stored in another way, and nothing changes in Windows.
