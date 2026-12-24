@@ -8,6 +8,7 @@ import {stampKinds} from '../palette.ts'
 import {timeline,type Checkpoint,type Draft,type drafts} from '../timeline.ts'
 import {toolRegistry} from '../tools.ts'
 import {childMaps,type Atlas} from './atlas.ts'
+import {openingLayer} from './lastLayer.ts'
 
 export type Host={
   dirty:(v:boolean)=>void,notify:(s:string)=>void,show:(r:Row)=>void,navigate:(id:string)=>void,
@@ -83,7 +84,7 @@ export function createSession(root:HTMLElement,atlas:Atlas,host:Host):Session{
     campaignId:chart.campaignId??records.find(r=>r.kind==='Campaign')?.id,children:childMaps(atlas),
     dirty:false,saving:false,
     selected:new Set(),hidden:new Set(),locked:new Set(),
-    active:chart.sheets?.find(l=>l.name==='Drawing'&&!l.locked&&!l.hidden)?.id??'',activeNode:-1,
+    active:openingLayer(chart,row.id),activeNode:-1,
     cx:chart.cols/2,cy:chart.rows/2,zoom:1,
     culling:{raf:0,previous:'',background:'',brushed:false,thresholds:[],query:()=>[]},
     stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0,seed:0},

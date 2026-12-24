@@ -6,6 +6,7 @@ import {stackRelief} from '../studio.ts'
 import {generatePatch} from '../workshop.ts'
 import {focusOn} from './camera.ts'
 import {paint} from './inspector.ts'
+import {rememberLayer} from './lastLayer.ts'
 import {family,isHidden,isLocked,layerClosed,pen,unavailable,uuid,type Session} from './session.ts'
 
 // Every change to the chart passes through change() or seek(), so that history,
@@ -22,7 +23,7 @@ export function change(ed:Session,patch:Partial<Chart>,label?:string){
     const shapes=patch.shapes.map(dress),{pictures}=withPictures({...ed.chart,shapes})
     patch={...patch,shapes,...(pictures===ed.chart.pictures?{}:{pictures})}
   }
-  ed.chart=ed.history.apply(patch,name);mark(ed);paint(ed)
+  ed.chart=ed.history.apply(patch,name);rememberLayer(ed);mark(ed);paint(ed)
 }
 export function seek(ed:Session,index:number){
   const previous=ed.history.cursor

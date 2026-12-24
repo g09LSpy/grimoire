@@ -59,5 +59,43 @@ try{
   const styled=traceEvents.filter(e=>e.name==='UpdateLayoutTree').map(e=>e.args.elementCount??0)
   assert.ok(styled.filter(n=>n>20).length<3,'20 moves of the pointer restyle these numbers of elements: '+styled)
 
+  // A map opens on its top layer that can be seen and changed, so that a new stamp lies on the ground and not under it.
+  const layer=()=>p.locator('#sheet').evaluate(s=>s.selectedOptions[0].textContent)
+  const click=async(x,y,options)=>p.mouse.click(...await at(x,y),options)
+  assert.equal(await layer(),'Clutter')
+  await p.selectOption('#tool','well')
+  await click(30,6)
+  await p.waitForFunction(()=>document.querySelector('.atlas-stage canvas').dataset.kinds.includes('well'))
+  await p.locator('[data-map=save]').first().click()
+  await title('Testford')
+  const saved=()=>p.evaluate(async()=>{
+    const db=await new Promise(done=>{const r=indexedDB.open('grimoire-dm');r.onsuccess=()=>done(r.result)})
+    const rows=await new Promise(done=>{const r=db.transaction('records').objectStore('records').getAll();r.onsuccess=()=>done(r.result)})
+    db.close()
+    return rows.find(r=>r.title==='Testford').fields.chart
+  })
+  for(let i=0;i<50&&!(await saved()).shapes.some(s=>s.kind==='well');i++)await p.waitForTimeout(100)
+  const chart=await saved()
+  assert.equal(chart.shapes.find(s=>s.kind==='well').layer,chart.sheets.find(l=>l.name==='Clutter').id)
+  // Which layer was in use is not a part of the map.
+  assert.deepEqual(chart.sheets.map(({id,...rest})=>rest),town.sheets.map(({id,...rest})=>rest))
+  assert.deepEqual(Object.keys(chart).filter(k=>!(k in town)&&!['campaignId','parent'].includes(k)),[])
+  const reopen=async()=>{await p.reload();await open();await title('Testford')}
+  // The last used one comes back after a restart, also when it is the base map.
+  for(const name of ['Ground','Base map','Houses']){
+    await p.selectOption('#sheet',{label:name});await reopen()
+    assert.equal(await layer(),name)
+  }
+  // One that is gone, or a damaged note of it, does no harm.
+  for(const note of ['gone','{']){
+    await p.evaluate(note=>{
+      const key='grimoire.maps.layers.1',all=JSON.parse(localStorage[key])
+      localStorage[key]=note==='{'?note:JSON.stringify(Object.fromEntries(Object.keys(all).map(id=>[id,note])))
+    },note)
+    await reopen()
+    assert.equal(await layer(),'Clutter')
+    if(note==='gone')await p.selectOption('#sheet',{label:'Clutter'})
+  }
+
   assert.deepEqual(errors,[])
 }finally{await browser.close();await server.close()}

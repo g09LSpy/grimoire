@@ -7,6 +7,7 @@ import {cameras,focusOn,highlight,moveCamera,panBy,pickAt,rawPoint} from './edit
 import {add,change,edit,move,pick} from './editor/edits.ts'
 import {installControls,installKeys} from './editor/events.ts'
 import {inspect,paint,sheetUI} from './editor/inspector.ts'
+import {rememberLayer} from './editor/lastLayer.ts'
 import {run} from './editor/mapActions.ts'
 import {canPaste} from './editor/markActions.ts'
 import {mapButton} from './editor/markup.ts'
@@ -54,7 +55,7 @@ function reveal(ed:Session,s:Shape,extend=false){
 }
 function connectOrganizer(ed:Session){
   const disabled=(s:Shape)=>state.unavailable(ed,s)||state.isHidden(ed,s)||state.isLocked(ed,s)
-  ed.refreshStack=organize(ed.root,()=>ed.chart,()=>ed.active,id=>{ed.active=id;sheetUI(ed)},
+  ed.refreshStack=organize(ed.root,()=>ed.chart,()=>ed.active,id=>{ed.active=id;rememberLayer(ed);sheetUI(ed)},
     sheets=>change(ed,{sheets},'Reorder layers'),(s,extend)=>reveal(ed,s,extend),disabled)
 }
 const labelled=(ed:Session)=>ed.chart.shapes

@@ -1,0 +1,27 @@
+import type {Chart} from '../model.ts'
+import type {Session} from './session.ts'
+
+// The layer that each map was last worked on, by the id of the map. It belongs to this device, not to the map, so the vault
+// and map files stay as they are.
+const key='grimoire.maps.layers.1',most=500
+function stored():Record<string,string>{
+  try{
+    const value=JSON.parse(localStorage.getItem(key)??'{}')
+    return value&&typeof value==='object'&&!Array.isArray(value)?value:{}
+  }catch{return {}}
+}
+
+/** The layer to open a map on: the last one used if it is still there, else the top one that can be seen and changed.
+ *  Empty means the base map. */
+export function openingLayer({sheets=[]}:Chart,map:string){
+  const all=stored(),last=Object.hasOwn(all,map)?all[map]:undefined
+  if(last===''||sheets.some(l=>l.id===last))return last!
+  return sheets.findLast(l=>!l.hidden&&!l.locked&&l.opacity!==0)?.id??''
+}
+export function rememberLayer({active,atlas:{row},chart}:Session){
+  // On a map without layers the base map was not a choice.
+  if(!active&&!chart.sheets?.length)return
+  const {[row.id]:last,...others}=stored()
+  if(last===active)return
+  try{localStorage.setItem(key,JSON.stringify(Object.fromEntries([...Object.entries(others).slice(1-most),[row.id,active]])))}catch{/* Kept for this visit only. */}
+}
