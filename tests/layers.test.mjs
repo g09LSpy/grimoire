@@ -34,3 +34,11 @@ test('in a layer that is stacked by hand, the last mark lies on top, whatever it
   // Layers from before keep the order they had.
   assert.deepEqual(draw(undefined,[small,house,road]),['road','house','small'])
 })
+
+test('cuts in land and rooms that touch still work together in a layer that is stacked by hand',()=>{
+  const shapes=[{id:'isle',kind:'land',points:[[1,1],[20,1],[20,20],[1,20]],layer:'l'},{id:'cut',kind:'cutout',points:[[5,5],[9,9]],weight:2,layer:'l'},
+    {id:'a',kind:'room',points:[[2,2],[6,6]],layer:'l'},{id:'b',kind:'room',points:[[5,2],[9,6]],layer:'l'},{id:'t',kind:'tower',points:[[4,4]],layer:'l'}]
+  // An empty group more or less draws nothing.
+  const draw=free=>render({...blank(),shapes,sheets:[{id:'l',name:'Isle',free}]}).replace(/<g[^>]*><\/g>/g,'')
+  assert.equal(draw(true),draw(undefined))
+})

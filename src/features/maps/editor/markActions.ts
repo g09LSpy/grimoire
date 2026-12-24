@@ -5,7 +5,7 @@ import type {Point,Shape} from '../model.ts'
 import {connectPaths} from '../organization.ts'
 import {stampKinds} from '../palette.ts'
 import {brand} from '../pictures.ts'
-import {publicShapes} from '../render.ts'
+import {groundKinds,publicShapes} from '../render.ts'
 import {focusOn,highlight} from './camera.ts'
 import {add,change,develop,edit} from './edits.ts'
 import type {Actions} from './layerActions.ts'
@@ -49,6 +49,8 @@ function restack(ed:Session,key:string){
 function nudge(ed:Session,key:string){
   const [mark]=chosen(ed)
   if(ed.selected.size!==1)return ed.message('Select one mark.')
+  if(!ed.chart.sheets?.find(l=>l.id===mark.layer)?.free||groundKinds.has(mark.kind))
+    return ed.message('Only marks in a layer with “Stack by hand” can go up or down one place.')
   const box=bounds(mark),list=ed.chart.shapes,at=list.indexOf(mark),up=key==='raiseMark'
   const near=(s:Shape)=>{const b=bounds(s);return (s.layer??'')===(mark.layer??'')&&onFloor(ed,s)&&b[0]<=box[2]&&b[2]>=box[0]&&b[1]<=box[3]&&b[3]>=box[1]}
   const next=up?list.findIndex((s,i)=>i>at&&near(s)):list.findLastIndex((s,i)=>i<at&&near(s))
