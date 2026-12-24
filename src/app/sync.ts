@@ -22,7 +22,7 @@ const lastKey='sync-last',wait=(ms:number)=>new Promise(done=>setTimeout(done,ms
 // What was the same at the last sync is as large as the vault, so it is only read during a sync.
 let paired=false,open:Pick<Memory,'questions'|'answers'>=nothing(),status='',working=false
 // The phone wants a sync when it is opened, and either device when the DM asks for one.
-let wanted=side==='phone',pressed=false
+let wanted=side==='phone',pressed=false,again=false
 
 /** Changes the line in the Vault without drawing the page again. */
 function tell(text:string){
@@ -130,36 +130,48 @@ async function talk(pairing=false){
 
 const words=(err:unknown)=>err instanceof Error?err.message:String(err)
 let loop=0
+/** Waits, but not when the DM asks for a sync. */
+async function rest(ms:number){
+  const mine=loop
+  for(const end=Date.now()+ms;Date.now()<end&&!pressed&&mine===loop;)await wait(250)
+}
 /** Looks for the other device for as long as the app is in view. Only one of these runs at a time. */
 async function follow(){
   const mine=++loop
-  let missed=0
+  let missed=0,later=0
   while(mine===loop&&paired){
     if(document.hidden&&side==='phone'){await call('close',{door:true}).catch(()=>{});return}
     if(!calm()){await wait(1500);continue}
     try{
       const found=await call<boolean>('meet',side==='phone'?
-        {code:null,address:null,eager:wanted,thorough:false,milliseconds:2500}:
+        {code:null,address:null,eager:wanted&&(pressed||Date.now()>later),thorough:false,milliseconds:2500}:
         {code:null,address:null,eager:pressed,thorough:pressed&&missed>0,milliseconds:900})
       if(mine!==loop){if(found)await call('close',{door:false});return}
       if(found){
         pressed=false;missed=0
         await talk()
-      }else if(pressed&&++missed>=(side==='phone'?8:3)){
+        if(again){again=false;syncNow()}
+      }else if(pressed&&++missed>=(side==='phone'?8:6)){
         pressed=false;missed=0
         tell('The '+other+' was not found. Is Grimoire open there, and are both on the same Wi-Fi, hotspot or cable?')
       }
     }catch(err){
-      pressed=false
-      tell('Not synced: '+words(err)+' Nothing was lost.')
-      await wait(8000)
+      pressed=again
+      again=false
+      // Whatever has no full sentence comes from the connection itself.
+      const reason=words(err)
+      tell('Not synced. '+(/[.?!]$/.test(reason)?reason:'The connection was lost.')+' Your entries are safe.')
+      // The other end may ask again at once, so this one stays reachable.
+      later=Date.now()+8000
+      await wait(500)
     }
-    if(side==='laptop'&&!pressed)for(let i=0;i<8&&!pressed&&mine===loop;i++)await wait(500)
+    if(side==='laptop')await rest(4000)
   }
 }
 
 export function syncNow(){
-  if(working)return
+  // What was changed during a sync may have missed it, so then another one follows.
+  if(working){again=true;return}
   pressed=wanted=true
   tell('Looking for the '+other+'…')
 }
