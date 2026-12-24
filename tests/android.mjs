@@ -15,7 +15,7 @@ import {peer} from './peer.mjs'
 const apks=process.argv[2],shots=process.env.GRIMOIRE_SHOTS||'screenshots',pkg='io.github.g09lspy.grimoire'
 fs.mkdirSync(shots,{recursive:true})
 const adbPath=join(process.env.ANDROID_HOME,'platform-tools/adb')
-const adb=(...args)=>execFileSync(adbPath,args,{encoding:'utf8',maxBuffer:1<<28,stdio:['ignore','pipe','pipe']})
+const adb=(...args)=>execFileSync(adbPath,args,{encoding:'utf8',timeout:120000,maxBuffer:1<<28,stdio:['ignore','pipe','pipe']})
 const wait=ms=>new Promise(done=>setTimeout(done,ms))
 const shot=name=>fs.writeFileSync(join(shots,name+'.png'),execFileSync(adbPath,['exec-out','screencap','-p'],{maxBuffer:1<<28}))
 async function until(what,find,ms=60000){
@@ -49,9 +49,15 @@ async function tapInDownloads(text){
   await tap(text)
 }
 
+// A page that hangs would hold the test for an hour.
+const within=(what,work,ms=90000)=>{
+  let timer
+  return Promise.race([work,new Promise((_,no)=>{timer=setTimeout(()=>no(Error('No answer: '+what)),ms)})]).finally(()=>clearTimeout(timer))
+}
+
 let device
-async function start(){
-  await device?.close()
+async function open(){
+  await within('closing',device?.close()).catch(()=>{})
   adb('shell','am','force-stop',pkg)
   adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1')
   ;[device]=await android.devices()
@@ -62,14 +68,18 @@ async function start(){
   await page.locator('body[data-tab]').waitFor()
   return page
 }
+/** Right after a restart the connection can lead to the window that was just closed, and that never answers. */
+async function start(){
+  for(let attempt=1;;attempt++){
+    try{return await within('the app',open(),75000)}catch(err){
+      if(attempt===3)throw err
+      console.log('Starting again: '+err.message)
+    }
+  }
+}
 const act=(page,name)=>page.evaluate(action=>{
   const b=document.createElement('button');b.dataset.action=action;document.body.append(b);b.click();b.remove()
 },name)
-// A page that hangs would hold the test for an hour.
-const within=(what,work,ms=90000)=>{
-  let timer
-  return Promise.race([work,new Promise((_,no)=>{timer=setTimeout(()=>no(Error('No answer: '+what)),ms)})]).finally(()=>clearTimeout(timer))
-}
 const stored=page=>within('reading the vault',page.evaluate(()=>new Promise((done,fail)=>{
   const open=indexedDB.open('grimoire-dm')
   open.onerror=()=>fail(open.error)
@@ -88,7 +98,7 @@ for(let i=1;i<=12;i++)map=revise(map,{fields:{chart:chart(i)}})
 const records=[campaign,map,{...entry('NPCs','Mother Teal','Knows the way below.'),id:'n1',campaignId:'c1'}]
 fs.writeFileSync(join(shots,'campaign.grimoirepack'),Buffer.from(await (await exportPack({records,assets:[]})).arrayBuffer()))
 
-let step='install'
+let step='install',line
 try{
   adb('install',join(apks,'first.apk'))
   adb('shell','mkdir','-p','/sdcard/Download')
@@ -159,7 +169,8 @@ try{
   // The laptop is played here, with the same connection and the same comparison as the real one.
   step='pair with a laptop and sync'
   adb('forward','tcp:47621','tcp:47621')
-  const line=peer('127.0.0.1'),laptop={vault:{records:[campaign,entry('Quests','Raise the bell')],assets:[],version:1},memory:nothing()}
+  line=peer('127.0.0.1')
+  const laptop={vault:{records:[campaign,entry('Quests','Raise the bell')],assets:[],version:1},memory:nothing()}
   const device={side:'laptop',version,read:()=>laptop,hold:()=>true,release(){},
     async save(vault,memory){if(vault)laptop.vault={...vault,version:vault.version+1};laptop.memory=memory}}
   const same=async()=>assert.deepEqual(JSON.parse(await stored(page)).map(r=>JSON.stringify(r)),
@@ -184,15 +195,16 @@ try{
   console.log('ok   '+step)
 
   step='sync again after a restart, with changes on both'
-  laptop.vault.records=laptop.vault.records.map(r=>r.title==='Raise the bell'?revise(r,{body:'Changed on the laptop'}):r)
-  page=await start()
-  await until('the phone',()=>line.meet('-',2000))
-  await within('the sync',exchange(line,device),240000)
-  await line.close()
-  await until('the change',async()=>/Changed on the laptop/.test(await stored(page)))
-  await same()
+  for(const words of ['Changed on the laptop','and again','a third time','and the last']){
+    laptop.vault.records=laptop.vault.records.map(r=>r.title==='Raise the bell'?revise(r,{body:words}):r)
+    page=await start()
+    await until('the phone',()=>line.meet('-',2000))
+    await within('the sync',exchange(line,device),240000)
+    await line.close()
+    await until('the change',async()=>(await stored(page)).includes(words))
+    await same()
+  }
   console.log('ok   '+step)
-  line.end()
 }catch(err){
   console.log('FAIL '+step+'\n'+err.stack)
   try{
@@ -202,4 +214,9 @@ try{
   }catch(err){console.log('No screen: '+err.message)}
   try{shot('failed');fs.writeFileSync(join(shots,'logcat.txt'),adb('logcat','-d','-t','3000'))}catch{}
   process.exitCode=1
-}finally{await device?.close()}
+}finally{
+  line?.end()
+  await within('closing',device?.close(),10000).catch(()=>{})
+}
+// Nothing that is left over may keep the test alive.
+process.exit()
