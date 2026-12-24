@@ -9,11 +9,12 @@ import {act} from './actions.ts'
 import {change,commitChanges} from './changes.ts'
 import {error,notify} from './dialog.ts'
 import {download} from './exports.ts'
+import {withChanges} from '../core/settle.ts'
 import {hooks} from './hooks.ts'
 import {$} from './markup.ts'
 import {imageOf,show} from './record-show.ts'
 import {followEntry,onReturn,openedEntry} from './route.ts'
-import {state,byId} from './state.ts'
+import {state,byId,persist} from './state.ts'
 
 const busy='Another change is being saved. Try again in a moment.'
 
@@ -109,6 +110,18 @@ async function saveAtlas(opened:Row[],rows:Row[],id:string){
   }finally{state.busy=false}
 }
 
+async function removeMaps(opened:Row[],gone:Set<string>,changed:Row[],id:string){
+  if(state.busy)throw Error(busy)
+  state.busy=true
+  try{
+    await persist(withChanges(state.vault.records,changed,opened).filter(r=>r.kind!=='Atlas'||!gone.has(r.id)),state.vault.assets)
+    state.atlasId=id
+    state.atlasDirty=false
+    await hooks.render()
+    notify(gone.size===1?'Map deleted':gone.size+' maps deleted')
+  }finally{state.busy=false}
+}
+
 async function mountMaps(stale:()=>boolean){
   const {mount}=await import('../features/maps/editor.ts')
   await tools.loadBackgrounds(state.vault.records,imageOf)
@@ -117,7 +130,8 @@ async function mountMaps(stale:()=>boolean){
   mount($('#atlas'),opened,state.atlasId,{
     dirty:value=>{state.atlasDirty=value},notify,show,
     navigate:id=>{state.atlasId=id;hooks.render().catch(error)},
-    save:(rows,id)=>saveAtlas(opened,rows,id)
+    save:(rows,id)=>saveAtlas(opened,rows,id),
+    remove:(gone,changed,id)=>removeMaps(opened,gone,changed,id)
   })
 }
 

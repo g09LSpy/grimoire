@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {entry} from '../src/core/journal.ts'
 import {blank,chartOf} from '../src/features/maps/model.ts'
-import {duplicateTree,reparent} from '../src/features/maps/hierarchy.ts'
+import {openAtlas} from '../src/features/maps/editor/atlas.ts'
+import {mapTree} from '../src/features/maps/editor/mapPanels.ts'
+import {below,duplicateTree,reparent,unlinked} from '../src/features/maps/hierarchy.ts'
 function setup(){
   const atlas=(name,parent)=>entry('Atlas',name,'',{chart:{...blank('World',parent),campaignId:'one'}})
   const world=atlas('World'),city=atlas('City',world.id),hall=atlas('Hall',city.id),other=atlas('Island')
@@ -68,4 +70,43 @@ test('stale subjects, unavailable targets, duplicate IDs and cycles fail closed'
   assert.throws(()=>reparent(rows,city.id,other.id))
   world.fields.chart.parent=hall.id
   assert.throws(()=>duplicateTree(rows,world.id))
+})
+test('deleting a map takes everything below it, and nothing points at it afterwards',()=>{
+  const {rows,world,city,hall,other,notes}=setup()
+  assert.deepEqual([...below(rows,city.id)].sort(),[city.id,hall.id].sort())
+  assert.deepEqual([...below(rows,hall.id)],[hall.id])
+  const campaign=entry('Campaign','One','',{partyMap:hall.id,Location:'Hall',Calendar:'kept'}),gone=below(rows,city.id)
+  other.fields.chart.shapes=[{id:'x',kind:'pin',points:[[1,1]],link:hall.id,note:'kept'},{id:'y',kind:'pin',points:[[1,1]],link:world.id}]
+  const changed=unlinked([...rows,campaign],gone),find=row=>changed.find(r=>r.id===row.id)
+  assert.deepEqual(changed.map(r=>r.id).sort(),[world.id,other.id,campaign.id].sort(),'nothing else is written')
+  assert.equal(find(world).fields.chart.shapes[0].link,undefined)
+  assert.deepEqual(find(other).fields.chart.shapes.map(s=>[s.link,s.note]),[[undefined,'kept'],[world.id,undefined]])
+  assert.deepEqual([find(campaign).fields.partyMap,find(campaign).fields.Location,find(campaign).fields.Calendar],['','','kept'])
+  assert.equal(find(world).history.length,1,'the version before is kept')
+  assert(!changed.includes(notes))
+  campaign.fields.Location='On the road'
+  world.fields.chart.shapes.push(null)
+  const again=unlinked([...rows,campaign],gone)
+  assert.equal(again.find(r=>r.id===campaign.id).fields.Location,'On the road','what the DM wrote stays')
+  assert.equal(again.find(r=>r.id===world.id).fields.chart.shapes[0].link,undefined)
+  world.fields.chart.shapes.pop()
+  // A loop or an unreadable map must not stand in the way of deleting it.
+  world.fields.chart.parent=hall.id
+  assert.equal(below(rows,world.id).size,3)
+  hall.fields.chart={parent:city.id}
+  assert.equal(below(rows,city.id).size,3)
+})
+test('the map tree lists every map and dates a set by its latest change',()=>{
+  const {rows,world,city,hall,other}=setup(),shown=html=>[...html.matchAll(/data-chart="([^"]+)"/g)].map(m=>m[1])
+  const copy=duplicateTree(rows,world.id).map((r,i)=>({...r,title:[world,city,hall][i].title}))
+  for(const r of [...rows,...copy])r.updatedAt='2026-01-01T10:00:00.000Z'
+  hall.updatedAt='2026-03-01T10:00:00.000Z';copy[0].updatedAt='2026-02-01T10:00:00.000Z'
+  const all=[...rows,...copy],html=mapTree(openAtlas(all,other.id)),list=shown(html)
+  assert.deepEqual(list.slice(-6),[world,city,hall,...copy].map(r=>r.id),'the set with the latest change deep inside comes first')
+  assert.match(html,/3 maps · changed [^<]*2026/)
+  assert(!html.includes('class="map-set" open'),'only the set with the open map is unfolded')
+  assert(mapTree(openAtlas(all,city.id)).includes('class="map-set" open'))
+  // Two old maps, each the parent of the other, have no top. They still need a way to be opened and deleted.
+  const a=entry('Atlas','A','',{parent:'B',lines:[]}),b=entry('Atlas','B','',{parent:'A',lines:[]})
+  assert.deepEqual(shown(mapTree(openAtlas([...all,a,b],other.id))).sort(),[...all.filter(r=>r.kind==='Atlas'),a,b].map(r=>r.id).sort())
 })

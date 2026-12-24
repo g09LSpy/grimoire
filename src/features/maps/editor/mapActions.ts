@@ -1,7 +1,7 @@
 import {keyOf} from '../table.ts'
 import {entry,revise} from '../../../core/journal.ts'
 import type {VaultRecord as Row} from '../../../sync/vault.ts'
-import {duplicateTree} from '../hierarchy.ts'
+import {below,duplicateTree,unlinked} from '../hierarchy.ts'
 import {recordLeg} from '../journey.ts'
 import {blank,migrateChart} from '../model.ts'
 import {present} from '../presentation.ts'
@@ -12,6 +12,7 @@ import {build,change,edit,mark,seek} from './edits.ts'
 import {paint} from './inspector.ts'
 import {layerActions,type Actions} from './layerActions.ts'
 import {markActions} from './markActions.ts'
+import {changedAt} from './mapPanels.ts'
 import {save} from './save.ts'
 import {travel} from './selecting.ts'
 import {chosen,unavailable,type Session} from './session.ts'
@@ -30,6 +31,24 @@ async function duplicateBranch(ed:Session){
   if(ed.dirty||!index.has(row.id))return ed.message('Save the current map before duplicating.')
   const copies=duplicateTree(records,row.id,ed.el('copyTo').value||ed.chart.campaignId)
   if(copies.length)await ed.host.save(records.concat(copies),copies[0].id)
+}
+/** Delete a map with everything below it, after asking. */
+export async function removeMap(ed:Session,id:string){
+  const {records,row,index,charts,maps}=ed.atlas,map=index.get(id)
+  if(!map||ed.saving)return
+  const gone=below(records,id),here=gone.has(row.id),others=gone.size-1
+  if(ed.dirty&&!here)return ed.message('Save or discard the open map before you delete another.')
+  const doomed=maps.filter(m=>gone.has(m.id)),names=doomed.filter(m=>m!==map).map(m=>m.title)
+  const what=others?` and the ${others===1?'map':others+' maps'} below it (${names.slice(0,6).join(', ')}${others>6?', …':''})`:''
+  const newest=doomed.reduce((last,m)=>m.updatedAt>last?m.updatedAt:last,'')
+  const unsaved=here&&(ed.dirty||ed.pending)?'\n\nThe open map has changes that were never saved. Those are lost for good.':''
+  if(!confirm(`Delete “${map.title}”${what}?\n\nLast changed ${changedAt(newest)}. To undo it, put the whole vault back to this moment under Recovery, which keeps the last 20 changes.${unsaved}`))return
+  const parent=charts.get(id)?.parent??'',next=here?(charts.has(parent)?parent:maps.find(m=>!gone.has(m.id)&&charts.has(m.id))?.id??''):row.id
+  ed.saving=true;ed.root.inert=true
+  try{
+    await ed.host.remove(gone,unlinked(records,gone),next)
+    if(here)await ed.recovery.clear()
+  }finally{ed.saving=false;ed.root.inert=false}
 }
 // Give every unlinked city its own empty map.
 function realmChildren(ed:Session){

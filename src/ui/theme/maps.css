@@ -46,6 +46,13 @@
 .atlas-tree {max-height:14rem;overflow:auto;scrollbar-width:thin;padding:.2rem}
 .atlas-tree button {display:flex;justify-content:flex-start;width:100%;text-align:left;border-color:transparent;box-shadow:none;background:transparent}
 .atlas-tree button:hover {background:var(--glow)}
+.map-row {display:flex;align-items:center}
+.map-row [data-chart] {flex:1;min-width:0}
+.map-row [data-remove-map] {flex:none;width:2.4rem;justify-content:center;opacity:.7}
+.map-row [data-remove-map]:is(:hover,:focus-visible) {opacity:1}
+.map-row+small {display:block;padding-left:.6rem;margin-bottom:.3rem}
+.map-set {border:0;margin:0 0 .5rem;padding:0;background:none}
+.map-set>summary {font-size:.85rem;padding:.15rem .6rem}
 .atlas button:is(.active,[aria-pressed=true],[aria-current=page]) {background:var(--leather);color:#ffe3a9;box-shadow:inset 3px 0 var(--seam)}
 .atlas-stage {
   display:grid;
