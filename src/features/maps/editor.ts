@@ -121,10 +121,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   if(stack)ed.el('sheets').after(stack)
   installCommands(root,()=>labelled(ed))
   connectStudio(ed)
-  installHouses(ed)
-  // Undo can take the first town away, or bring it back.
-  const follow=ed.refreshStack
-  ed.refreshStack=()=>{follow();town.draw()}
+  // Undo can take the first town away, or bring it back, and changes the house that is open.
+  const houses=installHouses(ed),follow=ed.refreshStack
+  ed.refreshStack=()=>{follow();town.draw();houses.refresh()}
   // A drawn town is there to walk through. Drawing is one key away.
   if(ed.chart.city)usePen(ed,'pan')
   offerDraft(ed)

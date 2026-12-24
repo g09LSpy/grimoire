@@ -59,6 +59,18 @@ try{
   await card.locator('[data-f=note]').fill('Knows the way down')
   await card.locator('[data-town=done]').click()
   assert.match(await card.textContent(),/Widow Tam.*Knows the way down/s)
+  // Text that is still in a field is kept by Save, and undo changes the card with it.
+  await card.locator('[data-town=edit]').click()
+  await card.locator('[data-f=info]').fill('Sells candles')
+  await page.locator('[data-map=save]').first().click()
+  await page.waitForFunction(()=>/Atlas saved|No changes/.test(document.body.textContent))
+  await click(700)
+  assert.match(await card.textContent(),/Sells candles/)
+  await card.locator('[data-town=edit]').click()
+  await card.locator('[data-f=name]').fill('Somebody else')
+  await card.locator('[data-town=done]').click()
+  await page.locator('[data-map=undo]').first().click()
+  await page.waitForFunction(()=>/Widow Tam/.test(document.querySelector('.town-card').textContent))
   await page.mouse.click(...await at(.3,33.6))
   await card.waitFor({state:'hidden'})
   // Players zoom through the same town without the notes.

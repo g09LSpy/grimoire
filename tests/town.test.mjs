@@ -99,6 +99,10 @@ test('a founded town is a plan like any other, at every size',()=>{
     assert.deepEqual(plan,found({seed,size,river:true,wall:true},60,44,75))
   }
 })
+test('a map in miles does not get a town, and the answer comes at once',()=>{
+  for(const feet of [5280*50,5280,.01,NaN])assert.throws(()=>found({seed:'1',size:'city',river:true,wall:true},40,24,feet),/feet to a cell/)
+  for(const [cols,rows,feet] of [[128,128,300],[4,4,60],[40,24,500],[40,24,8]])assert(isPlan(found({seed:'2',size:'city',river:true,wall:true},cols,rows,feet)),cols+' '+feet)
+})
 test('building a street again keeps the houses with a name',()=>{
   const road={id:'r',k:'street',p:[[2,10],[30,10]],w:.24},first=withStreet({...emptyPlan(),roads:[road]},road,'market',75)
   const named={...first,houses:first.houses.map((h,i)=>i===5?{...h,name:'Old Tam',keep:true}:h)}

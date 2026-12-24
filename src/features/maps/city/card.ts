@@ -36,14 +36,14 @@ export function installHouses(ed:Session){
   const {stage}=ed,card=document.createElement('section')
   card.className='map-card town-card';card.hidden=true
   card.setAttribute('aria-live','polite')
-  let open='',editing=false
+  let open='',editing=false,last:House|Stamp|undefined
   // The stage takes every press to draw or to drag. What happens on the card stays there.
   for(const name of ['pointerdown','pointermove','pointerup','wheel','dblclick','contextmenu','keydown'])card.addEventListener(name,ev=>ev.stopPropagation())
   stage.append(card)
 
   function show(id:string,edit=false){
     const plan=ed.chart.city,hit=plan&&find(plan,id)
-    open=hit?id:'';editing=edit
+    open=hit?id:'';editing=edit&&!!hit;last=hit?.item
     ed.canvas.choose(hit?[id]:[])
     card.hidden=!hit
     if(!hit)return
@@ -54,8 +54,8 @@ export function installHouses(ed:Session){
         <label>Name<input data-f="name" maxlength="200" value="${e(item.name??'')}" placeholder="Nobody knows yet"></label>
         <label>For players<textarea data-f="info" rows="2">${e(item.info??'')}</textarea></label>
         <label>DM notes<textarea data-f="note" rows="3">${e(item.note??'')}</textarea></label>
-        <label>Inside map<select data-f="link"><option value="">None</option>${ed.children.map(m=>`<option value="${e(m.id)}" ${m.id===item.link?'selected':''}>${e(m.title)}</option>`).join('')}</select></label>
-        <label><input data-f="big" type="checkbox" ${item.big?'checked':''}>Landmark: name it from further away</label>
+        <label>Inside map<select data-f="link"><option value="">None</option>${[...ed.children,...linked&&!ed.children.includes(linked)?[linked]:[]].map(m=>`<option value="${e(m.id)}" ${m.id===item.link?'selected':''}>${e(m.title)}</option>`).join('')}</select></label>
+        <label><input data-f="big" type="checkbox" ${(hit.kind==='stamp'?item.big!==false:item.big)?'checked':''}>Landmark: name it from further away</label>
         <label><input data-f="dm" type="checkbox" ${item.dm?'checked':''}>Players do not get to know what this is</label>
         ${look?`<div class="town-colours" role="group" aria-label="Roof colour">${look.roofs.map((c,i)=>button('roof',' ',`data-value="${i}" style="background:${e(c)}" aria-label="Roof colour ${i+1}"`)).join('')}</div>`:''}
         <div class="actions">${button('done','Done')}${button('remove',hit.kind==='house'?'Remove house':'Remove landmark')}</div>`
@@ -68,12 +68,29 @@ export function installHouses(ed:Session){
       <div class="actions">${linked?button('enter','Enter · '+e(linked.title)):button('inside','Make an inside map')}
       ${record?button('record','Open · '+e(record.title)):''}${button('edit',item.name?'Change':'Name this house')}</div>`
   }
+  // Whatever leaves a field is kept at once, so no way out of the card can lose it.
   function keep(){
-    const patch:Record<string,unknown>={}
-    for(const f of card.querySelectorAll<HTMLInputElement>('[data-f]'))patch[f.dataset.f!]=f.type==='checkbox'?f.checked||undefined:f.value.trim()||undefined
-    const plan=ed.chart.city!,now=find(plan,open)!.item as unknown as Record<string,unknown>
+    const plan=ed.chart.city,now=plan&&editing?find(plan,open):undefined
+    if(!plan||!now)return
+    const patch:Record<string,unknown>={},before=now.item as unknown as Record<string,unknown>
+    for(const f of card.querySelectorAll<HTMLInputElement>('[data-f]')){
+      const name=f.dataset.f!
+      // A landmark is named from afar unless that is turned off, a house only when it is turned on.
+      patch[name]=f.type!=='checkbox'?f.value.trim()||undefined:name==='big'&&now.kind==='stamp'?f.checked?undefined:false:f.checked||undefined
+    }
+    if(now.kind==='stamp'&&before.big===true&&patch.big===undefined)patch.big=true
+    if(!Object.keys(patch).some(k=>patch[k]!==before[k]))return
     // A house with a story of its own stays when its street is built again.
-    if(Object.keys(patch).some(k=>patch[k]!==now[k]))change(ed,{city:withPlace(plan,open,{...patch,...'b' in now?{keep:true}:{}} as Partial<House&Stamp>)},'Change '+(patch.name??'a house'))
+    const city=withPlace(plan,open,{...patch,...now.kind==='house'?{keep:true}:{}} as Partial<House&Stamp>)
+    last=find(city,open)?.item
+    change(ed,{city},'Change '+(patch.name??'a house'))
+  }
+  card.onchange=ev=>{ev.stopPropagation();keep()}
+  /** After undo, redo or any other change of the map. */
+  function refresh(){
+    if(!open)return
+    const item=ed.chart.city&&find(ed.chart.city,open)?.item
+    if(item!==last)show(item?open:'',editing)
   }
   card.onclick=ev=>{
     const b=(ev.target as Element).closest<HTMLElement>('[data-town]'),plan=ed.chart.city
@@ -83,14 +100,18 @@ export function installHouses(ed:Session){
     if(!item)return show('')
     const run:Record<string,()=>void>={
       shut:()=>show(''),edit:()=>show(id,true),done(){keep();show(id)},
-      roof(){change(ed,{city:withPlace(plan,id,{c:Number(b.dataset.value),keep:true})},'Change a roof');keep();show(id,true)},
-      remove(){show('');change(ed,{city:withPlace(plan,id)},'Remove a house')},
+      roof(){keep();change(ed,{city:withPlace(ed.chart.city!,id,{c:Number(b.dataset.value),keep:true})},'Change a roof')},
+      remove(){change(ed,{city:withPlace(ed.chart.city!,id)},'Remove a house')},
       enter:()=>navigate(ed,item.link!),record(){const r=ed.atlas.records.find(r=>r.id===item.entityId);if(r)ed.host.show(r)},
       inside:()=>{void save(ed,'inside',id).catch(ed.fail)}
     }
     run[b.dataset.town!]?.()
   }
-  card.onkeydown=ev=>{if(ev.key==='Escape'){show('');stage.focus()}}
+  card.onkeydown=ev=>{
+    if(ev.key==='Escape'){keep();show('');stage.focus()}
+    // Save works from inside a field too. Undo there is that of the field.
+    if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();keep();void save(ed,'save').catch(ed.fail)}
+  }
   const at=(ev:PointerEvent|MouseEvent)=>ed.canvas.place(rawPoint(ed,ev.clientX,ev.clientY),.6)
   // A press that does not move, on nothing that is drawn by hand, is for the town below it.
   let press:[number,number]|undefined
@@ -107,5 +128,5 @@ export function installHouses(ed:Session){
     if(!ed.chart.city||ed.stroke.pan||ed.stroke.pointer!==-1||!['select','pan'].includes(ed.tool.value)||card.contains(ev.target as Element))return
     ed.stage.querySelector('svg')!.style.cursor=at(ev)?'pointer':ed.tool.value==='pan'?'grab':'crosshair'
   })
-  return {show}
+  return {show,refresh}
 }

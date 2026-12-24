@@ -56,6 +56,11 @@ try{
   await page.mouse.click(...await at(20,16))
   await sharp()
   if(shots)await page.screenshot({path:shots+'/towndesk.png'})
+  // Another tool takes over from the desk.
+  await tool('house')
+  await page.locator('#tool').evaluate(t=>{t.value='select';t.dispatchEvent(new Event('change',{bubbles:true}))})
+  // A world map has no room for streets. An empty one gets a sheet that fits.
+  await page.locator('[data-map=save]').first().click()
   assert.deepEqual(errors,[])
   console.log('town desk passed')
 }finally{await browser.close();await server.close()}

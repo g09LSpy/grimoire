@@ -1,7 +1,7 @@
 // Maps on a phone: look, zoom, follow links, read what is pinned and show the table. Nothing here changes a map.
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
-import {surface} from './canvas.ts'
+import {hitShape,surface} from './canvas.ts'
 import {describe} from './city/card.ts'
 import {houseBox,type Stamp} from './city/plan.ts'
 import {childMaps,lineage,openAtlas,type Atlas} from './editor/atlas.ts'
@@ -214,6 +214,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     ring.setAttribute('r',String(Math.max(20*pixel,.75*(ringed.size??1)*(ringed.detail??1))))
   }
   ed.overview=sizeRing
+  const fogged=(p:Point)=>{
+    const over=(kind:string)=>ed.floorView.shapes.some(s=>s.kind===kind&&hitShape(s,p))
+    return over('fog')&&!over('reveal')
+  }
   function select(s?:Shape,placed=false){
     ring?.remove()
     // A symbol gets a ring that a finger does not cover, an area its outline.
@@ -228,7 +232,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     ed.selected=new Set(s&&!point&&!placed?[s.id]:[])
     ed.canvas.highlight(ed.selected)
     info.hidden=!s
-    info.innerHTML=s?card(ed,s,byRecord,placed?!s.dm:shown.has(s.id)):''
+    info.innerHTML=s?card(ed,s,byRecord,placed?!s.dm&&!fogged(s.points[0]):shown.has(s.id)):''
   }
   change({})
   const house=(point:Point):Shape|undefined=>{

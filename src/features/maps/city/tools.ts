@@ -70,6 +70,11 @@ export function withStreet(plan:Plan,road:Road,style:string,feet:number,seed:str
   return {...clean,houses:[...houses,...made.map(h=>({...h,id:used.has(h.id)?uuid():h.id}))]}
 }
 
+/** A sheet on which a town of this size fills the view, for a map that is still empty. */
+const sheet={village:{cols:44,rows:28,scale:45},town:{cols:56,rows:36,scale:60},city:{cols:76,rows:50,scale:75}}
+/** Streets need feet. On a map in miles a town is a dot. */
+const fits=(feet:number)=>feet>=8&&feet<=300
+
 export function installTownDesk(ed:Session){
   const {stage}=ed,panel=document.createElement('details')
   panel.id='townDesk';panel.open=!!ed.chart.city||['City','Town/Village','District'].includes(ed.chart.level)&&!ed.chart.shapes.length
@@ -81,8 +86,10 @@ export function installTownDesk(ed:Session){
     if(had===has)return
     had=has;panel.innerHTML='<summary>Drawn town</summary>'+(has?desk():start());choose('')
   }
+  // Whatever other tool is chosen takes the map over from this desk.
+  let pen='',space=false
   function choose(next:Tool){
-    tool=next
+    tool=next;pen=ed.tool.value
     panel.querySelectorAll<HTMLElement>('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)))
     panel.querySelectorAll<HTMLElement>('[data-for]').forEach(l=>l.hidden=!l.dataset.for!.split(' ').includes(tool))
     const hint=panel.querySelector('[data-hint]')
@@ -131,14 +138,22 @@ export function installTownDesk(ed:Session){
     if(!b)return
     ev.stopPropagation()
     if(b.dataset.tool!==undefined)return choose(b.dataset.tool as Tool)
-    if(b.dataset.town==='empty')put(emptyPlan(),'Start a drawn town')
-    if(b.dataset.town==='found')put(found({seed:field('seed').value||'1',size:field('size').value as Wish['size'],river:field('river').checked,wall:field('wall').checked},ed.chart.cols,ed.chart.rows,feet()),'Found a town')
+    if(b.dataset.town!=='empty'&&b.dataset.town!=='found')return
+    const size=field('size').value as Wish['size'],blank=!ed.chart.shapes.length&&!ed.children.length
+    if(!blank&&!fits(feet()))return ed.message('A drawn town needs a map of 8 to 300 feet to a cell. Make a new map for it, or change the scale under Map.')
+    // An empty map gets a size that suits the town. One with marks keeps its own.
+    const page=blank&&(b.dataset.town==='found'||!fits(feet()))?{...sheet[size],unit:'ft',grid:false}:{},next={...ed.chart,...page}
+    const city=b.dataset.town==='empty'?emptyPlan():found({seed:field('seed').value||'1',size,river:field('river').checked,wall:field('wall').checked},next.cols,next.rows,feetPerCell(next))
+    change(ed,{...page,city},b.dataset.town==='empty'?'Start a drawn town':'Found a town')
     draw()
   }
   panel.onchange=panel.oninput=ev=>ev.stopPropagation()
   // While a town tool is in hand, a press on the map is for this desk. The wheel, the middle button and Alt still move the map.
   stage.addEventListener('pointerdown',ev=>{
-    if(!tool||!ed.chart.city||ev.button||ev.altKey||!(ev.target as Element).closest('svg'))return
+    if(tool&&pen!==ed.tool.value)choose('')
+    // A second finger is for the map, and ends what the first one drew.
+    if(pressed!==-1){ghost?.remove();pressed=-1;line=[];return}
+    if(!tool||!ed.chart.city||ev.button||ev.altKey||space||!(ev.target as Element).closest('svg'))return
     ev.stopImmediatePropagation();ev.preventDefault()
     pressed=ev.pointerId;stage.setPointerCapture(pressed);line=[rawPoint(ed,ev.clientX,ev.clientY)]
     ghost=document.createElementNS('http://www.w3.org/2000/svg','polyline')
@@ -160,6 +175,8 @@ export function installTownDesk(ed:Session){
     line=[]
   }
   stage.addEventListener('pointerup',stop,true);stage.addEventListener('pointercancel',stop,true)
+  stage.addEventListener('keydown',ev=>{if(ev.code==='Space')space=true},true)
+  stage.addEventListener('keyup',ev=>{if(ev.code==='Space')space=false},true);stage.addEventListener('blur',()=>{space=false})
   ed.root.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&tool){choose('');ev.stopImmediatePropagation()}},true)
   draw()
   return {draw}

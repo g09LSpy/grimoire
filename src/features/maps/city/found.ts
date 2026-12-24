@@ -29,6 +29,7 @@ function at(p:Point[],t:number):Point{
 }
 /** A new town in the middle of a map of this size, in cells. */
 export function found({seed,size,river,wall}:Wish,cols:number,rows:number,feet:number):Plan{
+  if(!(feet>=8&&feet<=600))throw Error('A drawn town needs a map of 8 to 300 feet to a cell.')
   const ft=1/feet,r=dice(seed+size),plan=emptyPlan(),c:Point=[cols*(.46+r()*.08),rows*(.46+r()*.08)],far=Math.hypot(cols,rows)
   const R=Math.min(reach[size]*ft,Math.min(cols,rows)*.46),turn=r()*360,ring=(k:number,wild=.1,n=16):Point[]=>Array.from({length:n},(_,i)=>{
     const a=i/n*Math.PI*2,q=R*k*(1+Math.sin(a*2+turn)*wild*.7+(r()-.5)*wild);return [c[0]+Math.cos(a)*q*1.08,c[1]+Math.sin(a)*q] as Point})
@@ -116,7 +117,7 @@ export function found({seed,size,river,wall}:Wish,cols:number,rows:number,feet:n
     const a=i*.7+turn,q=R*(1.5+r()*1.1),m:Point=[c[0]+Math.cos(a)*q*1.3,c[1]+Math.sin(a)*q],s=R*(.25+r()*.4),blob=Array.from({length:9},(_,k)=>[m[0]+Math.cos(k*.698)*s*(.7+r()*.6),m[1]+Math.sin(k*.698)*s*(.7+r()*.6)] as Point)
     if(m[0]>-s&&m[1]>-s&&m[0]<cols+s&&m[1]<rows+s)scatterTrees(plan,blob.map(([x,y])=>[Math.max(.2,Math.min(cols-.2,x)),Math.max(.2,Math.min(rows-.2,y))] as Point),Math.min(260,Math.round(s*s*feet*feet/900)),[0,1,1,2],land,feet,r,[20,40],.9)
   }
-  scatterTrees(plan,all,Math.round(cols*rows*feet*feet/90000),[0,0,1,5],land,feet,r,[18,34],.4)
+  scatterTrees(plan,all,Math.min(4000,Math.round(cols*rows*feet*feet/90000)),[0,0,1,5],land,feet,r,[18,34],.4)
   return plan
 }
 
@@ -125,6 +126,7 @@ const strips=['#b8a259','#a99a4e','#9aa150','#c2ad68','#8f9a4c','#a88f55','#b59a
 export function farmland(plan:Plan,zone:Point[],blocks:number,land:ReturnType<typeof ground>,feet:number,r:()=>number,turn?:number,id='farm'){
   const ft=1/feet,[l,t,q,b]=boxOf(zone)
   let made=0
+  blocks=Math.min(400,blocks)
   for(let tries=blocks*24;tries>0&&made<blocks;tries--){
     const m:Point=[l+(q-l)*r(),t+(b-t)*r()],n=3+Math.floor(r()*6),wide=(34+r()*26)*ft,long=(170+r()*190)*ft,a=(turn??Math.floor(r()*6)*30)+(r()-.5)*16,s=a*Math.PI/180
     const whole=corners([m[0],m[1],n*wide,long,a,0,0])
