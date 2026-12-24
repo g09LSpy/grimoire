@@ -26,9 +26,9 @@ try{
   const sharp=()=>page.locator('canvas.city-ground[data-ready=true]').waitFor({state:'attached'})
   await sharp()
   const stage=await page.locator('.atlas-stage').boundingBox(),x=stage.x+stage.width/2,y=stage.y+stage.height/2
-  // The part of the canvas that shows nothing.
+  // The part of the canvas that shows nothing. The view can be larger than the map, so only the middle counts.
   const blankPart=()=>page.locator('canvas.city-ground').evaluate(c=>{
-    const {data}=c.getContext('2d').getImageData(0,0,c.width,c.height);let n=0
+    const {data}=c.getContext('2d').getImageData(c.width*.2|0,c.height*.3|0,c.width*.6|0,c.height*.4|0);let n=0
     for(let i=3;i<data.length;i+=404)if(data[i]<250)n++
     return n/(data.length/404)
   })

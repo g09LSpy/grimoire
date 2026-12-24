@@ -98,6 +98,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   root.innerHTML=template(atlas)
   setupParameters(root)
   const ed=state.createSession(root,atlas,host),{stage}=ed
+  // A town takes all the room there is, also when the map has another shape.
+  ed.fill=!!ed.chart.city
   ed.recovery=drafts((ed.campaignId??'local')+'/'+(maps.length?row.id:'first'),
     ()=>ed.message('Draft storage unavailable. Use Save map.'))
   connectCanvas(ed)
@@ -123,7 +125,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   connectStudio(ed)
   // Undo can take the first town away, or bring it back, and changes the house that is open.
   const houses=installHouses(ed),follow=ed.refreshStack
-  ed.refreshStack=()=>{follow();town.draw();houses.refresh()}
+  ed.refreshStack=()=>{ed.fill=!!ed.chart.city;follow();town.draw();houses.refresh()}
   // A drawn town is there to walk through. Drawing is one key away.
   if(ed.chart.city)usePen(ed,'pan')
   offerDraft(ed)
