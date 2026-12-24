@@ -62,8 +62,8 @@ try{
   assert.ok(stage.height>560&&stage.y<180,'the map gets the room: '+JSON.stringify(stage))
   assert.ok((await p.locator('.studio-footer').boundingBox()).y+20<now.y)
   assert.equal(await p.locator('h1').count(),1)
-  // Every tip leaves a mark, shown in its own shape while it is drawn.
-  const tips=await p.locator('.brush-shelf button').evaluateAll(l=>l.map(b=>b.dataset.tip))
+  // Every tip leaves a mark (coast.browser.mjs has the one for coasts), shown in its own shape while it is drawn.
+  const tips=await p.locator('.brush-shelf button').evaluateAll(l=>l.map(b=>b.dataset.tip).filter(t=>t!=='shore'))
   assert.ok(tips.length>=12)
   await p.locator('.studio-swatches [data-texture=art-grass]').click()
   for(const [i,tip] of tips.entries()){

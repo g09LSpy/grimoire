@@ -1,6 +1,6 @@
 # State of Grimoire, Maps phase
 
-What works, how it was checked, and what is still open. This describes version 0.16.0.
+What works, how it was checked, and what is still open. This describes version 0.17.0.
 
 "Tested" means automatic tests with Node 22 and headless Chromium on Linux, with invented data. **Nobody has run this phase on Windows, in WebView2, on an Android device, in Firefox or Safari, with a screen reader, or on Node 24, except where CI builds the packages.**
 

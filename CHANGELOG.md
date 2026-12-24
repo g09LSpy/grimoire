@@ -1,5 +1,16 @@
 # Grimoire
 
+## 0.17.0 · The living coast
+
+Before you update, export a full pack in Vault. Every map you have opens as it is. 0.16.0 and older open maps from this version too, and show land from the new brush with a plain round edge.
+
+- **Coast brush.** **Land +** adds land and **Land −** removes it, both with a slider for size and one for roughness. A stroke gets bays and points of its own. Strokes that touch become one land with one coastline, and the coast stays sharp however far you zoom in.
+- **Light and ripples** around every painted coast, on a textured sea, with shade along the inside of the land.
+- **Painted coast on all land**, a switch for each map under **Overview**. It gives the same look to land that you imported, generated or drew before. It changes nothing in the marks: turn it off and the map looks as before.
+- **Two new grounds**: Old heath and Open sea.
+- Land and paint each remember their own brush, ground and size when you change between them. The brushes that Land + and Land − had before are all still there.
+- A map that shows a painted coast uses the open sea as background. A paper colour of your own only tints it, and **Shaded sea** has no effect there.
+
 ## 0.16.0 · The mapmaker's desk
 
 Before you update, export a full pack in Vault. Every map you have opens as it is. 0.15.0 and older open maps from this version too, and show the older drawings in place of the painted stamps, grounds and brush tips. They show no stamp for a picture of your own.
