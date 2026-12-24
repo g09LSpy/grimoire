@@ -41,6 +41,7 @@ function device(side,records=[],assets=[]){
   return d
 }
 async function sync(laptop,phone,breakAt){
+  for(const d of [laptop,phone])d.memory.answers=d.memory.answers.map(a=>({own:mark(d.vault.records.find(r=>r.id===a.id)),...a}))
   const p=pipe(breakAt)
   const results=await Promise.allSettled([exchange(p.ends[0],laptop),exchange(p.ends[1],phone)].map(x=>x.catch(err=>{p.stop();throw err})))
   assert.equal(laptop.held||phone.held,false,'nobody is left waiting')
@@ -143,6 +144,68 @@ test('deletions go both ways, and one that meets a change is a question',async()
   assert.equal(p.get('C').body,'y');same(l,p)
 })
 
+test('an answer does not count after a restore, or in an app that lost everything',async()=>{
+  for(const how of ['restore','empty']){
+    const [l,p]=await pair(entry('NPCs','Elena','old'),entry('Notes','B')),first=l.get('Elena')
+    l.set('Elena',{body:'laptop'});p.set('Elena',{body:'phone'});await must(l,p)
+    const [q]=l.memory.questions,row=resolve({base:q.base,local:q.laptop[0],incoming:q.phone[0],keys:[]},()=>'incoming')
+    l.memory.answers=[{id:row.id,seen:mark(q.phone[0]),own:mark(row)}]
+    if(how==='restore')l.vault={...l.vault,records:[{...first,body:'older still'},l.get('B')]}
+    else l.vault={records:[],assets:[],version:0}
+    assert.equal((await must(l,p)).questions,how==='restore'?1:0)
+    assert.equal(p.get('Elena').body,'phone')
+  }
+})
+
+test('the version that was not chosen stays, however old it is',async()=>{
+  const [l,p]=await pair(entry('NPCs','Elena','old'))
+  p.vault={...p.vault,records:p.vault.records.map(r=>({...revise(r,{body:'phone'}),updatedAt:'2026-01-01T00:00:00.000Z'}))}
+  for(let i=0;i<14;i++)l.set('Elena',{body:'laptop '+i})
+  await must(l,p)
+  const [q]=l.memory.questions,row=resolve({base:q.base,local:q.laptop[0],incoming:q.phone[0],keys:[]},()=>'local')
+  assert.equal(row.history.length,12)
+  assert.ok(row.history.some(h=>h.body==='phone'))
+})
+
+test('what the laptop deleted after a sync that the phone never finished stays deleted',async()=>{
+  const [l,p]=await pair(entry('Notes','A'))
+  p.add(entry('Notes','New'));p.failSave=true
+  await sync(l,p)
+  assert.ok(l.get('New'))
+  l.drop('New')
+  assert.equal((await must(l,p)).questions,0)
+  assert.equal(p.get('New'),undefined);same(l,p)
+})
+
+test('different campaigns are only put together when the DM pairs them',async()=>{
+  const l=device('laptop',[entry('Notes','A')]),p=device('phone',[entry('Notes','B')])
+  assert.match(String((await sync(l,p)).results[1].reason),/different campaigns/)
+  l.join=true
+  await must(l,p);same(l,p);assert.equal(l.vault.records.length,2)
+})
+
+test('entries that differ only in their number are no question',async()=>{
+  const row=entry('Notes','A','same'),l=device('laptop',[row]),p=device('phone',[{...row,revision:3,updatedAt:'2026-02-02T00:00:00.000Z',tags:['x']}])
+  assert.equal((await must(l,p)).questions,0)
+  same(l,p);assert.deepEqual(l.get('A').tags,['x'])
+})
+
+test('a laptop that falls silent does not keep the phone waiting',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const [l,p]=await pair(entry('Notes','A')),q=pipe()
+  l.set('A',{body:'x'});l.save=()=>new Promise(()=>{})
+  const beat=globalThis.setInterval;globalThis.setInterval=()=>0
+  exchange(q.ends[0],l).catch(()=>{})
+  const there=exchange(q.ends[1],p)
+  there.catch(()=>{})
+  while(!p.held)await new Promise(done=>setImmediate(done))
+  for(let i=0;i<20;i++)await new Promise(done=>setImmediate(done))
+  t.mock.timers.tick(16000)
+  await assert.rejects(there,/stopped answering/)
+  globalThis.setInterval=beat
+  assert.equal(p.held,false)
+})
+
 const map=(title,parent)=>({...entry('Atlas',title,'',{chart:{shapes:[],...(parent?{parent}:{})}})})
 test('a deleted set of maps with a change in it waits as one',async()=>{
   const world=map('World'),land=map('Land',world.id),town=map('Town',land.id),other=map('Other')
@@ -156,6 +219,22 @@ test('a deleted set of maps with a change in it waits as one',async()=>{
   p.memory.answers=q.ids.map(id=>({id,seen:'none'}))
   assert.equal((await must(l,p)).questions,0)
   same(l,p);assert.equal(l.vault.records.length,4)
+})
+
+test('a new map under a deleted one waits, and maps never end up inside each other',async()=>{
+  const world=map('World'),[l,p]=await pair(world,map('Other'))
+  p.drop('World');l.add(map('Town',world.id))
+  assert.equal((await must(l,p)).questions,1)
+  assert.deepEqual(p.vault.records.map(r=>r.title),['Other'])
+  const [q]=l.memory.questions
+  l.memory.answers=q.ids.map(id=>({id,seen:'none'}))
+  await must(l,p);same(l,p);assert.equal(p.vault.records.length,3)
+
+  const under=(d,title,parent)=>d.set(title,{fields:{chart:{shapes:[],parent}}})
+  under(l,'Other',world.id);under(p,'World',p.get('Other').id)
+  await must(l,p);same(l,p)
+  assert.equal(l.get('Other').fields.chart.parent,world.id)
+  assert.equal(l.get('World').fields.chart.parent,undefined)
 })
 
 test('many entries that vanish at once are never deleted without asking',async()=>{

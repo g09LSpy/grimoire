@@ -56,10 +56,12 @@ function versionFor(next:VaultRecord,{history:_,...row}:VaultRecord) {
   return {...row,fields}
 }
 function finish(merged:VaultRecord,local:VaultRecord,incoming:VaultRecord,now:string) {
-  const [one,two] = [local,incoming].map(row=>versionFor(merged,row))
+  const both = [local,incoming].map(row=>versionFor(merged,row)), texts = both.map(row=>JSON.stringify(row))
+  // These two are always kept, however old: one of them may hold the only copy of what lost.
+  const older = (merged.history ?? []).filter(row=>!texts.includes(JSON.stringify(row))).slice(0,12-both.length)
   return {
     ...merged,revision:Math.max(local.revision,incoming.revision)+1,updatedAt:now,
-    history:join('history',[],merged.history,[one,two])
+    history:join('history',[],older,both)
   } as VaultRecord
 }
 
@@ -80,13 +82,13 @@ export function mergeEdits(records:VaultRecord[],edits:Edit[],now=new Date().toI
       byId.set(incoming.id,incoming)
       continue
     }
-    if (!local || !base) {
+    if (!local) {
       conflicts.push({local,base,incoming,keys:['id']})
       continue
     }
     const keys:string[] = []
-    const merged = reconcile(base,local,incoming,keys) as VaultRecord
-    if (keys.length) conflicts.push({local,base,incoming,keys})
+    const merged = reconcile(base ?? {},local,incoming,keys) as VaultRecord
+    if (keys.length) conflicts.push({local,base,incoming,keys:base ? keys : ['id']})
     else if (!same(merged,local)) byId.set(merged.id,finish(merged,local,incoming,now))
   }
   for (const base of removed) {

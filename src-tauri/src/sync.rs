@@ -106,6 +106,8 @@ pub async fn sync_meet(
 ) -> Reply<bool> {
     work(move || {
         let link = app.state::<Link>();
+        // One meeting at a time. The pair is read under this lock, so that a meeting cannot bring back one that was broken up.
+        let mut door = link.door.lock().map_err(|e| e.to_string())?;
         let mut pair = load(&app)?;
         let how = match (code, &pair.peer) {
             (Some(code), _) => How::Code(code),
@@ -113,7 +115,6 @@ pub async fn sync_meet(
             _ => return Err("Not paired".into()),
         };
         let time = Duration::from_millis(milliseconds.min(10_000));
-        let mut door = link.door.lock().map_err(|e| e.to_string())?;
         let found = if cfg!(target_os = "android") {
             if door.is_none() {
                 *door = Some(Door::open(PORT)?);
@@ -198,6 +199,8 @@ pub async fn sync_close(app: AppHandle, door: bool) -> Reply<()> {
 #[tauri::command]
 pub async fn sync_forget(app: AppHandle) -> Reply<()> {
     work(move || {
+        let link = app.state::<Link>();
+        let _meeting = link.door.lock().map_err(|e| e.to_string())?;
         save(
             &app,
             &Pair {

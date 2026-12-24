@@ -1,5 +1,6 @@
 import * as db from './vault.ts'
 import type {SaveOptions,Vault} from './vault.ts'
+import {copyMemory} from './memory.ts'
 import {NewerFormatError} from './format.ts'
 import {version as release} from '../core/version.ts'
 import {exportPack,importPack,maxPack,packSize} from '../packs/pack.ts'
@@ -112,6 +113,8 @@ export async function action(op:string,v:Vault,notify:(s:string)=>void){
     const data=await encode(v)
     if(!folder&&(await db.readVault()).version!==v.version)throw Error('Default storage changed. Reload before copying.')
     await call('migrate',{data,version:v.version})
+    // Without it sync would see two vaults that never met, and bring back what was deleted since.
+    await copyMemory(place(),info.path).catch(err=>console.warn('Sync starts anew',err))
   }
   notify('Opening verified vault…')
   location.reload()

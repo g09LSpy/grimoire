@@ -13,7 +13,7 @@
 
 The phone listens on port 47621 while the app is in view. The laptop looks for it, so Windows never has to let anything in, also not on a public network. The laptop tries the last address, calls on every local network, and tries every address beside its own when you press **Sync now** or pair. Only private addresses are answered.
 
-Pairing uses SPAKE2 with the code, so who listens in has nothing to guess with, and each guess takes a new connection. The laptop makes a new code after five wrong ones. The key goes into a Noise handshake (XXpsk3) in which both learn each other's lasting key. After that every session is Noise XX, and both refuse any other device. The keys are in `pair.txt` in the data folder of the app and never reach the page.
+Pairing uses SPAKE2 with the code, so who listens in has nothing to guess with, and each guess takes a new connection. The laptop makes a new code after five wrong ones. The key goes into a Noise handshake (XXpsk3) in which both learn each other's lasting key. After that every session is Noise XX, and both refuse any other device. Strangers get five seconds and small packets, each beside the others, so they do not hold up the phone. The keys are in `pair.txt` in the data folder of the app and never reach the page.
 
 ## Comparing
 
@@ -21,7 +21,9 @@ Both keep all entries as they were after their last sync, under the ID of that s
 
 - An entry that is missing counts as deleted only if it was there at the last sync.
 - Devices without a common sync look for a common version in the history of each entry, for example after a pack.
-- What needs a decision stays out of the new point, so it is compared with the old one again until it is answered. An answer names the version it was given for. If that changes first, the DM is asked again.
+- What needs a decision stays out of the new point, so it is compared with the old one again until it is answered. An answer names both versions that it was given for. If either changes first, the DM is asked again.
+- When the phone never confirmed a sync, the laptop still knows what it saw then, so what it deleted since does not come back.
+- Two devices without a single entry in common only sync right after pairing.
 - Pictures are only added. Their content never changes under the same ID.
 
 ## Saving

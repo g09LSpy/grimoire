@@ -34,6 +34,9 @@ export const readMemory = (place:string) =>
   run(['memory'],'readonly',async tx=>await request<Memory|undefined>(tx.objectStore('memory').get(place)) ?? nothing())
 export const writeMemory = (place:string,memory:Memory) => run(['memory'],'readwrite',async tx=>{ tx.objectStore('memory').put(memory,place) })
 
+/** The vault moved to another place, so what is known of its syncs moves along. */
+export const copyMemory = async (from:string,to:string) => writeMemory(to,await readMemory(from))
+
 const listAll = (tx:IDBTransaction) => request<Backup[]>(tx.objectStore('backups').getAll())
 
 /** A full copy of the vault. The last five of each vault are kept. */

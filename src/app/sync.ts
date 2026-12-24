@@ -47,7 +47,7 @@ export function syncPanel(){
     <div class="actions">${btn('sync-pair','Pair with your '+other,'','primary')}</div>`
   return panel('Sync with your '+other,body,'vault')
 }
-const redrawVault=async()=>{if(state.current==='Vault'&&!dialog().open&&!unsaved()&&!state.busy)await hooks.render()}
+const redrawVault=async()=>{if(state.current==='Vault'&&!dialog().open&&!unsaved()&&!state.busy&&!typing())await hooks.render()}
 
 // Saving would take the page from under the DM's hands, so a sync waits until nothing is open.
 const typing=()=>{
@@ -86,15 +86,18 @@ const device=(pairing:boolean):Device=>({
     // If this fails, the next sync starts from the point before. The vault is safe either way.
     await writeMemory(storage.place(),next)
     memory=next
+    // Drawn before anybody can use the page again, so that nothing typed in between is lost.
+    if(vault)await hooks.render()
   },
-  progress:tell
+  progress:tell,
+  // Pairing says that the two belong together.
+  join:pairing
 })
 
 /** One sync over the connection that is open. */
 async function talk(pairing=false){
   working=true
   tell('Syncing…')
-  const before=state.full
   try{
     await sheets.settle()
     for(let attempt=1;;attempt++){
@@ -117,10 +120,8 @@ async function talk(pairing=false){
     working=false
     await call('close',{door:false}).catch(()=>{})
   }
-  if(state.full!==before){
-    if(pairing)closeDialog()
-    await hooks.render()
-  }else await redrawVault()
+  if(pairing)closeDialog()
+  await redrawVault()
 }
 
 const words=(err:unknown)=>err instanceof Error?err.message:String(err)
@@ -161,6 +162,7 @@ export function syncNow(){
 
 /** The laptop shows a code and looks for a phone that waits with the same one. */
 export async function pairDevices(){
+  if(working)return notify('Syncing. Try again in a moment.')
   loop++
   const phone=side==='phone'
   modal('Pair with your '+other,phone?
@@ -220,6 +222,7 @@ export async function pairDevices(){
 }
 
 export function forgetDevice(){
+  if(working)return notify('Syncing. Try again in a moment.')
   modal('Unpair the '+other+'?','<p>Both devices keep everything they have. They do not sync again until you pair them with a new code. Do this on the laptop when you lose the phone.</p>',async()=>{
     loop++
     await call('forget')
@@ -285,9 +288,9 @@ async function answer(q:Question,choice:(key:string)=>string){
     next.version=await storage.write(next,state.full)
     selectVault(next,state.active)
   }
-  const seen=new Map(theirs.map(r=>[r.id,r]))
+  const seen=new Map(theirs.map(r=>[r.id,r])),stay=new Map(state.full.records.map(r=>[r.id,r]))
   const next:Memory={...memory,questions:memory.questions.filter(x=>x.id!==q.id),
-    answers:[...memory.answers.filter(a=>!q.ids.includes(a.id)),...q.ids.map(id=>({id,seen:mark(seen.get(id))}))]}
+    answers:[...memory.answers.filter(a=>!q.ids.includes(a.id)),...q.ids.map(id=>({id,seen:mark(seen.get(id)),own:mark(stay.get(id))}))]}
   await writeMemory(storage.place(),next)
   memory=next
   wanted=true
@@ -317,7 +320,8 @@ export async function startSync(){
   document.addEventListener('visibilitychange',()=>{
     if(side!=='phone')return
     if(document.hidden){if(!working)void call('close',{door:true}).catch(()=>{})}
-    else{wanted=true;if(paired)void follow()}
+    // During a sync the loop is still there, and goes on after it.
+    else{wanted=true;if(paired&&!working)void follow()}
   })
   await redrawVault()
   if(paired)void follow()
