@@ -1,9 +1,9 @@
 import {framed} from '../packs.ts'
-import {entry} from '../../../core/journal.ts'
-import {pack,packSet,unpackMaps} from '../bundle.ts'
+import {pack,packSet} from '../bundle.ts'
 import {download} from '../export.ts'
 import {floorScene} from '../floors.ts'
-import {adopt,setOf} from '../hierarchy.ts'
+import {setOf} from '../hierarchy.ts'
+import {openMaps} from '../open-maps.ts'
 import {publicShapes} from '../render.ts'
 import {heightImage} from '../workshop.ts'
 import {saveFile} from '../../../ui/save-file.ts'
@@ -37,15 +37,10 @@ export function importBundle(ed:Session,file:File){
   const {host,root}=ed,{records}=ed.atlas
   if(ed.dirty)return ed.message('Save or discard this map before importing.')
   ed.saving=true;root.inert=true
-  unpackMaps(file,async raw=>{
+  openMaps(file,ed.campaignId,async raw=>{
     if(confirm('Also import bundled stamps into your personal library? Matching artwork will use the bundled tags.'))
       await ed.library.importPack(raw)
-  }).then(maps=>{
-    const [{title,chart}]=maps
-    const rows=title?adopt(maps,ed.campaignId):
-      [entry('Atlas',file.name.replace(/\.[^.]+$/,'')||'Imported map','',{chart:{...chart,campaignId:ed.campaignId}})]
-    return host.save(records.concat(rows),rows[0].id)
-  }).catch(ed.fail).finally(()=>{ed.saving=false;root.inert=false})
+  }).then(rows=>host.save(records.concat(rows),rows[0].id)).catch(ed.fail).finally(()=>{ed.saving=false;root.inert=false})
 }
 
 export function importHeights(ed:Session,file:File){

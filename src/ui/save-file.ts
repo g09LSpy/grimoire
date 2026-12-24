@@ -1,5 +1,7 @@
 // Every file the DM takes out of the app goes through here.
 const app=()=>(window as any).__TAURI_INTERNALS__
+/** On Android maps are for looking only. */
+export const viewsMaps=()=>/Android/.test(navigator.userAgent)
 export const isAndroid=()=>!!app()&&/Android/.test(navigator.userAgent)
 const step=1<<20
 

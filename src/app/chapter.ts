@@ -1,6 +1,7 @@
 // The plain paged list shown under a chapter's own editor.
 import * as tools from '../features/campaign/editor.ts'
 import {add,btn,list,panel} from './markup.ts'
+import {viewsMaps} from '../ui/save-file.ts'
 import {state,fresh} from './state.ts'
 import {tabs} from './tabs.ts'
 
@@ -18,8 +19,10 @@ export function chapter(){
   const filter=used.length?`<div class="actions" role="group" aria-label="Status">${choice('All statuses','')}`+
     `${used.map(s=>choice(s,s)).join('')}</div>`:''
   const start=state.page*size
-  const adds=kinds.map(k=>add(k,k==='Atlas'?'Map':k)).join('')
-  const classic=workbench?btn('classic','Original workbench'):''
+  // Maps are made and drawn on the laptop.
+  const viewer=state.current==='Maps'&&viewsMaps()
+  const adds=kinds.filter(k=>!viewer||k!=='Atlas').map(k=>add(k,k==='Atlas'?'Map':k)).join('')
+  const classic=workbench&&!viewer?btn('classic','Original workbench'):''
   const paging=`${state.page?btn('back','Previous'):''}${rows.length>start+size?btn('next','Next 40'):''}`
   return panel(state.current+' · '+rows.length,`<div class="actions space">${adds}${classic}</div>${filter}
     ${list(rows.slice(start,start+size),'Add the first entry or import your notes from the vault.')}

@@ -12,8 +12,16 @@ import {chosen,isLocked,isolated,nodeMode,onFloor,step,unavailable,type Box,type
 export const cameras=new Map<string,[number,number,number]>()
 const overlay=(ed:Session)=>ed.stage.querySelector('svg')!
 
-function view({cx,cy,zoom,chart:{cols,rows}}:Session):Box{
-  return [cx-cols/(2*zoom),cy-rows/(2*zoom),cx+cols/(2*zoom),cy+rows/(2*zoom)]
+// How much of the map is in view, in cells. The editor keeps the shape of the map. With `fill` the view has the shape of
+// its room, so that a wide map is not a thin band on a phone that is held upright.
+function span({chart:{cols,rows},fill,stage,zoom}:Session):Point{
+  const shape=fill&&stage.clientWidth/stage.clientHeight
+  if(!shape)return [cols/zoom,rows/zoom]
+  return cols/rows>shape?[cols/zoom,cols/shape/zoom]:[rows*shape/zoom,rows/zoom]
+}
+function view(ed:Session):Box{
+  const {cx,cy}=ed,[w,h]=span(ed)
+  return [cx-w/2,cy-h/2,cx+w/2,cy+h/2]
 }
 
 function reindex({culling,floorView}:Session){
@@ -32,7 +40,7 @@ const soloed=(ed:Session)=>ed.solo.checked?ed.active??'':'all'
 // Pick the marks to draw, with a margin so that a short pan needs no new pick.
 function cull(ed:Session,box:Box){
   const {chart,culling,hidden,stage,zoom}=ed
-  const w=chart.cols/zoom,h=chart.rows/zoom,last=culling.box
+  const [w,h]=span(ed),last=culling.box
   const pixels=Math.min(stage.clientWidth/w,stage.clientHeight/h)
   const key=[Math.floor(Math.log2(Math.max(.01,pixels))*4),chart.cols,chart.rows,chart.grid?step(ed):0,
     culling.thresholds.findIndex(z=>z>zoom),...hidden,'/',...ed.locked,'/',soloed(ed)].join('|')
@@ -60,10 +68,10 @@ function drawLegend(ed:Session,svg:SVGSVGElement,key:string){
 
 function frame(ed:Session){
   reindex(ed)
-  const {chart,el,zoom}=ed,box=view(ed),key=cull(ed,box),svg=overlay(ed)
-  svg.style.width='min(100cqw, '+(100*chart.cols/chart.rows)+'cqh)'
-  svg.setAttribute('viewBox',[box[0],box[1],chart.cols/zoom,chart.rows/zoom].join(' '))
-  svg.style.aspectRatio=chart.cols+'/'+chart.rows
+  const {chart,el,fill,zoom}=ed,box=view(ed),w=box[2]-box[0],h=box[3]-box[1],key=cull(ed,box),svg=overlay(ed)
+  svg.style.width=fill?'100%':'min(100cqw, '+(100*chart.cols/chart.rows)+'cqh)'
+  svg.setAttribute('viewBox',[box[0],box[1],w,h].join(' '))
+  svg.style.aspectRatio=fill?w+'/'+h:chart.cols+'/'+chart.rows
   svg.style.cursor=ed.tool.value==='pan'?'grab':'crosshair'
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
@@ -76,8 +84,8 @@ function frame(ed:Session){
 
 export function moveCamera(ed:Session,x:number,y:number,z:number,now=false){
   const {chart,culling}=ed,zoom=ed.zoom=Math.max(1,Math.min(65536,z))
-  const clamp=(n:number,size:number)=>Math.max(size/zoom/2,Math.min(size-size/zoom/2,n))
-  ed.cx=clamp(x,chart.cols);ed.cy=clamp(y,chart.rows)
+  const [w,h]=span(ed),clamp=(n:number,size:number,part:number)=>part>=size?size/2:Math.max(part/2,Math.min(size-part/2,n))
+  ed.cx=clamp(x,chart.cols,w);ed.cy=clamp(y,chart.rows,h)
   if(now){cancelAnimationFrame(culling.raf);culling.raf=0;frame(ed)}
   else if(!culling.raf)culling.raf=requestAnimationFrame(()=>{culling.raf=0;frame(ed)})
 }
@@ -85,8 +93,8 @@ export const panBy=(ed:Session,dx:number,dy:number)=>moveCamera(ed,ed.cx+dx,ed.c
 
 // Screen position to map position, without snapping.
 export function rawPoint(ed:Session,x:number,y:number):Point{
-  const {cx,cy,zoom,chart}=ed,b=overlay(ed).getBoundingClientRect()
-  return [cx+(x-b.left-b.width/2)*chart.cols/(zoom*b.width),cy+(y-b.top-b.height/2)*chart.rows/(zoom*b.height)]
+  const {cx,cy}=ed,[w,h]=span(ed),b=overlay(ed).getBoundingClientRect()
+  return [cx+(x-b.left-b.width/2)*w/b.width,cy+(y-b.top-b.height/2)*h/b.height]
 }
 // Keep the map under a pointer that moved between two screen positions.
 export function dragCamera(ed:Session,from:Point,to:Point){

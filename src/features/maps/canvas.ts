@@ -130,7 +130,9 @@ async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}
   }
 }
 
-export function surface(stage:HTMLElement){
+/** With `calm`, for a phone, nothing is drawn afresh while the map moves: the picture that is there follows the fingers, and
+ *  becomes sharp when they rest. Two pixels to a point are enough there, and half the work of three. */
+export function surface(stage:HTMLElement,calm=false){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
   canvas.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none'
   canvas.setAttribute('aria-hidden','true')
@@ -145,10 +147,12 @@ export function surface(stage:HTMLElement){
   let view:View|undefined,sharp:{scale:number,look:string,tiles:Tile[]}|undefined,whole:{look:string,image:HTMLCanvasElement}|undefined
   let running=0,zoomed=-Infinity,waiting:ReturnType<typeof setTimeout>|undefined
   let repaint=()=>{},resize=()=>{}
+  const moving=()=>calm&&!!whole&&whole.look===view?.look&&performance.now()-zoomed<120
   const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
   observer.observe(stage)
-  function find(p:Point,allow:(s:Shape)=>boolean){
-    const blocked=new Set<number>(),t=tolerance
+  // `reach` widens the search, in steps of the usual 3 pixels: a finger is less exact than a mouse.
+  function find(p:Point,allow:(s:Shape)=>boolean,reach=1){
+    const blocked=new Set<number>(),t=tolerance*reach
     const box:Box=[p[0]-t,p[1]-t,p[0]+t,p[1]+t]
     for(const {s,b,rank} of order(p)){
       if(!intersects(b,box))continue
@@ -167,7 +171,7 @@ export function surface(stage:HTMLElement){
     const [l,t,r,b]=box,w=r-l,h=b-t
     const css=Math.min(stage.clientWidth/w,stage.clientHeight/h)
     if(!(css>0))return
-    const px=Math.min(window.devicePixelRatio||1,4096/(w*css),4096/(h*css),Math.sqrt(6400000/(w*h))/css)
+    const px=Math.min(window.devicePixelRatio||1,calm?2:Infinity,4096/(w*css),4096/(h*css),Math.sqrt(6400000/(w*h))/css)
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
@@ -188,14 +192,16 @@ export function surface(stage:HTMLElement){
       canvas.dataset.count=String(items.length)
       canvas.dataset.kinds=[...new Set(items.map(({s})=>s.kind))].join(' ')
     }
-    if(view&&view.scale!==scale)zoomed=performance.now()
+    if(view&&(view.scale!==scale||calm&&String(view.box)!==String(box)))zoomed=performance.now()
     view={chart,box,background,step:chart.grid?step:0,shore,brushed,look,scale,width,height,px}
     tolerance=3/css
     canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
     advance()
   }
   /** The tiles of the view. Those with the same marks as before keep their pixels. */
-  function collect({chart,box:[l,t,r,b],step,look,scale,width,height}:View){
+  function collect({chart:{cols,rows},box,step,look,scale,width,height}:View){
+    // A view can be larger than the map. There is nothing to draw beside it.
+    const l=Math.max(0,box[0]),t=Math.max(0,box[1]),r=Math.min(cols,box[2]),b=Math.min(rows,box[3])
     const tiles:Tile[]=[],capacity=Math.max(16,Math.min(56,Math.ceil(width*height/(tile*tile))*3))
     for(let y=Math.floor(t*scale/tile);y<Math.ceil(b*scale/tile);y++){
       for(let x=Math.floor(l*scale/tile);x<Math.ceil(r*scale/tile);x++){
@@ -288,7 +294,7 @@ export function surface(stage:HTMLElement){
     // screen has been enlarged or reduced too far. The end of a drawing comes back here for what is wanted by then.
     const rest=zoomed+120-performance.now(),off=sharp?.look===look?Math.abs(Math.log2(scale/sharp.scale)):Infinity
     // Zooming out without a picture of the whole map uncovers bare paper, so that gets less time.
-    if(rest>0&&off<=(scale>=(sharp?.scale??0)||whole?.look===look?2:.5)){waiting=setTimeout(advance,rest);return}
+    if(rest>0&&(moving()||off<=(scale>=(sharp?.scale??0)||whole?.look===look?2:.5))){waiting=setTimeout(advance,rest);return}
     if(running>(off<Infinity&&off>0?0:1))return
     void work(missing,now)
   }
@@ -302,12 +308,15 @@ export function surface(stage:HTMLElement){
     try{
       const pictures=picturesReady(marks,from.shore?['sea','heath']:[])
       if(pictures)await pictures
+      const still=async()=>{while(moving()&&stage.isConnected)await new Promise(done=>setTimeout(done,60))}
+      if(calm)await still()
       if(tiles.some(useful)){
         rendered+=tiles.length
         canvas.dataset.rasters=String(rendered)
         const cut=await sheet(tiles,marks,from)
         let since=performance.now()
         for(const t of tiles){
+          if(calm)await still()
           if(!useful(t))continue
           t.image=cut(t)
           // Leave room for the frames of a pan or zoom between two tiles.
@@ -327,7 +336,7 @@ export function surface(stage:HTMLElement){
     for(const t of tiles)t.busy=false
     if(!failed&&canvas.dataset.ready==='false')advance()
   }
-  return {draw,pick:(p:Point,allow:(s:Shape)=>boolean)=>find(p,allow)?.id??'',
+  return {draw,pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
     highlight(ids:Set<string>){
       if(selected.size===ids.size&&[...ids].every(id=>selected.has(id)))return
       selected=new Set(ids);repaint()

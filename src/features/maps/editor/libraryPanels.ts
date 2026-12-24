@@ -1,4 +1,4 @@
-import {android,button,options} from './markup.ts'
+import {button,options} from './markup.ts'
 
 const layerHelp='Top layer first. Brush erasers affect this layer at the same detail level. Turn off adaptive scaling to keep a'+
   ' single detail level.'
@@ -44,7 +44,7 @@ const layerPanel=()=>`<details id="sheets"><summary>Map layers</summary>
 const stampPanel=()=>`<details id="stamps"><summary>Stamp library</summary>
     <div id="stampShelf"></div>
     <div id="stampPresets" hidden></div>
-    <label>Place<select id="placement">${options(['Single','Trail','Line','Brush','Area'],android()?'Single':'Trail')}</select></label>
+    <label>Place<select id="placement">${options(['Single','Trail','Line','Brush','Area'],'Trail')}</select></label>
     <div class="atlas-pair">
     <label title="Distance between centres in stamp widths">Spacing<input
       id="spacing" type="number" value=".8" min=".1" max="20" step=".05"></label>

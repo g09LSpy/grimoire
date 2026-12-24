@@ -38,7 +38,6 @@ function installPointerExtras(desk:Desk){
 // Mouse work on top of the plain editor gestures. Most listeners capture, so
 // that they can claim an event before the editor sees it.
 export function installInteractions(c:Context){
-  if(/Android/i.test(navigator.userAgent))return {refresh(){}}
   const desk=createDesk(c),redraw=cursorPainter(desk)
   let raf=0
   desk.queue=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;redraw()})}

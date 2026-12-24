@@ -102,6 +102,20 @@ try{
   assert.equal(JSON.parse(before).find(r=>r.kind==='Atlas').history.length,12)
   console.log('ok   '+step)
 
+  step='look at a map and show it to the players'
+  await page.evaluate(()=>document.querySelector('nav [data-id=Maps]').click())
+  await page.locator('#atlas canvas[data-ready=true]').waitFor()
+  assert.equal(await page.locator('#tool').count(),0)
+  shot('2b-map')
+  await page.locator('#atlas [data-view=table]').click()
+  await page.locator('.map-table canvas[data-ready=true]').waitFor()
+  shot('2c-players')
+  adb('shell','input','keyevent','4')
+  await page.locator('.map-table').waitFor({state:'detached'})
+  assert.equal(await page.evaluate(()=>location.hash),'#/maps')
+  assert.equal(await stored(page),before)
+  console.log('ok   '+step)
+
   step='cancel a save'
   await act(page,'full')
   await until('the save dialog',()=>adb('shell','dumpsys','activity','activities').match(/ResumedActivity.*documentsui/i))
