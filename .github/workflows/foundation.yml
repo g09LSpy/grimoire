@@ -107,7 +107,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # The script that makes the Android key, with the signing tool that has to read it.
           New-Item -ItemType Directory -Path key | Out-Null
-          $said = powershell -NoProfile -ExecutionPolicy Bypass -File scripts/new-android-key.ps1 -Folder "$PWD\key" -NoClipboard
+          $said = powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android-signing.ps1 -Folder "$PWD\key" -NoClipboard
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $line = [IO.File]::ReadAllText("$PWD\key\Grimoire-Android-key.txt").Split(':')
           [IO.File]::WriteAllBytes("$PWD\key\test.p12", [Convert]::FromBase64String($line[1]))
