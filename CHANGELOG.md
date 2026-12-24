@@ -1,5 +1,16 @@
 # Grimoire
 
+## Unreleased · Maps, part 4: the town desk
+
+Nothing you have changes. The new tab **Town** is on the left in Maps.
+
+- **Found a town.** Choose village, town or city, with or without a river and a wall. You get streets, quarters that each build in their own way, squares, bridges, fields and woods. The same seed always gives the same town, and everything in it can be changed.
+- **Streets fill themselves.** Draw a street and choose a way of building: merchants, nobles, scholars, crafts, poor, farmers, old stone or the north. Houses follow the street, keep clear of each other and of water, and face the road.
+- **Build again** makes one street anew. Houses that you named or drew yourself stay.
+- **Single houses** by dragging along the ridge, with eight kinds of roof and any size, up to towers and domes.
+- **Ground, yards, fields, trees, walls with towers, cliffs and names** have their own tools. **Clear** takes away what you paint over.
+- Every step can be undone.
+
 ## Unreleased · Maps, part 3: houses open, layers stack
 
 Nothing you have looks different. Old layers keep their order until you choose otherwise.

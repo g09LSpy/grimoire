@@ -83,7 +83,7 @@ export function enhanceWorkspace(root:HTMLElement,{point,selected,dirty,library,
   tools.setAttribute('role','group');tools.setAttribute('aria-label','Map tools')
   for(const [title,id] of [['Edit','inspector'],['Layers','sheets'],['Map','mapTitle'],['History','chronicle']])
     nav.append(button(title,'Show '+title.toLowerCase(),()=>jump(id)))
-  for(const [title,id] of [['Tools','workshop'],['Stamps','stamps'],['Build','generator'],['Sites','seed']])
+  for(const [title,id] of [['Town','townDesk'],['Tools','workshop'],['Stamps','stamps'],['Build','generator'],['Sites','seed']])
     leftNav.append(button(title,'Show '+title.toLowerCase(),()=>jump(id)))
   const a=grip('desk',desk,stage,prefs,savePrefs),b=grip('props',props,stage,prefs,savePrefs)
   a.classList.add('studio-left');b.classList.add('studio-right')

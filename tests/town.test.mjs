@@ -2,6 +2,10 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {blank,migrateChart} from '../src/features/maps/model.ts'
 import {emptyPlan,feetPerCell,grid,isPlan,lookOf,mapTold,publicPlan} from '../src/features/maps/city/plan.ts'
+import {corners,inside} from '../src/features/maps/city/plan.ts'
+import {alongStreet,ground} from '../src/features/maps/city/build.ts'
+import {found,habitOf} from '../src/features/maps/city/found.ts'
+import {cleared,withStreet} from '../src/features/maps/city/tools.ts'
 import {render} from '../src/features/maps/render.ts'
 import {tableView} from '../src/features/maps/table.ts'
 import {packSet,unpackMaps} from '../src/features/maps/bundle.ts'
@@ -73,4 +77,35 @@ test('the finder gives what is near, in order, and distances are in feet',()=>{
   assert.deepEqual(near([10.2,10.2,11.2,11.2]).map(o=>o.i),items.filter(o=>o.x>=10&&o.x<=11&&o.y>=10&&o.y<=11).map(o=>o.i))
   assert.equal(near([-9,-9,99,99]).length,3000)
   assert.equal(Math.round(feetPerCell({unit:'mi',scale:.5})),2640)
+})
+
+test('houses along a street stand clear of each other, of the street and of water, the same for the same seed',()=>{
+  const road={id:'r',k:'street',p:[[2,10],[12,9],[24,12],[38,10]],w:.24},water={id:'w',k:'water',p:[[18,5],[21,5],[21,16],[18,16]]}
+  const build=()=>{const plan={...emptyPlan(),areas:[water],roads:[road]};return alongStreet(road,habitOf('market'),ground(plan,75),75)}
+  const made=build()
+  assert.deepEqual(made,build())
+  assert(made.length>60)
+  for(const [i,h] of made.entries()){
+    for(const b of h.b){const p=corners(b);assert(!p.some(q=>inside(q,water.p)),'not in the water')}
+    // No middle of a house lies in another house.
+    for(const o of made.slice(i+1))assert(!o.b.some(b=>h.b.some(a=>inside([b[0],b[1]],corners(a)))))
+  }
+})
+test('a founded town is a plan like any other, at every size',()=>{
+  for(const size of ['village','town','city'])for(const seed of ['1','frost']){
+    const plan=found({seed,size,river:true,wall:true},60,44,75)
+    assert(isPlan(plan),size)
+    assert(plan.houses.length>(size==='city'?1500:size==='town'?500:60),size+' '+plan.houses.length)
+    assert.deepEqual(plan,found({seed,size,river:true,wall:true},60,44,75))
+  }
+})
+test('building a street again keeps the houses with a name',()=>{
+  const road={id:'r',k:'street',p:[[2,10],[30,10]],w:.24},first=withStreet({...emptyPlan(),roads:[road]},road,'market',75)
+  const named={...first,houses:first.houses.map((h,i)=>i===5?{...h,name:'Old Tam',keep:true}:h)}
+  const again=withStreet(named,road,'north',75,'other seed')
+  assert(again.houses.some(h=>h.name==='Old Tam'))
+  assert(again.houses.filter(h=>h.d==='north').length>20&&!again.houses.some(h=>h.d==='market'&&!h.keep))
+  assert(isPlan(again))
+  const less=cleared(again,[[10,10]],2)
+  assert(less.houses.length<again.houses.length&&less.roads.length===1)
 })

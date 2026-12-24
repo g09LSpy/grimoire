@@ -95,7 +95,6 @@ export function clouds(){
 }
 
 // Trees, seen from straight above, with the light from the top left. They are never turned.
-export const treeKinds=['oak','dark oak','pine','blossom','autumn','bush','cypress','willow'] as const
 const leaf:string[][]=[
   ['#2f4a22','#416029','#58793a','#7a9a4c','#a0b965'],
   ['#22391f','#304d29','#416234','#587c42','#799a57'],
