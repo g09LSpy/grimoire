@@ -1,5 +1,14 @@
 # Grimoire
 
+## 0.19.0 · Maps on the phone
+
+Before you update, export a full pack in Vault. Nothing is stored in another way, and nothing changes in Windows.
+
+- **On Android, maps are for looking.** The map fills the phone. Pinch or double tap to zoom, drag to move. Tap a mark to read its notes, open the record that is pinned there or go to the linked map. Floors, roofs and region encounters work too.
+- **Player view on the phone** can be zoomed and moved. It shows only what players may see, with fog. The Back button returns to the DM view.
+- **Big maps stay smooth.** While fingers move, the picture that is there follows them. It becomes sharp when they rest.
+- **Left out on Android, because maps are made on the laptop:** drawing, stamps, generators, new maps, image export and the original workbench. Opening a `.grimoiremap` or `.grimoiremaps` file still works, but does not add stamps to your personal stamps.
+
 ## 0.18.1 · Delete a whole set of maps
 
 - In **Map tree**, every map has a **×**. It deletes that map with all maps below it, after asking. The question names the maps and says when one of them last changed. To undo it, restore the snapshot under **Recovery** in the Vault. That puts the whole vault back to that moment, and the last 20 changes are kept.

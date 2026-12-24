@@ -11,7 +11,7 @@ import {props,propArt} from './furnish.ts'
 
 // Exclude ancestry before zoom and floor filtering, or a marker can outlive
 // the private site that made it secret. Never expose the original chart object.
-function visible(chart:Chart){
+export function visible(chart:Chart){
   const muted=new Set(chart.sheets?.filter(l=>l.hidden||l.opacity===0).map(l=>l.id))
   return publicShapes(chart.shapes,chart.sheets).filter(s=>!muted.has(s.layer??'')&&
     (s.floor??0)===(chart.floor??0)&&s.opacity!==0&&!(s.kind==='roof'&&chart.hideRoofs))
@@ -44,7 +44,8 @@ export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
     const hidden=new Set(chart.sheets?.filter(l=>l.hidden||l.opacity===0).map(l=>l.id))
     for(const s of chart.shapes){
       if(!['fog','reveal'].includes(s.kind)||hidden.has(s.layer??'')||(s.floor??0)!==(floor??0))continue
-      shapes.push({kind:s.kind,id:'mask-'+shapes.length,points:s.points.map(([x,y])=>[x,y]),angle:s.angle,size:s.size,detail:s.detail})
+      shapes.push({kind:s.kind,id:'mask-'+shapes.length,points:s.points.map(([x,y])=>[x,y]),angle:s.angle,size:s.size,detail:s.detail,
+        reveal:s.reveal,until:s.until})
     }
   }
   return view

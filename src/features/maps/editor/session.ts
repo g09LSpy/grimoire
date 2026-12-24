@@ -49,6 +49,8 @@ export type Session={
   // The active layer. Empty means the base map.
   active:string,activeNode:number,
 
+  // The view takes the shape of its room instead of that of the map. Only for looking at a map on a phone.
+  fill?:boolean,
   cx:number,cy:number,zoom:number,culling:Culling,stroke:Stroke,
 
   registry:ReturnType<typeof toolRegistry>,

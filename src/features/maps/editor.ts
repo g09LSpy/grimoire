@@ -9,7 +9,7 @@ import {installControls,installKeys} from './editor/events.ts'
 import {inspect,paint,sheetUI} from './editor/inspector.ts'
 import {run} from './editor/mapActions.ts'
 import {canPaste} from './editor/markActions.ts'
-import {android,mapButton} from './editor/markup.ts'
+import {mapButton} from './editor/markup.ts'
 import {addPath,adjust,installShelves,usePen,watchInk} from './editor/pens.ts'
 import {installPointer,installWheel,snapPoint} from './editor/pointer.ts'
 import * as state from './editor/session.ts'
@@ -109,7 +109,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   installControls(ed)
   installPointer(ed)
   if(matchMedia('(max-width: 700px)').matches)root.querySelectorAll('details').forEach(d=>d.open=d.id==='workshop')
-  if(!android())connectOrganizer(ed)
+  connectOrganizer(ed)
   const last=cameras.get(row.id)
   if(last)[ed.cx,ed.cy,ed.zoom]=last
   paint(ed)
@@ -117,7 +117,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   const stack=root.querySelector('[data-objects]')?.closest('details')
   if(stack)ed.el('sheets').after(stack)
   installCommands(root,()=>labelled(ed))
-  if(!android())connectStudio(ed)
+  connectStudio(ed)
   offerDraft(ed)
   if(row.fields.lines&&!row.fields.chart)
     ed.message('Legacy overlay · marks are private. Unsupported symbols use pins. Original data retained.')

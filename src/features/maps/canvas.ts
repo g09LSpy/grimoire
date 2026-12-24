@@ -111,7 +111,7 @@ function picker(items:Item[],chart:Chart){
 // Cache pixels, not SVG documents. One extra pixel per side supplies the
 // bilinear sampling footprint at fractional camera offsets.
 // Tiles that are wanted together share one drawing, so that outlines are read, pictures decoded and coasts traced once.
-async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}:View){
+async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}:Pick<View,'chart'|'background'|'shore'|'brushed'>){
   const [{scale,step}]=tiles,xs=tiles.map(t=>t.x),ys=tiles.map(t=>t.y),x=Math.min(...xs),y=Math.min(...ys)
   const w=(Math.max(...xs)-x+1)*tile+2,h=(Math.max(...ys)-y+1)*tile+2
   const view=[x*tile-1,y*tile-1,w,h].map(n=>n/scale),box:Box=[view[0],view[1],view[0]+view[2],view[1]+view[3]]
@@ -130,7 +130,9 @@ async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}
   }
 }
 
-export function surface(stage:HTMLElement){
+/** With `calm`, for a phone, nothing is drawn afresh while the map moves: the picture that is there follows the fingers, and
+ *  becomes sharp when they rest. Two pixels to a point are enough there, and half the work of three. */
+export function surface(stage:HTMLElement,calm=false){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
   canvas.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none'
   canvas.setAttribute('aria-hidden','true')
@@ -145,10 +147,12 @@ export function surface(stage:HTMLElement){
   let view:View|undefined,sharp:{scale:number,look:string,tiles:Tile[]}|undefined,whole:{look:string,image:HTMLCanvasElement}|undefined
   let running=0,zoomed=-Infinity,waiting:ReturnType<typeof setTimeout>|undefined
   let repaint=()=>{},resize=()=>{}
+  const moving=()=>calm&&!!whole&&whole.look===view?.look&&performance.now()-zoomed<120
   const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
   observer.observe(stage)
-  function find(p:Point,allow:(s:Shape)=>boolean){
-    const blocked=new Set<number>(),t=tolerance
+  // `reach` widens the search, in steps of the usual 3 pixels: a finger is less exact than a mouse.
+  function find(p:Point,allow:(s:Shape)=>boolean,reach=1){
+    const blocked=new Set<number>(),t=tolerance*reach
     const box:Box=[p[0]-t,p[1]-t,p[0]+t,p[1]+t]
     for(const {s,b,rank} of order(p)){
       if(!intersects(b,box))continue
@@ -167,7 +171,7 @@ export function surface(stage:HTMLElement){
     const [l,t,r,b]=box,w=r-l,h=b-t
     const css=Math.min(stage.clientWidth/w,stage.clientHeight/h)
     if(!(css>0))return
-    const px=Math.min(window.devicePixelRatio||1,4096/(w*css),4096/(h*css),Math.sqrt(6400000/(w*h))/css)
+    const px=Math.min(window.devicePixelRatio||1,calm?2:Infinity,4096/(w*css),4096/(h*css),Math.sqrt(6400000/(w*h))/css)
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
@@ -188,14 +192,16 @@ export function surface(stage:HTMLElement){
       canvas.dataset.count=String(items.length)
       canvas.dataset.kinds=[...new Set(items.map(({s})=>s.kind))].join(' ')
     }
-    if(view&&view.scale!==scale)zoomed=performance.now()
+    if(view&&(view.scale!==scale||calm&&String(view.box)!==String(box)))zoomed=performance.now()
     view={chart,box,background,step:chart.grid?step:0,shore,brushed,look,scale,width,height,px}
     tolerance=3/css
     canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
     advance()
   }
   /** The tiles of the view. Those with the same marks as before keep their pixels. */
-  function collect({chart,box:[l,t,r,b],step,look,scale,width,height}:View){
+  function collect({chart:{cols,rows},box,step,look,scale,width,height}:View){
+    // A view can be larger than the map. There is nothing to draw beside it.
+    const l=Math.max(0,box[0]),t=Math.max(0,box[1]),r=Math.min(cols,box[2]),b=Math.min(rows,box[3])
     const tiles:Tile[]=[],capacity=Math.max(16,Math.min(56,Math.ceil(width*height/(tile*tile))*3))
     for(let y=Math.floor(t*scale/tile);y<Math.ceil(b*scale/tile);y++){
       for(let x=Math.floor(l*scale/tile);x<Math.ceil(r*scale/tile);x++){
@@ -230,6 +236,9 @@ export function surface(stage:HTMLElement){
     const sx=width/(r-l),sy=height/(b-t)
     repaint=()=>{
       ctx.clearRect(0,0,width,height)
+      // Beside the map there is no fog, so what sticks out over its edge would tell the players what the fog hides.
+      const wide=l<0||t<0||r>chart.cols||b>chart.rows
+      if(wide){ctx.save();ctx.beginPath();ctx.rect(-l*sx,-t*sy,chart.cols*sx,chart.rows*sy);ctx.clip()}
       if(below)ctx.drawImage(below,-l*sx,-t*sy,chart.cols*sx,chart.rows*sy)
       for(const {x,y,scale,image} of tiles){
         const left=(x*tile/scale-l)*sx,top=(y*tile/scale-t)*sy
@@ -241,6 +250,7 @@ export function surface(stage:HTMLElement){
         ctx.drawImage(image,left-sx/scale,top-sy/scale,tw+2*sx/scale,th+2*sy/scale)
         ctx.restore()
       }
+      if(wide)ctx.restore()
       if(!selected.size)return
       ctx.save()
       for(const {s,b:[x,y,u,v]} of items){
@@ -261,6 +271,20 @@ export function surface(stage:HTMLElement){
     const sx=canvas.width/(r-l),sy=canvas.height/(b-t)
     image.getContext('2d')!.drawImage(canvas,-l*sx,-t*sy,cols*sx,rows*sy,0,0,image.width,image.height)
     whole={look,image}
+  }
+  /** Draw the small picture of the whole map for a view that opens zoomed in. The chart holds all marks of zoom 1. */
+  async function cover(chart:Chart,background:string,step:number,shore:boolean,look:string,brushed:boolean){
+    const {cols,rows}=chart,scale=2*tile/Math.max(cols,rows),tiles:Tile[]=[]
+    const marks=prepare(chart,shore,brushed).map(o=>o.s),wanted=()=>view?.look===look&&whole?.look!==look&&stage.isConnected
+    for(let y=0;y*tile<rows*scale;y++)for(let x=0;x*tile<cols*scale;x++)tiles.push({id:'',x,y,scale,step:chart.grid?step:0,shapes:[],generation,look})
+    await picturesReady(marks,shore?['sea','heath']:[])
+    if(!wanted())return
+    const cut=await sheet(tiles,marks,{chart,background,shore,brushed})
+    if(!wanted())return
+    const image=document.createElement('canvas'),onto=image.getContext('2d')!
+    image.width=Math.round(cols*scale);image.height=Math.round(rows*scale)
+    for(const t of tiles)onto.drawImage(cut(t),t.x*tile-1,t.y*tile-1)
+    whole={look,image};advance()
   }
   /** Show the best there is for the view, and see to it that what is missing gets drawn. */
   function advance(){
@@ -288,7 +312,7 @@ export function surface(stage:HTMLElement){
     // screen has been enlarged or reduced too far. The end of a drawing comes back here for what is wanted by then.
     const rest=zoomed+120-performance.now(),off=sharp?.look===look?Math.abs(Math.log2(scale/sharp.scale)):Infinity
     // Zooming out without a picture of the whole map uncovers bare paper, so that gets less time.
-    if(rest>0&&off<=(scale>=(sharp?.scale??0)||whole?.look===look?2:.5)){waiting=setTimeout(advance,rest);return}
+    if(rest>0&&(moving()||off<=(scale>=(sharp?.scale??0)||whole?.look===look?2:.5))){waiting=setTimeout(advance,rest);return}
     if(running>(off<Infinity&&off>0?0:1))return
     void work(missing,now)
   }
@@ -302,12 +326,15 @@ export function surface(stage:HTMLElement){
     try{
       const pictures=picturesReady(marks,from.shore?['sea','heath']:[])
       if(pictures)await pictures
+      const still=async()=>{while(moving()&&stage.isConnected)await new Promise(done=>setTimeout(done,60))}
+      if(calm)await still()
       if(tiles.some(useful)){
         rendered+=tiles.length
         canvas.dataset.rasters=String(rendered)
         const cut=await sheet(tiles,marks,from)
         let since=performance.now()
         for(const t of tiles){
+          if(calm)await still()
           if(!useful(t))continue
           t.image=cut(t)
           // Leave room for the frames of a pan or zoom between two tiles.
@@ -327,7 +354,7 @@ export function surface(stage:HTMLElement){
     for(const t of tiles)t.busy=false
     if(!failed&&canvas.dataset.ready==='false')advance()
   }
-  return {draw,pick:(p:Point,allow:(s:Shape)=>boolean)=>find(p,allow)?.id??'',
+  return {draw,cover,pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
     highlight(ids:Set<string>){
       if(selected.size===ids.size&&[...ids].every(id=>selected.has(id)))return
       selected=new Set(ids);repaint()

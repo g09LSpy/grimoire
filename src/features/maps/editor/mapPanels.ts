@@ -27,7 +27,10 @@ const byTitle=(newest:Map<Row,string>)=>(a:Row[],b:Row[])=>{
 }
 /** When any of these maps last changed. */
 export const changedAt=(when:string)=>new Date(when).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
-export function mapTree(atlas:Atlas){
+const editRow=(atlas:Atlas,map:Row)=>`${mapButton(atlas,map)}
+      <button type="button" data-remove-map="${e(map.id)}" aria-label="Delete ${e(map.title)}" title="Delete this map and all maps below it">×</button>`
+/** All maps as a tree. `row` makes the buttons of one map. */
+export function mapTree(atlas:Atlas,row=editRow){
   const paths=atlas.maps.map(m=>lineage(atlas,m)),sizes=new Map<Row,number>(),newest=new Map<Row,string>()
   for(const path of paths){
     sizes.set(path[0],(sizes.get(path[0])??0)+1)
@@ -37,8 +40,7 @@ export function mapTree(atlas:Atlas){
   paths.sort(byTitle(newest))
   const line=(path:Row[])=>{
     const map=path.at(-1)!
-    return `<div class="map-row" style="padding-left:${Math.min(5,path.length-1)*.65}rem">${mapButton(atlas,map)}
-      <button type="button" data-remove-map="${e(map.id)}" aria-label="Delete ${e(map.title)}" title="Delete this map and all maps below it">×</button></div>`
+    return `<div class="map-row" style="padding-left:${Math.min(5,path.length-1)*.65}rem">${row(atlas,map)}</div>`
   }
   // Only the set with the open map is unfolded, so that the top maps are easy to find.
   const [here]=lineage(atlas,atlas.row)

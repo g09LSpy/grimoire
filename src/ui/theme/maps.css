@@ -381,3 +381,35 @@ body .atlas.atlas-studio{
   .atlas-hand .atlas-layout:has(.atlas-properties).desk-off.properties-off{--atlas-height:max(18rem,calc(100dvh - var(--bar) - var(--dock) - var(--bar-height,2.8rem) - 11.6rem))}
   .atlas-hand .atlas-layout:has(.atlas-properties) .atlas-tools{max-height:none}
 }
+
+/* Looking at maps on a phone. */
+.map-viewer:not(.atlas-wide){display:flex;flex-direction:column;height:max(22rem,calc(100dvh - var(--bar) - var(--ornament-height) - var(--dock) - var(--bar-height,2.8rem) - 3rem))}
+.map-viewer .atlas-bar{flex:none;padding:.3rem .5rem;gap:.3rem;position:relative}
+.map-viewer :is(button,summary,select),.map-table button{min-height:2.75rem}
+.map-viewer .atlas-bar>button{max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-viewer [data-view=table]{margin-left:auto}
+.map-ring{fill:none;stroke:#ffc651;stroke-width:4px;vector-effect:non-scaling-stroke;pointer-events:none}
+.map-viewer .map-camera label{display:flex;align-items:center;gap:.3rem;width:auto;margin:0}
+.map-viewer .map-camera select{flex:none;width:auto;min-width:3.5rem}
+.map-viewer output{min-width:3.4em}
+.map-viewer [data-scale]{color:var(--muted)}
+.map-list>summary{display:flex;align-items:center;gap:.3rem;max-width:11rem;color:var(--accent);font:700 1rem/1.2 var(--display);cursor:pointer}
+.map-list>summary::after{content:"▾"}
+.map-drop{position:absolute;inset:100% 0 auto;z-index:6;padding:.6rem;background:var(--leaf);border:1px solid var(--rule);box-shadow:0 8px 18px #0006}
+.map-list .atlas-tree{max-height:45dvh}
+.map-list .map-row button{flex:1;min-width:0}
+.map-list input[type=file]{max-width:100%}
+.map-room{flex:1;min-height:0;position:relative}
+.map-viewer .atlas-stage{height:100%;overflow:hidden}
+.map-viewer .atlas-overlay,.map-table .atlas-overlay{box-shadow:none;cursor:grab}
+.map-card{position:absolute;inset:auto .5rem .5rem;z-index:2;max-height:55%;overflow:auto;padding:.6rem .8rem;background:var(--leaf);border:1px solid var(--rule);box-shadow:0 6px 18px #0007;overflow-wrap:anywhere}
+.map-card header{display:flex;align-items:center;gap:.6rem}
+.map-card header button{margin-left:auto;min-width:2.75rem}
+.map-card p{margin:.3rem 0;white-space:pre-wrap}
+.map-card p:empty{display:none}
+.map-empty{padding:1.2rem}
+.atlas-presentation.map-table[open]{display:block}
+.map-table .atlas-stage{width:100%;height:100dvh;background:#18120f}
+.map-table .atlas-overlay{outline:none}
+.map-table .map-table-bar{position:absolute;inset:auto 0 max(.5rem,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:.3rem;z-index:2;pointer-events:none;color:#f2e8d5}
+.map-table .map-table-bar button{position:static;pointer-events:auto;opacity:.75}

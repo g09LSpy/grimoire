@@ -2,7 +2,6 @@ import {escape as e} from '../../../core/journal.ts'
 import type {VaultRecord as Row} from '../../../sync/vault.ts'
 import type {Atlas} from './atlas.ts'
 
-export const android=()=>/Android/i.test(navigator.userAgent)
 export const button=(key:string,name:string)=>`<button type="button" data-map="${key}">${name}</button>`
 export const pens=(list:string[][])=>list.map(([k,v])=>'<button type="button" data-pen="'+k+'">'+v+'</button>').join('')
 export const options=(items:string[],value='')=>

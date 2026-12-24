@@ -14,6 +14,7 @@ import {hooks} from './hooks.ts'
 import {$} from './markup.ts'
 import {imageOf,show} from './record-show.ts'
 import {followEntry,onReturn,openedEntry} from './route.ts'
+import {viewsMaps} from '../ui/save-file.ts'
 import {state,byId,persist} from './state.ts'
 
 const busy='Another change is being saved. Try again in a moment.'
@@ -123,7 +124,7 @@ async function removeMaps(opened:Row[],gone:Set<string>,changed:Row[],id:string)
 }
 
 async function mountMaps(stale:()=>boolean){
-  const {mount}=await import('../features/maps/editor.ts')
+  const {mount}=viewsMaps()?await import('../features/maps/viewer.ts'):await import('../features/maps/editor.ts')
   await tools.loadBackgrounds(state.vault.records,imageOf)
   if(stale())return
   const opened=state.vault.records

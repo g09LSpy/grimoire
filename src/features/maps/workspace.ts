@@ -10,7 +10,6 @@ type Editor={
   point:(x:number,y:number)=>[number,number],selected:()=>number,dirty:()=>boolean,library:Shelf,say:(text:string)=>void
 }
 export function enhanceWorkspace(root:HTMLElement,{point,selected,dirty,library,say}:Editor){
-  if(/Android/i.test(navigator.userAgent))return
   const get=(q:string)=>root.querySelector<HTMLElement>(q)!
   const byId=(id:string)=>get('#'+id)
   const action=(id:string)=>get('[data-map="'+id+'"]')

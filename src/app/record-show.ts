@@ -9,6 +9,7 @@ import {chapterEdited,imageTypes,isLong,isLongField,maxImageBytes,viewFields} fr
 import {onRebuiltSheet} from '../features/characters/rebuilt-fields.ts'
 import {plateFigure} from '../ui/components.ts'
 import {$,area,btn,prose,val} from './markup.ts'
+import {viewsMaps} from '../ui/save-file.ts'
 import {state} from './state.ts'
 
 function photo(id?:string){
@@ -55,7 +56,7 @@ function view(r:Row){
     ${tools.statusSelect('set-status',r.tags)}
     ${review}
     ${content}
-    ${r.kind==='Atlas'?btn('atlas','Open map',r.id)+(tools.missesPicture(r)?btn('underlay','Put the old picture under the map',r.id):'')+btn('classic','Original tools'):''}
+    ${r.kind==='Atlas'?btn('atlas','Open map',r.id)+(viewsMaps()?'':(tools.missesPicture(r)?btn('underlay','Put the old picture under the map',r.id):'')+btn('classic','Original tools')):''}
     <section class="private stack"><h3>Private DM notes</h3>
     ${notes(r)}
     ${area('append','Quick append · Markdown and [[links]]')}

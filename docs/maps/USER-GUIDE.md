@@ -62,6 +62,10 @@ In **Campaign links**, search by record title or chapter. Select a mark and choo
 - **Preview before sharing.** Select a room and choose **Fog room** or **Reveal room** in **Table & legend**. Set initiative and sight on tokens. Select a public token for its sight view, or clear selection for exploration fog. **Table preview** opens inside Grimoire. Tap the preview to ping. Close it before editing. It is not a networked player screen.
 - **Record travel.** Choose **ruler** and drag. Turn Snap off for a winding route. Under **Travel estimate**, choose a pace and adjust multipliers. Add a journey event and select **Record route & move party**. Review the DM recap and save. This updates the party location and a map travel log.
 
+## On a phone
+
+On Android maps are for looking. Drag to move, pinch or double tap to zoom, and tap a mark to read its notes, open its record or go to its linked map. The name of the map opens the list of all maps. **Player view** shows what players may see and zooms too. To make or change a map, use the laptop.
+
 ## Controls
 
 Focus the canvas first. Text and numeric inputs keep their own keyboard behaviour.

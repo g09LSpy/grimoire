@@ -13,7 +13,7 @@ printf '%s' "${ANDROID_KEY#*:}" | tr -d '[:space:]' | base64 -d > "$work/key.p12
 export KEY_PASSWORD="${ANDROID_KEY%%:*}"
 KEY_PASSWORD="${KEY_PASSWORD//[[:space:]]/}"
 "$tools/zipalign" -P 16 -f 4 "$unsigned" "$work/aligned.apk"
-"$tools/apksigner" sign --ks "$work/key.p12" --ks-type PKCS12 --ks-key-alias grimoire --ks-pass env:KEY_PASSWORD \
+"$tools/apksigner" sign --ks "$work/key.p12" --ks-type PKCS12 --ks-pass env:KEY_PASSWORD \
   --out "$output" "$work/aligned.apk"
 found=$("$tools/apksigner" verify --print-certs "$output" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
 if [ -z "${GRIMOIRE_TEST_KEY:-}" ]; then
