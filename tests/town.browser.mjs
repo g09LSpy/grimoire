@@ -62,8 +62,11 @@ try{
   // Text that is still in a field is kept by Save, and undo changes the card with it.
   await card.locator('[data-town=edit]').click()
   await card.locator('[data-f=info]').fill('Sells candles')
+  // Saving opens the map anew. Only the new one counts.
+  await page.evaluate(()=>{document.querySelector('.atlas-stage').dataset.before='yes'})
   await page.locator('[data-map=save]').first().click()
-  await page.waitForFunction(()=>/Atlas saved|No changes/.test(document.body.textContent))
+  await page.waitForFunction(()=>document.querySelector('.atlas-stage')&&!document.querySelector('[data-before]')&&!document.querySelector('#atlas')?.inert)
+  await sharp();await page.waitForTimeout(400)
   await click(700)
   assert.match(await card.textContent(),/Sells candles/)
   await card.locator('[data-town=edit]').click()
