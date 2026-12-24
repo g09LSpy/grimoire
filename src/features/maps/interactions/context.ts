@@ -28,7 +28,9 @@ export type Desk={
   field:(id:string)=>HTMLInputElement,
   // One screen pixel in map units.
   px:()=>number,
-  frame?:Frame,drag?:Drag,hover?:PointerEvent,holdSpace:boolean,rightMoved:boolean,lastStamp:string,
+  frame?:Frame,drag?:Drag,hover?:PointerEvent,holdSpace:boolean,
+  // Shift or Alt is down, so a click does something else than usual.
+  modified:boolean,rightMoved:boolean,lastStamp:string,
   // The path being plotted: its kind, its nodes and the chart it began on.
   draft:string,knots:Point[],source:Chart,
   // Redraw the cursor and the plotted path in the next frame.
@@ -47,7 +49,7 @@ export function createDesk(c:Context):Desk{
     c,svg,cursor:group('atlas-cursor'),transform:group('atlas-transform'),path:group('atlas-path'),
     plot:document.createElement('input'),field:id=>c.root.querySelector<HTMLInputElement>('#'+id)!,
     px:()=>svg.viewBox.baseVal.width/Math.max(1,svg.getBoundingClientRect().width),
-    holdSpace:false,rightMoved:false,lastStamp:'motif',draft:'',knots:[],source:c.chart(),queue(){}
+    holdSpace:false,modified:false,rightMoved:false,lastStamp:'motif',draft:'',knots:[],source:c.chart(),queue(){}
   }
 }
 

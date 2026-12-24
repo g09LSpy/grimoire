@@ -136,6 +136,7 @@ export function installDrag(desk:Desk){
   stage.addEventListener('pointerdown',ev=>start(desk,ev),true)
   stage.addEventListener('pointermove',ev=>{
     if(ev.pointerType!=='mouse')return
+    desk.modified=ev.shiftKey||ev.altKey
     desk.hover=svg.contains(ev.target as Node)&&desk.c.onMap(ev)||ev.buttons?ev:undefined
     if(desk.drag)update(desk,ev)
     desk.queue()

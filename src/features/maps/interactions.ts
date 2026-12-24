@@ -20,6 +20,10 @@ function installPointerExtras(desk:Desk){
   const {c}=desk,{stage,tool}=c
   stage.addEventListener('pointerleave',()=>{desk.hover=undefined;desk.queue()})
   stage.addEventListener('blur',()=>{desk.holdSpace=false;desk.hover=undefined;desk.queue()})
+  for(const type of ['keydown','keyup'] as const)c.root.addEventListener(type,ev=>{
+    if(ev.key!=='Shift'&&ev.key!=='Alt')return
+    desk.modified=ev.shiftKey||ev.altKey;desk.queue()
+  },true)
   stage.addEventListener('contextmenu',ev=>{
     suppress(ev)
     if(ev.button!==2&&!c.busy()&&!desk.drag)openMenu(c,ev)

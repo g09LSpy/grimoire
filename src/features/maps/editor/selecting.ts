@@ -32,18 +32,20 @@ function selectBox(ed:Session,{p,q}:Drawn){
 }
 
 function select(ed:Session,drawn:Drawn){
-  const {selected}=ed,{p,q,hit,moved,ev}=drawn
+  const {selected}=ed,{p,q,hit,ev}=drawn
   const extend=ev.shiftKey||ed.el('multi').checked
   const mark=ed.chart.shapes.find(s=>s.id===hit)
-  if(!extend&&!moved){
+  // Snapping can hide a drag or make one of a tremble, so the way over the screen decides.
+  const dragged=ed.stroke.far,moved=drawn.moved&&dragged
+  if(!extend&&!dragged){
     if(mark?.destinationFloor!==undefined)return visitFloor(ed,mark.destinationFloor)
     // A stamp that is already selected stays so. Shift, a right click and a drag also reach a stamp on a linked building.
-    const link=hit&&(mark?.link||!selected.has(hit))?linkAt(ed,rawPoint(ed,ev.clientX,ev.clientY))?.link:undefined
+    const link=linkAt(ed,hit,rawPoint(ed,ev.clientX,ev.clientY))
     if(link)return navigate(ed,link)
   }
   if(!extend&&!selected.has(hit))selected.clear()
   if(hit){
-    pick(ed,hit,extend&&selected.has(hit)&&!moved)
+    pick(ed,hit,extend&&selected.has(hit)&&!dragged)
     if(moved)return move(ed,q[0]-p[0],q[1]-p[1])
   }else if(moved)selectBox(ed,drawn)
   highlight(ed);inspect(ed)

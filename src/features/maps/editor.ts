@@ -61,7 +61,9 @@ function connectOrganizer(ed:Session){
     sheets=>change(ed,{sheets},'Reorder layers'),(s,extend)=>reveal(ed,s,extend),disabled)
 }
 function cue(ed:Session,ev?:PointerEvent){
-  const over=!!ev&&!ed.el('multi').checked&&!!linkAt(ed,rawPoint(ed,ev.clientX,ev.clientY))
+  // Not over a handle of the selection, and not while a click would only say that the map must be saved first.
+  const free=ev&&!ed.dirty&&!ed.el('multi').checked&&!(ev.target as Element).closest('[data-transform]')
+  const over=!!free&&!!linkAt(ed,pickAt(ed,ev),rawPoint(ed,ev.clientX,ev.clientY))
   if(over===!!ed.overLink)return
   ed.overLink=over;showCursor(ed)
 }

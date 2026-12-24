@@ -23,6 +23,8 @@ export type Stroke={
   pointer:number,trace:Point[],hit:string,dragNode:number,pressure:number,samples:number,
   // What a ragged coast follows from. The preview and the mark share it.
   seed:number,
+  // Where on the screen it began, and whether it has gone further than a click does.
+  from:Point,far:boolean,
   pan?:{id:number,x:number,y:number}
 }
 // What the last frame drew, so that the next one only redoes what changed.
@@ -87,7 +89,7 @@ export function createSession(root:HTMLElement,atlas:Atlas,host:Host):Session{
     active:openingLayer(chart,row.id),activeNode:-1,
     cx:chart.cols/2,cy:chart.rows/2,zoom:1,
     culling:{raf:0,previous:'',background:'',brushed:false,thresholds:[],query:()=>[]},
-    stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0,seed:0},
+    stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0,seed:0,from:[0,0],far:false},
     registry:toolRegistry(),kit:{now:'paint',land:['shore','art-heath','3'],paint:[]},asset:'fir-01',image:'',mix:new Set(),paintingRelief:false,inkChanged:false,
     measured:[],roomRoll:0,nameRoll:0,refreshStack(){}
   }

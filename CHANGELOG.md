@@ -5,9 +5,9 @@
 Nothing is stored in another way.
 
 - **Moving a big map is smoother.** The line with X and Y under the map made the browser look at the style of the whole page for every frame.
-- **A map opens on the layer you used last** on this device. If that is gone, or you did not use the map before, it opens on the top layer that is visible and not locked. It was the base map, where new stamps ended up under the ground.
+- **A map opens on the layer you used last** on this device. If that is gone, hidden or locked, or you did not use the map before, it opens on the top layer that is visible and not locked. It was the base map, where new stamps ended up under the ground.
 - **Zoomed in, the map fills all of its room** in the editor, without empty bands above and below. With the whole map in view there is still room beside it, and nothing is drawn there.
-- **A small stamp on a linked building no longer blocks the way in.** Click a barrel on the roof and the building opens. Shift-click, right-click or drag to work on the barrel. A stamp with a note, label or link of its own is still selected by a click, and so is any stamp while the map has unsaved changes. The pointer becomes a hand over a building that opens a map.
+- **A small stamp on a linked building no longer blocks the way in.** Click a barrel on the roof and the building opens. Shift-click, right-click or drag to work on the barrel. A stamp with a note, label or link of its own is still selected by a click, and so is any stamp while the map has unsaved changes. This is for buildings: on a linked area or hill the stamp itself is selected. A short drag is never taken for a click. The pointer becomes a hand where a click opens a map.
 
 ## 0.19.0 · Maps on the phone
 
