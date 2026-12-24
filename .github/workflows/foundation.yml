@@ -102,6 +102,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo test --release --lib --manifest-path src-tauri/Cargo.toml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The script that makes the Android key, with the signing tool that has to read it.
+          New-Item -ItemType Directory -Path key | Out-Null
+          $said = powershell -NoProfile -ExecutionPolicy Bypass -File scripts/new-android-key.ps1 -Folder "$PWD\key" -NoClipboard
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $line = [IO.File]::ReadAllText("$PWD\key\Grimoire-Android-key.txt").Split(':')
+          [IO.File]::WriteAllBytes("$PWD\key\test.p12", [Convert]::FromBase64String($line[1]))
+          $list = & "$env:JAVA_HOME_21_X64\bin\keytool.exe" -list -v -keystore key\test.p12 -storetype PKCS12 -storepass $line[0] | Out-String
+          $print = ([regex]'SHA256: ([0-9A-F:]+)').Match($list).Groups[1].Value.Replace(':', '').ToLower()
+          if (-not $print -or -not ($said -join ' ').Contains($print) -or $list -notmatch 'PrivateKeyEntry') { throw "The key script does not work: $list" }
+          Remove-Item -Recurse key
           New-Item -ItemType Directory -Path artifacts
           Copy-Item -LiteralPath src-tauri/target/release/grimoire.exe -Destination artifacts/Grimoire-portable.exe
           $setup = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe')
