@@ -2,6 +2,7 @@ import {blank,migrateChart,type Chart,type Shape,type Point} from './model.ts'
 import {worldPoints} from './geometry.ts'
 import {publicShapes,render} from './render.ts'
 import {ready,withPictures} from './pictures.ts'
+import {shoreGrounds} from './shore.ts'
 import {catalogue} from './catalogue.ts'
 
 type Box=[number,number,number,number]
@@ -84,7 +85,7 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
   scene.rows=Math.max(4,Math.round(height*factor))
   scene.unit=chart.unit
   scene.scale=Math.max(.001,Math.min(1e6,chart.scale/factor))
-  scene.styleId=chart.styleId;scene.background=chart.background;scene.ocean=chart.ocean
+  scene.styleId=chart.styleId;scene.background=chart.background;scene.ocean=chart.ocean;scene.coastline=chart.coastline
   const layers=new Map((chart.sheets??[]).map(l=>[l.id,crypto.randomUUID()]))
   scene.sheets=chart.sheets?.map(l=>({...l,id:layers.get(l.id)!}))
   const allowed=new Set(publicShapes(chart.shapes,chart.sheets).map(s=>s.id))
@@ -128,7 +129,7 @@ export function simplifyView(shapes:Shape[],pixelsPerCell:number):Shape[]{
 export async function parentLocator(root:HTMLElement,chart:Chart,childId:string){
   const linked=chart.shapes.filter(s=>s.link===childId)
   const shapes=publicShapes(chart.shapes,chart.sheets).filter(s=>(s.reveal??0)<=1&&(s.until??Infinity)>1)
-  await ready(shapes)
+  await ready(shapes,shoreGrounds(chart))
   const svg=render({...chart,shapes,grid:false,compass:false,scaleBar:false,mapHeading:'',frame:'None'},false)
   const caption=document.createElement('small'),image=document.createElement('img')
   let marks=''

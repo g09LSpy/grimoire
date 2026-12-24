@@ -8,6 +8,8 @@ import {routeArt,frameArt} from './linework.ts'
 import {styleScene,styleArt} from './styles.ts'
 import {ocean,fillInk} from './terrain.ts'
 import {smoothPath} from './geometry.ts'
+import {hasShore,inShore,shoreArt,wholeView,type View} from './shore.ts'
+import {grounds} from './painted.ts'
 import {symbol} from '../../assets/symbols.ts'
 import {stampArt,stampKinds} from './palette.ts'
 import {brush,gridPattern,atmosphere,inkLayer,safeInk} from './terrain.ts'
@@ -140,7 +142,8 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
   }
 }
 
-export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1,transparent=false):string {
+export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1,transparent=false,view?:View):string {
+  // A tile holds a part of the marks. With a view, whoever asks has seen that the whole map has a painted coast.
   if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes,chart.sheets)}
   chart=styleScene(chart)
   const edition=editions.includes(chart.styleId??'')?chart.styleId!:''
@@ -148,6 +151,15 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   const defs=new Map<string,string>()
   const land=inkLayer(chart,defs),paint=inkLayer(chart,defs)
   const effect=atmosphere(chart,defs)
+  const shore=view??(hasShore(chart)?wholeView(chart):undefined),coasts:string[]=[]
+  const groundInk=(id:string,s:Partial<Shape>={})=>fillInk({id,kind:'land',points:[[0,0]],texture:grounds[id].texture,color:grounds[id].ink,...s,skin:id},defs)
+  // Land that names no painted ground, as in a map from elsewhere, gets the heath. All land of a layer is one drawing, below everything else on that layer. Cuts work in the order they were made.
+  const shores=new Map<string,Shape[]>()
+  if(shore)for(const s of chart.shapes)if(inShore(chart,s)){
+    const key=s.layer??''
+    if(!shores.has(key))shores.set(key,[])
+    shores.get(key)!.push(s)
+  }
   const brushed=chart.shapes.some(s=>['paint','erase','cutout','coast'].includes(s.kind))
   const terrain:string[]=[], walls:string[]=[], floors:string[]=[], objects:string[]=[], labels:string[]=[], fog:string[]=[], reveals:string[]=[]
   let sea=false
@@ -156,7 +168,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   function flush(){
     const mix=['multiply','screen','overlay','darken','lighten'].includes(blend)
     if(mix)bands.push('<g style="mix-blend-mode:'+blend+'">')
-    bands.push(land.flush(),paint.flush())
+    bands.push(coasts.join(''),land.flush(),paint.flush())
+    coasts.length=0
     bands.push(terrain.join(''),walls.join(''),floors.join(''),objects.join(''),'<g stroke="#f6e8be" stroke-width=".085" paint-order="stroke">'+labels.join('')+'</g>')
     if(mix)bands.push('</g>')
     terrain.length=walls.length=floors.length=objects.length=labels.length=0
@@ -172,6 +185,13 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     const s=unit===1?original:{...original,points:original.points.map(([x,y])=>[(x-original.points[0][0])/unit,(y-original.points[0][1])/unit] as Point)}
     if(band!==rank(s)){flush();band=rank(s);blend=layerOf(s)?.blend??'normal'}
     if(!privateView&&!isPublic(s)||!s.points.length)return
+    const lands=shores.get(s.layer??'')
+    if(lands){
+      shores.delete(s.layer??'')
+      const art=shoreArt(chart,lands,shore!,defs,m=>m.skin||m.kind==='coast'&&m.tip==='shore'?fillInk(m,defs)||safeInk(m.color,grounds.heath.ink):groundInk('heath',{textureScale:m.textureScale,textureAngle:m.textureAngle}))
+      const faint=layerOf(s)?.opacity??1
+      coasts.push(faint===1?art:'<g opacity="'+faint+'">'+art+'</g>')
+    }
     const [x,y]=s.points[0],[u,v]=s.points.at(-1)!
     const t=(unit===1?'':'translate('+original.points[0].join(' ')+') scale('+unit+') ')+transform(s)
     const alpha=(s.opacity??1)*(layerOf(s)?.opacity??1)
@@ -185,7 +205,9 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     const filter=cut?'':treatment(s,defs)
     const group=(content:string,hit=true)=>`<g${privateView&&hit?' data-id="'+escape(s.id)+'"':''}${t?' transform="'+t+'"':''}${opacity}${textStyle}${filter}>${content}</g>`
     const room=s.kind==='room'
-    if(s.kind==='wall'||s.kind==='window'||(s.kind==='cave'&&s.points.length>2)||(s.kind==='door'&&s.doorStyle)||(s.kind==='light'&&s.radius)){
+    if(shore&&s.kind!=='cutout'&&inShore(chart,s)){
+      // Drawn above, together with the land it touches.
+    }else if(s.kind==='wall'||s.kind==='window'||(s.kind==='cave'&&s.points.length>2)||(s.kind==='door'&&s.doorStyle)||(s.kind==='light'&&s.radius)){
       const world='<g'+(privateView?' data-id="'+escape(s.id)+'"':'')+opacity+'>'+dungeonArt(original,s.kind==='light'&&chart.ghost?{...chart,shapes:chart.shapes.filter(m=>(m.floor??0)===(s.floor??0))}:chart,defs)+'</g>'
       if(s.kind==='cave')terrain.push(world)
       else objects.push(world)
@@ -222,13 +244,14 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   })
   flush()
   const paper=ocean(chart,defs,safeInk(chart.background,backdrop||(sea?'#98b6b0':chart.shapes.some(s=>s.kind==='room')?'#9c8565':'#e7d199')))
+  const water=shore?groundInk('sea'):''
   return styleArt(chart,`<svg xmlns="http://www.w3.org/2000/svg" width="${cols*32}" height="${rows*32}" viewBox="0 0 ${cols} ${rows}" stroke-linejoin="round" stroke-linecap="round" font-family="Georgia,serif" text-anchor="middle" fill="${ink}" font-size=".5">
     <defs>${[...defs.values()].join('')}
       ${gridPattern(chart,gridStep)}
       ${fog.length?`<mask id="veil"><rect width="${cols}" height="${rows}" fill="white"/>${reveals.join('')}</mask>`:''}
     </defs>
     <g${effect}>
-    ${transparent?'':`<rect width="${cols}" height="${rows}" fill="${paper}"/>`}
+    ${transparent?'':`<rect width="${cols}" height="${rows}" fill="${water||paper}"/>${water&&chart.background?`<rect width="${cols}" height="${rows}" fill="${safeInk(chart.background,'#4f707a')}" opacity=".18"/>`:''}`}
     ${bands.join('')}
     </g>
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}

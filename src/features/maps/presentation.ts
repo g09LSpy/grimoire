@@ -1,3 +1,4 @@
+import {shoreGrounds} from './shore.ts'
 import type {Chart,Shape} from './model.ts'
 import {floorScene} from './floors.ts'
 import {ready} from './pictures.ts'
@@ -10,7 +11,7 @@ export async function present(chart:Chart,zoom:number,token?:Shape){
   const shapes=scene.shapes.filter(s=>zoom>=(s.reveal??0)&&zoom<(s.until??Infinity)&&
     (visible.has(s.id)||s.kind==='fog'||s.kind==='reveal'||s.dm||s.site))
   const safe=tableView({...scene,shapes:shapes.map(s=>!visible.has(s.id)&&s.kind!=='fog'&&s.kind!=='reveal'?{...s,dm:true}:s)},token)
-  await ready(safe.shapes)
+  await ready(safe.shapes,shoreGrounds(safe))
   const image=document.createElement('img'),dialog=document.createElement('dialog'),close=document.createElement('button')
   dialog.className='atlas-presentation'
   image.alt='Table map'

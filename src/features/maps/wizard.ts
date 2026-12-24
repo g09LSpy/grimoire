@@ -1,3 +1,4 @@
+import {shoreGrounds} from './shore.ts'
 import {blueprints,preset,compose} from './scenes.ts'
 import {styleNames} from './styles.ts'
 import {render} from './render.ts'
@@ -83,7 +84,7 @@ export function wizard(root:HTMLElement,create:(title:string,chart:Chart)=>Promi
         c.shapes.unshift({kind:'custom',id:crypto.randomUUID(),layer,points:[[c.cols/2,c.rows/2]],image,imageWidth:c.cols,imageHeight:c.rows})
       }
       if(!custom)paper.value=c.background??'#e7d199'
-      const pictures=waited?undefined:ready(c.shapes)
+      const pictures=waited?undefined:ready(c.shapes,shoreGrounds(c))
       if(pictures){status.textContent='Loading pictures…';pictures.then(()=>{if(d.isConnected)update(true)});return}
       if(url)URL.revokeObjectURL(url)
       url=URL.createObjectURL(new Blob([render(floorScene(c,false),false)],{type:'image/svg+xml'}))

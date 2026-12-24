@@ -1,9 +1,11 @@
 import type {Point,Shape} from './model.ts'
+import {strokeOutline} from './shore.ts'
 
 // The marks a brush can leave. Every tip is drawn as plain paths from the stroke itself and a seed, so a stroke
 // looks the same at any zoom, in any tile and in an export.
-export type Tip={id:string,name:string,hint:string,cuts?:boolean,land?:boolean}
+export type Tip={id:string,name:string,hint:string,cuts?:boolean,land?:boolean,only?:string[]}
 export const tips:Tip[]=[
+  {id:'shore',name:'Coast',hint:'Land with bays and points, light and ripples in the sea',land:true,only:['coast','cutout']},
   {id:'round',name:'Round',hint:'A clean, even line',cuts:true,land:true},
   {id:'square',name:'Square',hint:'Straight edges for floors and walls',cuts:true,land:true},
   {id:'soft',name:'Airbrush',hint:'Fades out to nothing at the edge',cuts:true},
@@ -21,7 +23,7 @@ const known=new Map(tips.map(t=>[t.id,t]))
 /** The tip that this kind of stroke can use. Land and erasers take only those that make sense for them. */
 export function tipFor(id:string,kind:string){
   const tip=known.get(id)
-  if(!tip||id==='round'||kind==='erase'&&!tip.cuts||['coast','cutout'].includes(kind)&&!tip.land)return undefined
+  if(!tip||id==='round'||kind==='erase'&&!tip.cuts||['coast','cutout'].includes(kind)&&!tip.land||tip.only&&!tip.only.includes(kind))return undefined
   return id
 }
 
@@ -115,6 +117,8 @@ function leave(s:Shape,ink:string,w:number,defs:Map<string,string>,cut:boolean):
   const path=(d:string,extra:string)=>`<path d="${d}" ${extra}/>`
   const stroke=(paint:string,width:number,extra='')=>path(line(p),`fill="none" stroke="${paint}" stroke-width="${f(width)}" ${extra}`)
   switch(s.tip){
+    case 'shore':
+      return path(strokeOutline(s),`fill="${ink}"`+(cut?'':` stroke="#33301a" stroke-width="${f(Math.min(.05,w*.05))}"`))
     case 'soft':{
       // Thin layers add up to a smooth falloff. A blur would have to be computed for every tile.
       let out=''

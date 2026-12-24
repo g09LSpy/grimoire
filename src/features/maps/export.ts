@@ -1,3 +1,4 @@
+import {shoreGrounds} from './shore.ts'
 import {render,publicShapes} from './render.ts'
 import {ready} from './pictures.ts'
 import type {Chart} from './model.ts'
@@ -120,7 +121,7 @@ export async function download(chart:Chart,format:string,density=1,transparent=f
   }
   if(transparent&&!['png','webp','svg'].includes(format))throw Error('Use PNG, WebP or SVG for transparent paper.')
   const scale=['png','jpeg','webp'].includes(format)?Math.min(density,8192/(32*Math.max(chart.cols,chart.rows)),Math.sqrt(32000000/(1024*chart.rows*chart.cols))):1
-  await ready(chart.shapes)
+  await ready(chart.shapes,shoreGrounds(chart))
   const markup=render(chart,false,undefined,1,transparent).replace(/width="\d+" height="\d+"/,'width="'+Math.round(chart.cols*32*scale)+'" height="'+Math.max(1,Math.round(chart.rows*32*scale))+'"')
   const svg=new Blob([markup],{type:'image/svg+xml'})
   if(format==='svg')return save(svg,'atlas.svg')
