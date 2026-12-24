@@ -65,14 +65,19 @@ async function start(){
 const act=(page,name)=>page.evaluate(action=>{
   const b=document.createElement('button');b.dataset.action=action;document.body.append(b);b.click();b.remove()
 },name)
-const stored=page=>page.evaluate(()=>new Promise((done,fail)=>{
+// A page that hangs would hold the test for an hour.
+const within=(what,work,ms=90000)=>{
+  let timer
+  return Promise.race([work,new Promise((_,no)=>{timer=setTimeout(()=>no(Error('No answer: '+what)),ms)})]).finally(()=>clearTimeout(timer))
+}
+const stored=page=>within('reading the vault',page.evaluate(()=>new Promise((done,fail)=>{
   const open=indexedDB.open('grimoire-dm')
   open.onerror=()=>fail(open.error)
   open.onsuccess=()=>{
     const q=open.result.transaction('records').objectStore('records').getAll()
     q.onsuccess=()=>{open.result.close();done(JSON.stringify(q.result.sort((a,b)=>a.id<b.id?-1:1)))}
   }
-}))
+})))
 
 // An invented campaign with a map that needs the large form of a pack.
 const image='data:image/png;base64,iVBORw0KGgo'+'A'.repeat(3*1024*1024+1)
@@ -170,7 +175,7 @@ try{
   await page.locator('#pair-status').filter({hasText:'not the code'}).waitFor()
   await pairing('1111 2222')
   await until('the phone',()=>line.meet('11112222',2000))
-  await exchange(line,device)
+  await within('the sync',exchange(line,device),240000)
   await line.close()
   await page.locator('#sync-status').filter({hasText:'Last synced'}).waitFor()
   await same()
@@ -182,7 +187,7 @@ try{
   laptop.vault.records=laptop.vault.records.map(r=>r.title==='Raise the bell'?revise(r,{body:'Changed on the laptop'}):r)
   page=await start()
   await until('the phone',()=>line.meet('-',2000))
-  await exchange(line,device)
+  await within('the sync',exchange(line,device),240000)
   await line.close()
   await until('the change',async()=>/Changed on the laptop/.test(await stored(page)))
   await same()

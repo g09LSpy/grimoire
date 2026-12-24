@@ -68,9 +68,10 @@ test('an empty phone gets everything, pictures too, and then changes go both way
   same(l,p)
   assert.equal(l.get('Elena').body,'Met at the docks')
   assert.ok(l.get('From the phone')&&p.get('From the laptop')&&l.vault.assets.length===2)
-  const saves=[l.saves,p.saves]
+  const saves=[l.saves,p.saves],known=[l.memory,p.memory]
   assert.deepEqual(await must(l,p),{received:0,sent:0,questions:0})
   assert.deepEqual([l.saves,p.saves],saves,'a sync without changes writes nothing')
+  assert.ok(l.memory.points===known[0].points&&p.memory.points===known[1].points)
 })
 
 test('different parts of one entry come together, notes of both stay, and the old versions are kept',async()=>{

@@ -2,10 +2,10 @@
  * follows. Both keep what everything looked like after their last sync, so each knows what it changed since.
  *
  * Nothing is written before everything has arrived. The laptop saves first and the phone after it. If the connection breaks
- * in between, the two still share the point before, because each keeps that too, and the next sync starts from there. */
+ * in between, the two still share the point before, because the laptop keeps that too, and the next sync starts from there. */
 import type {Asset,Vault,VaultRecord as Row} from './vault.ts'
 import {FORMAT} from './format.ts'
-import {mergeEdits,type Conflict} from './merge.ts'
+import {mergeEdits,same} from './merge.ts'
 
 export const PROTOCOL = 1
 export type Side = 'laptop'|'phone'
@@ -22,7 +22,7 @@ export const nothing = ():Memory => ({points:[],answers:[],questions:[]})
 
 export type Device = {
   side:Side, version:string
-  read:()=>{vault:Vault,memory:Memory}
+  read:()=>Promise<{vault:Vault,memory:Memory}>
   /** Keeps others from saving until `save` or `release`. False when something was saved since `read`. */
   hold:(vault:Vault)=>boolean, release:()=>void
   /** Backs up and saves in one go, or throws and leaves everything as it was. */
@@ -35,11 +35,10 @@ export type Outcome = {received:number, sent:number, questions:number}
 
 export class ChangedMeanwhile extends Error { override name = 'ChangedMeanwhile' }
 
-const text = (v:unknown) => JSON.stringify(v) ?? ''
 /** A short mark of one version of an entry. 'none' stands for an entry that is not there. */
 export function mark(row:Row|undefined):string {
   if (!row) return 'none'
-  const raw = text(row)
+  const raw = JSON.stringify(row)
   let a = 0xdeadbeef, b = 0x41c6ce57
   for (let i=0;i<raw.length;i++) {
     const c = raw.charCodeAt(i)
@@ -54,7 +53,7 @@ const parentOf = (r?:Row) => r?.kind==='Atlas' ? (r.fields.chart as {parent?:str
 /** What a device changed since a point. A restored entry can have an old number, so it gets the next one. */
 export function changedSince(rows:Row[],base:Row[]=[]) {
   const old = byId(base), now = new Set(rows.map(r=>r.id))
-  const edits = rows.filter(r=>text(r)!==text(old.get(r.id))).map(r=>{
+  const edits = rows.filter(r=>!same(r,old.get(r.id))).map(r=>{
     const before = old.get(r.id)
     return before && r.revision<=before.revision ? {...r,revision:before.revision+1} : r
   })
@@ -88,20 +87,20 @@ export function compare({laptop,phone,base,ahead,answers,now}:Input) {
   for (const id of new Set([...p.keys(),...b.keys()])) {
     const here = l.get(id), there = p.get(id)
     let before = b.get(id)
-    if (text(there)===text(here)) continue
+    if (same(there,here)) continue
     // An answer on one device beats the version it was given for. After answers on both, the DM is asked again.
     const chosenHere = settled(answers.laptop,id,here,there), chosenThere = settled(answers.phone,id,there,here)
     if (chosenHere && !chosenThere) continue
     if (chosenThere && !chosenHere) before = here
-    if (text(there)===text(before)) continue
+    if (same(there,before)) continue
     // The laptop has seen exactly this version already. Whatever it did after that, deleting included, is newer.
-    if (!chosenThere && u.has(id) && text(there)===text(u.get(id))) continue
+    if (!chosenThere && u.has(id) && same(there,u.get(id))) continue
     if (!there) { if (before) removed.push(before); continue }
     let from:Row|null = before ?? null
     if (!from && here && !chosenThere) {
       const twins = stamp(here)===stamp(there)
       // The same version, apart from what the app fills in without counting it as a change.
-      if (twins && text({...here,campaignId:'',history:[]})===text({...there,campaignId:'',history:[]})) continue
+      if (twins && same({...here,campaignId:'',history:[]},{...there,campaignId:'',history:[]})) continue
       from = ancestor(here,there)
       // The laptop has a newer version of the very same entry.
       if (from && stamp(from)===stamp(there)) continue
@@ -249,15 +248,15 @@ const lacking = (wanted:string[],have:Asset[]) => { const ids = new Set(have.map
 /** Counts what changes for one device. */
 const difference = (before:Row[],after:Row[]) => {
   const old = byId(before), now = new Set(after.map(r=>r.id))
-  return {put:after.filter(r=>text(r)!==text(old.get(r.id))),remove:before.filter(r=>!now.has(r.id)).map(r=>r.id)}
+  return {put:after.filter(r=>!same(r,old.get(r.id))),remove:before.filter(r=>!now.has(r.id)).map(r=>r.id)}
 }
 const sameOrder = (a:Row[],b:Row[]) => a.length===b.length && a.every((r,i)=>r.id===b[i].id)
 
 type Offer = {point:string|null,edits:Row[],removed:string[],answers:Answer[],assets:string[]}
-type Verdict = {id:string,put:Row[],remove:string[],order:string[],questions:Question[],held:string[],assets:string[],sent:number}
+type Verdict = {/** None when both were the same already. */ id:string|null,put:Row[],remove:string[],order:string[],questions:Question[],held:string[],assets:string[],sent:number}
 
 async function asLaptop(channel:Channel,device:Device):Promise<Outcome> {
-  const {vault,memory} = device.read()
+  const {vault,memory} = await device.read()
   const theirs = await greet(channel,device,memory.points.map(p=>p.id))
   // An empty app has forgotten everything, whatever it still remembers of a sync.
   const common = vault.records.length ? memory.points.find(p=>theirs.includes(p.id)) : undefined
@@ -282,10 +281,14 @@ async function asLaptop(channel:Channel,device:Device):Promise<Outcome> {
   const assets = [...vault.assets,...added]
   const id = crypto.randomUUID(), {put,remove} = difference(phone,next)
   const missing = assets.map(a=>a.id).filter(x=>!offer.assets.includes(x)), mine = difference(vault.records,laptop)
+  // Then neither has to save anything, not even that it looked.
+  const quiet = common===memory.points[0] && base && ![...offer.edits,...offer.removed,...offer.answers,...memory.answers,...put,...remove,...mine.put,...mine.remove,
+    ...added,...missing].length && questions.length===memory.questions.length && sameOrder(vault.records,laptop)
   const verdict:Verdict = {
-    id,put,remove,order:next.map(r=>r.id),questions,held:questions.flatMap(q=>q.ids),assets:missing,sent:mine.put.length+mine.remove.length
+    id:quiet ? null : id,put,remove,order:next.map(r=>r.id),questions,held:questions.flatMap(q=>q.ids),assets:missing,sent:mine.put.length+mine.remove.length
   }
   await say(channel,{type:'verdict',...verdict})
+  if (quiet) return {received:0,sent:0,questions:questions.length}
   await sendAssets(channel,assets,missing,n=>device.progress?.('Sending picture '+n+' of '+missing.length))
   await hear(channel,'ready')
   if (!device.hold(vault)) {
@@ -307,7 +310,7 @@ async function asLaptop(channel:Channel,device:Device):Promise<Outcome> {
 }
 
 async function asPhone(channel:Channel,device:Device):Promise<Outcome> {
-  const {vault,memory} = device.read()
+  const {vault,memory} = await device.read()
   const points = vault.records.length ? memory.points : []
   await greet(channel,device,points.map(p=>p.id))
   const {point:shared} = await hear<{point:string|null}>(channel,'base')
@@ -318,6 +321,7 @@ async function asPhone(channel:Channel,device:Device):Promise<Outcome> {
   const {assets:need} = await hear<{assets:string[]}>(channel,'need')
   await sendAssets(channel,vault.assets,need,n=>device.progress?.('Sending picture '+n+' of '+need.length))
   const verdict = await hear<Verdict>(channel,'verdict')
+  if (!verdict.id) return {received:0,sent:0,questions:memory.questions.length}
   const added = await receiveAssets(channel,verdict.assets,n=>device.progress?.('Receiving picture '+n+' of '+verdict.assets.length))
 
   const rows = byId(vault.records)
@@ -335,9 +339,10 @@ async function asPhone(channel:Channel,device:Device):Promise<Outcome> {
   try {
     await say(channel,{type:'ready'})
     await hearSoon(channel,'saved')
-    const dirty = added.length || !sameOrder(vault.records,records) || records.some((r,i)=>text(r)!==text(vault.records[i]))
+    const dirty = added.length || !sameOrder(vault.records,records) || records.some((r,i)=>!same(r,vault.records[i]))
     await device.save(dirty ? {...vault,records,assets:[...vault.assets,...added]} : undefined,
-      {points:[{id:verdict.id,rows:[...rest,...old]},...common ? [common] : []],answers:[],questions:verdict.questions})
+      // The laptop has this point already, so an older one is of no use here.
+      {points:[{id:verdict.id,rows:[...rest,...old]}],answers:[],questions:verdict.questions})
   } finally { device.release() }
   await say(channel,{type:'saved'}).catch(()=>{})
   return {received:verdict.put.length+verdict.remove.length,sent:verdict.sent,questions:verdict.questions.length}

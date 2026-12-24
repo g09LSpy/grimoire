@@ -28,6 +28,6 @@ Both keep all entries as they were after their last sync, under the ID of that s
 
 ## Saving
 
-Nothing is written until everything has arrived. Then the laptop makes its backup and saves, and after that the phone. If the connection breaks in between, the laptop is one sync ahead. Both still have the point before, and the next sync starts from there.
+Nothing is written until everything has arrived. Then the laptop makes its backup and saves, and after that the phone. If the connection breaks in between, the laptop is one sync ahead. The laptop keeps the point before, and the next sync starts from there. If nothing changed on either device, nothing is written.
 
 `tests/exchange.test.mjs` breaks the connection at random messages in 60 made-up histories and checks that both end up the same and no text is lost.

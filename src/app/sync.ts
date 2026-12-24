@@ -19,7 +19,8 @@ export const syncs=!!bridge?.invoke&&/Windows NT|Android/.test(navigator.userAge
 const call=<T>(name:string,args:object={}):Promise<T>=>bridge.invoke('sync_'+name,args)
 const lastKey='sync-last',wait=(ms:number)=>new Promise(done=>setTimeout(done,ms))
 
-let paired=false,memory:Memory=nothing(),status='',working=false
+// What was the same at the last sync is as large as the vault, so it is only read during a sync.
+let paired=false,open:Pick<Memory,'questions'|'answers'>=nothing(),status='',working=false
 // The phone wants a sync when it is opened, and either device when the DM asks for one.
 let wanted=side==='phone',pressed=false
 
@@ -36,7 +37,7 @@ const lastTime=()=>{
 
 export function syncPanel(){
   if(!syncs)return ''
-  const n=memory.questions.length
+  const n=open.questions.length
   const questions=n?`<p role="alert"><strong>${n===1?'One thing needs':n+' things need'} your choice.</strong> Until then each device keeps its own.</p>`:''
   const ways=side==='laptop'?'<p>Open Grimoire on your phone while it is open here. Both must be on the same Wi-Fi, or this laptop on the hotspot of the phone, or joined by a USB cable with USB tethering on. No internet is needed.</p>':
     '<p>Open Grimoire on your laptop. Both must be on the same Wi-Fi, or the laptop on the hotspot of this phone, or joined by a USB cable with USB tethering on. No internet is needed.</p>'
@@ -70,7 +71,10 @@ const channel:Channel={send:data=>call('send',{data:toText(data)}),receive:async
 
 const device=(pairing:boolean):Device=>({
   side,version,
-  read:()=>({vault:state.full,memory}),
+  async read(){
+    const memory=await readMemory(storage.place())
+    return {vault:state.full,memory}
+  },
   hold(vault){
     if(vault!==state.full||!calm(pairing))return false
     state.busy=true
@@ -85,7 +89,7 @@ const device=(pairing:boolean):Device=>({
     }
     // If this fails, the next sync starts from the point before. The vault is safe either way.
     await writeMemory(storage.place(),next)
-    memory=next
+    open={questions:next.questions,answers:next.answers}
     // Drawn before anybody can use the page again, so that nothing typed in between is lost.
     if(vault)await hooks.render()
   },
@@ -289,23 +293,24 @@ async function answer(q:Question,choice:(key:string)=>string){
     selectVault(next,state.active)
   }
   const seen=new Map(theirs.map(r=>[r.id,r])),stay=new Map(state.full.records.map(r=>[r.id,r]))
+  const memory=await readMemory(storage.place())
   const next:Memory={...memory,questions:memory.questions.filter(x=>x.id!==q.id),
     answers:[...memory.answers.filter(a=>!q.ids.includes(a.id)),...q.ids.map(id=>({id,seen:mark(seen.get(id)),own:mark(stay.get(id))}))]}
   await writeMemory(storage.place(),next)
-  memory=next
+  open={questions:next.questions,answers:next.answers}
   wanted=true
 }
 
 export function chooseNext(){
-  const [q]=memory.questions
+  const [q]=open.questions
   if(!q){notify('Nothing is waiting for a choice.');return}
-  const two=q.laptop.length&&q.phone.length,row=q.laptop.at(0)??q.phone[0],left=memory.questions.length-1
+  const two=q.laptop.length&&q.phone.length,row=q.laptop.at(0)??q.phone[0],left=open.questions.length-1
   modal((q.many?'Entries that are gone':row.title||'Untitled')+(left?` · ${left} more after this`:''),two?askTwo(q):askOne(q),async()=>{
     const picked=new FormData(dialog().querySelector('form')!)
     await answer(q,key=>String(picked.get(key)))
     closeDialog()
     await hooks.render()
-    if(memory.questions.length)chooseNext()
+    if(open.questions.length)chooseNext()
     else{pressed=true;notify('Saved. The other device follows at the next sync.')}
   },'Save this choice',false)
   dialog().querySelectorAll<HTMLElement>('[data-all]').forEach(b=>{b.onclick=()=>{
@@ -315,7 +320,8 @@ export function chooseNext(){
 
 export async function startSync(){
   if(!syncs)return
-  memory=await readMemory(storage.place())
+  const {questions,answers}=await readMemory(storage.place())
+  open={questions,answers}
   ;[paired]=await call<[boolean,string[]]>('status')
   document.addEventListener('visibilitychange',()=>{
     if(side!=='phone')return

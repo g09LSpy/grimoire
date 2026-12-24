@@ -6,8 +6,18 @@ export type Conflict = { base:VaultRecord|null, incoming:VaultRecord|undefined, 
 /** Decides what to take where both sides changed the same thing. */
 type Choose = (key:string)=>'local'|'incoming'
 type Fields = Record<string,unknown>
-const same = (a:unknown,b:unknown) => JSON.stringify(a)===JSON.stringify(b)
 const isPlain = (v:unknown):v is Fields => !!v && typeof v==='object' && !Array.isArray(v)
+/** Whether two values are stored alike. A whole map with its history is far too large to write out as text for this. */
+export function same(a:unknown,b:unknown):boolean {
+  if (a===b) return true
+  if (!a || !b || typeof a!=='object' || typeof b!=='object') return false
+  if (Array.isArray(a)) return Array.isArray(b) && a.length===b.length && a.every((v,i)=>same(v ?? null,b[i] ?? null))
+  if (Array.isArray(b)) return false
+  // A key without a value is not stored.
+  for (const key in a) if (!same((a as Fields)[key],(b as Fields)[key])) return false
+  for (const key in b) if ((b as Fields)[key]!==undefined && (a as Fields)[key]===undefined) return false
+  return true
+}
 
 // Lists that only collect things. What either side added stays, and what either side took out goes.
 const lists = ['notes','tags','review','history']
