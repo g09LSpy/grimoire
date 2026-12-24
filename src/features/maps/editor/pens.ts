@@ -23,11 +23,36 @@ function suggestSpacing(ed:Session,name:string){
   el('sizeJitter').value=relief?'18':'0'
   el('mix').checked=relief
 }
+// Land and paint each keep their own brush, ground and size, so that changing between them loses nothing.
+const landTools=['coast','cutout']
+function changeKit(ed:Session,name:string){
+  const family=landTools.includes(name)?'land':['paint','erase'].includes(name)?'paint':''
+  if(!family||family===ed.kit.now)return
+  const names=['tip','texture','diameter'],{inkChanged}=ed
+  ed.kit[ed.kit.now]=names.map(id=>ed.el(id).value)
+  ed.kit.now=family as 'land'|'paint'
+  names.forEach((id,i)=>{
+    const field=ed.el(id),value=ed.kit[ed.kit.now][i]
+    if(field.value===value)return
+    field.value=value
+    field.dispatchEvent(new Event('change',{bubbles:true}))
+  })
+  // Only a colour or ground that the DM chose replaces the default of a new mark.
+  ed.inkChanged=inkChanged
+}
+// Most sizes in use are small, so the slider gives those the most room.
+export function showSize({el}:Session){
+  const slide=el('diameterSlide'),size=+el('diameter').value||.1
+  slide.value=String(Math.round(1000*Math.sqrt(Math.max(0,size-.1)/29.9))/10)
+  slide.setAttribute('aria-valuetext',size+' cells')
+}
 export function usePen(ed:Session,name:string){
   const {el,root,stage}=ed
+  changeKit(ed,name)
   ed.tool.value=name
   if(isStamp(name))suggestSpacing(ed,name)
   if(brushing(ed))el<HTMLDetailsElement>('workshop').open=true
+  showSize(ed)
   el('penTip').textContent=brushing(ed)?'Drag or tap. Shift-wheel changes diameter. Erase removes paint. Land − cuts land.':
     isStamp(name)?'Tap for one stamp or drag to paint a trail. Reduce spacing to overlap marks.':
     'Drag to draw or select. Shift-click extends a selection.'
@@ -69,6 +94,9 @@ export function installShelves(ed:Session){
 export function watchInk(ed:Session){
   ed.el('ink').addEventListener('input',()=>{ed.inkChanged=true})
   ed.el('texture').addEventListener('change',()=>{ed.inkChanged=true})
+  const slide=ed.el('diameterSlide'),size=ed.el('diameter')
+  slide.addEventListener('input',()=>{size.value=String(Math.round(10*(.1+29.9*(+slide.value/100)**2))/10);slide.setAttribute('aria-valuetext',size.value+' cells')})
+  for(const event of ['input','change'])size.addEventListener(event,()=>showSize(ed))
 }
 
 // Change the selection while selecting, and the tool setting otherwise.
@@ -80,6 +108,7 @@ export function adjust(ed:Session,key:string,d:number){
   const field=el(key)
   field.value=String(key==='rotation'?(+field.value+d)%360:
     Math.min(+field.max,Math.max(+field.min,Math.round((+field.value+d)*10)/10)))
+  if(key==='diameter')showSize(ed)
   ed.message(tool.value+' · '+key+' '+field.value)
 }
 
@@ -92,12 +121,14 @@ export const typeOptions=({el}:Session)=>({
   align:el('typeAlign').value as Shape['align']
 })
 export function brushFinish({el,num,tool}:Session){
-  const tip=tipFor(el('tip').value,tool.value)
+  const tip=tipFor(el('tip').value,tool.value),shore=tip==='shore'
   return {
+    roughness:shore?num('coastRough',0,1):undefined,
     color:el('ink').value,texture:el('texture').value,skin:undefined,tip:tip==='square'?undefined:tip,
     textureScale:num('textureScale',.1,10),textureAngle:num('textureAngle',-360,360),
-    gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:num('hardness',0,1),scatter:num('scatter',0,1),
-    opacity:num('alpha',1,100)/100*num('flow',.05,1)
+    gradient:el('useGradient').checked?el('gradient').value:undefined,hardness:shore?undefined:num('hardness',0,1),scatter:shore?undefined:num('scatter',0,1),
+    // Land in one piece cannot be see-through in parts. The layer has an opacity for all of it.
+    opacity:shore?1:num('alpha',1,100)/100*num('flow',.05,1)
   }
 }
 // New marks keep their own default colour until the ink is changed.

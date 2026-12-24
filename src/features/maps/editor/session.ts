@@ -18,6 +18,8 @@ export type Box=[number,number,number,number]
 // The pointer gesture in progress. pointer is -1 while nothing is drawn.
 export type Stroke={
   pointer:number,trace:Point[],hit:string,dragNode:number,pressure:number,samples:number,
+  // What a ragged coast follows from. The preview and the mark share it.
+  seed:number,
   pan?:{id:number,x:number,y:number}
 }
 // What the last frame drew, so that the next one only redoes what changed.
@@ -48,6 +50,7 @@ export type Session={
   cx:number,cy:number,zoom:number,culling:Culling,stroke:Stroke,
 
   registry:ReturnType<typeof toolRegistry>,
+  kit:{now:'land'|'paint',land:string[],paint:string[]},
   asset:string,image:string,mix:Set<string>,paintingRelief:boolean,inkChanged:boolean,
   measured:Point[],roomRoll:number,nameRoll:number,
 
@@ -79,8 +82,8 @@ export function createSession(root:HTMLElement,atlas:Atlas,host:Host):Session{
     active:chart.sheets?.find(l=>l.name==='Drawing'&&!l.locked&&!l.hidden)?.id??'',activeNode:-1,
     cx:chart.cols/2,cy:chart.rows/2,zoom:1,
     culling:{raf:0,previous:'',background:'',thresholds:[],query:()=>[]},
-    stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0},
-    registry:toolRegistry(),asset:'fir-01',image:'',mix:new Set(),paintingRelief:false,inkChanged:false,
+    stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0,seed:0},
+    registry:toolRegistry(),kit:{now:'paint',land:['shore','art-heath','3'],paint:[]},asset:'fir-01',image:'',mix:new Set(),paintingRelief:false,inkChanged:false,
     measured:[],roomRoll:0,nameRoll:0,refreshStack(){}
   }
   return own as Session

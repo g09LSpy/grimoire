@@ -27,7 +27,7 @@ Hold Space while dragging to pan. Two fingers pan and pinch to zoom. Twist with 
 2. In **Overview**, choose **Watercolour Atlas** and turn on **Shaded sea**. In **Living atlas**, enter a name and seed. The seed guides generation and variation.
 3. In **Cartographer**, select **World**. Adjust land percentage, continents, roughness, sea level, temperature and rainfall. Choose **Generate**. Each batch adds editable marks. **Reroll batch** replaces the last batch of that type, including your changes to it.
 4. To change the generated relief, choose **Raise** or **Lower** and drag. **Apply sea & climate** rebuilds the generated world. An imported PNG, JPEG or WebP heightmap supplies brightness values at the map's cell resolution.
-5. Add a named layer for local edits. Use **Land +** and **Land -** for shores, **Brush** and **Erase** for paint. **Fill** recolours a whole supported shape. **Soften** rounds a path or feathers a painted stroke. **Grove** and **Range** scatter editable trees and peaks.
+5. Add a named layer for local edits. Use **Land +** and **Land -** for shores. The **Coast** brush gives them bays, points, light and ripples; **Roughness** sets how ragged they are. **Painted coast on all land**, under **Overview**, gives all other land of the map the same look. Use **Brush** and **Erase** for paint. **Fill** recolours a whole supported shape. **Soften** rounds a path or feathers a painted stroke. **Grove** and **Range** scatter editable trees and peaks.
 6. Under **History & recovery**, name a checkpoint and choose **Keep checkpoint**. Press **Save map** to preserve the scene and checkpoint.
 
 ![A coastal map with a river, islands and towns](screens/phase-2.png)

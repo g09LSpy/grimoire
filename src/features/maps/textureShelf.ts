@@ -18,7 +18,7 @@ const painted=Object.keys(grounds).map(id=>brand+id)
 type OwnGround={id:string,name:string,png:string}
 // Where pictures of the DM's own are kept. packs.ts provides it.
 export type Shelf={grounds():Promise<OwnGround[]>,addGround(file:File):Promise<OwnGround>,removeGround(id:string):Promise<unknown>}
-const fields=['squareBrush','tip','texture','diameter','alpha','ink','hardness','flow','scatter','textureScale','textureAngle','useGradient','gradient','pressure']
+const fields=['squareBrush','tip','texture','diameter','alpha','ink','hardness','flow','scatter','textureScale','textureAngle','useGradient','gradient','pressure','coastRough']
 
 export function textureShelf(root:HTMLElement,library:Shelf,say:(text:string)=>void){
   const field=(id:string)=>root.querySelector<HTMLInputElement>('#'+id)!

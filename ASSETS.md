@@ -8,7 +8,7 @@
 - The wax seal and ornament rule in src/ui/components.ts are Grimoire artwork.
 
 ## Map stamps and grounds
-- All pictures in public/art/stamps (94 kinds, 199 pictures) and public/art/grounds (20 grounds) are original Grimoire artwork. Nobody else's picture, model or texture is in them and no image is AI-generated.
+- All pictures in public/art/stamps (94 kinds, 199 pictures) and public/art/grounds (22 grounds) are original Grimoire artwork. Nobody else's picture, model or texture is in them and no image is AI-generated.
 - The stamps are modelled in code by scripts/stamps/models.py and forge.py, rendered with [Blender](https://www.blender.org) Cycles and given their painted colours and outline by paint.py. The grounds are computed by grounds.py with NumPy. Blender is a GPL tool; [what it renders belongs to whoever made the scene](https://www.blender.org/about/license/).
 - `python scripts/stamps/make.py` makes the stamps again, `python scripts/stamps/grounds.py` the grounds. Each file is listed by name in src/features/maps/stamp-index.ts or painted.ts, and tests/art.test.mjs checks that no other file is there.
 

@@ -6,6 +6,12 @@ The [Map Effects tree guide](https://www.mapeffects.co/tutorials/forest-trees-to
 
 The regional shelf has 240 variants in 30 families. Nature offers 12 paint surfaces with five edge treatments. Tests in `relief.test.mjs` and `relief.browser.mjs` cover diagonal placement, spacing, curved bands, taper, depth order, preview counts, undo, SVG output and reloading the editable valley. Stamps remain individually editable. Very long strokes thin out to respect the placement cap.
 
+## 0.17.0
+
+| Feature | Before | Now | Check | Remaining gap |
+|---|---|---|---|---|
+| Land brush | even edge, each stroke its own rim | ragged coast with roughness, one coastline, light, ripples, textured land and sea | shore.test.mjs, coast.browser.mjs | land inside an imported picture is not recognised |
+
 ## 0.16.0
 
 | Feature | Before | Now | Check | Remaining gap |

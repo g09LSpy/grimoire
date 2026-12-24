@@ -3,6 +3,7 @@ import {grove} from '../arrange.ts'
 import {stairsPair} from '../floors.ts'
 import {keep} from '../pictures.ts'
 import {simplify} from '../geometry.ts'
+import {defaultRoughness} from '../shore.ts'
 import type {Point,Shape} from '../model.ts'
 import {brushes} from '../studio.ts'
 import {relief} from '../workshop.ts'
@@ -36,6 +37,7 @@ const sculpt:Finish=(ed,{kind,trace})=>{
 }
 
 const soften=(s:Shape):Shape=>{
+  if(s.tip==='shore')return {...s,roughness:Math.max(0,(s.roughness??defaultRoughness)-.2)}
   if(brushes.includes(s.kind))return {...s,hardness:Math.max(0,(s.hardness??1)-.2)}
   if(s.kind==='room')return s
   return {...s,smooth:true,points:s.points.map(([x,y],i,a)=>i===0||i===a.length-1?[x,y]:
@@ -148,9 +150,10 @@ export function addMark(ed:Session,{kind,p,q,trace}:Drawn){
   applyFinish(ed,s)
   s.opacity=num('alpha',1,100)/100
   if(brushes.includes(kind)){
-    const finish=brushFinish(ed),{pressure}=ed.stroke
-    return add(ed,[{...s,points:simplify(trace,.025/ed.zoom),square:el('squareBrush').checked||el('tip').value==='square',
-      weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:finish.opacity*pressure}])
+    const finish=brushFinish(ed),{pressure,seed}=ed.stroke,shore=finish.tip==='shore'
+    // Part of a coastline must not come and go with the zoom.
+    return add(ed,[{...s,seed:shore?seed:undefined,reveal:shore?undefined:reveal,points:simplify(trace,.025/ed.zoom),square:el('squareBrush').checked||el('tip').value==='square',
+      weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:shore?1:finish.opacity*pressure}])
   }
   describe(ed,s,points)
   if(isStamp(kind))return addStamps(ed,s)

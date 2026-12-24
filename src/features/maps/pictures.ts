@@ -44,8 +44,8 @@ function fetchOnce(id:string){
   return job
 }
 /** Wait for the pictures these marks need. Returns nothing when all of them are here. */
-export function ready(shapes:Pick<Shape,'art'|'skin'>[]):Promise<unknown>|undefined{
-  const missing=new Set<string>()
+export function ready(shapes:Pick<Shape,'art'|'skin'>[],grounds:string[]=[]):Promise<unknown>|undefined{
+  const missing=new Set<string>(grounds.filter(id=>!loaded.has(id)))
   for(const {art,skin} of shapes)for(const id of [art,skin])if(id&&!loaded.has(id)&&fileOf(id))missing.add(id)
   return missing.size?Promise.all([...missing].map(fetchOnce)):undefined
 }

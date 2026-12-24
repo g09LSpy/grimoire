@@ -6,7 +6,7 @@ const sampleLine:Point[]=Array.from({length:25},(_,i)=>[.42+i*.13,.62+Math.sin(i
 /** A short stroke in the given tip, for the picker. */
 export function tipSample(id:string,color:string){
   const defs=new Map<string,string>()
-  const s:Shape={id:'sample-'+id,kind:'paint',points:sampleLine,weight:.66,color,tip:id,square:id==='square'}
+  const s:Shape={id:'sample-'+id,kind:id==='shore'?'coast':'paint',points:sampleLine,weight:.66,color,tip:id,square:id==='square'}
   const art=brush(s,defs,false)
   // Two pickers can be on one page, so the names of patterns are made this sample's own.
   const own=(text:string)=>text.replace(/(id="|url\(#)/g,'$1tip-'+id+'-')
@@ -25,10 +25,12 @@ export function brushShelf(root:HTMLElement){
       const b=document.createElement('button')
       b.type='button';b.dataset.tip=t.id;b.title=t.name+' · '+t.hint
       b.setAttribute('aria-pressed',String(tip.value===t.id))
-      b.disabled=t.id!=='round'&&['paint','coast','erase','cutout'].includes(kind)&&!tipFor(t.id,kind)
+      b.disabled=t.id!=='round'&&!t.only&&['paint','coast','erase','cutout'].includes(kind)&&!tipFor(t.id,kind)
       b.innerHTML=tipSample(t.id,ink.value)+'<span></span>'
       b.querySelector('span')!.textContent=t.name
       b.onclick=()=>{
+        // The coast brush makes land, whatever was in hand. The tool comes first, because land and paint each keep a brush.
+        if(t.only&&!t.only.includes(tool.value)){tool.value=t.only[0];tool.dispatchEvent(new Event('change',{bubbles:true}))}
         tip.value=t.id;tip.dispatchEvent(new Event('change',{bubbles:true}))
         // Choosing a brush means painting with it, unless a tool that already uses tips is in hand.
         if(!['paint','coast','erase','cutout'].includes(tool.value)){

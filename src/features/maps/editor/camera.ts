@@ -2,6 +2,7 @@ import {simplifyView} from '../detail.ts'
 import {bounds,makeIndex,worldPoints} from '../geometry.ts'
 import type {Point,Shape} from '../model.ts'
 import {publicShapes} from '../render.ts'
+import {hasShore,shoreReach} from '../shore.ts'
 import {legendArt} from '../table.ts'
 import {chosen,isLocked,isolated,nodeMode,onFloor,step,unavailable,type Box,type Session} from './session.ts'
 
@@ -31,7 +32,9 @@ function cull(ed:Session,box:Box){
     culling.thresholds.findIndex(z=>z>zoom),...hidden,'/',...ed.locked].join('|')
   if(culling.previous!==key||!last||box[0]<last[0]||box[1]<last[1]||box[2]>last[2]||box[3]>last[3]){
     culling.box=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
-    const shapes=culling.query(culling.box,zoom).filter(s=>!isolated(ed,s)&&!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
+    // The light around a coast can be in view while the mark is not.
+    const far=hasShore(ed.floorView)?shoreReach(chart):0,[l,t,r,b]=culling.box
+    const shapes=culling.query([l-far,t-far,r+far,b+far],zoom).filter(s=>!isolated(ed,s)&&!hidden.has(s.kind)&&!(hidden.has('pin')&&s.dm))
     ed.scene={...chart,legend:false,shapes:simplifyView(shapes,pixels)}
     culling.previous=key
   }
@@ -58,7 +61,7 @@ function frame(ed:Session){
   svg.style.cursor=ed.tool.value==='pan'?'grab':'crosshair'
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
-  ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true)
+  ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true,hasShore(ed.floorView))
   el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
   el('resolution').textContent='Grid · '+Number((chart.scale*step(ed)).toPrecision(4))+' '+chart.unit
   if(nodeMode(ed)&&ed.stage.querySelector('#handles'))highlight(ed)

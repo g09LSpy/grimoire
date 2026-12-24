@@ -38,12 +38,14 @@ const overview=()=>`<details open><summary>Overview</summary><div id="lookout"><
     <details><summary>My palette</summary>
     ${swatches}
     ${button('swatches','Save on map')}${button('resetSwatches','Reset colours')}</details>
-    <label><input id="ocean" type="checkbox">Shaded sea</label></details>`
+    <label><input id="ocean" type="checkbox">Shaded sea</label>
+    <label title="Draws all land on this map with the painted coast. Turn it off and the map looks as before."><input id="coastline" type="checkbox">Painted coast on all land</label></details>`
 
 const drawingDesk=()=>`<details id="workshop" open><summary>Drawing desk</summary>
     <div class="atlas-kit">${pens(drawingPens)}</div>
     <div class="atlas-pair">
-    <label>Size<input type="number" id="diameter" min=".1" max="30" step=".1" value="1"></label>
+    <label>Size<input type="number" id="diameter" min=".1" max="30" step=".1" value="1"><input type="range" id="diameterSlide" min="0" max="100" step=".5" aria-label="Size slider"></label>
+    <label>Roughness<input type="range" id="coastRough" min="0" max="1" step=".05" value=".6" title="How ragged the edge of the Coast brush is"></label>
     <label>Opacity %<input type="number" id="alpha" min="1" max="100" value="100"></label>
     <label>Ink<input id="ink" type="color" value="#809961"></label>
     <label>Texture<select id="texture">${textureOptions}</select></label>

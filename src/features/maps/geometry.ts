@@ -86,7 +86,7 @@ export function bounds(s:Shape):Box{
   // Cubic control points can project up to 1/6 of the knot span outside
   // its box. Also reserve room for full rotated text and light halos.
   const textWidth=(.42+Math.max(0,s.tracking??0))*(s.align==='start'||s.align==='end'?2:1)
-  const pad=unit*Math.max(['paint','erase','coast','cutout'].includes(s.kind)?(s.weight??1)*(s.scatter||(s.hardness??1)<1?1.65:s.square?.89:s.tip?.66:.58):0,s.kind==='light'?(s.radius??4)+.1:1,s.label?1.6+s.label.length*textWidth:0)
+  const pad=unit*Math.max(['paint','erase','coast','cutout'].includes(s.kind)?(s.weight??1)*(s.scatter||(s.hardness??1)<1?1.65:s.square?.89:s.tip==='shore'?.95:s.tip?.66:.58):0,s.kind==='light'?(s.radius??4)+.1:1,s.label?1.6+s.label.length*textWidth:0)
   const curved=p.length>2&&!['paint','erase','coast','cutout'].includes(s.kind)
   const dx=pad+(curved?(right-left)/6:0),dy=pad+(curved?(bottom-top)/6:0)
   return [left-dx,top-dy,right+dx,bottom+dy]

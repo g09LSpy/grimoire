@@ -1,5 +1,5 @@
 import type {Shape,Chart} from './model.ts'
-import {groundCells} from './painted.ts'
+import {groundCells,grounds} from './painted.ts'
 import {isGround,isOwn,picture} from './pictures.ts'
 import {tipFor,tipStroke} from './tips.ts'
 import {natureBrushes,naturePlate,natureStroke} from './nature.ts'
@@ -110,7 +110,7 @@ export const safeInk=(v:string|undefined,fallback:string)=>v&&/^#[a-f0-9]{6}$/i.
 function skinInk(s:Shape,defs:Map<string,string>){
   const image=picture(s.skin)
   if(!image)return ''
-  const scale=(Number.isFinite(s.textureScale)?s.textureScale!:1)*(isGround(s.skin)?groundCells:2)
+  const scale=(Number.isFinite(s.textureScale)?s.textureScale!:1)*(isGround(s.skin)?grounds[s.skin!].cells??groundCells:2)
   const angle=Number.isFinite(s.textureAngle)?s.textureAngle!:0
   const id='skin-'+s.skin+'-'+scale+'-'+angle
   // Neighbouring copies share an edge pixel. The tiny overlap hides the hairline between them.
@@ -165,7 +165,7 @@ export function brush(s:Shape,defs:Map<string,string>,cut:boolean,illustrated=fa
       `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="square" stroke-linejoin="bevel"/>`):
     s.points.length===1?`<circle cx="${x}" cy="${y}" r="${width/2}" fill="${color}"/>`:
     `<path d="M${s.points.join('L')}" fill="none" stroke="${color}" stroke-width="${width}"/>`
-  let marks=s.kind==='coast'&&!cut?stroke('#9dd3d0',w*1.14)+stroke('#fff7df',w*1.055):''
+  let marks=s.kind==='coast'&&!cut&&s.tip!=='shore'?stroke('#9dd3d0',w*1.14)+stroke('#fff7df',w*1.055):''
   if(illustrated&&marks)marks='<g opacity=".4">'+stroke('#77c3bc',w*1.16)+'</g>'+marks+stroke('#c19b5c',w*1.025)
   const tip=tipFor(s.tip??'',s.kind)
   const natural=!cut&&!tip&&!s.skin&&s.kind==='paint'&&Object.hasOwn(natureBrushes,s.texture??'')
@@ -179,7 +179,7 @@ export function brush(s:Shape,defs:Map<string,string>,cut:boolean,illustrated=fa
       marks+=`<circle cx="${a+r*Math.cos(theta)}" cy="${b+r*Math.sin(theta)}" r="${w*.13*rand()*s.scatter}" fill="${ink}"/>`
     }
   }
-  if(natural||s.hardness===undefined||s.hardness>=1)return marks
+  if(natural||s.tip==='shore'||s.hardness===undefined||s.hardness>=1)return marks
   const id='soft-'+defs.size
   let l=x,r=x,t=y,b=y
   for(const [a,c] of s.points){l=Math.min(a,l);r=Math.max(a,r);t=Math.min(c,t);b=Math.max(c,b)}

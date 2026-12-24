@@ -27,10 +27,10 @@ export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
       layer,destinationFloor,dm,group,...art}=s
     return {...art,points:s.points.map(([x,y])=>[x,y]),id:'mark-'+i,layer:keys.get(layer??'')}
   })
-  const {cols,rows,unit,level,scale,grid,gridType,gridOpacity,gridColor,styleId,effect,background,ocean,
+  const {cols,rows,unit,level,scale,grid,gridType,gridOpacity,gridColor,styleId,effect,background,ocean,coastline,
     frame,mapHeading,compass,rose,scaleBar,floor}=chart
   const view:Chart & {tablePreview:true}={cols,rows,unit,level,scale,grid,gridType,gridOpacity,gridColor,styleId,
-    weather:chart.weather,swatches:chart.swatches,effect,background,ocean,frame,mapHeading,compass,rose,scaleBar,floor,tablePreview:true,shapes,
+    weather:chart.weather,swatches:chart.swatches,effect,background,ocean,coastline,frame,mapHeading,compass,rose,scaleBar,floor,tablePreview:true,shapes,
     sheets:sheets.map(l=>({id:keys.get(l.id)!,name:'',blend:l.blend,opacity:l.opacity}))}
   if(token){
     // Fail closed on a stale or hidden token. Exploration masks are not

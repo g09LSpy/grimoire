@@ -2,6 +2,7 @@ import {blank,migrateChart,type Chart,type Shape,type Point} from './model.ts'
 import {worldPoints} from './geometry.ts'
 import {publicShapes,render} from './render.ts'
 import {ready,withPictures} from './pictures.ts'
+import {shoreGrounds} from './shore.ts'
 import {catalogue} from './catalogue.ts'
 
 type Box=[number,number,number,number]
@@ -84,7 +85,7 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
   scene.rows=Math.max(4,Math.round(height*factor))
   scene.unit=chart.unit
   scene.scale=Math.max(.001,Math.min(1e6,chart.scale/factor))
-  scene.styleId=chart.styleId;scene.background=chart.background;scene.ocean=chart.ocean
+  scene.styleId=chart.styleId;scene.background=chart.background;scene.ocean=chart.ocean;scene.coastline=chart.coastline
   const layers=new Map((chart.sheets??[]).map(l=>[l.id,crypto.randomUUID()]))
   scene.sheets=chart.sheets?.map(l=>({...l,id:layers.get(l.id)!}))
   const allowed=new Set(publicShapes(chart.shapes,chart.sheets).map(s=>s.id))
@@ -92,14 +93,17 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
     Math.min(scene.cols,Math.max(0,(x-left)*scene.cols/width)),
     Math.min(scene.rows,Math.max(0,(y-top)*scene.rows/height))
   ]
+  const beyond=([x,y]:Point):Point=>[(x-left)*scene.cols/width,(y-top)*scene.rows/height]
   for(const s of chart.shapes){
     if((s.floor??0)!==(chart.floor??0)||!surfaces.has(s.kind)&&!strokes.has(s.kind))continue
     const points=worldPoints(s)
-    const runs=surfaces.has(s.kind)?clipArea(points,box):clipLine(points,box)
+    // A ragged coast follows from the whole stroke. Cut short it would not match the parent, so it runs on past the edge.
+    const whole=s.tip==='shore'&&points.every(p=>beyond(p).every(n=>Math.abs(n)<9e4))
+    const runs=whole?clipLine(points,box).length?[points]:[]:surfaces.has(s.kind)?clipArea(points,box):clipLine(points,box)
     for(const run of runs){
       const {id,group,site,pinId,link,note,label,angle,size,layer,reveal,until,floor,...art}=s
       const detail=Math.max(.000001,Math.min(100,(s.detail??1)*(size??1)*factor))
-      scene.shapes.push({...art,id:crypto.randomUUID(),detail,dm:!allowed.has(id),points:run.map(project),layer:layers.get(layer??'')})
+      scene.shapes.push({...art,id:crypto.randomUUID(),detail,dm:!allowed.has(id),points:run.map(whole?beyond:project),layer:layers.get(layer??'')})
     }
   }
   return migrateChart(withPictures({...scene,pictures:chart.pictures}))
@@ -128,7 +132,7 @@ export function simplifyView(shapes:Shape[],pixelsPerCell:number):Shape[]{
 export async function parentLocator(root:HTMLElement,chart:Chart,childId:string){
   const linked=chart.shapes.filter(s=>s.link===childId)
   const shapes=publicShapes(chart.shapes,chart.sheets).filter(s=>(s.reveal??0)<=1&&(s.until??Infinity)>1)
-  await ready(shapes)
+  await ready(shapes,shoreGrounds(chart))
   const svg=render({...chart,shapes,grid:false,compass:false,scaleBar:false,mapHeading:'',frame:'None'},false)
   const caption=document.createElement('small'),image=document.createElement('img')
   let marks=''

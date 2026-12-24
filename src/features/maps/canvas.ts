@@ -1,10 +1,12 @@
 import {render} from './render.ts'
 import {ready as picturesReady} from './pictures.ts'
 import {bounds,smoothPath} from './geometry.ts'
+import {hasShore,inShore,shoreReach} from './shore.ts'
 import type {Chart,Point,Shape} from './model.ts'
 
 type Box=[number,number,number,number]
-type Item={s:Shape,b:Box,rank:number}
+// Light and ripples around a coast reach further than the mark itself: `far` is the part of the map that it changes.
+type Item={s:Shape,b:Box,far:Box,rank:number}
 const widths:Record<string,number>={wall:.32,road:.25,street:.63,river:.18,border:.09,rampart:.52,corridor:1.18}
 const brushes=['paint','erase','cutout','coast']
 const areas=['land','biome','region']
@@ -60,17 +62,18 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
   return inside
 }
 
-function prepare(chart:Chart){
+function prepare(chart:Chart,shore:boolean){
   const sheets=new Map((chart.sheets??[]).map((layer,i)=>[layer.id,{...layer,order:i+1}]))
   const brushed=chart.shapes.some(s=>brushes.includes(s.kind))
-  const items:Item[]=[]
+  const items:Item[]=[],reach=shore?shoreReach(chart):0
   for(const s of chart.shapes){
     const sheet=sheets.get(s.layer||'')
     if(sheet?.hidden||sheet?.opacity===0||s.opacity===0)continue
     const k=s.kind,band=(sheet?.order??0)*32+Math.max(0,Math.round(-Math.log2(s.detail||1)/3))
     const z=k==='coast'||k==='cutout'||k==='land'&&brushed?0:k==='paint'||k==='erase'?1:
       areas.includes(k)||k in widths&&k!=='corridor'?2:k==='room'||k==='corridor'?3:k==='label'?5:4
-    items.push({s,b:bounds(s),rank:k==='fog'?Infinity:band*8+z})
+    const b=bounds(s)
+    items.push({s,b,far:reach&&inShore(chart,s)?[b[0]-reach,b[1]-reach,b[2]+reach,b[3]+reach]:b,rank:k==='fog'?Infinity:band*8+z})
   }
   return items
 }
@@ -80,9 +83,9 @@ type Tile={job:Promise<HTMLCanvasElement>,image?:HTMLCanvasElement,shapes:Shape[
 type ReadyTile={x:number,y:number,image:HTMLCanvasElement}
 // Only chart-wide pixels invalidate every tile. Marks, including private
 // marks and ghosted floors, are checked by ordered identity per tile below.
-function backdrop(c:Chart,background:string,step:number){
+function backdrop(c:Chart,background:string,step:number,shore:boolean){
   return JSON.stringify([background,c.cols,c.rows,c.background,c.grid,c.grid?step:0,c.gridColor,
-    c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.weatherOpacity,c.grain,c.vignette,c.ambient,c.ambientAmount,c.ocean,c.compass,c.rose,
+    c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.weatherOpacity,c.grain,c.vignette,c.ambient,c.ambientAmount,c.ocean,shore,c.coastline,c.compass,c.rose,
     c.frame,c.mapHeading,c.scaleBar,c.scale,c.unit,c.tablePreview,c.ghost,c.floor,c.hideRoofs,
     c.sheets,c.legend,c.legendPoint,c.legendNames])
 }
@@ -105,11 +108,11 @@ function picker(items:Item[],chart:Chart){
 }
 // Cache pixels, not SVG documents. One extra pixel per side supplies the
 // bilinear sampling footprint at fractional camera offsets.
-async function raster(chart:Chart,background:string,step:number,x:number,y:number,scale:number){
-  const pictures=picturesReady(chart.shapes)
+async function raster(chart:Chart,background:string,step:number,x:number,y:number,scale:number,shore:boolean){
+  const pictures=picturesReady(chart.shapes,shore?['sea','heath']:[])
   if(pictures)await pictures
   const edge=tile+2,view=[x*tile-1,y*tile-1,edge,edge].map(n=>n/scale)
-  const svg=render(chart,true,background,step).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
+  const svg=render(chart,true,background,step,false,shore?{box:[view[0],view[1],view[0]+view[2],view[1]+view[3]],step:2.5/scale}:undefined).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
     'width="'+edge+'" height="'+edge+'" viewBox="'+view.join(' ')+'"')
   const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))
   try{
@@ -149,9 +152,10 @@ export function surface(stage:HTMLElement){
       return s
     }
   }
-  function draw(chart:Chart,box:Box,background:string,step:number,key:string,immutable=false){
+  // The chart may hold only the marks near the view, so whoever knows the whole map says whether it has a painted coast.
+  function draw(chart:Chart,box:Box,background:string,step:number,key:string,immutable=false,shore=hasShore(chart)){
     const request=++epoch
-    resize=()=>draw(chart,box,background,step,key,immutable)
+    resize=()=>draw(chart,box,background,step,key,immutable,shore)
     const [l,t,r,b]=box,w=r-l,h=b-t
     const css=Math.min(stage.clientWidth/w,stage.clientHeight/h)
     if(!(css>0))return
@@ -159,7 +163,7 @@ export function surface(stage:HTMLElement){
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
-    const rev=backdrop(chart,background,step)
+    const rev=backdrop(chart,background,step,shore)
     const reset=revision!==rev||!immutable&&(key!==viewKey||sheets!==chart.sheets)
     if(reset)cache.clear()
     if(reset||key!==viewKey){
@@ -171,7 +175,7 @@ export function surface(stage:HTMLElement){
       revision=rev;viewKey=key
       generation++
       source=chart.shapes;sheets=chart.sheets
-      items=prepare(chart)
+      items=prepare(chart,shore)
       order=picker(items,chart)
       lights=items.filter(o=>o.s.kind==='light'&&o.s.radius)
       canvas.dataset.count=String(items.length)
@@ -189,14 +193,14 @@ export function surface(stage:HTMLElement){
         if(!cached||cached.generation!==generation){
           const rect:Box=[(x*tile-2)/scale,(y*tile-2)/scale,((x+1)*tile+2)/scale,((y+1)*tile+2)/scale]
           const lit=lights.some(o=>intersects(o.b,rect))
-          const shapes=items.filter(o=>intersects(o.b,rect)||lit&&['wall','door','room','window','cave'].includes(o.s.kind)).map(o=>o.s)
+          const shapes=items.filter(o=>intersects(o.far,rect)||lit&&['wall','door','room','window','cave'].includes(o.s.kind)).map(o=>o.s)
           // Compare ordered immutable marks. A newly exposed tile edge can
           // acquire objects which were absent from the previous overscan.
           const previous=cached?.shapes
           if(cached&&previous&&previous.length===shapes.length&&previous.every((s,i)=>s===shapes[i])){
             cached.generation=generation
           }else{
-            const job=raster({...chart,shapes},background,step,x,y,scale)
+            const job=raster({...chart,shapes},background,step,x,y,scale,shore)
             rendered++
             const entry:Tile={job,shapes,generation}
             cached=entry

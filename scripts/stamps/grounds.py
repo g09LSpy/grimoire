@@ -235,6 +235,20 @@ def water(g, deep=False):
     return lay(img, rgb('#8fc0c8' if deep else '#c8ebe4'), net * (.4 if deep else .72))
 
 
+def heath(g):
+    """Old, dry grass seen from high up: soft olive patches and a little rust."""
+    img = ramp(g.warp(g.noise(4, 5, .62), 5, 40), '#5f5f26', '#77742f', '#8b8639', '#9d9546')
+    img = lay(img, rgb('#5a662c'), np.clip(g.noise(6, 4) * 2 - 1.2, 0, 1) * .55)
+    img = lay(img, rgb('#8a5c30'), np.clip(g.noise(9, 4) * 4 - 3.1, 0, 1) * .3)
+    return img * (.9 + .2 * g.noise(70, 3, .8))[..., None]
+
+
+def sea(g):
+    """Calm, cloudy water without bright lines."""
+    img = ramp(g.warp(g.noise(3, 5, .6), 4, 60), '#3f5f69', '#4d6e78', '#587a83', '#64868d')
+    return img * (.95 + .1 * g.noise(40, 3, .7, (1, .4)))[..., None]
+
+
 def swamp(g):
     img = water(g, True) * rgb('#a8a05a') * 1.45
     lily = g.warp(g.noise(7, 4), 8, 30)
@@ -332,7 +346,7 @@ def lava(g):
 
 GROUNDS = dict(
     grass=grass, meadow=lambda g: grass(g, True), forest=forest, dirt=dirt, mud=lambda g: dirt(g, True), sand=sand,
-    gravel=gravel, snow=snow, ice=ice, water=water, deep=lambda g: water(g, True), swamp=swamp, rock=rock, cave=cave,
+    gravel=gravel, snow=snow, ice=ice, water=water, deep=lambda g: water(g, True), sea=sea, heath=heath, swamp=swamp, rock=rock, cave=cave,
     cobble=cobble, flagstone=flagstone, brick=brick, planks=planks, marble=marble, lava=lava)
 
 
