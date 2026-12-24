@@ -48,7 +48,10 @@ const feet:Record<string,number>={ft:1,m:3.28084,km:3280.84,mi:5280}
 export const feetPerCell=(chart:{unit:string,scale:number})=>chart.scale*(feet[chart.unit]??1)
 
 const hex=/^#[0-9a-f]{6}$/i
-const num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e6
+// A map has at most 128 cells a side. What lies far beyond it, or is finer than anyone can see, can only do harm.
+const num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1000
+const size=(v:unknown,least=1e-5,most=200):v is number=>num(v)&&v>=least&&v<=most
+const tall=(v:unknown):v is number=>typeof v==='number'&&v>=0&&v<=20000
 const points=(p:unknown,least:number)=>Array.isArray(p)&&p.length>=least&&p.length<=20000&&p.every(q=>Array.isArray(q)&&q.length===2&&q.every(num))
 const text=(v:unknown,most=20000)=>v===undefined||typeof v==='string'&&v.length<=most
 const told=(o:Told)=>text(o.name,200)&&text(o.info)&&text(o.note)&&text(o.link,200)&&text(o.entityId,200)&&(o.dm===undefined||typeof o.dm==='boolean')
@@ -56,7 +59,7 @@ const told=(o:Told)=>text(o.name,200)&&text(o.info)&&text(o.note)&&text(o.link,2
 export function isPlan(value:unknown):value is Plan{
   const c=value as Plan
   if(!c||typeof c!=='object'||c.v!==1||!areaKinds.includes(c.base)||c.tint!==undefined&&!hex.test(c.tint)||c.sun!==undefined&&!num(c.sun))return false
-  if(!c.looks||typeof c.looks!=='object'||Object.values(c.looks).some(l=>!l||!Array.isArray(l.roofs)||!l.roofs.length||!l.roofs.every(x=>hex.test(x))||
+  if(!c.looks||typeof c.looks!=='object'||Array.isArray(c.looks)||!Object.keys(c.looks).length||Object.values(c.looks).some(l=>!l||!Array.isArray(l.roofs)||!l.roofs.length||!l.roofs.every(x=>hex.test(x))||
     !(covers as readonly string[]).includes(l.cover)||l.ridge!==undefined&&!hex.test(l.ridge)||l.trim!==undefined&&!hex.test(l.trim)))return false
   const lists=['areas','cliffs','roads','walls','houses','stamps','names','districts'] as const,ids=new Set<string>()
   for(const key of lists){
@@ -68,15 +71,16 @@ export function isPlan(value:unknown):value is Plan{
     }
   }
   return c.areas.every(o=>areaKinds.includes(o.k)&&points(o.p,3)&&(o.c===undefined||hex.test(o.c))&&[o.a,o.soft,o.angle].every(v=>v===undefined||num(v)))&&
-    c.cliffs.every(o=>['rock','terrace'].includes(o.k)&&points(o.p,2)&&num(o.w))&&
-    c.roads.every(o=>roadKinds.includes(o.k)&&points(o.p,2)&&num(o.w)&&text(o.name,200))&&
-    c.walls.every(o=>points(o.p,2)&&num(o.w)&&num(o.h)&&(o.tower===undefined||num(o.tower)&&o.tower>=0))&&
-    c.houses.every(o=>Array.isArray(o.b)&&o.b.length>0&&o.b.length<=40&&o.b.every(b=>Array.isArray(b)&&b.length>=7&&b.length<=8&&b.every(num)&&b[2]>0&&b[3]>0&&!!roofs[b[6]])&&
-      text(o.d,80)&&(o.c===undefined||num(o.c))&&told(o))&&
-    c.stamps.every(o=>typeof o.art==='string'&&/^[a-z0-9-]{1,48}$/.test(o.art)&&num(o.x)&&num(o.y)&&num(o.w)&&o.w>0&&(o.a===undefined||num(o.a))&&told(o))&&
+    c.cliffs.every(o=>['rock','terrace'].includes(o.k)&&points(o.p,2)&&size(o.w))&&
+    c.roads.every(o=>roadKinds.includes(o.k)&&points(o.p,2)&&size(o.w)&&text(o.name,200))&&
+    c.walls.every(o=>points(o.p,2)&&size(o.w)&&tall(o.h)&&(!o.tower||size(o.tower,1e-3)))&&
+    c.houses.every(o=>Array.isArray(o.b)&&o.b.length>0&&o.b.length<=40&&o.b.every(b=>Array.isArray(b)&&b.length>=7&&b.length<=8&&[b[0],b[1],b[4]].every(num)&&size(b[2])&&size(b[3])&&tall(b[5])&&!!roofs[b[6]]&&(b[7]===undefined||num(b[7])))&&
+      text(o.d,80)&&(o.c===undefined||num(o.c)&&Number.isInteger(o.c)&&o.c>=0)&&told(o))&&
+    c.stamps.every(o=>typeof o.art==='string'&&/^[a-z0-9-]{1,48}$/.test(o.art)&&num(o.x)&&num(o.y)&&size(o.w)&&(o.a===undefined||num(o.a))&&told(o))&&
     c.names.every(o=>nameKinds.includes(o.k)&&typeof o.t==='string'&&o.t.length<=200&&points(o.p,1))&&
     c.districts.every(o=>points(o.p,3)&&text(o.name,200))&&
-    [c.trees,c.props].every(l=>Array.isArray(l)&&l.length%4===0&&l.length<=400000&&l.every(num))
+    [c.trees,c.props].every(l=>Array.isArray(l)&&l.length%4===0&&l.length<=400000&&l.every(num))&&
+    c.trees.every((v,i)=>i%4<2||(i%4===2?size(v):Number.isInteger(v)&&v>=0&&v<8))&&c.props.every((v,i)=>i%4<3||Number.isInteger(v)&&v>=0)
 }
 
 const renamed=<T extends {id:string}>(list:T[],by:string)=>list.map((o,i)=>({...o,id:by+i}))
@@ -163,4 +167,12 @@ export function mapTold(plan:Plan,fn:(o:{link?:string,entityId?:string})=>{link?
   const houses=each(plan.houses),stamps=each(plan.stamps)
   return houses===plan.houses&&stamps===plan.stamps?plan:{...plan,houses,stamps}
 }
-export const tellers=(plan?:Plan):Told[]=>plan?[...plan.houses,...plan.stamps].filter(o=>o.link!==undefined||o.entityId!==undefined):[]
+/** The places that lead somewhere. Also asked of maps that cannot be opened, so it takes nothing for granted. */
+export const tellers=(plan?:Plan):Told[]=>[plan?.houses,plan?.stamps].flatMap(l=>Array.isArray(l)?l as Told[]:[]).filter(o=>o?.link!==undefined||o?.entityId!==undefined)
+/** The look of a house and its colour, the same in every view. */
+export function lookOf(plan:Plan,h:House):{look:Look,color:string,seed:number}{
+  const look=Object.hasOwn(plan.looks,h.d??'')?plan.looks[h.d!]:Object.values(plan.looks)[0],[x,y,w,l]=h.b[0]
+  // From where it stands and not from its id, because players get other ids.
+  const seed=Math.round(x*8191)^Math.imul(Math.round(y*8191),0x9e3779b1)^Math.round(w*l*65536)
+  return {look,seed,color:look.roofs[(h.c??(seed>>>5))%look.roofs.length]}
+}

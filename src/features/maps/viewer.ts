@@ -76,7 +76,7 @@ function gestures(ed:Session,tap:(at:Point)=>void,rest=()=>{}){
   }
   stage.onwheel=ev=>{
     ev.preventDefault()
-    glide(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*.0025))));rest()
+    glide(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*.0025))),rest)
   }
 }
 

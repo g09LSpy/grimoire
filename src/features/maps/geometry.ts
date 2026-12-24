@@ -72,7 +72,7 @@ export function simplify(p:Point[],tolerance:number):Point[]{
   return p.filter((_,i)=>keep[i])
 }
 
-function projector(s:Shape){
+export function projector(s:Shape){
   const [x,y]=s.points[0],a=(s.angle||0)*Math.PI/180
   const cos=Math.cos(a)*(s.size??1),sin=Math.sin(a)*(s.size??1)
   return ([u,v]:Point):Point=>[x+(u-x)*cos-(v-y)*sin,y+(u-x)*sin+(v-y)*cos]

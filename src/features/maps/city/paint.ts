@@ -2,7 +2,7 @@
 // house is two planes of colour, close by it has tiles, a chimney and dormers.
 import {smoothPath} from '../geometry.ts'
 import type {Point} from '../model.ts'
-import {boxOf,corners,dice,grid,grow,houseBox,roofs,type Area,type Block,type Box,type Cliff,type House,type Look,type Plan,type Road,type Stamp,type Wall} from './plan.ts'
+import {boxOf,corners,dice,grid,grow,houseBox,lookOf,roofs,type Area,type Block,type Box,type Cliff,type House,type Look,type Plan,type Road,type Stamp,type Wall} from './plan.ts'
 import {clouds,coverPattern,treePicture} from './sprites.ts'
 
 type Ctx=CanvasRenderingContext2D
@@ -140,7 +140,7 @@ export function paintTile(x:Ctx,s:Scene,{box,scale}:Tile){
     const path=pathOf(o,true,true),turn=o.angle??0,garden=o.k==='garden'
     lay(path,o.k,o.c,turn,a)
     x.save();x.clip(path)
-    const [l,t,r,b]=boxOf(o.p),m:Point=[(l+r)/2,(t+b)/2],reach=Math.hypot(r-l,b-t)/2,gap=(garden?5:9)*ft
+    const [l,t,r,b]=boxOf(o.p),m:Point=[(l+r)/2,(t+b)/2],reach=Math.hypot(r-l,b-t)/2,gap=Math.max((garden?5:9)*ft,reach/150)
     if(gap*scale>2.4){
       x.translate(...m);x.rotate(turn*Math.PI/180)
       const rows=dice(o.id)
@@ -270,7 +270,7 @@ export function paintTile(x:Ctx,s:Scene,{box,scale}:Tile){
 
   if(f>1.1)for(const i of s.props(near)){
     const [u,v,a,k]=plan.props.slice(i,i+4)
-    x.save();x.translate(u,v);x.scale(ft,ft);prop(x,k,a,f,light,i);x.restore()
+    x.save();x.translate(u,v);x.scale(ft,ft);prop(x,k,a,f,light,Math.round(u*911+v*577));x.restore()
   }
   for(const w of walls)wall(w)
   function wall({p,w,h,tower,closed}:Wall){
@@ -306,8 +306,8 @@ export function paintTile(x:Ctx,s:Scene,{box,scale}:Tile){
     roof(b,h)
   }
   function roof(b:Block,h:House){
-    const look:Look=plan.looks[h.d??'']??plan.looks[Object.keys(plan.looks)[0]],r=dice(h.id),wobble=r()
-    const base=mix(look.roofs[(h.c??Math.floor(r()*997))%look.roofs.length],wobble<.5?'#2a1a18':'#f3dcae',Math.abs(wobble-.5)*.34)
+    const {look,seed,color}=lookOf(plan,h),r=dice(seed),wobble=r()
+    const base=mix(color,wobble<.5?'#2a1a18':'#f3dcae',Math.abs(wobble-.5)*.34)
     const kind=roofs[b[6]],[cx,cy,w,l,a,high]=b
     if(kind==='cone'||kind==='dome'||kind==='spire'){round(x,b,base,f,px,ft,light,false,kind,look.cover);return}
     x.save();x.translate(cx,cy);x.rotate(a*Math.PI/180)
@@ -408,7 +408,7 @@ export function paintTile(x:Ctx,s:Scene,{box,scale}:Tile){
     x.save();x.translate(o.x,o.y);if(o.a)x.rotate(o.a*Math.PI/180);x.imageSmoothingQuality='high';x.drawImage(image,-o.w/2,-high/2,o.w,high);x.restore()
   }
   if(f>.055)for(const i of trees){
-    const w=T[i+2],image=treePicture(T[i+3],i>>2,w*scale)
+    const w=T[i+2],image=treePicture(T[i+3],Math.abs(Math.round(T[i]*911+T[i+1]*577)),w*scale)
     x.drawImage(image,T[i]-w*.56,T[i+1]-w*.56,w*1.12,w*1.12)
   }
   x.restore()
@@ -420,7 +420,7 @@ export function dense(p:Point[],gap:number,even=false):Point[]{
   const out:Point[]=[]
   let line=p
   if(p.length>2&&!even)line=round3(p)
-  const total=pairs(line).reduce((n,[a,b])=>n+Math.hypot(b[0]-a[0],b[1]-a[1]),0),n=Math.max(1,Math.round(total/gap)),stride=total/n
+  const total=pairs(line).reduce((n,[a,b])=>n+Math.hypot(b[0]-a[0],b[1]-a[1]),0),n=Math.max(1,Math.min(6000,Math.round(total/gap))),stride=total/n
   let next=0,walked=0
   for(const [a,b] of pairs(line)){
     const d=Math.hypot(b[0]-a[0],b[1]-a[1])
@@ -488,7 +488,7 @@ function round(x:Ctx,b:Block,base:string,f:number,px:number,ft:number,light:Poin
     }
     if(f>.6&&q/px>7&&cover!=='copper'){
       x.strokeStyle='rgba(34,20,20,.34)';x.lineWidth=Math.max(.6*px,.35*ft)
-      for(let r=q-2.4*ft;r>1.4*ft;r-=2.4*ft){ring(r,sides);x.stroke()}
+      for(let r=q-2.4*ft,gap=Math.max(2.4*ft,q/60);r>1.4*ft;r-=gap){ring(r,sides);x.stroke()}
     }
     if(q/px>5){x.beginPath();x.arc(0,0,Math.max(1.2*px,1.3*ft),0,7);x.fillStyle='#ead59b';x.fill();x.strokeStyle=ink;x.lineWidth=line*.7;x.stroke()}
   }

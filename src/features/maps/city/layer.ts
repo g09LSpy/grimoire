@@ -2,6 +2,7 @@
 // While a tile is being painted, the nearest scale that is ready stands in for it, so the map is never blank and never waits.
 import type {Chart,Point} from '../model.ts'
 import {picture,ready} from '../pictures.ts'
+import {projector} from '../geometry.ts'
 import {paintTile,scene,round3,type Picture,type Scene} from './paint.ts'
 import {boxOf,corners,feetPerCell,grow,houseBox,inside,meets,type Box,type House,type Name,type Plan,type Stamp} from './plan.ts'
 
@@ -198,6 +199,24 @@ export function cityLayer(stage:HTMLElement,calm=false){
       taken.push(area);halo(text,u,v,q,style.ink)
     }
     n.globalAlpha=1
+    veil(s,l,t)
+  }
+  // What the players have not seen. The marks draw their fog a moment later than a town can be there, and below its names,
+  // so a town brings the same fog itself, in the same frame.
+  const fog=document.createElement('canvas')
+  function veil(s:number,l:number,t:number){
+    const marks=chart!.tablePreview?chart!.shapes.filter(o=>o.kind==='fog'||o.kind==='reveal'):[]
+    if(!marks.some(o=>o.kind==='fog'))return
+    fog.width=names.width;fog.height=names.height
+    const f=fog.getContext('2d')!
+    f.beginPath();f.rect(-l*s,-t*s,chart!.cols*s,chart!.rows*s);f.clip()
+    f.fillStyle='#261b21'
+    for(const kind of ['fog','reveal'])for(const o of marks)if(o.kind===kind){
+      const [a,b]=o.points[0],[c,d]=o.points.at(-1)!,ring=(o.points.length>2?o.points:[[a,b],[c,b],[c,d],[a,d]] as Point[]).map(projector(o))
+      f.globalCompositeOperation=kind==='fog'?'source-over':'destination-out'
+      f.beginPath();ring.forEach(([u,v],i)=>i?f.lineTo((u-l)*s,(v-t)*s):f.moveTo((u-l)*s,(v-t)*s));f.closePath();f.fill()
+    }
+    n.drawImage(fog,0,0)
   }
   function halo(text:string,u:number,v:number,q:number,color:string){
     n.strokeStyle='rgba(252,241,208,.5)';n.lineWidth=q*.42;n.strokeText(text,u,v)
