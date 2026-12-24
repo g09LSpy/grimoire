@@ -40,19 +40,18 @@ function noise(x:number,y:number,seed:number){
   const a=hash(i,j,seed),b=hash(i+1,j,seed),c=hash(i,j+1,seed),d=hash(i+1,j+1,seed)
   return a+(b-a)*s+(c-a)*t+(a-b-c+d)*s*t
 }
-// Bays, points and notches between -1 and 1, for an edge that moves by `amp`. A brush that is wide on the map gets more
-// of the small ones, so its coast stays detailed. None is steeper than its length allows: that would leave specks of land.
-// The small knobs of a wide brush may be a little steeper, because they show most on the whole map.
-const steep=.16,knobs=.4
-function ragged(from:string,width:number,unit:number,amp:number){
+// Bays, points and notches between -1 and 1, for an edge that moves by `amp` brush widths. They follow from the brush alone
+// and not from the size of the map, so a child map shows the coast of its parent. None is steeper than its length allows:
+// that would leave specks of land.
+const steep=.18
+function ragged(from:string,width:number,amp:number){
   let seed=2166136261
   for(const c of from)seed=Math.imul(seed^c.charCodeAt(0),16777619)
   const waves:[number,number][]=[]
-  let total=0
-  for(let wave=width*1.3,n=0;n<4||wave*unit>.35&&n<8;wave/=2,n++){
-    waves.push([1/wave,(wave/width)**.5]);if(n<4)total+=waves[n][1]
+  for(let n=0;n<6;n++){
+    const wave=1.3/2**n
+    waves.push([1/(wave*width),Math.min(.74*Math.sqrt(wave),steep*wave/amp)])
   }
-  for(const wave of waves)wave[1]=Math.min(1.9*wave[1]/total,(wave[0]>Math.max(1.2/unit,3/width)?knobs:steep)/wave[0]*unit/amp)
   return (x:number,y:number)=>{
     let sum=0
     for(let k=0;k<waves.length;k++)sum+=waves[k][1]*noise(x*waves[k][0],y*waves[k][0],seed+k*1013|0)
@@ -98,7 +97,7 @@ function addStroke(g:Grid,s:Shape){
     }
   }
   // The edge belongs to the stroke: it moves, turns, grows and is copied along with it.
-  const edge=amp?ragged(String(s.seed??s.points.length+'/'+s.weight),s.weight??1,unit,amp):undefined,[ox,oy]=points[0],a=-(s.angle??0)*Math.PI/180
+  const edge=amp?ragged(String(s.seed??s.points.length+'/'+s.weight),s.weight??1,amp/width):undefined,[ox,oy]=points[0],a=-(s.angle??0)*Math.PI/180
   const cos=Math.cos(a)/unit,sin=Math.sin(a)/unit
   for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
     const d=near[(j-y0)*w+i-x0]

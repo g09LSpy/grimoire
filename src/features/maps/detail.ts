@@ -98,7 +98,7 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
     if((s.floor??0)!==(chart.floor??0)||!surfaces.has(s.kind)&&!strokes.has(s.kind))continue
     const points=worldPoints(s)
     // A ragged coast follows from the whole stroke. Cut short it would not match the parent, so it runs on past the edge.
-    const whole=s.tip==='shore'
+    const whole=s.tip==='shore'&&points.every(p=>beyond(p).every(n=>Math.abs(n)<9e4))
     const runs=whole?clipLine(points,box).length?[points]:[]:surfaces.has(s.kind)?clipArea(points,box):clipLine(points,box)
     for(const run of runs){
       const {id,group,site,pinId,link,note,label,angle,size,layer,reveal,until,floor,...art}=s

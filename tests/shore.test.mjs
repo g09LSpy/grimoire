@@ -100,6 +100,9 @@ test('a copy, the table view and a child map show the coast of the original',()=
   const small=rings(coast(c)).flat(),large=rings(coast(child)).flat().filter(([x])=>x>1)
   assert.ok(large.length>50)
   for(const [x,y] of large)assert.ok(small.some(([u,v])=>Math.hypot(20+x/2-u,2+y/2-v)<.2),x+' '+y)
+  // A very small part of a long coast makes a map too.
+  const tiny=childFromSelection({...c,cols:128},[{id:'r',kind:'region',points:[[20,8.54],[20.011,8.54],[20.011,8.551],[20,8.551]]}],'Continent','p')
+  assert.ok(tiny.shapes.length===1)
 })
 test('land in many pieces draws in reasonable time, and invisible land not at all',()=>{
   const isle=(i,extra)=>({id:'i'+i,kind:'land',points:Array.from({length:20},(_,k)=>[3+i%30*4+Math.cos(k*.314),3+Math.floor(i/30)*7+Math.sin(k*.314)]),...extra})
@@ -107,4 +110,9 @@ test('land in many pieces draws in reasonable time, and invisible land not at al
   assert.ok(rings(coast(c,{box:[0,0,60,60],step:.3})).length>=15*9)
   assert.ok(performance.now()-before<4000)
   assert.equal(coast(chart([isle(1,{opacity:0})],{coastline:true})),'')
+})
+test('single strokes leave no specks beside them',()=>{
+  let whole=0
+  for(let seed=0;seed<100;seed++)whole+=strokeOutline(land([[10,10],[14,11],[18,14]],{seed:seed*77,weight:[1,3,8][seed%3]})).split('M').length===2?1:0
+  assert.ok(whole>=97,whole+' of 100')
 })
