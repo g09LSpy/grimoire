@@ -11,12 +11,12 @@ function stored():Record<string,string>{
   }catch{return {}}
 }
 
-/** The layer to open a map on: the last one used if it is still there, else the top one that can be seen and changed.
+/** The layer to open a map on: the last one used if it is still there and can be seen and changed, else the top one that can be seen and changed.
  *  Empty means the base map. */
 export function openingLayer({sheets=[]}:Chart,map:string){
   const all=stored(),last=Object.hasOwn(all,map)?all[map]:undefined
-  if(last===''||sheets.some(l=>l.id===last))return last!
-  return sheets.findLast(l=>!l.hidden&&!l.locked&&l.opacity!==0)?.id??''
+  const open=sheets.filter(l=>!l.hidden&&!l.locked&&l.opacity!==0)
+  return last===''||open.some(l=>l.id===last)?last!:open.at(-1)?.id??''
 }
 export function rememberLayer({active,atlas:{row},chart}:Session){
   // On a map without layers the base map was not a choice.
