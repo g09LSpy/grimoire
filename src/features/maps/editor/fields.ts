@@ -47,7 +47,7 @@ const fields:Record<string,Change>={
   ambient:chartValue('ambient'),
   ambientAmount:(ed,value)=>change(ed,{ambient:ed.el('ambient').value,ambientAmount:+value}),
   weatherOpacity:chartNumber('weatherOpacity'),grain:chartNumber('grain'),vignette:chartNumber('vignette'),
-  weatherArt:chartValue('weather'),styleId:chartValue('styleId'),ocean:chartSwitch('ocean'),
+  weatherArt:chartValue('weather'),styleId:chartValue('styleId'),ocean:chartSwitch('ocean'),coastline:chartSwitch('coastline'),
   background:chartValue('background'),effect:chartValue('effect'),grid:chartSwitch('grid'),
   gridType:(ed,value)=>change(ed,{gridType:value as Chart['gridType'],grid:true}),
   gridOpacity:(ed,value)=>change(ed,{gridOpacity:+value,grid:true}),

@@ -11,7 +11,7 @@ const own:Record<string,string>={
   select:'multi magnet',nodes:'magnet weight',pan:'',ruler:'',smooth:'',label:'inscription diameter ink typeScale',
   light:'lightType lightColor radius intensity',room:'themeRoom masonry ink',lake:'alpha',
   rectangle:'ink texture alpha',circle:'ink texture alpha',ellipse:'ink texture alpha',fill:'ink texture alpha',
-  raiseLand:'diameter',lowerLand:'diameter',erase:'tip diameter alpha',cutout:'tip diameter alpha'
+  raiseLand:'diameter',lowerLand:'diameter',erase:'tip diameter alpha',coast:'tip diameter coastRough ink texture',cutout:'tip diameter coastRough'
 }
 const hints:Record<string,string>={
   select:'Drag to select · Shift adds · Right-click for actions',pan:'Drag to pan · Wheel to zoom',

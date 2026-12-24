@@ -69,6 +69,7 @@ function showSettings({chart,el}:Session){
   for(const k of ['paper','ink','sea','land','grass'])el('sw-'+k).value=chart.swatches?.[k]??el('sw-'+k).defaultValue
   el('styleId').value=chart.styleId??'classic'
   el('ocean').checked=!!chart.ocean
+  el('coastline').checked=!!chart.coastline
   el('gridType').value=chart.gridType??'square'
   el('effect').value=chart.effect??'none'
   el('gridColor').value=chart.gridColor??'#392d29'
