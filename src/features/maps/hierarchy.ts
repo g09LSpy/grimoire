@@ -2,6 +2,7 @@ import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {chartOf,migrateChart,type Chart} from './model.ts'
 import type {Checkpoint} from './timeline.ts'
+import type {SetMap} from './bundle.ts'
 
 // Resolve only charts involved in the operation. An unreadable unrelated map
 // must not prevent a DM from repairing a different branch of the journal.
@@ -29,8 +30,8 @@ function tree(records:Row[]){
   return {maps,get,index,lineage}
 }
 
-export function duplicateTree(records:Row[],id:string,campaignId?:string):Row[]{
-  const {maps,get,index,lineage}=tree(records)
+// The map and everything below it, each after its parent.
+function branch({maps,get,lineage}:ReturnType<typeof tree>,id:string){
   get(id);lineage(id)
   const children=new Map<string,string[]>()
   for(const row of maps){
@@ -40,13 +41,29 @@ export function duplicateTree(records:Row[],id:string,campaignId?:string):Row[]{
     if(!children.has(parent))children.set(parent,[])
     children.get(parent)!.push(row.id)
   }
-  const ids=new Map<string,string>(),queue=[id]
+  const seen=new Set<string>(),queue=[id]
   for(const key of queue){
-    if(ids.has(key))throw Error('Circular map branch.')
-    get(key)
-    ids.set(key,crypto.randomUUID())
-    for(const child of children.get(key)??[])queue.push(child)
+    if(seen.has(key))throw Error('Circular map branch.')
+    get(key);seen.add(key)
+    queue.push(...children.get(key)??[])
   }
+  return queue
+}
+
+/** A map with all maps below it, to go into one file. */
+export function setOf(records:Row[],id:string):SetMap[]{
+  const all=tree(records)
+  return branch(all,id).map(key=>({id:key,title:all.index.get(key)!.title,chart:all.get(key)}))
+}
+/** New records for the maps of a file, with ids of their own and the links between them intact. */
+export function adopt(maps:SetMap[],campaignId?:string):Row[]{
+  const rows=maps.map(({id,title,chart})=>({...entry('Atlas',title,'',{chart}),id}))
+  return duplicateTree(rows,maps[0].id,campaignId).map((row,i)=>i?row:{...row,title:maps[0].title})
+}
+
+export function duplicateTree(records:Row[],id:string,campaignId?:string):Row[]{
+  const all=tree(records),{get,index}=all
+  const queue=branch(all,id),ids=new Map(queue.map(key=>[key,crypto.randomUUID() as string]))
   const target=campaignId||get(id).campaignId
   return queue.map(key=>{
     const source=index.get(key)!,chart=get(key)

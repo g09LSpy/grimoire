@@ -87,7 +87,9 @@ const travelPanels=()=>`<details id="travel"><summary>Travel estimate</summary><
     <details><summary>Export</summary><small>${exportHelp}</small>
     <small>Private archives include all hidden marks, notes and images.</small>
     <label><input id="includeStamps" type="checkbox">Bundle personal stamps matching the current filter</label>
-    ${button('bundle','Save .grimoiremap')}<label>Open as a new map<input id="bundleFile" type="file" accept=".grimoiremap,.zip"></label>
+    ${button('bundle','Save .grimoiremap')}${button('bundleSet','Save with all maps below it')}
+    <label>Open a map or a set of maps<input id="bundleFile" type="file" accept=".grimoiremap,.grimoiremaps,.zip"></label>
+    <small>A set keeps every Zoom into link between its maps. Map notes and named scenes stay in the vault.</small>
     <label><input id="omitGrid" type="checkbox">Omit grid from export</label>
     <label><input id="alphaPaper" type="checkbox">Transparent paper · PNG, WebP or SVG</label>
     <label>Image width in pixels<input id="pixelWidth" type="number" min="1" max="8192" placeholder="Use scale"></label>
