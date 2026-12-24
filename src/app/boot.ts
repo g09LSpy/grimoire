@@ -9,6 +9,7 @@ import {openJot} from './jot.ts'
 import {show} from './record-show.ts'
 import {palette} from './search.ts'
 import {state,byId,unsaved} from './state.ts'
+import {startSync} from './sync.ts'
 import {autoKey,bridge as desktop,checkUpdates,nativeUpdates} from './updates.ts'
 
 // A [[wiki link]] opens its entry if the title is unique, and searches otherwise.
@@ -111,6 +112,7 @@ export class Journal extends HTMLElement {
     document.addEventListener('keydown',onKey)
     this.onchange=onChange
     load().then(()=>{
+      startSync().catch(error)
       if(nativeUpdates&&localStorage.getItem(autoKey)==='yes')return checkUpdates(true)
     }).catch(err=>{this.textContent='Cannot open your vault. '+err})
     registerOfflineWorker()

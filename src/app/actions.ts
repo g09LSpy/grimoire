@@ -18,6 +18,7 @@ import {imageOf,show} from './record-show.ts'
 import {palette} from './search.ts'
 import {toggleTheme} from './shell.ts'
 import {state,byId} from './state.ts'
+import {chooseNext,forgetDevice,pairDevices,syncNow} from './sync.ts'
 import {checkUpdates,confirmUpdate} from './updates.ts'
 
 // Unsaved work blocks every action until it is saved or discarded.
@@ -142,6 +143,10 @@ export async function act(action:string,id=''):Promise<unknown>{
       // The named scenes of a map stay, because versions do not hold them.
       return put(revise(r,checkpoints?{...prior,fields:{...prior.fields,checkpoints}}:prior))
     }
+    case 'sync-now':return syncNow()
+    case 'sync-pair':return pairDevices()
+    case 'sync-forget':return forgetDevice()
+    case 'sync-choose':return chooseNext()
     case 'classic':location.assign('/classic.html');return
     // 'old' starts with the journal of the original workbench on this device.
     case 'import':return wizard(id==='old')
