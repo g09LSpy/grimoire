@@ -104,7 +104,11 @@ export function cityLayer(stage:HTMLElement,calm=false){
       x.drawImage(o.image!,(u/w-o.x)*size,(v/w-o.y)*size,(p-u)/w*size,(q-v)/w*size,left,top,wide,high)
       o.used=clock
     }
-    x.save();x.beginPath();x.rect(Math.round(-l*sx),Math.round(-t*sy),Math.round(chart.cols*sx),Math.round(chart.rows*sy));x.clip()
+    x.save();x.beginPath();{
+      // Whole pixels inside the edge: half a pixel of town beside the fog would still tell something.
+      const left=Math.ceil(-l*sx-.001),top=Math.ceil(-t*sy-.001)
+      x.rect(left,top,Math.floor((chart.cols-l)*sx+.001)-left,Math.floor((chart.rows-t)*sy+.001)-top);x.clip()
+    }
     let whole=true
     for(const o of wanted()){
       if(o.image){put(o);if(o.stale)whole=false;continue}
