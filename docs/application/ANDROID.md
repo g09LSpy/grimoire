@@ -11,7 +11,7 @@ Android installs an update only when it carries the same signature as the app th
 
 Without the secret the workflow still builds, but has no Android file, and a release has none either.
 
-**Make the key:** run `scripts/new-android-key.ps1` in Windows PowerShell on your own computer. The line is then on the clipboard and in Documents. The fingerprint that it shows is public. Put that in `src-tauri/android-certificate.sha256`. The key that this file named until 0.19.0 was lost before any app was published with it. Once an app is published, never make another one.
+**Make the key:** run `scripts/android-signing.ps1` in Windows PowerShell on your own computer. The line is then on the clipboard and in Documents. The fingerprint that it shows is public. Put that in `src-tauri/android-certificate.sha256`. The key that this file named until 0.19.0 was lost before any app was published with it. Once an app is published, never make another one.
 
 **Set the secret:** open Settings → Secrets and variables → Actions → New repository secret on GitHub. Name it `ANDROID_KEY`, paste the whole line and save. Do this before a merge to main. A version that was published without Android does not get it later.
 
