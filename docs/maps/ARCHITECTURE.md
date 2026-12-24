@@ -21,3 +21,18 @@ This design starts from Grimoire 0.3.2. The checklist records delivery status. A
 ## Delivery checks
 
 Use deterministic fixture maps with synthetic records. Test unversioned migration, malformed input, round-trip saves, checkpoint restoration, branching history, nested privacy, hit priority and geometry at zoom boundaries. Compare fixed-camera screenshots on desktop and narrow touch layouts. Profile warmed and cold pan/zoom separately with 5,000 marks on Windows and 1,500 on Android. Report measured frame times and memory alongside device, resolution and build. The 60 fps target allows roughly 16.7 ms per frame. A geometry benchmark alone cannot establish that target.
+
+## Drawn towns
+
+A chart can hold a town in one optional field, `city`. `src/features/maps/city/` has all of it.
+
+| File | Does |
+|---|---|
+| `plan.ts` | The data: areas, roads, cliffs, walls, houses, trees, small things, landmarks, names. `isPlan` checks a plan from a file. `publicPlan` is what players may see. |
+| `paint.ts`, `sprites.ts` | Paint one part of a plan at one scale onto a canvas. Detail follows from the pixels a foot gets. All light comes from `sun`. |
+| `layer.ts` | Tiles of 512 pixels, each scale twice the one before. A coarser tile stands in while a sharp one is painted. Names and the players' fog are drawn anew for every frame. |
+| `svg.ts` | The same town as plain shapes, for previews and exports. |
+| `build.ts`, `found.ts` | Houses along a street, yards, trees, farmland and whole towns, always the same for the same seed. |
+| `tools.ts`, `card.ts` | The town desk, and the card of a house. |
+
+Marks lie above the town and keep the old renderer. Plans are never changed in place: replace the object, so that only the tiles around a change are painted again. A house that is named or drawn by hand has `keep`, and stays when its street is built again.

@@ -166,11 +166,11 @@ export function cityLayer(stage:HTMLElement,calm=false){
   }
 
   // Names keep their size on the screen. The important ones choose their place first, and none covers another.
-  type Label={t:string,k:keyof typeof lettering,p:Point[],below?:number,id:string}
+  type Label={/** Only the DM sees it, so it does not look like the others. */dm?:boolean,t:string,k:keyof typeof lettering,p:Point[],below?:number,id:string}
   let labels:{of?:Plan,list:Label[]}={list:[]}
   function listed(){
     if(labels.of===plan)return labels.list
-    const list:Label[]=plan!.names.map((o:Name)=>({t:o.t,k:o.k,p:o.p,id:o.id}))
+    const list:Label[]=plan!.names.map((o:Name)=>({t:o.t,k:o.k,p:o.p,id:o.id,dm:o.dm}))
     for(const h of plan!.houses)if(h.name){const b=houseBox(h);list.push({t:h.name,k:h.big?'place':'small',p:[[(b[0]+b[2])/2,b[3]]],below:1,id:h.id})}
     for(const s of plan!.stamps)if(s.name)list.push({t:s.name,k:s.big===false?'small':'place',p:[[s.x,s.y+s.w*.46]],below:1,id:s.id})
     for(const r of plan!.roads)if(r.name)list.push({t:r.name,k:'street',p:round3(r.p),id:r.id})
@@ -186,7 +186,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
     const small=Math.min(1,Math.max(.8,width/px/900))
     n.lineJoin='round';n.textAlign='center';n.textBaseline='alphabetic'
     for(const o of listed()){
-      const style=lettering[o.k],last=o.k==='city'?whole*2.6:style.to
+      const style=o.dm?{...lettering[o.k],ink:'#6a2a8c'}:lettering[o.k],last=o.k==='city'?whole*2.6:style.to
       if(f<style.from||f>last)continue
       // Names come and go softly at the ends of their range.
       const fade=Math.min(1,style.from?(f/style.from-1)*6+.3:1,last>90?1:(last/f-1)*4+.1)

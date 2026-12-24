@@ -50,7 +50,7 @@ export function ground(plan:Plan,feet:number,shut:Point[][]=[]){
   for(const w of plan.walls)lines(w.closed?[...w.p,w.p[0]]:w.p,w.w/2+9*ft,false)
   for(const c of plan.cliffs)lines(c.p,c.w*1.05)
   const near=grid(bars,({a,b,w})=>grow(boxOf([a,b]),w),cell)
-  const closed=[...shut,...plan.areas.filter(a=>['water','sea','deep','cobble','flagstone','marble','plain','planks','field'].includes(a.k)).map(a=>a.p)].map(p=>{const q=p.length>2?round3([...p,p[0]]):p;return {p:q,b:boxOf(q)}})
+  const closed=[...shut,...plan.areas.filter(a=>['water','sea','deep','lava','swamp','cave','cobble','flagstone','marble','plain','planks','field'].includes(a.k)).map(a=>a.p)].map(p=>{const q=p.length>2?round3([...p,p[0]]):p;return {p:q,b:boxOf(q)}})
   for(const h of plan.houses)for(const b of h.b)add(corners(b))
   for(const s of plan.stamps)add(corners([s.x,s.y,s.w*.86,s.w*.86,s.a??0,0,0]))
   /** Whether this shape stands clear of everything, with some feet to spare. */
