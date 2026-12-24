@@ -34,6 +34,8 @@ function reindex({culling,floorView}:Session){
     shapes.some(s=>s.kind==='room'&&!s.site)?'#9c8565':'#e7d199'
 }
 
+// What decides how the map looks, apart from the place and size of the view.
+const lookOf=(ed:Session)=>[ed.revision,...ed.hidden,'/',...ed.locked,'/',soloed(ed)].join('|')
 // The one layer that is shown, when there is one.
 const soloed=(ed:Session)=>ed.solo.checked?ed.active??'':'all'
 
@@ -76,10 +78,17 @@ function frame(ed:Session){
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
   ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true,hasShore(ed.floorView),
-    [ed.revision,...ed.hidden,'/',...ed.locked,'/',soloed(ed)].join('|'),ed.culling.brushed)
+    lookOf(ed),ed.culling.brushed)
   tell(el('zoom'),zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
   tell(el('resolution'),'Grid · '+Number((chart.scale*step(ed)).toPrecision(4))+' '+chart.unit)
   if(nodeMode(ed)&&ed.stage.querySelector('#handles'))highlight(ed)
+}
+
+/** Have a picture of the whole map ready below a view that opens zoomed in, so that moving it uncovers no bare paper. */
+export function coverWhole(ed:Session){
+  const {chart,culling,stage}=ed,{cols,rows}=chart
+  const shapes=simplifyView(culling.query([0,0,cols,rows],1),Math.min(stage.clientWidth/cols,stage.clientHeight/rows))
+  return ed.canvas.cover({...chart,legend:false,shapes},chart.background||culling.background,1,hasShore(ed.floorView),lookOf(ed),culling.brushed)
 }
 
 export function moveCamera(ed:Session,x:number,y:number,z:number,now=false){

@@ -111,7 +111,7 @@ function picker(items:Item[],chart:Chart){
 // Cache pixels, not SVG documents. One extra pixel per side supplies the
 // bilinear sampling footprint at fractional camera offsets.
 // Tiles that are wanted together share one drawing, so that outlines are read, pictures decoded and coasts traced once.
-async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}:View){
+async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}:Pick<View,'chart'|'background'|'shore'|'brushed'>){
   const [{scale,step}]=tiles,xs=tiles.map(t=>t.x),ys=tiles.map(t=>t.y),x=Math.min(...xs),y=Math.min(...ys)
   const w=(Math.max(...xs)-x+1)*tile+2,h=(Math.max(...ys)-y+1)*tile+2
   const view=[x*tile-1,y*tile-1,w,h].map(n=>n/scale),box:Box=[view[0],view[1],view[0]+view[2],view[1]+view[3]]
@@ -236,6 +236,9 @@ export function surface(stage:HTMLElement,calm=false){
     const sx=width/(r-l),sy=height/(b-t)
     repaint=()=>{
       ctx.clearRect(0,0,width,height)
+      // Beside the map there is no fog, so what sticks out over its edge would tell the players what the fog hides.
+      const wide=l<0||t<0||r>chart.cols||b>chart.rows
+      if(wide){ctx.save();ctx.beginPath();ctx.rect(-l*sx,-t*sy,chart.cols*sx,chart.rows*sy);ctx.clip()}
       if(below)ctx.drawImage(below,-l*sx,-t*sy,chart.cols*sx,chart.rows*sy)
       for(const {x,y,scale,image} of tiles){
         const left=(x*tile/scale-l)*sx,top=(y*tile/scale-t)*sy
@@ -247,6 +250,7 @@ export function surface(stage:HTMLElement,calm=false){
         ctx.drawImage(image,left-sx/scale,top-sy/scale,tw+2*sx/scale,th+2*sy/scale)
         ctx.restore()
       }
+      if(wide)ctx.restore()
       if(!selected.size)return
       ctx.save()
       for(const {s,b:[x,y,u,v]} of items){
@@ -267,6 +271,20 @@ export function surface(stage:HTMLElement,calm=false){
     const sx=canvas.width/(r-l),sy=canvas.height/(b-t)
     image.getContext('2d')!.drawImage(canvas,-l*sx,-t*sy,cols*sx,rows*sy,0,0,image.width,image.height)
     whole={look,image}
+  }
+  /** Draw the small picture of the whole map for a view that opens zoomed in. The chart holds all marks of zoom 1. */
+  async function cover(chart:Chart,background:string,step:number,shore:boolean,look:string,brushed:boolean){
+    const {cols,rows}=chart,scale=2*tile/Math.max(cols,rows),tiles:Tile[]=[]
+    const marks=prepare(chart,shore,brushed).map(o=>o.s),wanted=()=>view?.look===look&&whole?.look!==look&&stage.isConnected
+    for(let y=0;y*tile<rows*scale;y++)for(let x=0;x*tile<cols*scale;x++)tiles.push({id:'',x,y,scale,step:chart.grid?step:0,shapes:[],generation,look})
+    await picturesReady(marks,shore?['sea','heath']:[])
+    if(!wanted())return
+    const cut=await sheet(tiles,marks,{chart,background,shore,brushed})
+    if(!wanted())return
+    const image=document.createElement('canvas'),onto=image.getContext('2d')!
+    image.width=Math.round(cols*scale);image.height=Math.round(rows*scale)
+    for(const t of tiles)onto.drawImage(cut(t),t.x*tile-1,t.y*tile-1)
+    whole={look,image};advance()
   }
   /** Show the best there is for the view, and see to it that what is missing gets drawn. */
   function advance(){
@@ -336,7 +354,7 @@ export function surface(stage:HTMLElement,calm=false){
     for(const t of tiles)t.busy=false
     if(!failed&&canvas.dataset.ready==='false')advance()
   }
-  return {draw,pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
+  return {draw,cover,pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
     highlight(ids:Set<string>){
       if(selected.size===ids.size&&[...ids].every(id=>selected.has(id)))return
       selected=new Set(ids);repaint()

@@ -3,12 +3,12 @@ import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {surface} from './canvas.ts'
 import {childMaps,lineage,openAtlas,type Atlas} from './editor/atlas.ts'
-import {cameras,dragCamera,focusOn,magnify,moveCamera,rawPoint} from './editor/camera.ts'
+import {cameras,coverWhole,dragCamera,focusOn,magnify,moveCamera,rawPoint} from './editor/camera.ts'
 import {createSession,type Host,type Session} from './editor/session.ts'
 import {floorScene} from './floors.ts'
 import type {Chart,Point,Shape} from './model.ts'
 import {openMaps} from './open-maps.ts'
-import {tableView} from './table.ts'
+import {tableView,visible} from './table.ts'
 
 // Kept while the app is open, so that the next map opens the same way.
 let wholeWindow=false
@@ -26,6 +26,18 @@ function show(ed:Session,chart:Chart,scene:Chart){
   ed.chart=chart;ed.floorView=scene
   ed.revision++;ed.culling.box=undefined
   moveCamera(ed,ed.cx,ed.cy,ed.zoom,true)
+  // Without it the map still works, only a quick move may show bare paper for a moment.
+  if(ed.zoom>1)coverWhole(ed).catch(()=>{})
+}
+
+/** The browser sends a click after most taps, to what is under the finger by then. That can be a button of the card that the
+ *  tap has just opened. Right after a swipe it sends none, so waiting for the click would lose taps. */
+function dropClick(){
+  const drop=(ev:Event)=>{ev.preventDefault();ev.stopPropagation()},options={capture:true,once:true}
+  const done=()=>removeEventListener('click',drop,options)
+  addEventListener('click',drop,options)
+  addEventListener('pointerdown',done,options)
+  setTimeout(done,350)
 }
 
 /** One finger moves the map, two zoom it, a tap points at something and a double tap zooms in. */
@@ -55,6 +67,7 @@ function gestures(ed:Session,tap:(at:Point)=>void,rest=()=>{}){
     const at=start
     start=undefined
     if(at&&ev.type==='pointerup'){
+      dropClick()
       if(ev.timeStamp-last<doubleTap){last=-Infinity;magnify(ed,...at,2)}
       else{last=ev.timeStamp;tap(at)}
     }
@@ -117,7 +130,7 @@ function openTable(from:Session,token?:Shape){
 }
 
 /** What the DM reads about a mark, and where it leads. */
-function card(ed:Session,s:Shape,records:Map<string,Row>){
+function card(ed:Session,s:Shape,records:Map<string,Row>,open:boolean){
   const {index}=ed.atlas,lines:string[]=[],go:string[]=[]
   const linked=index.get(s.link??''),record=records.get(s.entityId??'')??records.get(s.pinId??'')
   const line=(name:string,text?:string|number)=>{if(text!==undefined&&text!=='')lines.push(`<p><small>${name}</small> ${e(text)}</p>`)}
@@ -128,10 +141,10 @@ function card(ed:Session,s:Shape,records:Map<string,Row>){
   if(record)go.push(button('record','Open · '+e(record.title),record.id))
   else if(s.entityId?.startsWith('monsters/'))lines.push('<p>SRD creature. Open it from Monsters.</p>')
   if(s.encounters?.trim())go.push(button('roll','Roll encounter',s.id))
-  if(s.kind==='token'&&!s.dm)go.push(button('sight','What this token sees',s.id))
+  if(s.kind==='token'&&open)go.push(button('sight','What this token sees',s.id))
   line('For players',s.description);line('DM notes',s.note)
   line('Population',s.population);line('Ruler',s.ruler);line('Faction',s.faction);line('Tags',s.regionTags);line('First session',s.sessionTag)
-  return `<header><strong>${e(s.label||record?.title||linked?.title||s.kind)}</strong><small>${s.dm?'DM only':'Players can see this'}</small>
+  return `<header><strong>${e(s.label||record?.title||linked?.title||s.kind)}</strong><small>${open?'Players can see this':'DM only'}</small>
     ${button('shut','×').replace('>',' aria-label="Close">')}</header>
     ${lines.join('')}<div class="actions">${go.join('')}</div><p data-roll role="status"></p>`
 }
@@ -185,30 +198,38 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
   if(wholeWindow)root.classList.add('atlas-wide')
   const ed=look(root,atlas,host),byRecord=new Map(records.map(r=>[r.id,r])),marks=new Map(atlas.chart.shapes.map(s=>[s.id,s]))
   const info=root.querySelector<HTMLElement>('.map-card')!,list=root.querySelector<HTMLDetailsElement>('.map-list')!
-  let ring:SVGElement|undefined
+  let ring:SVGElement|undefined,ringed:Shape|undefined,shown=new Set<string>()
   const last=cameras.get(row.id)
   if(last)[ed.cx,ed.cy,ed.zoom]=last
   const keep=()=>{cameras.set(row.id,[ed.cx,ed.cy,ed.zoom])}
   const change=(patch:Partial<Chart>)=>{
     select()
     const chart={...ed.chart,...patch}
+    shown=new Set(visible(chart).map(s=>s.id))
     show(ed,chart,floorScene(chart,true))
   }
+  // Around the symbol at any zoom, and never smaller than a finger.
+  function sizeRing(){
+    if(!ringed||!ring)return
+    const svg=ed.stage.querySelector('svg')!,pixel=svg.viewBox.baseVal.width/Math.max(1,svg.clientWidth)
+    ring.setAttribute('r',String(Math.max(20*pixel,.75*(ringed.size??1)*(ringed.detail??1))))
+  }
+  ed.overview=sizeRing
   function select(s?:Shape){
     ring?.remove()
     // A symbol gets a ring that a finger does not cover, an area its outline.
     const point=s?.points.length===1&&s.points[0]
     if(s&&point){
-      const svg=ed.stage.querySelector('svg')!,pixel=svg.viewBox.baseVal.width/Math.max(1,svg.clientWidth)
       ring=document.createElementNS('http://www.w3.org/2000/svg','circle')
-      const [cx,cy]=point,r=Math.max(20*pixel,.75*(s.size??1)*(s.detail??1))
-      for(const [name,value] of Object.entries({class:'map-ring',cx,cy,r}))ring.setAttribute(name,String(value))
-      svg.append(ring)
-    }
+      const [cx,cy]=point
+      for(const [name,value] of Object.entries({class:'map-ring',cx,cy}))ring.setAttribute(name,String(value))
+      ed.stage.querySelector('svg')!.append(ring)
+      ringed=s;sizeRing()
+    }else ringed=undefined
     ed.selected=new Set(s&&!point?[s.id]:[])
     ed.canvas.highlight(ed.selected)
     info.hidden=!s
-    info.innerHTML=s?card(ed,s,byRecord):''
+    info.innerHTML=s?card(ed,s,byRecord,shown.has(s.id)):''
   }
   change({})
   gestures(ed,at=>{

@@ -4,6 +4,7 @@ import * as storage from '../sync/storage.ts'
 import {bookView} from '../features/pictures/book.ts'
 import {tabs} from '../ui/components.ts'
 import {btn,panel} from './markup.ts'
+import {viewsMaps} from '../ui/save-file.ts'
 import {state} from './state.ts'
 import {nativeUpdates,updateControls} from './updates.ts'
 
@@ -44,7 +45,8 @@ export async function vaultPage(){
   if(part==='pictures')return parts()+bookView(state.vault.records)
   const history=await storage.history()
   const updates=nativeUpdates?panel('Grimoire updates','<div id="updates">'+updateControls()+'</div>','vault'):''
-  const workbench=panel('Original workbench',
+  // Its main part is drawing maps, which is for the laptop.
+  const workbench=viewsMaps()?'':panel('Original workbench',
     '<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. '+
     `Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')
   return `${parts()}<div class="columns"><div>${storage.panel(btn,e,state.full)}${localVault()}${updates}${recovery(history)}</div>

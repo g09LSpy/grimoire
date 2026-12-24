@@ -7,7 +7,7 @@ Before you update, export a full pack in Vault. Nothing is stored in another way
 - **On Android, maps are for looking.** The map fills the phone. Pinch or double tap to zoom, drag to move. Tap a mark to read its notes, open the record that is pinned there or go to the linked map. Floors, roofs and region encounters work too.
 - **Player view on the phone** can be zoomed and moved. It shows only what players may see, with fog. The Back button returns to the DM view.
 - **Big maps stay smooth.** While fingers move, the picture that is there follows them. It becomes sharp when they rest.
-- **Left out on Android, because maps are made on the laptop:** drawing, stamps, generators, new maps, image export and the original workbench for maps. Opening a `.grimoiremap` or `.grimoiremaps` file still works, but does not add stamps to your personal stamps.
+- **Left out on Android, because maps are made on the laptop:** drawing, stamps, generators, new maps, image export and the original workbench. Opening a `.grimoiremap` or `.grimoiremaps` file still works, but does not add stamps to your personal stamps.
 
 ## 0.18.0 · Swift maps, linked maps
 

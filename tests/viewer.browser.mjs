@@ -12,7 +12,11 @@ const set=[
     city('Landfall',12,8,{link:'c',note:'The mayor lies'}),city('Hidden keep',28,8,{dm:true}),city('Emberton',20,17,{description:'A quiet port'})]}},
   {id:'c',title:'Landfall',chart:{...blank('City','w'),floors:[0,1],shapes:[{id:'yard',kind:'room',points:[[4,4],[36,20]]},
     {id:'steps',kind:'stairs',floor:0,destinationFloor:1,points:[[20,12]],size:2},{id:'roof',kind:'roof',points:[[30,8]],size:2},
-    {id:'mist',kind:'fog',points:[[4,4],[20,20]]}]}}
+    {id:'mist',kind:'fog',points:[[4,4],[20,20]]}]}},
+  // Fog over all of it, a mark on the edge that sticks out, and a hole that belongs to a closer look.
+  {id:'v',title:'Veiled',chart:{...blank('City','w'),shapes:[{id:'floor',kind:'land',points:[[0,0],[40,0],[40,24],[0,24]]},
+    {id:'edge',kind:'temple',points:[[20,24]],size:3,label:'Hidden shrine'},{id:'whisper',kind:'secret',points:[[20,12]],size:2,label:'Whisper'},
+    {id:'dark',kind:'fog',points:[[-3,-3],[45,30]]},{id:'hole',kind:'reveal',points:[[5,5],[9,9]],reveal:4}]}}
 ]
 // 5,000 marks, as in the target for smooth maps.
 let roll=17
@@ -120,13 +124,74 @@ try{
   await table.waitFor({state:'detached'})
   assert.match(p.url(),/#\/maps$/)
 
+  // Not beside the map either, and a hole that is made for a closer look stays shut.
+  await p.locator('.map-list summary').click()
+  await p.locator('.map-list [data-view=map]').filter({hasText:'Veiled'}).click()
+  await title('Veiled')
+  await tap(20,12)
+  await p.locator('.map-card').filter({hasText:'Whisper'}).filter({hasText:'DM only'}).waitFor()
+  await p.locator('#atlas [data-view=table]').click()
+  await table.locator('canvas[data-ready=true]').waitFor()
+  const seen=await table.locator('canvas').evaluate(c=>{
+    const {data}=c.getContext('2d').getImageData(0,0,c.width,c.height),top=c.height/2-c.width*12/40,colours=new Set()
+    let outside=0
+    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+      const i=(y*c.width+x)*4,out=y<top-2||y>c.height-top+2
+      if(out)outside+=data[i+3]>0
+      else if(y>top+4&&y<c.height-top-4)colours.add(data.slice(i,i+3).join())
+    }
+    return {outside,colours:colours.size}
+  })
+  assert.deepEqual(seen,{outside:0,colours:1})
+  await table.locator('[data-view=close]').click()
+  await table.waitFor({state:'detached'})
+
+  // A tap low on the screen opens the card, and does not press the button that comes up under the finger.
+  await p.locator('.map-list summary').click()
+  await p.locator('.map-list [data-view=map]').filter({hasText:'Testworld'}).click()
+  await title('Testworld')
+  const [nx,ny]=await at(12,8)
+  await p.locator('#atlas .atlas-stage').evaluate((s,[x,y])=>{for(let i=0;i<4;i++)s.dispatchEvent(new WheelEvent('wheel',{deltaY:-200,clientX:x,clientY:y,bubbles:true,cancelable:true}))},[nx,ny])
+  await ready()
+  const low=await p.locator('.atlas-stage').boundingBox(),[mx,my]=await at(12,8),bottom=low.y+low.height-45
+  await touch('touchStart',[mx,my]);for(let i=1;i<=10;i++)await touch('touchMove',[mx,my+(bottom-my)*i/10]);await touch('touchEnd')
+  assert.ok((await at(12,8))[1]>low.y+low.height*.75,'the mark is low on the screen')
+  await tap(12,8)
+  await p.locator('.map-card').filter({hasText:'The mayor lies'}).waitFor()
+  await p.waitForTimeout(400)
+  assert.equal(await p.locator('.map-list summary').textContent(),'Testworld')
+
+  // Opened again while zoomed in, a quick move uncovers no bare paper.
+  await p.locator('.map-card [data-view=shut]').click()
+  await p.locator('.map-list summary').click()
+  await p.locator('.map-list [data-view=map]').filter({hasText:'Veiled'}).click()
+  await title('Veiled')
+  await p.locator('.map-list summary').click()
+  await p.locator('.map-list [data-view=map]').filter({hasText:'Testworld'}).click()
+  await title('Testworld')
+  await p.waitForTimeout(600)
+  const bare=await p.evaluate(async()=>{
+    const stage=document.querySelector('#atlas .atlas-stage'),cv=stage.querySelector('canvas'),b=stage.getBoundingClientRect(),x=b.x+b.width-10,y=b.y+b.height/2
+    const send=(type,dx)=>stage.dispatchEvent(new PointerEvent(type,{pointerId:9,clientX:x+dx,clientY:y,bubbles:true})),capture=stage.setPointerCapture
+    stage.setPointerCapture=()=>{}
+    let bare=0
+    send('pointerdown',0)
+    for(let i=1;i<=40;i++){
+      send('pointermove',-i*8);await new Promise(requestAnimationFrame)
+      if(!cv.getContext('2d').getImageData(cv.width-6,cv.height>>1,1,1).data[3])bare++
+    }
+    send('pointerup',-320);stage.setPointerCapture=capture
+    return bare
+  })
+  assert.equal(bare,0)
+
   // Nothing was changed by looking.
   const stored=await p.evaluate(async()=>{
     const db=await new Promise(done=>{const r=indexedDB.open('grimoire-dm');r.onsuccess=()=>done(r.result)})
     const rows=await new Promise(done=>{const r=db.transaction('records').objectStore('records').getAll();r.onsuccess=()=>done(r.result)})
     return rows.filter(r=>r.kind==='Atlas').map(r=>[r.title,r.revision,r.fields.chart.shapes.length,r.fields.chart.floor??0,!!r.fields.chart.hideRoofs])
   })
-  assert.deepEqual(stored.sort(),[['Landfall',1,4,0,false],['Testworld',1,4,0,false]])
+  assert.deepEqual(stored.sort(),[['Landfall',1,4,0,false],['Testworld',1,4,0,false],['Veiled',1,5,0,false]])
   await p.locator('.map-list summary').click()
   await p.locator('.map-list [data-view=record]').click()
   await p.locator('#modal').waitFor()
