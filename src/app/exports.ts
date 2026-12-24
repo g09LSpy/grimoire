@@ -1,5 +1,6 @@
 // Packs, downloads and snapshot restores.
 import {escape as e} from '../core/journal.ts'
+import {openSyncBackup} from '../sync/memory.ts'
 import * as storage from '../sync/storage.ts'
 import {getRaw,type VaultRecord as Row} from '../sync/vault.ts'
 import {load} from './changes.ts'
@@ -29,9 +30,14 @@ export function chooseSelection(){
 }
 
 export function confirmRestore(id:string){
-  const warning='<p>This returns the entire vault to the selected revision. Your current state is saved as another snapshot.</p>'
+  const backup=id.startsWith('sync:')
+  const warning='<p>This returns the entire vault to the selected revision. Your current state is saved as another snapshot.</p>'+
+    (backup?'<p>At the next sync the other device goes back with it. You are asked before many entries disappear there.</p>':'')
   modal('Restore snapshot?',warning,async()=>{
-    await storage.restore(id,state.vault.version)
+    if(backup){
+      const {records,assets}=await openSyncBackup(id),have=new Set(assets.map(a=>a.id))
+      await storage.write({records,assets:[...assets,...state.full.assets.filter(a=>!have.has(a.id))],version:state.full.version},state.full)
+    }else await storage.restore(id,state.vault.version)
     closeDialog()
     await load()
   },'Restore vault')
