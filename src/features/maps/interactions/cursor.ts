@@ -11,6 +11,7 @@ export function cursorPainter(desk:Desk){
   return ()=>{
     drawDraft(desk)
     const ev=desk.hover,kind=c.tool.value
+    if(!c.busy())c.cue(kind==='select'&&ev&&!ev.buttons&&!ev.shiftKey&&!ev.altKey&&!desk.drag&&!desk.holdSpace?ev:undefined)
     if(!ev||desk.drag||desk.holdSpace||ev.altKey||!svg.isConnected||kind==='pan'||kind==='nodes'){
       cursor.style.display='none';return
     }

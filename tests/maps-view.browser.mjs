@@ -156,5 +156,44 @@ try{
   await p.getByRole('button',{name:'Properties',exact:true}).click()
   await p.waitForTimeout(200);await ready()
 
+  // A small stamp on a linked building does not block the way in. A bare roof, a barrel on it, and one far too big for that.
+  await p.selectOption('#tool','select')
+  await p.locator('[data-map=fit]').first().evaluate(b=>b.click());await ready()
+  const cursor=async(x,y)=>{
+    await p.mouse.move(...await at(x,y));await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    return overlay.evaluate(s=>getComputedStyle(s).cursor)
+  }
+  const chosen=()=>p.locator('#selection').textContent()
+  const nothing=()=>p.locator('.atlas-stage').press('Escape')
+  const back=async()=>{await p.locator('[data-chart]').filter({hasText:'Testford'}).first().evaluate(b=>b.click());await title('Testford')}
+  await nothing()
+  assert.equal(await cursor(18,10.6),'pointer','over a linked building')
+  assert.equal(await cursor(18.6,12.6),'pointer','over a barrel on it')
+  assert.equal(await cursor(8,12),'crosshair','over a building without a map')
+  assert.equal(await cursor(30,20),'crosshair','over the ground')
+  await shot('cue')
+  for(const place of [[18,10.6],[18.6,12.6]]){
+    await click(...place);await title('The Test Goose');await back();await nothing()
+  }
+  // A barrel with a note is there to be read.
+  assert.equal(await cursor(21.4,12.6),'crosshair')
+  await click(21.4,12.6)
+  assert.match(await chosen(),/barrel/)
+  assert.equal(await p.locator('#annotation').inputValue(),'A coded message')
+  await nothing()
+  // The plain barrel can still be selected, moved and changed: Shift, a right click, a drag.
+  await p.keyboard.down('Shift');assert.equal(await cursor(18.7,12.7),'crosshair');await click(18.6,12.6);await p.keyboard.up('Shift')
+  assert.match(await chosen(),/barrel/)
+  await nothing()
+  await click(18.6,12.6,{button:'right'})
+  assert.match(await chosen(),/barrel/)
+  await p.keyboard.press('Escape')
+  await nothing()
+  const [from,to]=[await at(18.6,12.6),await at(19.6,13.6)]
+  await p.mouse.move(...from);await p.mouse.down();await p.mouse.move(...to,{steps:5});await p.mouse.up()
+  const keg=(await save(c=>c.shapes.some(s=>s.kind==='barrel'&&s.points[0][0]>19&&s.points[0][0]<20))).shapes.find(s=>s.kind==='barrel'&&!s.note)
+  assert.ok(Math.hypot(keg.points[0][0]-19.6,keg.points[0][1]-13.6)<.1,'moved to '+keg.points[0])
+  assert.equal(await p.locator('#mapTitle').inputValue(),'Testford')
+
   assert.deepEqual(errors,[])
 }finally{await browser.close();await server.close()}

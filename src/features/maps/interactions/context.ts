@@ -4,7 +4,9 @@ import type {Chart,Point,Shape} from '../model.ts'
 export type Context={
   root:HTMLElement,stage:HTMLElement,tool:{value:string},
   point:(ev:PointerEvent)=>Point,rawPoint:(x:number,y:number)=>Point,onMap:(ev:MouseEvent)=>boolean,
-  pickAt:(ev:MouseEvent)=>string,chosen:()=>Shape[],selected:Set<string>,
+  pickAt:(ev:MouseEvent)=>string,
+  // The mouse rests here, or nowhere on the map: show whether a click opens another map.
+  cue:(ev?:PointerEvent)=>void,chosen:()=>Shape[],selected:Set<string>,
   step:()=>number,pen:()=>number,stamp:(kind:string)=>boolean,brush:()=>boolean,
   pick:(id:string)=>void,usePen:(kind:string)=>void,
   move:(x:number,y:number)=>void,panBy:(x:number,y:number)=>void,

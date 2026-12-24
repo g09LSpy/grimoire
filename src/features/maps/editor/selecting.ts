@@ -1,9 +1,10 @@
 import {worldPoints} from '../geometry.ts'
 import {distanceLog} from '../journey.ts'
-import {highlight} from './camera.ts'
+import {highlight,rawPoint} from './camera.ts'
 import {special,type Drawn} from './drawing.ts'
 import {edit,move,pick,visitFloor} from './edits.ts'
 import {inspect} from './inspector.ts'
+import {linkAt} from './links.ts'
 import {navigate} from './save.ts'
 import {isHidden,isLocked,unavailable,type Box,type Session} from './session.ts'
 
@@ -36,7 +37,9 @@ function select(ed:Session,drawn:Drawn){
   const mark=ed.chart.shapes.find(s=>s.id===hit)
   if(!extend&&!moved){
     if(mark?.destinationFloor!==undefined)return visitFloor(ed,mark.destinationFloor)
-    if(mark?.link&&ed.children.some(m=>m.id===mark.link))return navigate(ed,mark.link)
+    // A stamp that is already selected stays so. Shift, a right click and a drag also reach a stamp on a linked building.
+    const link=hit&&(mark?.link||!selected.has(hit))?linkAt(ed,rawPoint(ed,ev.clientX,ev.clientY))?.link:undefined
+    if(link)return navigate(ed,link)
   }
   if(!extend&&!selected.has(hit))selected.clear()
   if(hit){

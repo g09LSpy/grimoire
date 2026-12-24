@@ -68,12 +68,15 @@ function drawLegend(ed:Session,svg:SVGSVGElement,key:string){
   svg.insertAdjacentHTML('beforeend','<g pointer-events="none" class="atlas-key">'+legendArt({...ed.floorView,shapes})+'</g>')
 }
 
+export function showCursor(ed:Session){
+  overlay(ed).style.cursor=ed.tool.value==='pan'?'grab':ed.overLink?'pointer':'crosshair'
+}
 function frame(ed:Session){
   reindex(ed)
   const {chart,el,stage,zoom}=ed,box=view(ed),[w,h]=span(ed),key=cull(ed,box),svg=overlay(ed)
   svg.setAttribute('viewBox',[box[0],box[1],w,h].join(' '))
   svg.style.aspectRatio=stage.clientWidth+'/'+stage.clientHeight
-  svg.style.cursor=ed.tool.value==='pan'?'grab':'crosshair'
+  showCursor(ed)
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
   ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true,hasShore(ed.floorView),

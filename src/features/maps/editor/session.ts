@@ -51,6 +51,8 @@ export type Session={
   active:string,activeNode:number,
 
   cx:number,cy:number,zoom:number,culling:Culling,stroke:Stroke,
+  // The mouse is over something that opens another map.
+  overLink?:boolean,
 
   registry:ReturnType<typeof toolRegistry>,
   kit:{now:'land'|'paint',land:string[],paint:string[]},
