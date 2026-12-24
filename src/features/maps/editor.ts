@@ -3,7 +3,7 @@ import {surface} from './canvas.ts'
 import {installCommands} from './commands.ts'
 import {parentLocator} from './detail.ts'
 import {openAtlas,type Atlas} from './editor/atlas.ts'
-import {cameras,focusOn,highlight,moveCamera,panBy,pickAt,rawPoint} from './editor/camera.ts'
+import {cameras,focusOn,followRoom,highlight,onMap,moveCamera,panBy,pickAt,rawPoint} from './editor/camera.ts'
 import {add,change,edit,move,pick} from './editor/edits.ts'
 import {installControls,installKeys} from './editor/events.ts'
 import {inspect,paint,sheetUI} from './editor/inspector.ts'
@@ -36,6 +36,7 @@ function showUnreadable(root:HTMLElement,atlas:Atlas,host:state.Host){
 function connectCanvas(ed:Session){
   ed.stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
   ed.canvas=surface(ed.stage)
+  followRoom(ed)
   ed.overview=navigatorMap(ed.el('lookout'),(x,y)=>moveCamera(ed,x,y,ed.zoom))
 }
 
@@ -70,7 +71,7 @@ function connectStudio(ed:Session){
   ed.gestures=installInteractions({
     root,stage,tool,selected,stamp:state.isStamp,message:ed.message,fail:ed.fail,setAsset:ed.chooseStamp,canPaste,
     chart:()=>ed.chart,asset:()=>ed.asset,image:()=>ed.image,busy:()=>ed.saving||stroke.pointer!==-1||!!stroke.pan,
-    point:ev=>snapPoint(ed,ev),rawPoint:(x,y)=>rawPoint(ed,x,y),pickAt:ev=>pickAt(ed,ev),chosen:()=>state.chosen(ed),
+    point:ev=>snapPoint(ed,ev),rawPoint:(x,y)=>rawPoint(ed,x,y),onMap:ev=>onMap(ed,ev),pickAt:ev=>pickAt(ed,ev),chosen:()=>state.chosen(ed),
     step:()=>state.step(ed),pen:()=>state.pen(ed),brush:()=>state.brushing(ed),
     pick:id=>pick(ed,id),usePen:kind=>usePen(ed,kind),adjust:(key,d)=>adjust(ed,key,d),
     move:(x,y)=>move(ed,x,y),panBy:(x,y)=>panBy(ed,x,y),addPath:(points,kind)=>addPath(ed,points,kind),

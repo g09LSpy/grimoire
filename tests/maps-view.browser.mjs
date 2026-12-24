@@ -66,16 +66,19 @@ try{
   await p.selectOption('#tool','well')
   await click(30,6)
   await p.waitForFunction(()=>document.querySelector('.atlas-stage canvas').dataset.kinds.includes('well'))
-  await p.locator('[data-map=save]').first().click()
-  await title('Testford')
   const saved=()=>p.evaluate(async()=>{
     const db=await new Promise(done=>{const r=indexedDB.open('grimoire-dm');r.onsuccess=()=>done(r.result)})
     const rows=await new Promise(done=>{const r=db.transaction('records').objectStore('records').getAll();r.onsuccess=()=>done(r.result)})
     db.close()
     return rows.find(r=>r.title==='Testford').fields.chart
   })
-  for(let i=0;i<50&&!(await saved()).shapes.some(s=>s.kind==='well');i++)await p.waitForTimeout(100)
-  const chart=await saved()
+  const save=async done=>{
+    await p.locator('[data-map=save]').first().click()
+    for(let i=0;i<50&&!done(await saved());i++)await p.waitForTimeout(100)
+    await title('Testford')
+    return saved()
+  }
+  const chart=await save(c=>c.shapes.some(s=>s.kind==='well'))
   assert.equal(chart.shapes.find(s=>s.kind==='well').layer,chart.sheets.find(l=>l.name==='Clutter').id)
   // Which layer was in use is not a part of the map.
   assert.deepEqual(chart.sheets.map(({id,...rest})=>rest),town.sheets.map(({id,...rest})=>rest))
@@ -96,6 +99,62 @@ try{
     assert.equal(await layer(),'Clutter')
     if(note==='gone')await p.selectOption('#sheet',{label:'Clutter'})
   }
+
+  // Zoomed in, the map fills all of its room. A click lands under the pointer up to the corners.
+  const stage=p.locator('.atlas-stage'),bitmap=p.locator('.atlas-stage canvas')
+  const ready=()=>p.waitForSelector('.atlas-stage canvas[data-ready=true]')
+  const count=async()=>{await ready();return Number(await bitmap.getAttribute('data-count'))}
+  const zoom=async(x,y,times)=>{
+    await p.mouse.move(...await at(x,y))
+    for(let i=0;i<times;i++)await p.mouse.wheel(0,-200)
+    await p.waitForTimeout(300);await ready()
+  }
+  const filled=async name=>{
+    const room=await stage.boundingBox(),view=await overlay.boundingBox(),picture=await bitmap.boundingBox()
+    for(const b of [view,picture])for(const side of ['x','y','width','height'])
+      assert.ok(Math.abs(b[side]-room[side])<1.5,name+': '+side+' '+b[side]+' of '+room[side])
+    // No bare paper in the corners, only map.
+    const [w,h]=(await box()).slice(2)
+    assert.ok(Math.abs(w/h-room.width/room.height)<.01,name)
+    return room
+  }
+  const opaque=()=>bitmap.evaluate(c=>[[.02,.02],[.98,.02],[.02,.98],[.98,.98]].map(([x,y])=>c.getContext('2d').getImageData(c.width*x,c.height*y,1,1).data[3]))
+  await filled('whole map')
+  const whole=await box()
+  assert.ok(whole[0]<=0&&whole[1]<=0&&whole[0]+whole[2]>=40-1e-9&&whole[1]+whole[3]>=24-1e-9,'all of the map is in view: '+whole)
+  const before=await count()
+  // Beside the map nothing is drawn.
+  await p.selectOption('#tool','camp')
+  const edge=await stage.boundingBox()
+  assert.ok(whole[1]<-.5,'there is room above this map')
+  await p.mouse.click(edge.x+edge.width/2,edge.y+5)
+  assert.equal(await count(),before)
+  await zoom(20,12,4)
+  const room=await filled('zoomed in')
+  assert.deepEqual(await opaque(),[255,255,255,255])
+  await shot('zoomed')
+  const placed=[]
+  for(const [fx,fy] of [[.03,.04],[.97,.96],[.5,.03]]){
+    const [l,t,w,h]=await box(),x=room.x+room.width*fx,y=room.y+room.height*fy,place=[l+w*fx,t+h*fy]
+    await p.mouse.move(x,y)
+    const [X,Y]=(await readout.textContent()).match(/-?[\d.]+/g).map(Number)
+    assert.ok(Math.hypot(X-place[0],Y-place[1])<.05,'the readout says '+[X,Y]+' at '+place)
+    await p.mouse.click(x,y)
+    placed.push(place)
+  }
+  const camps=(await save(c=>c.shapes.some(s=>s.kind==='camp'))).shapes.filter(s=>s.kind==='camp').map(s=>s.points[0])
+  assert.equal(camps.length,3)
+  camps.forEach(([x,y],i)=>assert.ok(Math.hypot(x-placed[i][0],y-placed[i][1])<.05,'placed at '+[x,y]+' for '+placed[i]))
+  await ready()
+  // The place in the middle stays there when the panels change the room.
+  const [l,t,w,h]=await box()
+  await p.getByRole('button',{name:'Properties',exact:true}).click()
+  await p.waitForFunction(wide=>document.querySelector('.atlas-stage').clientWidth>wide+50,room.width)
+  await p.waitForTimeout(200);await ready();await filled('wider room')
+  const [l2,t2,w2,h2]=await box()
+  assert.ok(Math.hypot(l+w/2-l2-w2/2,t+h/2-t2-h2/2)<.05)
+  await p.getByRole('button',{name:'Properties',exact:true}).click()
+  await p.waitForTimeout(200);await ready()
 
   assert.deepEqual(errors,[])
 }finally{await browser.close();await server.close()}

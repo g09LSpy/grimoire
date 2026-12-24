@@ -3,7 +3,7 @@ import type {Chart,Point,Shape} from '../model.ts'
 // What the canvas interactions may ask of the editor.
 export type Context={
   root:HTMLElement,stage:HTMLElement,tool:{value:string},
-  point:(ev:PointerEvent)=>Point,rawPoint:(x:number,y:number)=>Point,
+  point:(ev:PointerEvent)=>Point,rawPoint:(x:number,y:number)=>Point,onMap:(ev:MouseEvent)=>boolean,
   pickAt:(ev:MouseEvent)=>string,chosen:()=>Shape[],selected:Set<string>,
   step:()=>number,pen:()=>number,stamp:(kind:string)=>boolean,brush:()=>boolean,
   pick:(id:string)=>void,usePen:(kind:string)=>void,

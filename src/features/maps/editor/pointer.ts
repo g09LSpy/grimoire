@@ -4,7 +4,7 @@ import type {Point} from '../model.ts'
 import {brushes} from '../studio.ts'
 import {brush} from '../terrain.ts'
 import {dress,ready as picturesReady} from '../pictures.ts'
-import {dragCamera,highlight,magnify,pickAt,rawPoint} from './camera.ts'
+import {dragCamera,highlight,magnify,onMap,pickAt,rawPoint} from './camera.ts'
 import {addMark,isPrimitive,outline} from './drawing.ts'
 import {adjust,brushFinish} from './pens.ts'
 import {finishers} from './selecting.ts'
@@ -192,6 +192,8 @@ export function installPointer(ed:Session){
       stroke.pan={id:ev.pointerId,x:ev.clientX,y:ev.clientY};return
     }
     if(stroke.pointer!==-1||!(ev.target as Element).closest('svg'))return
+    // A vertex on the edge can be taken from beside the map.
+    if(!onMap(ed,ev)&&!(ev.target as Element).closest('[data-node]'))return
     stroke.dragNode=Number((ev.target as SVGElement).dataset.node??-1)
     stroke.hit=pickAt(ed,ev)||''
     stroke.pressure=1;stroke.samples=0;stroke.seed=Math.floor(Math.random()*2**31);sample(ed,brushing(ed),ev)

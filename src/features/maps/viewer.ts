@@ -3,7 +3,7 @@ import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {surface} from './canvas.ts'
 import {childMaps,lineage,openAtlas,type Atlas} from './editor/atlas.ts'
-import {cameras,coverWhole,dragCamera,focusOn,magnify,moveCamera,rawPoint} from './editor/camera.ts'
+import {cameras,coverWhole,dragCamera,focusOn,followRoom,magnify,moveCamera,rawPoint} from './editor/camera.ts'
 import {mapTree} from './editor/mapPanels.ts'
 import {createSession,type Host,type Session} from './editor/session.ts'
 import {floorScene} from './floors.ts'
@@ -87,15 +87,10 @@ function look(root:HTMLElement,atlas:Atlas,host:Host){
   const parts:Record<string,Element>={zoom:root.querySelector('[data-zoom]')!,resolution:root.querySelector('[data-scale]')??document.createElement('small')}
   ed.el=<T extends HTMLElement>(id:string)=>(parts[id]??spare) as T
   ed.tool=ed.solo=spare
-  ed.fill=true
   ed.overview=()=>{}
   stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
   ed.canvas=surface(stage,true)
-  const resize=new ResizeObserver(()=>{
-    if(stage.isConnected)moveCamera(ed,ed.cx,ed.cy,ed.zoom,true)
-    else resize.disconnect()
-  })
-  resize.observe(stage)
+  followRoom(ed)
   return ed
 }
 function zoomAction(ed:Session,key?:string){

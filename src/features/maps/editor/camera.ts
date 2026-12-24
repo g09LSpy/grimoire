@@ -12,11 +12,11 @@ import {chosen,isLocked,isolated,nodeMode,onFloor,step,unavailable,type Box,type
 export const cameras=new Map<string,[number,number,number]>()
 const overlay=(ed:Session)=>ed.stage.querySelector('svg')!
 
-// How much of the map is in view, in cells. The editor keeps the shape of the map. With `fill` the view has the shape of
-// its room, so that a wide map is not a thin band on a phone that is held upright.
-function span({chart:{cols,rows},fill,stage,zoom}:Session):Point{
-  const shape=fill&&stage.clientWidth/stage.clientHeight
-  if(!shape)return [cols/zoom,rows/zoom]
+// How much of the map is in view, in cells. The view has the shape of its room and not that of the map, so that no part of the
+// room stays empty while there is more map to see. At zoom 1 the whole map is in view.
+function span({chart:{cols,rows},stage:{clientWidth:width,clientHeight:height},zoom}:Session):Point{
+  if(!width||!height)return [cols/zoom,rows/zoom]
+  const shape=width/height
   return cols/rows>shape?[cols/zoom,cols/shape/zoom]:[rows*shape/zoom,rows/zoom]
 }
 function view(ed:Session):Box{
@@ -70,10 +70,9 @@ function drawLegend(ed:Session,svg:SVGSVGElement,key:string){
 
 function frame(ed:Session){
   reindex(ed)
-  const {chart,el,fill,zoom}=ed,box=view(ed),w=box[2]-box[0],h=box[3]-box[1],key=cull(ed,box),svg=overlay(ed)
-  svg.style.width=fill?'100%':'min(100cqw, '+(100*chart.cols/chart.rows)+'cqh)'
+  const {chart,el,stage,zoom}=ed,box=view(ed),[w,h]=span(ed),key=cull(ed,box),svg=overlay(ed)
   svg.setAttribute('viewBox',[box[0],box[1],w,h].join(' '))
-  svg.style.aspectRatio=fill?w+'/'+h:chart.cols+'/'+chart.rows
+  svg.style.aspectRatio=stage.clientWidth+'/'+stage.clientHeight
   svg.style.cursor=ed.tool.value==='pan'?'grab':'crosshair'
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
@@ -105,6 +104,19 @@ export function rawPoint(ed:Session,x:number,y:number):Point{
   const {cx,cy}=ed,[w,h]=span(ed),b=overlay(ed).getBoundingClientRect()
   return [cx+(x-b.left-b.width/2)*w/b.width,cy+(y-b.top-b.height/2)*h/b.height]
 }
+/** Whether the pointer is on the map and not beside it. Nothing is drawn or picked there. */
+export function onMap(ed:Session,ev:MouseEvent){
+  const [x,y]=rawPoint(ed,ev.clientX,ev.clientY),{cols,rows}=ed.chart
+  return x>=0&&y>=0&&x<=cols&&y<=rows
+}
+/** Draw again when the room of the map changes, around the same place. */
+export function followRoom(ed:Session){
+  const {stage}=ed,resize=new ResizeObserver(()=>{
+    if(!stage.isConnected)resize.disconnect()
+    else if(stage.clientWidth&&stage.clientHeight)moveCamera(ed,ed.cx,ed.cy,ed.zoom,true)
+  })
+  resize.observe(stage)
+}
 // Keep the map under a pointer that moved between two screen positions.
 export function dragCamera(ed:Session,from:Point,to:Point){
   const [x,y]=rawPoint(ed,...from),[u,v]=rawPoint(ed,...to)
@@ -127,14 +139,14 @@ export const pickAt=(ed:Session,ev:MouseEvent)=>
 
 // Outline the selection, and show the vertices while editing nodes.
 export function highlight(ed:Session){
-  const {activeNode,chart,selected,stage,zoom}=ed
+  const {activeNode,selected,stage}=ed
   ed.canvas.highlight(selected)
   ed.gestures?.refresh()
   stage.querySelector('#handles')?.remove()
   if(!nodeMode(ed)||selected.size!==1)return
   const s=chosen(ed)[0]
   if(!s||s.points.length<2)return
-  const pts=worldPoints(s),r=chart.cols/zoom*8/Math.max(150,overlay(ed).getBoundingClientRect().width)
+  const pts=worldPoints(s),r=span(ed)[0]*8/Math.max(150,overlay(ed).getBoundingClientRect().width)
   overlay(ed).insertAdjacentHTML('beforeend','<g id="handles" stroke-width="'+r*.24+'"><polyline points="'+pts.join(' ')+
     '" fill="none" stroke="#1b7180" pointer-events="none"/>'+pts.map(([x,y],i)=>
     '<circle data-node="'+i+'" r="'+r+'" fill="'+(activeNode===i?'#e98b39':'#fff3c9')+
