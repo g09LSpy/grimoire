@@ -214,9 +214,9 @@ fn greet(mut stream: TcpStream, me: &Me, how: &How, laptop: bool) -> Result<Sess
     // takes the key of the laptop to find each other with.
     if laptop {
         let find = session.peer.find.clone();
-        session.send(if coded { &find } else { b"hello" })?;
-        // A phone with another code hangs up here.
-        let heard = session.receive();
+        // A phone with another code hangs up here, before or after it hears this.
+        let sent = session.send(if coded { &find } else { b"hello" });
+        let heard = sent.and_then(|()| session.receive());
         if heard.is_err() && coded {
             return Err(WRONG.into());
         }
