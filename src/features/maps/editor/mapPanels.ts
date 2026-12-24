@@ -1,4 +1,5 @@
 import {escape as e} from '../../../core/journal.ts'
+import type {VaultRecord as Row} from '../../../sync/vault.ts'
 import {arrangements} from '../arrange.ts'
 import {layers,levels} from '../model.ts'
 import {generatorKinds,parameters} from '../workshop.ts'
@@ -16,10 +17,32 @@ const layerSwitches=Object.keys(layers).map(k=>
   `<label><input type="checkbox" checked data-layer="${k}">${k}</label><label><input type="checkbox" data-lock="${k}">Lock ${k}</label>`
 ).join('')
 
+// Sorted by title at every level. Sets with the same names stay apart, the one that changed last on top.
+function byTitle(a:Row[],b:Row[]){
+  for(let i=0;i<Math.min(a.length,b.length);i++){
+    if(a[i]===b[i])continue
+    return a[i].title.localeCompare(b[i].title)||b[i].updatedAt.localeCompare(a[i].updatedAt)||a[i].id.localeCompare(b[i].id)
+  }
+  return a.length-b.length
+}
+export const changedAt=(r:Row)=>new Date(r.updatedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
 function mapTree(atlas:Atlas){
-  const titles=(branch:Atlas['maps'])=>branch.map(r=>r.title).join('/')
-  return atlas.maps.map(m=>lineage(atlas,m)).sort((a,b)=>titles(a).localeCompare(titles(b)))
-    .map(a=>`<div style="padding-left:${Math.min(5,a.length-1)*.65}rem">${mapButton(atlas,a.at(-1)!)}</div>`).join('')
+  const paths=atlas.maps.map(m=>lineage(atlas,m)).sort(byTitle),sizes=new Map<Row,number>()
+  for(const [top] of paths)sizes.set(top,(sizes.get(top)??0)+1)
+  const line=(path:Row[])=>{
+    const map=path.at(-1)!
+    return `<div class="map-row" style="padding-left:${Math.min(5,path.length-1)*.65}rem">${mapButton(atlas,map)}
+      <button type="button" data-remove-map="${e(map.id)}" aria-label="Delete ${e(map.title)}" title="Delete this map and all maps below it">×</button></div>`
+  }
+  // Only the set with the open map is unfolded, so that the top maps are easy to find.
+  const [here]=lineage(atlas,atlas.row)
+  return paths.filter(path=>path.length===1).map(path=>{
+    const [top]=path,count=sizes.get(top)!
+    if(count===1)return line(path)
+    return `${line(path)}<small>${count} maps · changed ${e(changedAt(top))}</small>
+      <details class="map-set" ${top===here?'open':''}><summary>Maps below</summary>${
+        paths.filter(p=>p[0]===top&&p.length>1).map(line).join('')}</details>`
+  }).join('')
 }
 
 function settingPanels(atlas:Atlas){
@@ -70,7 +93,7 @@ function linkPanels(atlas:Atlas){
     <label>Campaign<select id="binding">${choices(campaigns,chart.campaignId??campaigns[0]?.id)}</select></label>
     <label>Copy branch to<select id="copyTo">${choices(campaigns,chart.campaignId)}</select></label>
     ${button('duplicateBranch','Duplicate branch')}
-    <small>Drag a saved map onto its new parent. Use Parent under Map & scale on touch screens.</small>
+    <small>× deletes a map with all maps below it. Drag a saved map onto its new parent. Use Parent under Map & scale on touch screens.</small>
     <div id="locator"></div><div class="atlas-tree">${mapTree(atlas)}</div></details>
     <details><summary>Layers & symbols</summary>${layerSwitches}
     ${button('paint','Apply colour')}</details>`

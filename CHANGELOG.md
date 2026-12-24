@@ -1,5 +1,11 @@
 # Grimoire
 
+## 0.18.1 · Delete a whole set of maps
+
+- In **Map tree**, every map has a **×**. It deletes that map with all maps below it, after asking. Restore the snapshot under **Recovery** in the Vault to undo it.
+- Two sets with the same names no longer stand mixed in the tree. The one that changed last comes first, with the number of maps and the time.
+- Marks that led to a deleted map lose that link, and the party marker lets go of it.
+
 ## 0.18.0 · Swift maps, linked maps
 
 Before you update, export a full pack in Vault. Every map you have opens as it is, and nothing is stored in another way. 0.17.0 and older do not open a file with a set of maps.

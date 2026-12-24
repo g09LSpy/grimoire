@@ -3,7 +3,7 @@ import {focusOn,pickAt} from './camera.ts'
 import {mark,pick} from './edits.ts'
 import {fieldChanged} from './fields.ts'
 import {inspect} from './inspector.ts'
-import {run} from './mapActions.ts'
+import {removeMap,run} from './mapActions.ts'
 import {adjust,usePen} from './pens.ts'
 import {navigate} from './save.ts'
 import type {Session} from './session.ts'
@@ -76,9 +76,10 @@ export function installControls(ed:Session){
   root.onclick=ev=>{
     const b=(ev.target as Element).closest('button')
     if(!b||ed.saving)return
-    const {pen,site,chart,map}=b.dataset
+    const {pen,site,chart,map,removeMap:doomed}=b.dataset
     if(pen){usePen(ed,pen);return}
     if(site){const s=ed.chart.shapes.find(s=>s.id===site);if(s)focusOn(ed,s);return}
+    if(doomed){removeMap(ed,doomed).catch(ed.fail);return}
     if(chart)navigate(ed,chart)
     if(map)run(ed,map).catch(ed.fail)
   }

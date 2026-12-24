@@ -11,7 +11,9 @@ import {childMaps,type Atlas} from './atlas.ts'
 
 export type Host={
   dirty:(v:boolean)=>void,notify:(s:string)=>void,show:(r:Row)=>void,navigate:(id:string)=>void,
-  save:(rows:Row[],id:string)=>Promise<void>
+  save:(rows:Row[],id:string)=>Promise<void>,
+  /** Deletes these maps, saves what changes with them, and opens the map with this id. */
+  remove:(gone:Set<string>,changed:Row[],id:string)=>Promise<void>
 }
 export type Box=[number,number,number,number]
 
