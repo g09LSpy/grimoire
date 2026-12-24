@@ -5,8 +5,7 @@ param([string]$Folder = [Environment]::GetFolderPath('MyDocuments'), [switch]$No
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $Folder 'Grimoire-Android-key.txt'
 if (Test-Path $file) { throw "There is a key already: $file. Phones only accept updates made with that one, so keep it." }
-$rsa = [Security.Cryptography.RSA]::Create()
-$rsa.KeySize = 3072
+$rsa = New-Object Security.Cryptography.RSACng 3072
 $name = [Security.Cryptography.X509Certificates.X500DistinguishedName]::new('CN=Grimoire')
 $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new($name, $rsa,
   [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)
