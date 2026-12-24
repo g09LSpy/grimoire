@@ -6,8 +6,11 @@ import fs from 'node:fs'
 import {join} from 'node:path'
 import {_android as android} from 'playwright'
 import {entry,revise} from '../src/core/journal.ts'
+import {version} from '../src/core/version.ts'
 import {blank} from '../src/features/maps/model.ts'
 import {exportPack,importPack} from '../src/packs/pack.ts'
+import {exchange,nothing} from '../src/sync/exchange.ts'
+import {peer} from './peer.mjs'
 
 const apks=process.argv[2],shots=process.env.GRIMOIRE_SHOTS||'screenshots',pkg='io.github.g09lspy.grimoire'
 fs.mkdirSync(shots,{recursive:true})
@@ -147,6 +150,44 @@ try{
   await page.getByText('The Drowned Bell').first().waitFor()
   shot('4-after-update')
   console.log('ok   '+step)
+
+  // The laptop is played here, with the same connection and the same comparison as the real one.
+  step='pair with a laptop and sync'
+  adb('forward','tcp:47621','tcp:47621')
+  const line=peer('127.0.0.1'),laptop={vault:{records:[campaign,entry('Quests','Raise the bell')],assets:[],version:1},memory:nothing()}
+  const device={side:'laptop',version,read:()=>laptop,hold:()=>true,release(){},
+    async save(vault,memory){if(vault)laptop.vault={...vault,version:vault.version+1};laptop.memory=memory}}
+  const same=async()=>assert.deepEqual(JSON.parse(await stored(page)).map(r=>JSON.stringify(r)),
+    [...laptop.vault.records].sort((a,b)=>a.id<b.id?-1:1).map(r=>JSON.stringify(r)))
+  const pairing=async code=>{
+    await page.locator('#pair-code').fill(code)
+    await page.locator('#pair-go').click()
+  }
+  await page.evaluate(()=>document.querySelector('nav [data-id=Vault]').click())
+  await page.locator('[data-action=sync-pair]').click()
+  await pairing('1111 2222')
+  await assert.rejects(line.meet('11112223',30000),/code/)
+  await page.locator('#pair-status').filter({hasText:'not the code'}).waitFor()
+  await pairing('1111 2222')
+  await until('the phone',()=>line.meet('11112222',2000))
+  await exchange(line,device)
+  await line.close()
+  await page.locator('#sync-status').filter({hasText:'Last synced'}).waitFor()
+  await same()
+  assert.equal(laptop.vault.records.length,4)
+  shot('5-synced')
+  console.log('ok   '+step)
+
+  step='sync again after a restart, with changes on both'
+  laptop.vault.records=laptop.vault.records.map(r=>r.title==='Raise the bell'?revise(r,{body:'Changed on the laptop'}):r)
+  page=await start()
+  await until('the phone',()=>line.meet('-',2000))
+  await exchange(line,device)
+  await line.close()
+  await until('the change',async()=>/Changed on the laptop/.test(await stored(page)))
+  await same()
+  console.log('ok   '+step)
+  line.end()
 }catch(err){
   console.log('FAIL '+step+'\n'+err.stack)
   try{
