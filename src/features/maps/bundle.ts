@@ -1,4 +1,5 @@
 import {withPictures} from './pictures.ts'
+import {mapTold} from './city/plan.ts'
 import {readPack} from './packs.ts'
 import {migrateChart,type Chart} from './model.ts'
 
@@ -143,7 +144,8 @@ export async function packSet(maps:SetMap[],custom?:string):Promise<Blob>{
     const party=new Set(scene.shapes.filter(s=>s.kind==='party').map(s=>s.id))
     const shapes=scene.shapes.filter(s=>!party.has(s.id)).map(s=>({...s,...(party.has(s.site??'')?{site:undefined,dm:true}:{}),
       link:ids.has(s.link??'')?s.link:undefined,pinId:undefined,entityId:undefined}))
-    out.push({id,title:title.trim().slice(0,300)||scene.level,chart:{...scene,parent:out.length?parent:undefined,shapes}})
+    const town=scene.city&&{city:mapTold(scene.city,({link})=>({link:ids.has(link??'')?link:undefined}))}
+    out.push({id,title:title.trim().slice(0,300)||scene.level,chart:{...scene,...town,parent:out.length?parent:undefined,shapes}})
   }
   tree(out)
   return box.finish({format:setFormat,version:1,maps:out,pictures,stamps:stampsOf(custom)})
@@ -164,6 +166,7 @@ function tree(maps:SetMap[]){
     }
     for(const id of path)safe.add(id)
     check(m.chart.shapes.every(s=>s&&typeof s==='object'&&(s.link===undefined||index.has(s.link))))
+    check([m.chart.city?.houses,m.chart.city?.stamps].every(l=>l===undefined||Array.isArray(l)&&l.every(o=>o&&typeof o==='object'&&(o.link===undefined||index.has(o.link)))))
   }
 }
 
@@ -214,7 +217,7 @@ export async function unpackMaps(blob:Blob,receive?:(raw:string)=>Promise<void>)
   if(isMap(manifest)){
     // Links point at records of the vault that made the archive.
     const {parent,...scene}=await chart(manifest.chart)
-    maps=[{id:'map',title:'',chart:{...scene,shapes:scene.shapes.map(s=>({...s,link:undefined}))}}]
+    maps=[{id:'map',title:'',chart:{...scene,...scene.city&&{city:mapTold(scene.city,()=>({}))},shapes:scene.shapes.map(s=>({...s,link:undefined}))}}]
   }else{
     check(manifest?.format===setFormat&&manifest.version===1)
     tree(manifest.maps)
@@ -223,12 +226,12 @@ export async function unpackMaps(blob:Blob,receive?:(raw:string)=>Promise<void>)
     maps=[]
     for(const {id,title,chart:scene} of manifest.maps as SetMap[]){
       const used:Record<string,string>={}
-      for(const s of scene.shapes)for(const name of [s.art,s.skin])if(name&&Object.hasOwn(pictures??{},name)&&!Object.hasOwn(used,name)){
+      for(const name of [...scene.shapes.flatMap(s=>[s.art,s.skin]),...scene.city?.stamps.map(s=>s.art)??[]])if(name&&Object.hasOwn(pictures??{},name)&&!Object.hasOwn(used,name)){
         used[name]=pictures[name];count(String(used[name]).length)
       }
       maps.push({id,title:title.trim(),chart:await chart(Object.keys(used).length?{...scene,pictures:used}:scene)})
     }
   }
   await finish(receive)
-  return maps.map(m=>({...m,chart:{...m.chart,campaignId:undefined,shapes:m.chart.shapes.map(s=>({...s,pinId:undefined,entityId:undefined}))}}))
+  return maps.map(m=>({...m,chart:{...m.chart,...m.chart.city&&{city:mapTold(m.chart.city,({link})=>({link}))},campaignId:undefined,shapes:m.chart.shapes.map(s=>({...s,pinId:undefined,entityId:undefined}))}}))
 }

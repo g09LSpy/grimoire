@@ -3,7 +3,7 @@ import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {surface} from './canvas.ts'
 import {childMaps,lineage,openAtlas,type Atlas} from './editor/atlas.ts'
-import {cameras,coverWhole,dragCamera,focusOn,magnify,moveCamera,rawPoint} from './editor/camera.ts'
+import {cameras,coverWhole,dragCamera,focusOn,glide,magnify,moveCamera,rawPoint} from './editor/camera.ts'
 import {mapTree} from './editor/mapPanels.ts'
 import {createSession,type Host,type Session} from './editor/session.ts'
 import {floorScene} from './floors.ts'
@@ -76,7 +76,7 @@ function gestures(ed:Session,tap:(at:Point)=>void,rest=()=>{}){
   }
   stage.onwheel=ev=>{
     ev.preventDefault()
-    magnify(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*.0025))));rest()
+    glide(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*.0025))));rest()
   }
 }
 

@@ -3,6 +3,7 @@ import {isBrushed} from '../canvas.ts'
 import {bounds,makeIndex,worldPoints} from '../geometry.ts'
 import type {Point,Shape} from '../model.ts'
 import {tell} from '../readout.ts'
+import {feetPerCell} from '../city/plan.ts'
 import {publicShapes} from '../render.ts'
 import {hasShore,shoreReach} from '../shore.ts'
 import {legendArt} from '../table.ts'
@@ -91,8 +92,14 @@ export function coverWhole(ed:Session){
   return ed.canvas.cover({...chart,legend:false,shapes},chart.background||culling.background,1,hasShore(ed.floorView),lookOf(ed),culling.brushed)
 }
 
+/** A drawn town ends where a door is as wide as a thumb. Other maps can hold a map within a map, so they go on. */
+export function closest({chart,stage}:Session){
+  if(!chart.city||chart.shapes.some(s=>s.until))return 65536
+  return Math.max(8,9*feetPerCell(chart)/Math.max(.01,Math.min(stage.clientWidth/chart.cols,stage.clientHeight/chart.rows)))
+}
 export function moveCamera(ed:Session,x:number,y:number,z:number,now=false){
-  const {chart,culling}=ed,zoom=ed.zoom=Math.max(1,Math.min(65536,z))
+  const {chart,culling}=ed,zoom=ed.zoom=Math.max(1,Math.min(closest(ed),z))
+  ed.glide=undefined
   const [w,h]=span(ed),clamp=(n:number,size:number,part:number)=>part>=size?size/2:Math.max(part/2,Math.min(size-part/2,n))
   ed.cx=clamp(x,chart.cols,w);ed.cy=clamp(y,chart.rows,h)
   if(now){cancelAnimationFrame(culling.raf);culling.raf=0;frame(ed)}
@@ -111,8 +118,29 @@ export function dragCamera(ed:Session,from:Point,to:Point){
   moveCamera(ed,ed.cx+x-u,ed.cy+y-v,ed.zoom)
 }
 export function magnify(ed:Session,x:number,y:number,factor:number){
-  const {cx,cy,zoom}=ed,[u,v]=rawPoint(ed,x,y),z=Math.min(65536,Math.max(1,zoom*factor))
+  const {cx,cy,zoom}=ed,[u,v]=rawPoint(ed,x,y),z=Math.min(closest(ed),Math.max(1,zoom*factor))
   moveCamera(ed,u+(cx-u)*zoom/z,v+(cy-v)*zoom/z,z)
+}
+/** Zoom towards a place on the screen in a flowing move. Every turn of the wheel adds to the move that is going on. */
+export function glide(ed:Session,x:number,y:number,factor:number){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return magnify(ed,x,y,factor)
+  const goal=Math.min(closest(ed),Math.max(1,(ed.glide?.goal??ed.zoom)*factor)),running=!!ed.glide
+  const move={goal,x,y}
+  ed.glide=move
+  if(running)return
+  let last=performance.now()
+  const step=(now:number)=>{
+    const g=ed.glide
+    if(!g||!ed.stage.isConnected)return
+    const left=Math.log(g.goal/ed.zoom),part=1-Math.exp(-Math.min(64,Math.max(4,now-last))/85)
+    last=now
+    const done=Math.abs(left)<.004
+    magnify(ed,g.x,g.y,Math.exp(done?left:left*part))
+    // Moving the camera in any other way ends the glide.
+    ed.glide=done?undefined:g
+    if(!done)requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
 }
 export function focusOn(ed:Session,s:Shape){
   const {chart}=ed,[x,y]=s.points[0]

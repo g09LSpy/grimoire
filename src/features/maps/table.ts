@@ -8,6 +8,7 @@ import {symbol} from '../../assets/symbols.ts'
 import {engraving} from './catalogue.ts'
 import {stampArt} from './palette.ts'
 import {props,propArt} from './furnish.ts'
+import {publicPlan} from './city/plan.ts'
 
 // Exclude ancestry before zoom and floor filtering, or a marker can outlive
 // the private site that made it secret. Never expose the original chart object.
@@ -30,7 +31,7 @@ export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
   const {cols,rows,unit,level,scale,grid,gridType,gridOpacity,gridColor,styleId,effect,background,ocean,coastline,
     frame,mapHeading,compass,rose,scaleBar,floor}=chart
   const view:Chart & {tablePreview:true}={cols,rows,unit,level,scale,grid,gridType,gridOpacity,gridColor,styleId,
-    weather:chart.weather,swatches:chart.swatches,effect,background,ocean,coastline,frame,mapHeading,compass,rose,scaleBar,floor,tablePreview:true,shapes,
+    weather:chart.weather,swatches:chart.swatches,effect,background,ocean,coastline,frame,mapHeading,compass,rose,scaleBar,floor,tablePreview:true,shapes,...chart.city&&!(floor??0)?{city:publicPlan(chart.city)}:{},
     sheets:sheets.map(l=>({id:keys.get(l.id)!,name:'',blend:l.blend,opacity:l.opacity}))}
   if(token){
     // Fail closed on a stale or hidden token. Exploration masks are not
