@@ -7,7 +7,9 @@ Nothing is stored in another way. Every map you have opens as it is.
 - **A click on a house reaches the house.** A line that ran around houses, such as a border or a wall, caught every click inside it. Now a line is only hit on the line itself.
 - **A DM layer is really private.** Whatever is on it never reaches players: not in player view, on the phone, in exports or in the map key. Before, each mark also had to be ticked, and a forgotten one was visible. The new tick is under **Map layers**.
 - Layers that are already called “DM only” count as private from now on. Untick them if you do want players to see them.
-- Marks that leave a private layer, or are merged into the base map, stay hidden from players.
+- Marks that leave a private layer, or are merged into the base map, stay hidden from players. A copy of a private layer is private too.
+- Fog, and the holes you make in it, work from a private layer as before.
+- **Update the phone as well.** Version 0.19.0 and older do not know private layers, and show what is on them unless each mark is ticked.
 
 ## 0.19.0 · Maps on the phone
 

@@ -27,7 +27,7 @@ function cloneLayer(ed:Session){
   const copies=part.map(s=>({...s,layer:id,id:ids.get(s.id)!,group:groups.get(s.group),site:ids.get(s.site??''),
     dm:s.dm||!visible.has(s),link:undefined,pinId:undefined}))
   ed.selected.clear()
-  change(ed,{sheets:[...sheets??[],{...layer,id,name:layer.name+' copy'}],shapes:[...shapes,...copies]},'Duplicate layer')
+  change(ed,{sheets:[...sheets??[],{...layer,id,name:layer.name+' copy',dm:isPrivateLayer(layer)||undefined}],shapes:[...shapes,...copies]},'Duplicate layer')
 }
 function reorderLayer(ed:Session,key:string){
   const sheets=[...ed.chart.sheets??[]],i=sheets.findIndex(s=>s.id===ed.active),j=i+(key==='raise'?1:-1)
