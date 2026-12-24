@@ -86,11 +86,12 @@ Focus the canvas first. Text and numeric inputs keep their own keyboard behaviou
 |---|---|---|
 | Keep working in the same vault | Save map | Also saves named checkpoints. |
 | Transfer an editable scene | Export → Save .grimoiremap | Private ZIP with scene and embedded artwork. Includes hidden marks and notes. |
-| Open an archive | Export → Open as a new map | Save current edits first. Import creates a new map and clears external journal and child links. |
+| Transfer a world with its countries, cities and rooms | Export → Save with all maps below it | One private `.grimoiremaps` file. Holds this map, every map under it and the Zoom into links between them. Not the party marker, map notes or named scenes. |
+| Open an archive | Export → Open a map or a set of maps | Save current edits first. Creates new maps. A set keeps its own links, and links to anything outside the file are cleared. |
 | Share an image | Export → PNG, JPEG, WebP or SVG | Full active floor at the current detail level. **Image export does not hide unexplored areas behind fog.** Inspect the output first. |
 | Move personal stamps | Personal stamps → Export matches | Transfer the JSON pack separately. |
 
-Image scaling is capped at 8,192 pixels per side and 32 megapixels. The archive contains one scene. Include filtered personal stamps with the optional bundle checkbox. Child records and other campaign data need a vault backup. Keep a vault backup. Automatic device-to-device sync is not configured.
+Image scaling is capped at 8,192 pixels per side and 32 megapixels. A `.grimoiremap` contains one scene, a `.grimoiremaps` up to 500 linked ones. Both hold at most 64 MB. Include filtered personal stamps with the optional bundle checkbox. Other campaign data needs a vault backup. Keep a vault backup. Automatic device-to-device sync is not configured.
 
 ## Region encounters
 
