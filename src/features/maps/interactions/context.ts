@@ -3,8 +3,10 @@ import type {Chart,Point,Shape} from '../model.ts'
 // What the canvas interactions may ask of the editor.
 export type Context={
   root:HTMLElement,stage:HTMLElement,tool:{value:string},
-  point:(ev:PointerEvent)=>Point,rawPoint:(x:number,y:number)=>Point,
-  pickAt:(ev:MouseEvent)=>string,chosen:()=>Shape[],selected:Set<string>,
+  point:(ev:PointerEvent)=>Point,rawPoint:(x:number,y:number)=>Point,onMap:(ev:MouseEvent)=>boolean,
+  pickAt:(ev:MouseEvent)=>string,
+  // The mouse rests here, or nowhere on the map: show whether a click opens another map.
+  cue:(ev?:PointerEvent)=>void,chosen:()=>Shape[],selected:Set<string>,
   step:()=>number,pen:()=>number,stamp:(kind:string)=>boolean,brush:()=>boolean,
   pick:(id:string)=>void,usePen:(kind:string)=>void,
   move:(x:number,y:number)=>void,panBy:(x:number,y:number)=>void,
@@ -26,7 +28,9 @@ export type Desk={
   field:(id:string)=>HTMLInputElement,
   // One screen pixel in map units.
   px:()=>number,
-  frame?:Frame,drag?:Drag,hover?:PointerEvent,holdSpace:boolean,rightMoved:boolean,lastStamp:string,
+  frame?:Frame,drag?:Drag,hover?:PointerEvent,holdSpace:boolean,
+  // Shift or Alt is down, so a click does something else than usual.
+  modified:boolean,rightMoved:boolean,lastStamp:string,
   // The path being plotted: its kind, its nodes and the chart it began on.
   draft:string,knots:Point[],source:Chart,
   // Redraw the cursor and the plotted path in the next frame.
@@ -45,7 +49,7 @@ export function createDesk(c:Context):Desk{
     c,svg,cursor:group('atlas-cursor'),transform:group('atlas-transform'),path:group('atlas-path'),
     plot:document.createElement('input'),field:id=>c.root.querySelector<HTMLInputElement>('#'+id)!,
     px:()=>svg.viewBox.baseVal.width/Math.max(1,svg.getBoundingClientRect().width),
-    holdSpace:false,rightMoved:false,lastStamp:'motif',draft:'',knots:[],source:c.chart(),queue(){}
+    holdSpace:false,modified:false,rightMoved:false,lastStamp:'motif',draft:'',knots:[],source:c.chart(),queue(){}
   }
 }
 

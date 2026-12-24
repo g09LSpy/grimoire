@@ -8,7 +8,7 @@ Open **Maps**. **Whole window** gives the map all the room, and **More** holds w
 - Pick **Brush** and a swatch. Choose one of the twelve tips: the button shows the stroke. Under **Brush finish**, change flow and hardness. Store settings in **My brushes**. Swatches preview the basic fill before map-wide grading.
 - **Use a picture of my own** under the textures makes a repeating ground of it. The same button in the stamp library makes a stamp, and **My pictures** takes many files, a sheet or a pack at once.
 - **Stamps** opens on the painted stamps. Search, or choose a group, to find the drawn ones. Under **Colour & variation** add numbered engravings to a mix or turn on family variation. Clear the mix when done. Drag with Trail or Area for multiple marks.
-- Use **Map layers** for active-layer isolation. **Objects & stacking** searches the current floor and layer. Drag a named layer to reorder it. Solo affects editing only. Use layer visibility for exports.
+- Use **Map layers** for active-layer isolation. **Objects & stacking** searches the current floor and layer. Drag a named layer to reorder it. Solo affects editing only. Use layer visibility for exports. A map opens on the layer you used last on this device while it is visible and not locked, else on the top one that is.
 - Use **New map → Castle** for a three-floor example. Select stairs to change floors. Shift-click selects the link for editing.
 - In **Export**, choose transparent paper for a PNG, WebP or SVG with no paper, overall tint or weather overlay. Choose **Omit grid** independently. An optional width overrides the scale for PNG, WebP and JPEG. The safety limits still apply.
 

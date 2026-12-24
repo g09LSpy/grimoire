@@ -53,12 +53,12 @@ function dragMode(desk:Desk,ev:PointerEvent){
   const {c}=desk
   if(ev.button===2)return 'pan'
   if(ev.button!==0||!desk.frame)return ''
-  return (ev.target as SVGElement).dataset.transform||(c.selected.has(c.pickAt(ev))?'move':'')
+  return (ev.target as SVGElement).dataset.transform||(c.onMap(ev)&&c.selected.has(c.pickAt(ev))?'move':'')
 }
 function start(desk:Desk,ev:PointerEvent){
   const {c,svg}=desk,{stage}=c
   if(ev.pointerType!=='mouse'||c.busy()||desk.holdSpace||ev.altKey||desk.drag)return
-  if(ev.button===0&&plotting(desk)&&svg.contains(ev.target as Node)){
+  if(ev.button===0&&plotting(desk)&&svg.contains(ev.target as Node)&&c.onMap(ev)){
     suppress(ev);stage.focus({preventScroll:true})
     return addVertex(desk,ev)
   }
@@ -136,7 +136,8 @@ export function installDrag(desk:Desk){
   stage.addEventListener('pointerdown',ev=>start(desk,ev),true)
   stage.addEventListener('pointermove',ev=>{
     if(ev.pointerType!=='mouse')return
-    desk.hover=svg.contains(ev.target as Node)||ev.buttons?ev:undefined
+    desk.modified=ev.shiftKey||ev.altKey
+    desk.hover=svg.contains(ev.target as Node)&&desk.c.onMap(ev)||ev.buttons?ev:undefined
     if(desk.drag)update(desk,ev)
     desk.queue()
   },true)

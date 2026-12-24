@@ -4,7 +4,7 @@ import type {Point} from '../model.ts'
 import {brushes} from '../studio.ts'
 import {brush} from '../terrain.ts'
 import {dress,ready as picturesReady} from '../pictures.ts'
-import {dragCamera,highlight,magnify,pickAt,rawPoint} from './camera.ts'
+import {dragCamera,highlight,magnify,onMap,pickAt,rawPoint} from './camera.ts'
 import {addMark,isPrimitive,outline} from './drawing.ts'
 import {adjust,brushFinish} from './pens.ts'
 import {finishers} from './selecting.ts'
@@ -177,6 +177,12 @@ export function installWheel(ed:Session){
   }
 }
 
+// A finger trembles more than a mouse.
+function follow({stroke}:Session,ev:PointerEvent){
+  const [x,y]=stroke.from
+  if(Math.hypot(ev.clientX-x,ev.clientY-y)>(ev.pointerType==='touch'?10:4))stroke.far=true
+}
+
 export function installPointer(ed:Session){
   const {stage,stroke,tool}=ed,touch=touchGesture(ed)
   let space=false,updateStamps=()=>{},updateBrush=()=>{}
@@ -192,9 +198,12 @@ export function installPointer(ed:Session){
       stroke.pan={id:ev.pointerId,x:ev.clientX,y:ev.clientY};return
     }
     if(stroke.pointer!==-1||!(ev.target as Element).closest('svg'))return
+    // A vertex on the edge can be taken from beside the map.
+    if(!onMap(ed,ev)&&!(ev.target as Element).closest('[data-node]'))return
     stroke.dragNode=Number((ev.target as SVGElement).dataset.node??-1)
     stroke.hit=pickAt(ed,ev)||''
     stroke.pressure=1;stroke.samples=0;stroke.seed=Math.floor(Math.random()*2**31);sample(ed,brushing(ed),ev)
+    stroke.from=[ev.clientX,ev.clientY];stroke.far=false
     stroke.pointer=ev.pointerId;stroke.trace=[snapPoint(ed,ev)]
     if(isStamp(tool.value))updateStamps=startStampPreview(ed)
     else if(brushes.includes(tool.value))updateBrush=startBrushPreview(ed)
@@ -207,6 +216,7 @@ export function installPointer(ed:Session){
       dragCamera(ed,[pan.x,pan.y],[ev.clientX,ev.clientY]);pan.x=ev.clientX;pan.y=ev.clientY;return
     }
     if(ev.pointerId!==stroke.pointer)return
+    follow(ed,ev)
     const p=snapPoint(ed,ev)
     if(isStamp(tool.value)&&ed.el('trace')?.tagName==='g'){
       if(extendStamps(ed,ev,p))updateStamps()
@@ -222,6 +232,7 @@ export function installPointer(ed:Session){
     touch.up(ev)
     if(stroke.pan?.id===ev.pointerId){stroke.pan=undefined;return}
     if(stroke.pointer!==ev.pointerId)return
+    follow(ed,ev)
     stroke.pointer=-1;ed.el('trace')?.remove()
     const {trace,hit}=stroke,kind=tool.value,p=trace[0],q=snapPoint(ed,ev)
     if(String(q)!==String(trace.at(-1)))trace.push(q)

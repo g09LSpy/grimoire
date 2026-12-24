@@ -8,6 +8,7 @@ import {stampKinds} from '../palette.ts'
 import {timeline,type Checkpoint,type Draft,type drafts} from '../timeline.ts'
 import {toolRegistry} from '../tools.ts'
 import {childMaps,type Atlas} from './atlas.ts'
+import {openingLayer} from './lastLayer.ts'
 
 export type Host={
   dirty:(v:boolean)=>void,notify:(s:string)=>void,show:(r:Row)=>void,navigate:(id:string)=>void,
@@ -22,6 +23,8 @@ export type Stroke={
   pointer:number,trace:Point[],hit:string,dragNode:number,pressure:number,samples:number,
   // What a ragged coast follows from. The preview and the mark share it.
   seed:number,
+  // Where on the screen it began, and whether it has gone further than a click does.
+  from:Point,far:boolean,
   pan?:{id:number,x:number,y:number}
 }
 // What the last frame drew, so that the next one only redoes what changed.
@@ -49,9 +52,9 @@ export type Session={
   // The active layer. Empty means the base map.
   active:string,activeNode:number,
 
-  // The view takes the shape of its room instead of that of the map. Only for looking at a map on a phone.
-  fill?:boolean,
   cx:number,cy:number,zoom:number,culling:Culling,stroke:Stroke,
+  // The mouse is over something that opens another map.
+  overLink?:boolean,
 
   registry:ReturnType<typeof toolRegistry>,
   kit:{now:'land'|'paint',land:string[],paint:string[]},
@@ -83,10 +86,10 @@ export function createSession(root:HTMLElement,atlas:Atlas,host:Host):Session{
     campaignId:chart.campaignId??records.find(r=>r.kind==='Campaign')?.id,children:childMaps(atlas),
     dirty:false,saving:false,
     selected:new Set(),hidden:new Set(),locked:new Set(),
-    active:chart.sheets?.find(l=>l.name==='Drawing'&&!l.locked&&!l.hidden)?.id??'',activeNode:-1,
+    active:openingLayer(chart,row.id),activeNode:-1,
     cx:chart.cols/2,cy:chart.rows/2,zoom:1,
     culling:{raf:0,previous:'',background:'',brushed:false,thresholds:[],query:()=>[]},
-    stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0,seed:0},
+    stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0,seed:0,from:[0,0],far:false},
     registry:toolRegistry(),kit:{now:'paint',land:['shore','art-heath','3'],paint:[]},asset:'fir-01',image:'',mix:new Set(),paintingRelief:false,inkChanged:false,
     measured:[],roomRoll:0,nameRoll:0,refreshStack(){}
   }

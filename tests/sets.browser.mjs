@@ -34,8 +34,12 @@ try{
   await canvas.waitFor()
   const title=name=>p.waitForFunction(name=>document.querySelector('#mapTitle')?.value===name&&document.querySelector('.atlas-stage canvas[data-ready=true]'),name)
   const press=async(x,y)=>{
-    const b=await canvas.boundingBox()
-    await p.mouse.click(b.x+b.width*x/40,b.y+b.height*y/24)
+    // The view can be larger than the map, so its box says where a place is.
+    const at=await p.locator('.atlas-overlay').evaluate((s,[x,y])=>{
+      const v=s.viewBox.baseVal,b=s.getBoundingClientRect()
+      return [b.x+(x-v.x)/v.width*b.width,b.y+(y-v.y)/v.height*b.height]
+    },[x,y])
+    await p.mouse.click(...at)
   }
   await p.locator('#bundleFile').setInputFiles(file)
   await title('Testworld')
@@ -48,7 +52,9 @@ try{
     for(let i=0;i<60;i++){
       svg.dispatchEvent(new WheelEvent('wheel',{deltaY:i<30?-60:60,clientX:b.x+b.width/2,clientY:b.y+b.height/2,bubbles:true,cancelable:true}))
       await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
-      const [,,,alpha]=cv.getContext('2d').getImageData(cv.width>>1,cv.height>>1,1,1).data,[,,,side]=cv.getContext('2d').getImageData(9,9,1,1).data
+      const [,,,alpha]=cv.getContext('2d').getImageData(cv.width>>1,cv.height>>1,1,1).data,v=svg.viewBox.baseVal,
+        // The corner of the map while it is in view, else that of the room.
+        [,,,side]=cv.getContext('2d').getImageData(9+Math.max(0,-v.x/v.width*cv.width),9+Math.max(0,-v.y/v.height*cv.height),1,1).data
       if(!alpha||!side)blank++
     }
     return blank

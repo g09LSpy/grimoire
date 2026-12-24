@@ -3,10 +3,12 @@ import {surface} from './canvas.ts'
 import {installCommands} from './commands.ts'
 import {parentLocator} from './detail.ts'
 import {openAtlas,type Atlas} from './editor/atlas.ts'
-import {cameras,focusOn,highlight,moveCamera,panBy,pickAt,rawPoint} from './editor/camera.ts'
+import {cameras,focusOn,followRoom,highlight,onMap,moveCamera,panBy,pickAt,rawPoint,showCursor} from './editor/camera.ts'
 import {add,change,edit,move,pick} from './editor/edits.ts'
 import {installControls,installKeys} from './editor/events.ts'
 import {inspect,paint,sheetUI} from './editor/inspector.ts'
+import {rememberLayer} from './editor/lastLayer.ts'
+import {linkAt} from './editor/links.ts'
 import {run} from './editor/mapActions.ts'
 import {canPaste} from './editor/markActions.ts'
 import {mapButton} from './editor/markup.ts'
@@ -35,6 +37,7 @@ function showUnreadable(root:HTMLElement,atlas:Atlas,host:state.Host){
 function connectCanvas(ed:Session){
   ed.stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
   ed.canvas=surface(ed.stage)
+  followRoom(ed)
   ed.overview=navigatorMap(ed.el('lookout'),(x,y)=>moveCamera(ed,x,y,ed.zoom))
 }
 
@@ -54,8 +57,15 @@ function reveal(ed:Session,s:Shape,extend=false){
 }
 function connectOrganizer(ed:Session){
   const disabled=(s:Shape)=>state.unavailable(ed,s)||state.isHidden(ed,s)||state.isLocked(ed,s)
-  ed.refreshStack=organize(ed.root,()=>ed.chart,()=>ed.active,id=>{ed.active=id;sheetUI(ed)},
+  ed.refreshStack=organize(ed.root,()=>ed.chart,()=>ed.active,id=>{ed.active=id;rememberLayer(ed);sheetUI(ed)},
     sheets=>change(ed,{sheets},'Reorder layers'),(s,extend)=>reveal(ed,s,extend),disabled)
+}
+function cue(ed:Session,ev?:PointerEvent){
+  // Not over a handle of the selection, and not while a click would only say that the map must be saved first.
+  const free=ev&&!ed.dirty&&!ed.el('multi').checked&&!(ev.target as Element).closest('[data-transform]')
+  const over=!!free&&!!linkAt(ed,pickAt(ed,ev),rawPoint(ed,ev.clientX,ev.clientY))
+  if(over===!!ed.overLink)return
+  ed.overLink=over;showCursor(ed)
 }
 const labelled=(ed:Session)=>ed.chart.shapes
   .filter(s=>s.label&&!state.unavailable(ed,s)&&!ed.hidden.has(s.kind))
@@ -69,7 +79,7 @@ function connectStudio(ed:Session){
   ed.gestures=installInteractions({
     root,stage,tool,selected,stamp:state.isStamp,message:ed.message,fail:ed.fail,setAsset:ed.chooseStamp,canPaste,
     chart:()=>ed.chart,asset:()=>ed.asset,image:()=>ed.image,busy:()=>ed.saving||stroke.pointer!==-1||!!stroke.pan,
-    point:ev=>snapPoint(ed,ev),rawPoint:(x,y)=>rawPoint(ed,x,y),pickAt:ev=>pickAt(ed,ev),chosen:()=>state.chosen(ed),
+    point:ev=>snapPoint(ed,ev),rawPoint:(x,y)=>rawPoint(ed,x,y),onMap:ev=>onMap(ed,ev),pickAt:ev=>pickAt(ed,ev),cue:ev=>cue(ed,ev),chosen:()=>state.chosen(ed),
     step:()=>state.step(ed),pen:()=>state.pen(ed),brush:()=>state.brushing(ed),
     pick:id=>pick(ed,id),usePen:kind=>usePen(ed,kind),adjust:(key,d)=>adjust(ed,key,d),
     move:(x,y)=>move(ed,x,y),panBy:(x,y)=>panBy(ed,x,y),addPath:(points,kind)=>addPath(ed,points,kind),
