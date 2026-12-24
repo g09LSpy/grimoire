@@ -1,5 +1,6 @@
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {surface} from './canvas.ts'
+import {installHouses} from './city/card.ts'
 import {installCommands} from './commands.ts'
 import {parentLocator} from './detail.ts'
 import {openAtlas,type Atlas} from './editor/atlas.ts'
@@ -118,6 +119,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   if(stack)ed.el('sheets').after(stack)
   installCommands(root,()=>labelled(ed))
   connectStudio(ed)
+  installHouses(ed)
+  // A drawn town is there to walk through. Drawing is one key away.
+  if(ed.chart.city)usePen(ed,'pan')
   offerDraft(ed)
   if(row.fields.lines&&!row.fields.chart)
     ed.message('Legacy overlay · marks are private. Unsupported symbols use pins. Original data retained.')

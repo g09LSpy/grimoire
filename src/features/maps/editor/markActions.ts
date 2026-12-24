@@ -1,6 +1,6 @@
 import {arrange} from '../arrange.ts'
 import {furnish} from '../furnish.ts'
-import {worldPoints} from '../geometry.ts'
+import {bounds,worldPoints} from '../geometry.ts'
 import type {Point,Shape} from '../model.ts'
 import {connectPaths} from '../organization.ts'
 import {stampKinds} from '../palette.ts'
@@ -10,7 +10,7 @@ import {focusOn,highlight} from './camera.ts'
 import {add,change,develop,edit} from './edits.ts'
 import type {Actions} from './layerActions.ts'
 import {grading,typeOptions} from './pens.ts'
-import {chosen,family,step,unavailable,uuid,type Session} from './session.ts'
+import {chosen,family,onFloor,step,unavailable,uuid,type Session} from './session.ts'
 
 // Shared by every map, so that marks can be carried from one to another.
 let clipboard:Shape[]=[]
@@ -44,6 +44,18 @@ function restack(ed:Session,key:string){
   if(!ed.selected.size)return
   const rest=ed.chart.shapes.filter(s=>!ed.selected.has(s.id))
   change(ed,{shapes:key==='front'?rest.concat(chosen(ed)):chosen(ed).concat(rest)})
+}
+// One place up or down among the marks of the same layer that touch the selection.
+function nudge(ed:Session,key:string){
+  const [mark]=chosen(ed)
+  if(ed.selected.size!==1)return ed.message('Select one mark.')
+  const box=bounds(mark),list=ed.chart.shapes,at=list.indexOf(mark),up=key==='raiseMark'
+  const near=(s:Shape)=>{const b=bounds(s);return (s.layer??'')===(mark.layer??'')&&onFloor(ed,s)&&b[0]<=box[2]&&b[2]>=box[0]&&b[1]<=box[3]&&b[3]>=box[1]}
+  const next=up?list.findIndex((s,i)=>i>at&&near(s)):list.findLastIndex((s,i)=>i<at&&near(s))
+  if(next<0)return ed.message(up?'Nothing lies on it.':'Nothing lies below it.')
+  const rest=list.filter(s=>s!==mark)
+  rest.splice(next,0,mark)
+  change(ed,{shapes:rest},up?'Raise a mark':'Lower a mark')
 }
 const flip=(ed:Session,key:string)=>edit(ed,s=>s.points.length===1?{...s,[key]:!s[key as 'flipX'|'flipY']}:s)
 const resize=(ed:Session,key:string)=>
@@ -136,7 +148,7 @@ function changeNodes(ed:Session,key:string){
 }
 
 export const markActions:Actions={
-  copy,paste,delete:remove,group,ungroup:group,front:restack,back:restack,flipX:flip,flipY:flip,grow:resize,shrink:resize,
+  copy,paste,delete:remove,group,ungroup:group,front:restack,back:restack,raiseMark:nudge,lowerMark:nudge,flipX:flip,flipY:flip,grow:resize,shrink:resize,
   arrange:arrangeMarks,finishPath,styleSelection,addMix:changeMix,clearMix:changeMix,replaceArt,
   furnish:furnishRoom,rerollRoom:furnishRoom,fogRoom:coverRoom,clearRoom:coverRoom,develop:developMark,floor:developMark,
   splitPath,joinPaths,insert:changeNodes,removeNode:changeNodes,

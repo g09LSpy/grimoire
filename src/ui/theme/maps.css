@@ -413,3 +413,11 @@ body .atlas.atlas-studio{
 .map-table .atlas-overlay{outline:none}
 .map-table .map-table-bar{position:absolute;inset:auto 0 max(.5rem,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:.3rem;z-index:2;pointer-events:none;color:#f2e8d5}
 .map-table .map-table-bar button{position:static;pointer-events:auto;opacity:.75}
+.town-card{inset:auto auto .7rem .7rem;width:min(23rem,calc(100% - 1.4rem));max-height:calc(100% - 1.4rem);cursor:auto;display:grid;gap:.35rem}
+.town-card[hidden]{display:none}
+.town-card header small{color:var(--accent)}
+.town-card label{display:grid;gap:.15rem}
+.town-card label:has([type=checkbox]){display:flex;align-items:center;gap:.4rem}
+.town-card .actions{display:flex;flex-wrap:wrap;gap:.4rem}
+.town-colours{display:flex;gap:.35rem}
+.town-colours button{width:2rem;min-width:2rem;height:2rem;padding:0;border-radius:3px}

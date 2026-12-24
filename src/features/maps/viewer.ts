@@ -2,6 +2,8 @@
 import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {surface} from './canvas.ts'
+import {describe} from './city/card.ts'
+import {houseBox,type Stamp} from './city/plan.ts'
 import {childMaps,lineage,openAtlas,type Atlas} from './editor/atlas.ts'
 import {cameras,coverWhole,dragCamera,focusOn,glide,magnify,moveCamera,rawPoint} from './editor/camera.ts'
 import {mapTree} from './editor/mapPanels.ts'
@@ -104,7 +106,7 @@ function zoomAction(ed:Session,key?:string){
 }
 
 /** What the players may see, over the whole screen. With a token, only what that token sees. */
-function openTable(from:Session,token?:Shape){
+export function openTable(from:Session,token?:Shape){
   const dialog=document.createElement('dialog')
   dialog.className='atlas-presentation map-table atlas'
   dialog.setAttribute('aria-label','Player view')
@@ -212,10 +214,10 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     ring.setAttribute('r',String(Math.max(20*pixel,.75*(ringed.size??1)*(ringed.detail??1))))
   }
   ed.overview=sizeRing
-  function select(s?:Shape){
+  function select(s?:Shape,placed=false){
     ring?.remove()
     // A symbol gets a ring that a finger does not cover, an area its outline.
-    const point=s?.points.length===1&&s.points[0]
+    const point=!placed&&s?.points.length===1&&s.points[0]
     if(s&&point){
       ring=document.createElementNS('http://www.w3.org/2000/svg','circle')
       const [cx,cy]=point
@@ -223,12 +225,19 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       ed.stage.querySelector('svg')!.append(ring)
       ringed=s;sizeRing()
     }else ringed=undefined
-    ed.selected=new Set(s&&!point?[s.id]:[])
+    ed.selected=new Set(s&&!point&&!placed?[s.id]:[])
     ed.canvas.highlight(ed.selected)
     info.hidden=!s
-    info.innerHTML=s?card(ed,s,byRecord,shown.has(s.id)):''
+    info.innerHTML=s?card(ed,s,byRecord,placed?!s.dm:shown.has(s.id)):''
   }
   change({})
+  const house=(point:Point):Shape|undefined=>{
+    const hit=ed.canvas.place(point,3),plan=ed.chart.city
+    if(!hit||!plan)return
+    const {item}=hit,{title}=describe(plan,hit),box=hit.kind==='house'?houseBox(hit.item):undefined
+    ed.canvas.choose([item.id])
+    return {id:item.id,kind:'house',points:[box?[(box[0]+box[2])/2,(box[1]+box[3])/2]:[(item as Stamp).x,(item as Stamp).y]],label:title,description:item.info,note:item.note,link:item.link,entityId:item.entityId,dm:item.dm}
+  }
   gestures(ed,at=>{
     list.open=false
     const point=rawPoint(ed,...at),allow=({id}:Shape)=>{
@@ -236,7 +245,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       return !!s&&tells(s)&&(s.floor??0)===(ed.chart.floor??0)
     }
     // What lies exactly under the finger goes first, then what is close to it.
-    select(marks.get(ed.canvas.pick(point,allow)||ed.canvas.pick(point,allow,6)))
+    ed.canvas.choose([])
+    const mark=marks.get(ed.canvas.pick(point,allow)||ed.canvas.pick(point,allow,6)),place=mark?undefined:house(point)
+    select(mark??place,!!place)
   },keep)
 
   const actions:Record<string,(value:string)=>void>={
@@ -257,7 +268,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
       wholeWindow=root.classList.toggle('atlas-wide')
       root.querySelector('[data-view=whole]')!.setAttribute('aria-label',wholeName())
     },
-    shut(){select()}
+    shut(){ed.canvas.choose([]);select()}
   }
   root.onclick=ev=>{
     const {view,value}=(ev.target as Element).closest<HTMLElement>('[data-view]')?.dataset??{}

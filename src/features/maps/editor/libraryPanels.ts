@@ -37,6 +37,7 @@ const layerPanel=()=>`<details id="sheets"><summary>Map layers</summary>
     ${button('lower','Lower layer')}${button('raise','Raise layer')}
     <label>Opacity<input type="range" min=".05" max="1" step=".05" id="sheetOpacity"></label>
     <label><input id="sheetHidden" type="checkbox">Hide from map and export</label>
+    <label><input id="sheetFree" type="checkbox">Stack by hand. “To front” always means on top</label>
     <label><input id="sheetPrivate" type="checkbox">Only for the DM. Players and exports never see this layer</label>
     <label><input id="sheetLocked" type="checkbox">Lock layer</label>
     ${button('mergeBase','Merge into base')}</div>

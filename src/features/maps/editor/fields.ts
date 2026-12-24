@@ -36,6 +36,7 @@ const fields:Record<string,Change>={
   layerBlend:(ed,blend)=>updateSheet(ed,{blend}),
   sheetOpacity:(ed,value)=>updateSheet(ed,{opacity:+value}),
   sheetHidden:(ed,_value,field)=>updateSheet(ed,{hidden:field.checked}),
+  sheetFree:(ed,_value,field)=>updateSheet(ed,{free:field.checked}),
   sheetPrivate:(ed,_value,field)=>updateSheet(ed,{dm:field.checked}),
   sheetLocked:(ed,_value,field)=>updateSheet(ed,{locked:field.checked}),
   floor:(ed,value)=>visitFloor(ed,+value),

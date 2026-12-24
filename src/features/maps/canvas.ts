@@ -72,8 +72,8 @@ function prepare(chart:Chart,shore:boolean,brushed:boolean){
   for(const s of chart.shapes){
     const sheet=sheets.get(s.layer||'')
     if(sheet?.hidden||sheet?.opacity===0||s.opacity===0)continue
-    const k=s.kind,band=(sheet?.order??0)*32+Math.max(0,Math.round(-Math.log2(s.detail||1)/3))
-    const z=k==='coast'||k==='cutout'||k==='land'&&brushed?0:k==='paint'||k==='erase'?1:
+    const k=s.kind,free=!!sheet?.free,band=(sheet?.order??0)*32+(free?0:Math.max(0,Math.round(-Math.log2(s.detail||1)/3)))
+    const z=k==='coast'||k==='cutout'||k==='land'&&brushed?0:k==='paint'||k==='erase'?1:free?4:
       areas.includes(k)||k in widths&&k!=='corridor'?2:k==='room'||k==='corridor'?3:k==='label'?5:4
     const b=bounds(s)
     items.push({s,b,far:reach&&inShore(chart,s)?[b[0]-reach,b[1]-reach,b[2]+reach,b[3]+reach]:b,rank:k==='fog'?Infinity:band*8+z})

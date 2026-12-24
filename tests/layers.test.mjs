@@ -25,3 +25,12 @@ test('the owner decides, and an ordinary name is not private',()=>{
   for(const name of ['DM only','dm-only','DM','DM layer'])assert(isPrivateLayer({id:'x',name}),name)
   for(const name of ['Admin','Dmitri’s house','Names'])assert(!isPrivateLayer({id:'x',name}),name)
 })
+
+test('in a layer that is stacked by hand, the last mark lies on top, whatever it is',()=>{
+  const small={id:'small',kind:'tower',points:[[5,5]],detail:.2,layer:'l'},house={id:'house',kind:'house',points:[[5,5]],layer:'l'},road={id:'road',kind:'road',points:[[1,5],[9,5]],layer:'l'}
+  const draw=(free,shapes)=>{const svg=render({...blank(),shapes,sheets:[{id:'l',name:'Town',free}]});return ['small','house','road'].sort((a,b)=>svg.indexOf('data-id="'+a+'"')-svg.indexOf('data-id="'+b+'"'))}
+  assert.deepEqual(draw(true,[small,road,house]),['small','road','house'])
+  assert.deepEqual(draw(true,[house,small,road]),['house','small','road'])
+  // Layers from before keep the order they had.
+  assert.deepEqual(draw(undefined,[small,house,road]),['road','house','small'])
+})
