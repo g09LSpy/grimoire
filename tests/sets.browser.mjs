@@ -91,7 +91,9 @@ try{
   // Deleting the open map and what is below it opens its parent, which no longer leads there.
   const open=fresh.find(m=>m.title==='Landfall')
   await p.locator(`[data-chart="${open.id}"]`).first().evaluate(b=>b.click());await title('Landfall')
+  await p.locator('#mapTitle').evaluate(i=>{i.value='Renamed, not saved';i.dispatchEvent(new Event('input',{bubbles:true}))})
   await remove(open.id);await title('Testworld')
+  assert(/Harbour.*never saved/s.test(asked.at(-1)),'it names what goes and warns about unsaved work: '+asked.at(-1))
   const rest=await maps()
   assert.deepEqual(rest.find(m=>m.id===fresh.find(m=>m.title==='Testworld').id).links,[])
   assert.equal(rest.length,left.length-2)

@@ -18,17 +18,23 @@ const layerSwitches=Object.keys(layers).map(k=>
 ).join('')
 
 // Sorted by title at every level. Sets with the same names stay apart, the one that changed last on top.
-function byTitle(a:Row[],b:Row[]){
+const byTitle=(newest:Map<Row,string>)=>(a:Row[],b:Row[])=>{
   for(let i=0;i<Math.min(a.length,b.length);i++){
     if(a[i]===b[i])continue
-    return a[i].title.localeCompare(b[i].title)||b[i].updatedAt.localeCompare(a[i].updatedAt)||a[i].id.localeCompare(b[i].id)
+    return a[i].title.localeCompare(b[i].title)||(newest.get(b[i])??'').localeCompare(newest.get(a[i])??'')||a[i].id.localeCompare(b[i].id)
   }
   return a.length-b.length
 }
-export const changedAt=(r:Row)=>new Date(r.updatedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
-function mapTree(atlas:Atlas){
-  const paths=atlas.maps.map(m=>lineage(atlas,m)).sort(byTitle),sizes=new Map<Row,number>()
-  for(const [top] of paths)sizes.set(top,(sizes.get(top)??0)+1)
+/** When any of these maps last changed. */
+export const changedAt=(when:string)=>new Date(when).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
+export function mapTree(atlas:Atlas){
+  const paths=atlas.maps.map(m=>lineage(atlas,m)),sizes=new Map<Row,number>(),newest=new Map<Row,string>()
+  for(const path of paths){
+    sizes.set(path[0],(sizes.get(path[0])??0)+1)
+    const {updatedAt}=path.at(-1)!
+    for(const map of path)if(updatedAt>(newest.get(map)??''))newest.set(map,updatedAt)
+  }
+  paths.sort(byTitle(newest))
   const line=(path:Row[])=>{
     const map=path.at(-1)!
     return `<div class="map-row" style="padding-left:${Math.min(5,path.length-1)*.65}rem">${mapButton(atlas,map)}
@@ -36,10 +42,12 @@ function mapTree(atlas:Atlas){
   }
   // Only the set with the open map is unfolded, so that the top maps are easy to find.
   const [here]=lineage(atlas,atlas.row)
-  return paths.filter(path=>path.length===1).map(path=>{
+  const tops=new Set(paths.filter(path=>path.length===1).map(([top])=>top))
+  // Maps that are each other's parent have no top. They are listed as they are.
+  return paths.filter(path=>path.length===1||!tops.has(path[0])).map(path=>{
     const [top]=path,count=sizes.get(top)!
-    if(count===1)return line(path)
-    return `${line(path)}<small>${count} maps · changed ${e(changedAt(top))}</small>
+    if(count===1||path.length>1)return line(path)
+    return `${line(path)}<small>${count} maps · changed ${e(changedAt(newest.get(top)!))}</small>
       <details class="map-set" ${top===here?'open':''}><summary>Maps below</summary>${
         paths.filter(p=>p[0]===top&&p.length>1).map(line).join('')}</details>`
   }).join('')

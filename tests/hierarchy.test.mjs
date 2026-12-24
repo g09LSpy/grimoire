@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {entry} from '../src/core/journal.ts'
 import {blank,chartOf} from '../src/features/maps/model.ts'
+import {openAtlas} from '../src/features/maps/editor/atlas.ts'
+import {mapTree} from '../src/features/maps/editor/mapPanels.ts'
 import {below,duplicateTree,reparent,unlinked} from '../src/features/maps/hierarchy.ts'
 function setup(){
   const atlas=(name,parent)=>entry('Atlas',name,'',{chart:{...blank('World',parent),campaignId:'one'}})
@@ -82,9 +84,29 @@ test('deleting a map takes everything below it, and nothing points at it afterwa
   assert.deepEqual([find(campaign).fields.partyMap,find(campaign).fields.Location,find(campaign).fields.Calendar],['','','kept'])
   assert.equal(find(world).history.length,1,'the version before is kept')
   assert(!changed.includes(notes))
+  campaign.fields.Location='On the road'
+  world.fields.chart.shapes.push(null)
+  const again=unlinked([...rows,campaign],gone)
+  assert.equal(again.find(r=>r.id===campaign.id).fields.Location,'On the road','what the DM wrote stays')
+  assert.equal(again.find(r=>r.id===world.id).fields.chart.shapes[0].link,undefined)
+  world.fields.chart.shapes.pop()
   // A loop or an unreadable map must not stand in the way of deleting it.
   world.fields.chart.parent=hall.id
   assert.equal(below(rows,world.id).size,3)
   hall.fields.chart={parent:city.id}
   assert.equal(below(rows,city.id).size,3)
+})
+test('the map tree lists every map and dates a set by its latest change',()=>{
+  const {rows,world,city,hall,other}=setup(),shown=html=>[...html.matchAll(/data-chart="([^"]+)"/g)].map(m=>m[1])
+  const copy=duplicateTree(rows,world.id).map((r,i)=>({...r,title:[world,city,hall][i].title}))
+  for(const r of [...rows,...copy])r.updatedAt='2026-01-01T10:00:00.000Z'
+  hall.updatedAt='2026-03-01T10:00:00.000Z';copy[0].updatedAt='2026-02-01T10:00:00.000Z'
+  const all=[...rows,...copy],html=mapTree(openAtlas(all,other.id)),list=shown(html)
+  assert.deepEqual(list.slice(-6),[world,city,hall,...copy].map(r=>r.id),'the set with the latest change deep inside comes first')
+  assert.match(html,/3 maps · changed [^<]*2026/)
+  assert(!html.includes('class="map-set" open'),'only the set with the open map is unfolded')
+  assert(mapTree(openAtlas(all,city.id)).includes('class="map-set" open'))
+  // Two old maps, each the parent of the other, have no top. They still need a way to be opened and deleted.
+  const a=entry('Atlas','A','',{parent:'B',lines:[]}),b=entry('Atlas','B','',{parent:'A',lines:[]})
+  assert.deepEqual(shown(mapTree(openAtlas([...all,a,b],other.id))).sort(),[...all.filter(r=>r.kind==='Atlas'),a,b].map(r=>r.id).sort())
 })

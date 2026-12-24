@@ -38,9 +38,12 @@ export async function removeMap(ed:Session,id:string){
   if(!map||ed.saving)return
   const gone=below(records,id),here=gone.has(row.id),others=gone.size-1
   if(ed.dirty&&!here)return ed.message('Save or discard the open map before you delete another.')
-  const what=others?` and the ${others===1?'map':others+' maps'} below it`:''
-  if(!confirm(`Delete “${map.title}”${what}?\n\nLast changed ${changedAt(map)}. To undo it later, put the whole vault back to this moment under Recovery.`))return
-  const parent=charts.get(id)?.parent??'',next=here?(index.has(parent)?parent:maps.find(m=>!gone.has(m.id))?.id??''):row.id
+  const doomed=maps.filter(m=>gone.has(m.id)),names=doomed.filter(m=>m!==map).map(m=>m.title)
+  const what=others?` and the ${others===1?'map':others+' maps'} below it (${names.slice(0,6).join(', ')}${others>6?', …':''})`:''
+  const newest=doomed.reduce((last,m)=>m.updatedAt>last?m.updatedAt:last,'')
+  const unsaved=here&&(ed.dirty||ed.pending)?'\n\nThe open map has changes that were never saved. Those are lost for good.':''
+  if(!confirm(`Delete “${map.title}”${what}?\n\nLast changed ${changedAt(newest)}. To undo it, put the whole vault back to this moment under Recovery, which keeps the last 20 changes.${unsaved}`))return
+  const parent=charts.get(id)?.parent??'',next=here?(charts.has(parent)?parent:maps.find(m=>!gone.has(m.id)&&charts.has(m.id))?.id??''):row.id
   ed.saving=true;ed.root.inert=true
   try{
     await ed.host.remove(gone,unlinked(records,gone),next)

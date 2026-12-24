@@ -115,11 +115,15 @@ export function unlinked(records:Row[],gone:Set<string>):Row[]{
   const lost=(id?:string)=>!!id&&gone.has(id),out:Row[]=[]
   for(const row of records){
     if(gone.has(row.id))continue
-    if(row.kind==='Campaign'&&lost(row.fields.partyMap as string))
-      out.push(revise(row,{fields:{...row.fields,Location:'',partyMap:''}}))
+    if(row.kind==='Campaign'&&lost(row.fields.partyMap as string)){
+      // The marker writes the title of its map there. What the DM wrote stays.
+      const title=records.find(r=>r.id===row.fields.partyMap)?.title??'',at=String(row.fields.Location??'')
+      const written=at===title||at.startsWith(title+' · ')
+      out.push(revise(row,{fields:{...row.fields,...(written?{Location:''}:{}),partyMap:''}}))
+    }
     const chart=row.kind==='Atlas'?row.fields.chart as Chart|undefined:undefined
     if(!Array.isArray(chart?.shapes)||!chart.shapes.some(s=>lost(s?.link)||lost(s?.entityId)))continue
-    const shapes=chart.shapes.map(s=>lost(s.link)||lost(s.entityId)?
+    const shapes=chart.shapes.map(s=>lost(s?.link)||lost(s?.entityId)?
       {...s,link:lost(s.link)?undefined:s.link,entityId:lost(s.entityId)?undefined:s.entityId}:s)
     out.push(revise(row,{fields:{...row.fields,chart:{...chart,shapes}}}))
   }
