@@ -154,6 +154,7 @@ try{
   const [nx,ny]=await at(12,8)
   await p.locator('#atlas .atlas-stage').evaluate((s,[x,y])=>{for(let i=0;i<4;i++)s.dispatchEvent(new WheelEvent('wheel',{deltaY:-200,clientX:x,clientY:y,bubbles:true,cancelable:true}))},[nx,ny])
   await ready()
+  for(let i=0;i<40&&(await box())[2]>6;i++)await p.waitForTimeout(50)
   const low=await p.locator('.atlas-stage').boundingBox(),[mx,my]=await at(12,8),bottom=low.y+low.height-45
   await touch('touchStart',[mx,my]);for(let i=1;i<=10;i++)await touch('touchMove',[mx,my+(bottom-my)*i/10]);await touch('touchEnd')
   // The map follows in the next frame.
