@@ -93,14 +93,17 @@ export function childFromSelection(chart:Chart,selected:Shape[],level:string,par
     Math.min(scene.cols,Math.max(0,(x-left)*scene.cols/width)),
     Math.min(scene.rows,Math.max(0,(y-top)*scene.rows/height))
   ]
+  const beyond=([x,y]:Point):Point=>[(x-left)*scene.cols/width,(y-top)*scene.rows/height]
   for(const s of chart.shapes){
     if((s.floor??0)!==(chart.floor??0)||!surfaces.has(s.kind)&&!strokes.has(s.kind))continue
     const points=worldPoints(s)
-    const runs=surfaces.has(s.kind)?clipArea(points,box):clipLine(points,box)
+    // A ragged coast follows from the whole stroke. Cut short it would not match the parent, so it runs on past the edge.
+    const whole=s.tip==='shore'
+    const runs=whole?clipLine(points,box).length?[points]:[]:surfaces.has(s.kind)?clipArea(points,box):clipLine(points,box)
     for(const run of runs){
       const {id,group,site,pinId,link,note,label,angle,size,layer,reveal,until,floor,...art}=s
       const detail=Math.max(.000001,Math.min(100,(s.detail??1)*(size??1)*factor))
-      scene.shapes.push({...art,id:crypto.randomUUID(),detail,dm:!allowed.has(id),points:run.map(project),layer:layers.get(layer??'')})
+      scene.shapes.push({...art,id:crypto.randomUUID(),detail,dm:!allowed.has(id),points:run.map(whole?beyond:project),layer:layers.get(layer??'')})
     }
   }
   return migrateChart(withPictures({...scene,pictures:chart.pictures}))

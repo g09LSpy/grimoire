@@ -86,6 +86,14 @@ try{
     return first
   },14/24)
   assert.ok(change>=0,'land turns into sea within three pixels')
+  // In a corner far from any land the sea is still the painted one. The paper colour is #98b6b0.
+  await p.locator('[data-map=fit]').click();await settle()
+  await p.mouse.move(b.x+4,b.y+b.height-4)
+  for(let i=0;i<7;i++)await p.mouse.wheel(0,-240)
+  await p.waitForTimeout(200);await settle()
+  assert.equal(await canvas.getAttribute('data-count'),'0')
+  const corner=await colour(20,12)
+  assert.ok(corner[0]<125&&corner[2]>corner[0]+15,'sea far from land: '+corner)
   // Save, and open the map again.
   await p.locator('[data-map=fit]').click()
   await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save map').click())

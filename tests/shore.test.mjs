@@ -5,10 +5,11 @@ import {bounds} from '../src/features/maps/geometry.ts'
 import {render} from '../src/features/maps/render.ts'
 import {hasShore,strokeOutline} from '../src/features/maps/shore.ts'
 import {tipFor} from '../src/features/maps/tips.ts'
+import {tableView} from '../src/features/maps/table.ts'
 import {childFromSelection} from '../src/features/maps/detail.ts'
 
 let n=0
-const land=(points,extra={})=>({id:'coast-'+n++,kind:'coast',tip:'shore',points,weight:3,roughness:.6,color:'#7d7a34',texture:'Plain',...extra})
+const land=(points,extra={})=>({id:'coast-'+n,seed:n++,kind:'coast',tip:'shore',points,weight:3,roughness:.6,color:'#7d7a34',texture:'Plain',...extra})
 const cut=(points,extra={})=>land(points,{kind:'cutout',weight:1.5,...extra})
 const chart=(shapes,extra={})=>({...blank(),shapes,...extra})
 const coast=(c,...rest)=>/<clipPath id="coast-\d+"><path d="([^"]+)"/.exec(render(c,true,undefined,1,false,...rest))?.[1]??''
@@ -30,7 +31,7 @@ test('removing land works in the order of drawing',()=>{
   assert.equal(coast(chart([a,cut([[6,10],[20,10]],{weight:20})])),'')
 })
 test('the roughness makes the coast wander, and zero leaves an even edge',()=>{
-  const at=roughness=>rings('M'+strokeOutline(land([[10,10]],{id:'x',roughness})).slice(1))[0].map(([x,y])=>Math.hypot(x-10,y-10))
+  const at=roughness=>rings('M'+strokeOutline(land([[10,10]],{seed:7,roughness})).slice(1))[0].map(([x,y])=>Math.hypot(x-10,y-10))
   const width=r=>Math.max(...r)-Math.min(...r)
   assert.ok(width(at(0))<.05)
   assert.ok(width(at(1))>width(at(.4))&&width(at(.4))>.1)
@@ -43,12 +44,12 @@ test('a coast is the same each time, moves along with its stroke and stays insid
   for(const [x,y] of rings(d)[0])assert.ok(x>=l&&x<=r&&y>=t&&y<=b)
 })
 test('a tile at any zoom traces the same coast in finer steps',()=>{
-  const c=chart([land([[8,8],[14,9]],{roughness:1})]),edge=rings(coast(c))[0].find(([x])=>x>14)
+  const c=chart([land([[8,8],[14,9]],{roughness:1})]),whole=rings(coast(c)).flat(),edge=whole.find(([x])=>x>14)
   for(const size of [2,.1,.004]){
     const box=[edge[0]-size,edge[1]-size,edge[0]+size,edge[1]+size],step=size/80,near=rings(coast(c,{box,step})).flat()
     const inside=near.filter(([x,y])=>x>box[0]&&x<box[2]&&y>box[1]&&y<box[3])
     if(size>.05)assert.ok(inside.length>20,'the coast crosses a tile of '+size)
-    for(const [x,y] of size>1?inside:[])assert.ok(rings(coast(c)).flat().some(([u,v])=>Math.hypot(x-u,y-v)<.12))
+    for(const [x,y] of size>1?inside:[])assert.ok(whole.some(([u,v])=>Math.hypot(x-u,y-v)<.12))
   }
   const svg=render(c,true,undefined,1,false,{box:[14,8,14.01,8.01],step:.0001})
   assert.ok(svg.length<2e6);assert.doesNotMatch(svg,/NaN|undefined|Infinity/)
@@ -87,4 +88,23 @@ test('the coast brush is for land only, and land in another ground keeps it',()=
   const svg=render(chart([land([[6,8],[12,8]]),land([[12,8],[18,8]],{color:'#dcc186'})]))
   assert.match(svg,/stroke="#dcc186"/)
   assert.equal(rings(/<clipPath id="coast-\d+"><path d="([^"]+)"/.exec(svg)[1]).length,1)
+})
+test('a copy, the table view and a child map show the coast of the original',()=>{
+  const s=land([[8,8],[30,9]],{roughness:1}),c=chart([s])
+  assert.equal(coast(chart([{...s,id:'copy'}])),coast(c))
+  assert.equal(coast(tableView(c)),coast(c))
+  assert.ok(tableView({...c,coastline:true}).coastline)
+  // The child shows the right-hand half at twice the size.
+  const child=childFromSelection(c,[{id:'r',kind:'region',points:[[20,2],[40,2],[40,14],[20,14]]}],'Continent','p')
+  assert.equal(child.cols,40)
+  const small=rings(coast(c)).flat(),large=rings(coast(child)).flat().filter(([x])=>x>1)
+  assert.ok(large.length>50)
+  for(const [x,y] of large)assert.ok(small.some(([u,v])=>Math.hypot(20+x/2-u,2+y/2-v)<.2),x+' '+y)
+})
+test('land in many pieces draws in reasonable time, and invisible land not at all',()=>{
+  const isle=(i,extra)=>({id:'i'+i,kind:'land',points:Array.from({length:20},(_,k)=>[3+i%30*4+Math.cos(k*.314),3+Math.floor(i/30)*7+Math.sin(k*.314)]),...extra})
+  const c=chart(Array.from({length:500},(_,i)=>isle(i)),{cols:128,rows:128,coastline:true}),before=performance.now()
+  assert.ok(rings(coast(c,{box:[0,0,60,60],step:.3})).length>=15*9)
+  assert.ok(performance.now()-before<4000)
+  assert.equal(coast(chart([isle(1,{opacity:0})],{coastline:true})),'')
 })

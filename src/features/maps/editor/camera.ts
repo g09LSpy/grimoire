@@ -61,7 +61,7 @@ function frame(ed:Session){
   svg.style.cursor=ed.tool.value==='pan'?'grab':'crosshair'
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
-  ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true)
+  ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true,hasShore(ed.floorView))
   el('zoom').textContent=(zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
   el('resolution').textContent='Grid · '+Number((chart.scale*step(ed)).toPrecision(4))+' '+chart.unit
   if(nodeMode(ed)&&ed.stage.querySelector('#handles'))highlight(ed)

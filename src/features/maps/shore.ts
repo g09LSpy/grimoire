@@ -15,7 +15,7 @@ export const hasShore=(c:Chart)=>!!c.coastline||c.shapes.some(s=>s.kind==='coast
 /** The grounds that a painted coast needs, besides those that its marks name. */
 export const shoreGrounds=(c:Chart)=>hasShore(c)?['sea','heath']:[]
 /** Whether a mark is part of the coast. The faint marks of another floor are not. */
-export const inShore=(c:Chart,s:Shape)=>(s.floor??0)===(c.floor??0)&&s.points.length>0&&
+export const inShore=(c:Chart,s:Shape)=>(s.floor??0)===(c.floor??0)&&s.points.length>0&&s.opacity!==0&&
   (s.kind==='cutout'||s.kind==='coast'&&(s.tip==='shore'||!!c.coastline)||s.kind==='land'&&!!c.coastline&&s.points.length>2)
 // Light and ripples grow with the map, so that they look the same on a whole sheet.
 const breadth=(c:Chart)=>Math.max(.4,Math.min(3,Math.min(c.cols,c.rows)/24))
@@ -42,16 +42,17 @@ function noise(x:number,y:number,seed:number){
 }
 // Bays, points and notches between -1 and 1, for an edge that moves by `amp`. A brush that is wide on the map gets more
 // of the small ones, so its coast stays detailed. None is steeper than its length allows: that would leave specks of land.
-const steep=.2
-function ragged(id:string,width:number,unit:number,amp:number){
+// The small knobs of a wide brush may be a little steeper, because they show most on the whole map.
+const steep=.16,knobs=.4
+function ragged(from:string,width:number,unit:number,amp:number){
   let seed=2166136261
-  for(const c of id)seed=Math.imul(seed^c.charCodeAt(0),16777619)
+  for(const c of from)seed=Math.imul(seed^c.charCodeAt(0),16777619)
   const waves:[number,number][]=[]
   let total=0
   for(let wave=width*1.3,n=0;n<4||wave*unit>.35&&n<8;wave/=2,n++){
-    waves.push([1/wave,(wave/width)**.5]);total+=waves[n][1]
+    waves.push([1/wave,(wave/width)**.5]);if(n<4)total+=waves[n][1]
   }
-  for(const wave of waves)wave[1]=Math.min(1.9*wave[1]/total,steep/wave[0]*unit/amp)
+  for(const wave of waves)wave[1]=Math.min(1.9*wave[1]/total,(wave[0]>Math.max(1.2/unit,3/width)?knobs:steep)/wave[0]*unit/amp)
   return (x:number,y:number)=>{
     let sum=0
     for(let k=0;k<waves.length;k++)sum+=waves[k][1]*noise(x*waves[k][0],y*waves[k][0],seed+k*1013|0)
@@ -96,8 +97,8 @@ function addStroke(g:Grid,s:Shape){
       }
     }
   }
-  // The edge belongs to the stroke: it moves, turns and grows along with it.
-  const edge=amp?ragged(s.id,s.weight??1,unit,amp):undefined,[ox,oy]=points[0],a=-(s.angle??0)*Math.PI/180
+  // The edge belongs to the stroke: it moves, turns, grows and is copied along with it.
+  const edge=amp?ragged(String(s.seed??s.points.length+'/'+s.weight),s.weight??1,unit,amp):undefined,[ox,oy]=points[0],a=-(s.angle??0)*Math.PI/180
   const cos=Math.cos(a)/unit,sin=Math.sin(a)/unit
   for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
     const d=near[(j-y0)*w+i-x0]
@@ -129,7 +130,14 @@ function curve(p:Point[]):Point[]{
   return out
 }
 function addArea(g:Grid,s:Shape){
-  const points=s.smooth?curve(worldPoints(s)):worldPoints(s),{x,y,w,h,step}=g,band=1.5*step
+  const points=s.smooth?curve(worldPoints(s)):worldPoints(s),{step}=g,band=1.5*step
+  // Only the part of the grid around this land.
+  let l=Infinity,t=Infinity,right=-Infinity,b=-Infinity
+  for(const [x,y] of points){l=Math.min(l,x);right=Math.max(right,x);t=Math.min(t,y);b=Math.max(b,y)}
+  const i0=Math.max(0,Math.floor((l-g.x)/step)-2),j0=Math.max(0,Math.floor((t-g.y)/step)-2)
+  const w=Math.min(g.w,Math.ceil((right-g.x)/step)+3)-i0,h=Math.min(g.h,Math.ceil((b-g.y)/step)+3)-j0
+  if(w<=0||h<=0)return
+  const x=g.x+i0*step,y=g.y+j0*step
   const near=new Float32Array(w*h).fill(Infinity),rows:[number,number][][]=Array.from({length:h},()=>[])
   for(let k=0;k<points.length;k++){
     const [ax,ay]=points[k],[bx,by]=points[(k+1)%points.length],dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy
@@ -156,7 +164,7 @@ function addArea(g:Grid,s:Shape){
     let k=0,winding=0
     for(let i=0;i<w;i++){
       while(k<row.length&&row[k][0]<=x+i*step)winding+=row[k++][1]
-      const n=j*w+i,d=Math.min(far,near[n]),value=winding?d:-d
+      const n=(j+j0)*g.w+i+i0,d=Math.min(far,near[j*w+i]),value=winding?d:-d
       if(value>g.v[n])g.v[n]=value
     }
   }
@@ -300,7 +308,7 @@ export function shoreArt(chart:Chart,shapes:Shape[],{box,step}:View,defs:Map<str
   if(!coast)return out
   const id='coast-'+defs.size,paints=land.map(s=>{
     const unit=(s.detail??1)*Math.abs(s.size??1)
-    return {s,width:(s.weight??1)*unit*(1+wander*roughnessOf(s)),ink:ink({...s,points:worldPoints(s),angle:0,size:1,detail:1,weight:(s.weight??1)*unit})}
+    return {s,width:(s.weight??1)*unit*(1+2*wander*roughnessOf(s)),ink:ink({...s,points:worldPoints(s),angle:0,size:1,detail:1,weight:(s.weight??1)*unit})}
   })
   defs.set(id,`<clipPath id="${id}"><path d="${coast}"/></clipPath>`)
   out+=draw(coast,`fill="${paints[0].ink}"`)+`<g clip-path="url(#${id})">`

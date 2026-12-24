@@ -62,10 +62,10 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
   return inside
 }
 
-function prepare(chart:Chart){
+function prepare(chart:Chart,shore:boolean){
   const sheets=new Map((chart.sheets??[]).map((layer,i)=>[layer.id,{...layer,order:i+1}]))
   const brushed=chart.shapes.some(s=>brushes.includes(s.kind))
-  const items:Item[]=[],reach=hasShore(chart)?shoreReach(chart):0
+  const items:Item[]=[],reach=shore?shoreReach(chart):0
   for(const s of chart.shapes){
     const sheet=sheets.get(s.layer||'')
     if(sheet?.hidden||sheet?.opacity===0||s.opacity===0)continue
@@ -83,9 +83,9 @@ type Tile={job:Promise<HTMLCanvasElement>,image?:HTMLCanvasElement,shapes:Shape[
 type ReadyTile={x:number,y:number,image:HTMLCanvasElement}
 // Only chart-wide pixels invalidate every tile. Marks, including private
 // marks and ghosted floors, are checked by ordered identity per tile below.
-function backdrop(c:Chart,background:string,step:number){
+function backdrop(c:Chart,background:string,step:number,shore:boolean){
   return JSON.stringify([background,c.cols,c.rows,c.background,c.grid,c.grid?step:0,c.gridColor,
-    c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.weatherOpacity,c.grain,c.vignette,c.ambient,c.ambientAmount,c.ocean,hasShore(c),c.coastline,c.compass,c.rose,
+    c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.weatherOpacity,c.grain,c.vignette,c.ambient,c.ambientAmount,c.ocean,shore,c.coastline,c.compass,c.rose,
     c.frame,c.mapHeading,c.scaleBar,c.scale,c.unit,c.tablePreview,c.ghost,c.floor,c.hideRoofs,
     c.sheets,c.legend,c.legendPoint,c.legendNames])
 }
@@ -152,9 +152,10 @@ export function surface(stage:HTMLElement){
       return s
     }
   }
-  function draw(chart:Chart,box:Box,background:string,step:number,key:string,immutable=false){
+  // The chart may hold only the marks near the view, so whoever knows the whole map says whether it has a painted coast.
+  function draw(chart:Chart,box:Box,background:string,step:number,key:string,immutable=false,shore=hasShore(chart)){
     const request=++epoch
-    resize=()=>draw(chart,box,background,step,key,immutable)
+    resize=()=>draw(chart,box,background,step,key,immutable,shore)
     const [l,t,r,b]=box,w=r-l,h=b-t
     const css=Math.min(stage.clientWidth/w,stage.clientHeight/h)
     if(!(css>0))return
@@ -162,7 +163,7 @@ export function surface(stage:HTMLElement){
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
-    const rev=backdrop(chart,background,step)
+    const rev=backdrop(chart,background,step,shore)
     const reset=revision!==rev||!immutable&&(key!==viewKey||sheets!==chart.sheets)
     if(reset)cache.clear()
     if(reset||key!==viewKey){
@@ -174,14 +175,13 @@ export function surface(stage:HTMLElement){
       revision=rev;viewKey=key
       generation++
       source=chart.shapes;sheets=chart.sheets
-      items=prepare(chart)
+      items=prepare(chart,shore)
       order=picker(items,chart)
       lights=items.filter(o=>o.s.kind==='light'&&o.s.radius)
       canvas.dataset.count=String(items.length)
       canvas.dataset.kinds=[...new Set(items.map(({s})=>s.kind))].join(' ')
     }
     tolerance=3/css
-    const shore=hasShore(chart)
     canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
     canvas.dataset.ready='false'
     const jobs:Promise<ReadyTile>[]=[],ready:ReadyTile[]=[]

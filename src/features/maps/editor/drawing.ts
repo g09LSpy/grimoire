@@ -150,9 +150,9 @@ export function addMark(ed:Session,{kind,p,q,trace}:Drawn){
   applyFinish(ed,s)
   s.opacity=num('alpha',1,100)/100
   if(brushes.includes(kind)){
-    const finish=brushFinish(ed),{pressure,id}=ed.stroke,shore=finish.tip==='shore'
+    const finish=brushFinish(ed),{pressure,seed}=ed.stroke,shore=finish.tip==='shore'
     // Part of a coastline must not come and go with the zoom.
-    return add(ed,[{...s,id,reveal:shore?undefined:reveal,points:simplify(trace,.025/ed.zoom),square:el('squareBrush').checked||el('tip').value==='square',
+    return add(ed,[{...s,seed:shore?seed:undefined,reveal:shore?undefined:reveal,points:simplify(trace,.025/ed.zoom),square:el('squareBrush').checked||el('tip').value==='square',
       weight:Math.max(.1,num('diameter',.1,30)*pressure),...finish,opacity:shore?1:finish.opacity*pressure}])
   }
   describe(ed,s,points)
