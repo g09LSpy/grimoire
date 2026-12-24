@@ -89,7 +89,7 @@ try{
   await p.reload()
   await click('nav [data-id=Maps]')
   await p.getByText('Map tree',{exact:true}).click()
-  await el('.atlas-tree').getByRole('button',{name:'Thornmere'}).click()
+  await el('.atlas-tree').getByRole('button',{name:'Thornmere',exact:true}).click()
   await p.waitForFunction(()=>document.querySelector('#mapTitle')?.value==='Thornmere')
   assert.ok(await count()>130)
   assert.deepEqual(errors,[])

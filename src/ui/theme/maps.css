@@ -46,6 +46,13 @@
 .atlas-tree {max-height:14rem;overflow:auto;scrollbar-width:thin;padding:.2rem}
 .atlas-tree button {display:flex;justify-content:flex-start;width:100%;text-align:left;border-color:transparent;box-shadow:none;background:transparent}
 .atlas-tree button:hover {background:var(--glow)}
+.map-row {display:flex;align-items:center}
+.map-row [data-chart] {flex:1;min-width:0}
+.map-row [data-remove-map] {flex:none;width:2.4rem;justify-content:center;opacity:.7}
+.map-row [data-remove-map]:is(:hover,:focus-visible) {opacity:1}
+.map-row+small {display:block;padding-left:.6rem;margin-bottom:.3rem}
+.map-set {border:0;margin:0 0 .5rem;padding:0;background:none}
+.map-set>summary {font-size:.85rem;padding:.15rem .6rem}
 .atlas button:is(.active,[aria-pressed=true],[aria-current=page]) {background:var(--leather);color:#ffe3a9;box-shadow:inset 3px 0 var(--seam)}
 .atlas-stage {
   display:grid;
@@ -390,6 +397,7 @@ body .atlas.atlas-studio{
 .map-list>summary::after{content:"▾"}
 .map-drop{position:absolute;inset:100% 0 auto;z-index:6;padding:.6rem;background:var(--leaf);border:1px solid var(--rule);box-shadow:0 8px 18px #0006}
 .map-list .atlas-tree{max-height:45dvh}
+.map-list .map-row button{flex:1;min-width:0}
 .map-list input[type=file]{max-width:100%}
 .map-room{flex:1;min-height:0;position:relative}
 .map-viewer .atlas-stage{height:100%;overflow:hidden}

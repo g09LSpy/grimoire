@@ -4,6 +4,7 @@ import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {surface} from './canvas.ts'
 import {childMaps,lineage,openAtlas,type Atlas} from './editor/atlas.ts'
 import {cameras,coverWhole,dragCamera,focusOn,magnify,moveCamera,rawPoint} from './editor/camera.ts'
+import {mapTree} from './editor/mapPanels.ts'
 import {createSession,type Host,type Session} from './editor/session.ts'
 import {floorScene} from './floors.ts'
 import type {Chart,Point,Shape} from './model.ts'
@@ -154,11 +155,7 @@ const tells=(s:Shape)=>!!(s.link||s.entityId||s.pinId||s.label||s.note||s.descri
 const wholeName=()=>wholeWindow?'Back to the page':'Whole screen'
 const fullButton=()=>`<button type="button" data-view="whole" aria-label="${wholeName()}" title="${wholeName()}">⛶</button>`
 const openFile='<label>Open a map or a set of maps<input data-open type="file" accept=".grimoiremap,.grimoiremaps,.zip"></label>'
-function tree(atlas:Atlas){
-  const branches=atlas.maps.map(m=>lineage(atlas,m)),path=(b:Row[])=>b.map(r=>r.title).join('/')
-  return branches.sort((a,b)=>path(a).localeCompare(path(b)))
-    .map(b=>`<div style="padding-left:${Math.min(5,b.length-1)*.65}rem">${mapLink(b.at(-1)!,atlas.row)}</div>`).join('')
-}
+const tree=(atlas:Atlas)=>mapTree(atlas,(_,map)=>mapLink(map,atlas.row))
 function template(atlas:Atlas){
   const {row,chart}=atlas,above=lineage(atlas,row).at(-2),floors=[...chart.floors??[0]].sort((a,b)=>a-b)
   return `<div class="atlas-bar">

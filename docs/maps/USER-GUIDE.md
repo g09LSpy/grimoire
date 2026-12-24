@@ -91,6 +91,7 @@ Focus the canvas first. Text and numeric inputs keep their own keyboard behaviou
 | Keep working in the same vault | Save map | Also saves named checkpoints. |
 | Transfer an editable scene | Export → Save .grimoiremap | Private ZIP with scene and embedded artwork. Includes hidden marks and notes. |
 | Transfer a world with its countries, cities and rooms | Export → Save with all maps below it | One private `.grimoiremaps` file. Holds this map, every map under it and the Zoom into links between them. Not the party marker, map notes or named scenes. |
+| Delete a map or a whole set | Map tree → × | Deletes the map with all maps below it, after asking. To undo it, restore the snapshot under Recovery in the Vault. That puts the whole vault back to that moment, and only the last 20 changes are kept. |
 | Open an archive | Export → Open a map or a set of maps | Save current edits first. Creates new maps. A set keeps its own links, and links to anything outside the file are cleared. |
 | Share an image | Export → PNG, JPEG, WebP or SVG | Full active floor at the current detail level. **Image export does not hide unexplored areas behind fog.** Inspect the output first. |
 | Move personal stamps | Personal stamps → Export matches | Transfer the JSON pack separately. |

@@ -30,9 +30,8 @@ function tree(records:Row[]){
   return {maps,get,index,lineage}
 }
 
-// The map and everything below it, each after its parent.
-function branch({maps,get,lineage}:ReturnType<typeof tree>,id:string){
-  get(id);lineage(id)
+// The maps directly below each map, read from the records as they are.
+function childrenOf(maps:Row[]){
   const children=new Map<string,string[]>()
   for(const row of maps){
     const ref=row.fields.chart as Chart|undefined
@@ -41,6 +40,13 @@ function branch({maps,get,lineage}:ReturnType<typeof tree>,id:string){
     if(!children.has(parent))children.set(parent,[])
     children.get(parent)!.push(row.id)
   }
+  return children
+}
+
+// The map and everything below it, each after its parent.
+function branch({maps,get,lineage}:ReturnType<typeof tree>,id:string){
+  get(id);lineage(id)
+  const children=childrenOf(maps)
   const seen=new Set<string>(),queue=[id]
   for(const key of queue){
     if(seen.has(key))throw Error('Circular map branch.')
@@ -96,6 +102,32 @@ export function duplicateTree(records:Row[],id:string,campaignId?:string):Row[]{
     return {...next,id:ids.get(key)!,ownerId:source.ownerId,role:source.role,
       notes:structuredClone(source.notes),tags:structuredClone(source.tags),review:structuredClone(source.review)}
   })
+}
+
+/** The ids of a map and everything below it. Also works for maps that cannot be opened, so that those can be deleted. */
+export function below(records:Row[],id:string):Set<string>{
+  const children=childrenOf(records.filter(r=>r.kind==='Atlas')),found=new Set([id])
+  for(const key of found)for(const child of children.get(key)??[])found.add(child)
+  return found
+}
+/** The entries that change when these maps go: marks no longer lead to them, and the party no longer stands on them. */
+export function unlinked(records:Row[],gone:Set<string>):Row[]{
+  const lost=(id?:string)=>!!id&&gone.has(id),out:Row[]=[]
+  for(const row of records){
+    if(gone.has(row.id))continue
+    if(row.kind==='Campaign'&&lost(row.fields.partyMap as string)){
+      // The marker writes the title of its map there. What the DM wrote stays.
+      const title=records.find(r=>r.id===row.fields.partyMap)?.title??'',at=String(row.fields.Location??'')
+      const written=at===title||at.startsWith(title+' · ')
+      out.push(revise(row,{fields:{...row.fields,...(written?{Location:''}:{}),partyMap:''}}))
+    }
+    const chart=row.kind==='Atlas'?row.fields.chart as Chart|undefined:undefined
+    if(!Array.isArray(chart?.shapes)||!chart.shapes.some(s=>lost(s?.link)||lost(s?.entityId)))continue
+    const shapes=chart.shapes.map(s=>lost(s?.link)||lost(s?.entityId)?
+      {...s,link:lost(s.link)?undefined:s.link,entityId:lost(s.entityId)?undefined:s.entityId}:s)
+    out.push(revise(row,{fields:{...row.fields,chart:{...chart,shapes}}}))
+  }
+  return out
 }
 
 export function reparent(records:Row[],id:string,parent:string):Row[]{

@@ -42,7 +42,7 @@ try{
   await p.locator('.map-empty').waitFor()
   await shot('empty')
   const ready=()=>p.locator('#atlas .atlas-stage canvas[data-ready=true]').waitFor()
-  const title=name=>p.waitForFunction(name=>document.querySelector('.map-list summary')?.textContent===name&&document.querySelector('#atlas canvas[data-ready=true]'),name)
+  const title=name=>p.waitForFunction(name=>document.querySelector('.map-list>summary')?.textContent===name&&document.querySelector('#atlas canvas[data-ready=true]'),name)
   await p.locator('[data-open]').setInputFiles(await bytes(await packSet(set),'invented.grimoiremaps'))
   await title('Testworld')
 
@@ -108,7 +108,8 @@ try{
   await table.waitFor({state:'detached'})
 
   // Fog hides everything under it.
-  await p.locator('.map-list summary').click()
+  await p.locator('.map-list>summary').click()
+  await shot('list')
   await p.locator('.map-list [data-view=map]').filter({hasText:'Landfall'}).click()
   await title('Landfall')
   await p.locator('#atlas [data-view=table]').click()
@@ -125,7 +126,7 @@ try{
   assert.match(p.url(),/#\/maps$/)
 
   // Not beside the map either, and a hole that is made for a closer look stays shut.
-  await p.locator('.map-list summary').click()
+  await p.locator('.map-list>summary').click()
   await p.locator('.map-list [data-view=map]').filter({hasText:'Veiled'}).click()
   await title('Veiled')
   await tap(20,12)
@@ -147,7 +148,7 @@ try{
   await table.waitFor({state:'detached'})
 
   // A tap low on the screen opens the card, and does not press the button that comes up under the finger.
-  await p.locator('.map-list summary').click()
+  await p.locator('.map-list>summary').click()
   await p.locator('.map-list [data-view=map]').filter({hasText:'Testworld'}).click()
   await title('Testworld')
   const [nx,ny]=await at(12,8)
@@ -159,14 +160,14 @@ try{
   await tap(12,8)
   await p.locator('.map-card').filter({hasText:'The mayor lies'}).waitFor()
   await p.waitForTimeout(400)
-  assert.equal(await p.locator('.map-list summary').textContent(),'Testworld')
+  assert.equal(await p.locator('.map-list>summary').textContent(),'Testworld')
 
   // Opened again while zoomed in, a quick move uncovers no bare paper.
   await p.locator('.map-card [data-view=shut]').click()
-  await p.locator('.map-list summary').click()
+  await p.locator('.map-list>summary').click()
   await p.locator('.map-list [data-view=map]').filter({hasText:'Veiled'}).click()
   await title('Veiled')
-  await p.locator('.map-list summary').click()
+  await p.locator('.map-list>summary').click()
   await p.locator('.map-list [data-view=map]').filter({hasText:'Testworld'}).click()
   await title('Testworld')
   await p.waitForTimeout(600)
@@ -192,7 +193,7 @@ try{
     return rows.filter(r=>r.kind==='Atlas').map(r=>[r.title,r.revision,r.fields.chart.shapes.length,r.fields.chart.floor??0,!!r.fields.chart.hideRoofs])
   })
   assert.deepEqual(stored.sort(),[['Landfall',1,4,0,false],['Testworld',1,4,0,false],['Veiled',1,5,0,false]])
-  await p.locator('.map-list summary').click()
+  await p.locator('.map-list>summary').click()
   await p.locator('.map-list [data-view=record]').click()
   await p.locator('#modal').waitFor()
   assert.equal(await p.locator('#modal [data-action=classic]').count(),0)
