@@ -156,7 +156,8 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string,nea
   }
 }
 
-export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1,transparent=false,view?:View,crop?:Box):string {
+export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1,transparent=false,view?:View,crop?:Box,brushedMap?:boolean):string {
+  // A tile holds a part of the marks, so whoever asks for one says whether the whole map has brushed land.
   // With a crop, only that part of the map will be seen: outlines may be shortened beyond it.
   // A tile holds a part of the marks. With a view, whoever asks has seen that the whole map has a painted coast.
   if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes,chart.sheets)}
@@ -175,7 +176,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     if(!shores.has(key))shores.set(key,[])
     shores.get(key)!.push(s)
   }
-  const brushed=chart.shapes.some(s=>['paint','erase','cutout','coast'].includes(s.kind))
+  const brushed=brushedMap??chart.shapes.some(s=>['paint','erase','cutout','coast'].includes(s.kind))
   const terrain:string[]=[], walls:string[]=[], floors:string[]=[], objects:string[]=[], labels:string[]=[], fog:string[]=[], reveals:string[]=[]
   let sea=false
   const bands:string[]=[]

@@ -115,7 +115,12 @@ function packer(){
     check(expanded+json.length<=limit*2)
     return zip(new Map([['map.json',json],...assets]))
   }
-  return {add,finish}
+  // Every map gets a copy of the pictures it uses when it is opened, so each copy counts.
+  function count(pictures:Record<string,string>={}){
+    for(const data of Object.values(pictures))expanded+=data.length
+    check(expanded<=limit*2)
+  }
+  return {add,count,finish}
 }
 const stampsOf=(custom?:string)=>custom===undefined?undefined:readPack(custom)
 
@@ -132,10 +137,13 @@ export async function packSet(maps:SetMap[],custom?:string):Promise<Blob>{
   const box=packer(),pictures:Record<string,string>={},out:SetMap[]=[],ids=new Set(maps.map(m=>m.id))
   for(const {id,title,chart} of maps){
     const {pictures:own,campaignId,parent,...scene}=await box.add(chart)
-    Object.assign(pictures,own)
+    Object.assign(pictures,own);box.count(own)
     // What belongs to the vault that made the file stays there. So does a link to a map that is not in it.
-    const shapes=scene.shapes.map(s=>({...s,link:ids.has(s.link??'')?s.link:undefined,pinId:undefined,entityId:undefined}))
-    out.push({id,title:title.trim().slice(0,300),chart:{...scene,parent:out.length?parent:undefined,shapes}})
+    // So does the party. What stood inside its marker becomes private, as when a branch is copied.
+    const party=new Set(scene.shapes.filter(s=>s.kind==='party').map(s=>s.id))
+    const shapes=scene.shapes.filter(s=>!party.has(s.id)).map(s=>({...s,...(party.has(s.site??'')?{site:undefined,dm:true}:{}),
+      link:ids.has(s.link??'')?s.link:undefined,pinId:undefined,entityId:undefined}))
+    out.push({id,title:title.trim().slice(0,300)||scene.level,chart:{...scene,parent:out.length?parent:undefined,shapes}})
   }
   tree(out)
   return box.finish({format:setFormat,version:1,maps:out,pictures,stamps:stampsOf(custom)})
@@ -151,7 +159,7 @@ function tree(maps:SetMap[]){
     check(i?typeof m.chart.parent==='string':m.chart.parent===undefined)
     const path=new Set<string>()
     for(let at:SetMap|undefined=m;at&&!safe.has(at.id);at=index.get(at.chart.parent!)){
-      check(!path.has(at.id)&&index.has(at.chart.parent))
+      check(!path.has(at.id)&&index.has(at.chart.parent!))
       path.add(at.id)
     }
     for(const id of path)safe.add(id)
@@ -187,7 +195,8 @@ async function open(blob:Blob){
     readPack(raw)
     if(receive)await receive(raw)
   }
-  return {manifest,chart,finish}
+  const count=(size:number)=>{expanded+=size;check(expanded<=limit*2)}
+  return {manifest,chart,count,finish}
 }
 const isMap=(m:any)=>m?.format==='grimoiremap'&&m.version===1&&Array.isArray(m.chart?.shapes)
 
@@ -200,7 +209,7 @@ export async function unpack(blob:Blob,receive?:(raw:string)=>Promise<void>):Pro
 }
 /** The maps in a file of either kind. A single map has no title of its own. */
 export async function unpackMaps(blob:Blob,receive?:(raw:string)=>Promise<void>):Promise<SetMap[]>{
-  const {manifest,chart,finish}=await open(blob)
+  const {manifest,chart,count,finish}=await open(blob)
   let maps:SetMap[]
   if(isMap(manifest)){
     // Links point at records of the vault that made the archive.
@@ -214,7 +223,9 @@ export async function unpackMaps(blob:Blob,receive?:(raw:string)=>Promise<void>)
     maps=[]
     for(const {id,title,chart:scene} of manifest.maps as SetMap[]){
       const used:Record<string,string>={}
-      for(const s of scene.shapes)for(const name of [s.art,s.skin])if(name&&Object.hasOwn(pictures??{},name))used[name]=pictures[name]
+      for(const s of scene.shapes)for(const name of [s.art,s.skin])if(name&&Object.hasOwn(pictures??{},name)&&!Object.hasOwn(used,name)){
+        used[name]=pictures[name];count(String(used[name]).length)
+      }
       maps.push({id,title:title.trim(),chart:await chart(Object.keys(used).length?{...scene,pictures:used}:scene)})
     }
   }

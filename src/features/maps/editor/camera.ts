@@ -1,4 +1,5 @@
 import {simplifyView} from '../detail.ts'
+import {isBrushed} from '../canvas.ts'
 import {bounds,makeIndex,worldPoints} from '../geometry.ts'
 import type {Point,Shape} from '../model.ts'
 import {tell} from '../readout.ts'
@@ -20,9 +21,13 @@ function reindex({culling,floorView}:Session){
   if(culling.indexed===shapes)return
   culling.indexed=shapes;culling.query=makeIndex(shapes);culling.box=undefined
   culling.thresholds=[...new Set(shapes.flatMap(s=>[s.reveal||0,s.until||Infinity]))].sort((a,b)=>a-b)
+  culling.brushed=isBrushed(shapes)
   culling.background=shapes.some(s=>s.kind==='land'||s.kind==='coast')?'#98b6b0':
     shapes.some(s=>s.kind==='room'&&!s.site)?'#9c8565':'#e7d199'
 }
+
+// The one layer that is shown, when there is one.
+const soloed=(ed:Session)=>ed.solo.checked?ed.active??'':'all'
 
 // Pick the marks to draw, with a margin so that a short pan needs no new pick.
 function cull(ed:Session,box:Box){
@@ -30,7 +35,7 @@ function cull(ed:Session,box:Box){
   const w=chart.cols/zoom,h=chart.rows/zoom,last=culling.box
   const pixels=Math.min(stage.clientWidth/w,stage.clientHeight/h)
   const key=[Math.floor(Math.log2(Math.max(.01,pixels))*4),chart.cols,chart.rows,chart.grid?step(ed):0,
-    culling.thresholds.findIndex(z=>z>zoom),...hidden,'/',...ed.locked].join('|')
+    culling.thresholds.findIndex(z=>z>zoom),...hidden,'/',...ed.locked,'/',soloed(ed)].join('|')
   if(culling.previous!==key||!last||box[0]<last[0]||box[1]<last[1]||box[2]>last[2]||box[3]>last[3]){
     culling.box=[box[0]-w*.38,box[1]-h*.38,box[2]+w*.38,box[3]+h*.38]
     // The light around a coast can be in view while the mark is not.
@@ -63,7 +68,7 @@ function frame(ed:Session){
   drawLegend(ed,svg,key)
   ed.overview(ed.floorView,box)
   ed.canvas.draw(ed.scene,box,chart.background||ed.culling.background,step(ed),ed.revision+'|'+key,true,hasShore(ed.floorView),
-    [ed.revision,...ed.hidden,'/',...ed.locked].join('|'))
+    [ed.revision,...ed.hidden,'/',...ed.locked,'/',soloed(ed)].join('|'),ed.culling.brushed)
   tell(el('zoom'),zoom>=100?Math.round(zoom)+'×':Math.round(zoom*100)+'%')
   tell(el('resolution'),'Grid · '+Number((chart.scale*step(ed)).toPrecision(4))+' '+chart.unit)
   if(nodeMode(ed)&&ed.stage.querySelector('#handles'))highlight(ed)

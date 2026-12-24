@@ -55,6 +55,7 @@ function set(){
 test('a set of maps keeps its tree, titles and links, and holds each picture once',async()=>{
   const maps=set(),blob=await packSet(maps),text=await blob.text()
   assert.equal(text.split(own).length,2,'one copy of a picture that two maps use')
+  assert(!text.includes('"party"'),'the party marker stays behind')
   assert(!text.includes('"campaignId"')&&!text.includes('"npc"')&&!text.includes('elsewhere'),'nothing of the vault goes along')
   const back=await unpackMaps(blob)
   assert.deepEqual(back.map(m=>[m.id,m.title,m.chart.parent]),[['world','The World',undefined],['land','The Land','world'],['town','The Town','land']])
@@ -88,4 +89,10 @@ test('a single map opens in the same place, and a damaged set does not open',asy
   const loop=set();loop[1].chart.parent='town'
   await assert.rejects(packSet(loop))
   await assert.rejects(packSet([]))
+  const nameless=set();nameless[2].title='  '
+  assert.equal((await unpackMaps(await packSet(nameless)))[2].title,'City')
+  // One picture that hundreds of maps name would fill the memory when each map gets its copy.
+  const big='data:image/webp;base64,'+'A'.repeat(4e6),name=keep(big)
+  const many=Array.from({length:40},(_,i)=>({id:'m'+i,title:'M',chart:{...blank('City',i?'m0':undefined),shapes:[{id:'a',kind:'tree',points:[[1,1]],art:name}]}}))
+  await assert.rejects(packSet(many))
 })

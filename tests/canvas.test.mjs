@@ -98,6 +98,18 @@ test('a zoom draws its tiles together, keeps a picture on screen and never piles
   }
   while(dataset.ready!=='true'){pending.splice(0).forEach(done=>done());await new Promise(done=>setTimeout(done,10))}
   assert(Number(dataset.rasters)<60,'sizes that only pass by are skipped')
+  // Begun while zoomed in, with no picture of the whole map to fall back on.
+  at(zoom,'edited');pending.splice(0).forEach(done=>done());await turn()
+  assert.equal(dataset.ready,'true')
+  for(let i=0,z=zoom;i<14;i++){
+    const before=log.length
+    at(z/=1.1,'edited')
+    assert(log.length>before,'the last sharp tiles stay until there are new ones')
+    if(i%4===3){pending.splice(0).forEach(done=>done());await turn()}
+  }
+  while(dataset.ready!=='true'){pending.splice(0).forEach(done=>done());await new Promise(done=>setTimeout(done,10))}
+  at(zoom,'edited')
+  while(dataset.ready!=='true'){pending.splice(0).forEach(done=>done());await new Promise(done=>setTimeout(done,10))}
   const shown=log.length
   at(zoom,'a layer is hidden now')
   assert.equal(dataset.ready,'true','tiles with the same marks stay')
