@@ -1,6 +1,7 @@
 import {hasShore,shoreGrounds} from './shore.ts'
 import type {Chart} from './model.ts'
 import {ready} from './pictures.ts'
+import {tell} from './readout.ts'
 import {publicShapes,render} from './render.ts'
 
 type Box=[number,number,number,number]
@@ -39,7 +40,7 @@ export function navigatorMap(root:HTMLElement,go:(x:number,y:number)=>void){
       ctx.stroke()
     }
     const digits=w<4?4:2
-    readout.textContent='X '+((x+u)/2).toFixed(digits)+'   ·   Y '+((y+v)/2).toFixed(digits)+' cells'
+    tell(readout,'X '+((x+u)/2).toFixed(digits)+'   ·   Y '+((y+v)/2).toFixed(digits)+' cells')
   }
   async function refresh(scene:Chart,id:number){
     const background=cache.getContext('2d')!

@@ -15,7 +15,7 @@ import {markActions} from './markActions.ts'
 import {save} from './save.ts'
 import {travel} from './selecting.ts'
 import {chosen,unavailable,type Session} from './session.ts'
-import {exportBundle,exportImage} from './transfer.ts'
+import {exportBundle,exportImage,exportSet} from './transfer.ts'
 
 function newMap(ed:Session){
   if(ed.dirty)return ed.message('Save or discard this map before creating another.')
@@ -119,7 +119,7 @@ const mapActions:Actions={
   rollName(ed){ed.el('nameResult').value=inventName(ed,++ed.nameRoll,ed.el('nameType').value)},
   nameMark(ed){const label=ed.el('nameResult').value;if(label)edit(ed,s=>({...s,label}))},
   swatches:saveSwatches,resetSwatches:ed=>change(ed,{swatches:undefined}),autoPaper:ed=>change(ed,{background:undefined}),
-  renameKey,travelLeg,settle:placeSite,inside:placeSite,bundle:exportBundle,export:exportImage,
+  renameKey,travelLeg,settle:placeSite,inside:placeSite,bundle:exportBundle,bundleSet:exportSet,export:exportImage,
   present:ed=>present(ed.chart,ed.zoom,chosen(ed).find(s=>s.kind==='token'&&!s.dm)),
   fit:ed=>moveCamera(ed,ed.chart.cols/2,ed.chart.rows/2,1,true),
   in:ed=>moveCamera(ed,ed.cx,ed.cy,ed.zoom*1.5,true),out:ed=>moveCamera(ed,ed.cx,ed.cy,ed.zoom*(1/1.5),true),

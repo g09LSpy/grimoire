@@ -1,5 +1,17 @@
 # Grimoire
 
+## 0.18.0 · Swift maps, linked maps
+
+Before you update, export a full pack in Vault. Every map you have opens as it is, and nothing is stored in another way. 0.17.0 and older do not open a file with a set of maps.
+
+- **Zooming in a big map is smooth.** The map stays in view while you zoom, where it went blank before, and is sharp again two to five times sooner. A large world could use up the memory of the app. That no longer happens.
+- What was slow: every step of a zoom drew each part of the view separately, with all outlines of the map and its own copy of every picture, and finished that work also when you had already zoomed on. Now the view is drawn once, with only the outlines in it, when the zoom comes to rest.
+- **The painted coast** is traced up to three times faster. Its shape is the same.
+- Panning and zooming no longer make the browser look at the style of the whole page for each frame.
+- **A set of linked maps in one file.** Under **Export**, **Save with all maps below it** writes this map and every map under it to one `.grimoiremaps` file. **Open a map or a set of maps** brings the whole set back with every **Zoom into** link. The same file can be opened twice: the maps get ids of their own. The party marker, map notes, named scenes and links to other records stay behind.
+- Land in a map with paint or cuts is always drawn below everything else. Before, that could differ from one part of the view to the next.
+- Going from one linked map to the next is quicker in a campaign with many maps.
+
 ## 0.17.0 · The living coast
 
 Before you update, export a full pack in Vault. Every map you have opens as it is. 0.16.0 and older open maps from this version too, and show land from the new brush with a plain round edge.

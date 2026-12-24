@@ -10,6 +10,8 @@ type Item={s:Shape,b:Box,far:Box,rank:number}
 const widths:Record<string,number>={wall:.32,road:.25,street:.63,river:.18,border:.09,rampart:.52,corridor:1.18}
 const brushes=['paint','erase','cutout','coast']
 const areas=['land','biome','region']
+/** Whether a map has painted land or cuts, which puts all of its land below everything else. */
+export const isBrushed=(shapes:Shape[])=>shapes.some(s=>brushes.includes(s.kind))
 const intersects=([l,t,r,b]:Box,[x,y,u,v]:Box)=>l<=u&&t<=v&&r>=x&&b>=y
 const between=(n:number,v:number,t:number)=>n>=Math.min(0,v)-t&&n<=Math.max(0,v)+t
 
@@ -62,9 +64,8 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
   return inside
 }
 
-function prepare(chart:Chart,shore:boolean){
+function prepare(chart:Chart,shore:boolean,brushed:boolean){
   const sheets=new Map((chart.sheets??[]).map((layer,i)=>[layer.id,{...layer,order:i+1}]))
-  const brushed=chart.shapes.some(s=>brushes.includes(s.kind))
   const items:Item[]=[],reach=shore?shoreReach(chart):0
   for(const s of chart.shapes){
     const sheet=sheets.get(s.layer||'')
@@ -79,12 +80,13 @@ function prepare(chart:Chart,shore:boolean){
 }
 
 const tile=512
-type Tile={job:Promise<HTMLCanvasElement>,image?:HTMLCanvasElement,shapes:Shape[],generation:number}
-type ReadyTile={x:number,y:number,image:HTMLCanvasElement}
+// A tile knows the marks it shows, and the look of the map (see draw) that it was last seen to agree with.
+type Tile={id:string,x:number,y:number,scale:number,step:number,shapes:Shape[],generation:number,look:string,busy?:boolean,image?:HTMLCanvasElement}
+type View={chart:Chart,box:Box,background:string,step:number,shore:boolean,brushed:boolean,look:string,scale:number,width:number,height:number,px:number}
 // Only chart-wide pixels invalidate every tile. Marks, including private
 // marks and ghosted floors, are checked by ordered identity per tile below.
-function backdrop(c:Chart,background:string,step:number,shore:boolean){
-  return JSON.stringify([background,c.cols,c.rows,c.background,c.grid,c.grid?step:0,c.gridColor,
+function backdrop(c:Chart,background:string,shore:boolean){
+  return JSON.stringify([background,c.cols,c.rows,c.background,c.grid,c.gridColor,
     c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.weatherOpacity,c.grain,c.vignette,c.ambient,c.ambientAmount,c.ocean,shore,c.coastline,c.compass,c.rose,
     c.frame,c.mapHeading,c.scaleBar,c.scale,c.unit,c.tablePreview,c.ghost,c.floor,c.hideRoofs,
     c.sheets,c.legend,c.legendPoint,c.legendNames])
@@ -108,21 +110,24 @@ function picker(items:Item[],chart:Chart){
 }
 // Cache pixels, not SVG documents. One extra pixel per side supplies the
 // bilinear sampling footprint at fractional camera offsets.
-async function raster(chart:Chart,background:string,step:number,x:number,y:number,scale:number,shore:boolean){
-  const pictures=picturesReady(chart.shapes,shore?['sea','heath']:[])
-  if(pictures)await pictures
-  const edge=tile+2,view=[x*tile-1,y*tile-1,edge,edge].map(n=>n/scale)
-  const svg=render(chart,true,background,step,false,shore?{box:[view[0],view[1],view[0]+view[2],view[1]+view[3]],step:2.5/scale}:undefined).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
-    'width="'+edge+'" height="'+edge+'" viewBox="'+view.join(' ')+'"')
+// Tiles that are wanted together share one drawing, so that outlines are read, pictures decoded and coasts traced once.
+async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}:View){
+  const [{scale,step}]=tiles,xs=tiles.map(t=>t.x),ys=tiles.map(t=>t.y),x=Math.min(...xs),y=Math.min(...ys)
+  const w=(Math.max(...xs)-x+1)*tile+2,h=(Math.max(...ys)-y+1)*tile+2
+  const view=[x*tile-1,y*tile-1,w,h].map(n=>n/scale),box:Box=[view[0],view[1],view[0]+view[2],view[1]+view[3]]
+  const svg=render({...chart,shapes:marks},true,background,step,false,shore?{box,step:2.5/scale}:undefined,box,brushed).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
+    'width="'+w+'" height="'+h+'" viewBox="'+view.join(' ')+'"')
   const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))
   try{
     image.src=url
     await image.decode()
-    const result=document.createElement('canvas')
-    result.width=result.height=edge
-    result.getContext('2d')!.drawImage(image,0,0)
-    return result
   }finally{URL.revokeObjectURL(url)}
+  return (t:Tile)=>{
+    const result=document.createElement('canvas')
+    result.width=result.height=tile+2
+    result.getContext('2d')!.drawImage(image,(x-t.x)*tile,(y-t.y)*tile)
+    return result
+  }
 }
 
 export function surface(stage:HTMLElement){
@@ -134,9 +139,11 @@ export function surface(stage:HTMLElement){
   if(overlay)overlay.style.position='relative'
   const cache=new Map<string,Tile>()
   let source:Shape[]|undefined,sheets:Chart['sheets']
-  let selected=new Set<string>(),items:Item[]=[],order:(p:Point)=>Item[]=()=>[],epoch=0,revision='',tolerance=0
+  let selected=new Set<string>(),items:Item[]=[],order:(p:Point)=>Item[]=()=>[],revision='',tolerance=0
   let generation=0,lights:Item[]=[],viewKey='',rendered=0
-  let last:{tiles:ReadyTile[],scale:number}|undefined
+  // What is asked for now, the size and look that was last sharp, and a small picture of the whole map to fall back on.
+  let view:View|undefined,sharp:{scale:number,look:string,tiles:Tile[]}|undefined,whole:{look:string,image:HTMLCanvasElement}|undefined
+  let running=0,zoomed=-Infinity,waiting:ReturnType<typeof setTimeout>|undefined
   let repaint=()=>{},resize=()=>{}
   const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
   observer.observe(stage)
@@ -153,9 +160,10 @@ export function surface(stage:HTMLElement){
     }
   }
   // The chart may hold only the marks near the view, so whoever knows the whole map says whether it has a painted coast.
-  function draw(chart:Chart,box:Box,background:string,step:number,key:string,immutable=false,shore=hasShore(chart)){
-    const request=++epoch
-    resize=()=>draw(chart,box,background,step,key,immutable,shore)
+  // The key names everything that decides which marks are drawn. The look leaves out what follows from the zoom alone: while
+  // it stays the same, tiles of another size may stand in until the right ones are there.
+  function draw(chart:Chart,box:Box,background:string,step:number,key:string,immutable=false,shore=hasShore(chart),look=key,brushed=isBrushed(chart.shapes)){
+    resize=()=>draw(chart,box,background,step,key,immutable,shore,look,brushed)
     const [l,t,r,b]=box,w=r-l,h=b-t
     const css=Math.min(stage.clientWidth/w,stage.clientHeight/h)
     if(!(css>0))return
@@ -163,11 +171,10 @@ export function surface(stage:HTMLElement){
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
-    const rev=backdrop(chart,background,step,shore)
+    const rev=backdrop(chart,background,shore)
     const reset=revision!==rev||!immutable&&(key!==viewKey||sheets!==chart.sheets)
-    if(reset)cache.clear()
-    if(reset||key!==viewKey){
-      last=undefined
+    if(reset){cache.clear();sharp=whole=undefined}
+    if(reset||look!==view?.look){
       repaint=()=>{}
       ctx.clearRect(0,0,canvas.width,canvas.height)
     }
@@ -175,20 +182,24 @@ export function surface(stage:HTMLElement){
       revision=rev;viewKey=key
       generation++
       source=chart.shapes;sheets=chart.sheets
-      items=prepare(chart,shore)
+      items=prepare(chart,shore,brushed)
       order=picker(items,chart)
       lights=items.filter(o=>o.s.kind==='light'&&o.s.radius)
       canvas.dataset.count=String(items.length)
       canvas.dataset.kinds=[...new Set(items.map(({s})=>s.kind))].join(' ')
     }
+    if(view&&view.scale!==scale)zoomed=performance.now()
+    view={chart,box,background,step:chart.grid?step:0,shore,brushed,look,scale,width,height,px}
     tolerance=3/css
     canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
-    canvas.dataset.ready='false'
-    const jobs:Promise<ReadyTile>[]=[],ready:ReadyTile[]=[]
-    const capacity=Math.max(16,Math.min(56,Math.ceil(width*height/(tile*tile))*3))
+    advance()
+  }
+  /** The tiles of the view. Those with the same marks as before keep their pixels. */
+  function collect({chart,box:[l,t,r,b],step,look,scale,width,height}:View){
+    const tiles:Tile[]=[],capacity=Math.max(16,Math.min(56,Math.ceil(width*height/(tile*tile))*3))
     for(let y=Math.floor(t*scale/tile);y<Math.ceil(b*scale/tile);y++){
       for(let x=Math.floor(l*scale/tile);x<Math.ceil(r*scale/tile);x++){
-        const id=[scale,x,y].join(':')
+        const id=[scale,step,x,y].join(':')
         let cached=cache.get(id)
         if(!cached||cached.generation!==generation){
           const rect:Box=[(x*tile-2)/scale,(y*tile-2)/scale,((x+1)*tile+2)/scale,((y+1)*tile+2)/scale]
@@ -198,68 +209,123 @@ export function surface(stage:HTMLElement){
           // acquire objects which were absent from the previous overscan.
           const previous=cached?.shapes
           if(cached&&previous&&previous.length===shapes.length&&previous.every((s,i)=>s===shapes[i])){
-            cached.generation=generation
-          }else{
-            const job=raster({...chart,shapes},background,step,x,y,scale,shore)
-            rendered++
-            const entry:Tile={job,shapes,generation}
-            cached=entry
-            job.then(image=>{entry.image=image},()=>{})
-            job.catch(()=>{if(cache.get(id)?.job===job)cache.delete(id)})
-          }
+            cached.generation=generation;cached.look=look
+          }else cached={id,x,y,scale,step,shapes,generation,look}
         }
         cache.delete(id);cache.set(id,cached)
-        while(cache.size>capacity)cache.delete(cache.keys().next().value!)
-        if(cached.image)ready.push({x,y,image:cached.image})
-        else jobs.push(cached.job.then(image=>({x,y,image})))
+        tiles.push(cached)
       }
     }
-    canvas.dataset.rasters=String(rendered)
-    function present(tiles:ReadyTile[],density:number){
-      if(canvas.width!==width)canvas.width=width
-      if(canvas.height!==height)canvas.height=height
-      const sx=width/w,sy=height/h
-      repaint=()=>{
-        ctx.clearRect(0,0,width,height)
-        for(const {x,y,image} of tiles){
-          const left=(x*tile/density-l)*sx,top=(y*tile/density-t)*sy
-          const tw=tile*sx/density,th=tile*sy/density
-          ctx.save();ctx.beginPath()
-          ctx.rect(Math.round(left),Math.round(top),Math.round(left+tw)-Math.round(left),Math.round(top+th)-Math.round(top))
-          ctx.clip()
-          ctx.drawImage(image,left-sx/density,top-sy/density,tw+2*sx/density,th+2*sy/density)
-          ctx.restore()
-        }
-        if(!selected.size)return
-        ctx.save()
-        for(const {s,b:[x,y,u,v]} of items){
-          if(!selected.has(s.id))continue
-          const rect=[(x-l)*sx,(y-t)*sy,(u-x)*sx,(v-y)*sy] as Box
-          ctx.strokeStyle='#fff4c9';ctx.lineWidth=3*px;ctx.strokeRect(...rect)
-          ctx.strokeStyle='#a53b17';ctx.lineWidth=1.5*px;ctx.strokeRect(...rect)
-        }
+    // Sizes that a zoom only passed have no picture, so they go before anything that can still be shown.
+    const most=Math.max(capacity,tiles.length),now=new Set(tiles)
+    for(const pictured of [false,true])for(const [id,t] of cache){
+      if(cache.size<=most)break
+      if(!t.busy&&!now.has(t)&&!!t.image===pictured)cache.delete(id)
+    }
+    return tiles
+  }
+  function present({chart,box:[l,t,r,b],width,height,px}:View,tiles:Tile[],below?:HTMLCanvasElement){
+    if(canvas.width!==width)canvas.width=width
+    if(canvas.height!==height)canvas.height=height
+    const sx=width/(r-l),sy=height/(b-t)
+    repaint=()=>{
+      ctx.clearRect(0,0,width,height)
+      if(below)ctx.drawImage(below,-l*sx,-t*sy,chart.cols*sx,chart.rows*sy)
+      for(const {x,y,scale,image} of tiles){
+        const left=(x*tile/scale-l)*sx,top=(y*tile/scale-t)*sy
+        const tw=tile*sx/scale,th=tile*sy/scale
+        if(!image||left>=width||top>=height||left+tw<=0||top+th<=0)continue
+        ctx.save();ctx.beginPath()
+        ctx.rect(Math.round(left),Math.round(top),Math.round(left+tw)-Math.round(left),Math.round(top+th)-Math.round(top))
+        ctx.clip()
+        ctx.drawImage(image,left-sx/scale,top-sy/scale,tw+2*sx/scale,th+2*sy/scale)
         ctx.restore()
       }
-      repaint()
+      if(!selected.size)return
+      ctx.save()
+      for(const {s,b:[x,y,u,v]} of items){
+        if(!selected.has(s.id))continue
+        const rect=[(x-l)*sx,(y-t)*sy,(u-x)*sx,(v-y)*sy] as Box
+        ctx.strokeStyle='#fff4c9';ctx.lineWidth=3*px;ctx.strokeRect(...rect)
+        ctx.strokeStyle='#a53b17';ctx.lineWidth=1.5*px;ctx.strokeRect(...rect)
+      }
+      ctx.restore()
     }
-    // Keep the map under the cursor while an exposed strip decodes.
-    // Never use stale tiles for a visibility, layer or revision change.
-    if(jobs.length){
-      if(last)present(last.tiles,last.scale)
-      else if(ready.length)present(ready,scale)
-    }
-    const finish=(tiles:ReadyTile[])=>{
-      if(request!==epoch)return
-      last={tiles,scale}
-      present(tiles,scale)
+    repaint()
+  }
+  // Keep a small picture of the whole map, so that zooming out never uncovers empty paper.
+  function remember({chart:{cols,rows},box:[l,t,r,b],look}:View){
+    if(whole?.look===look||l>0||t>0||r<cols||b<rows)return
+    const image=document.createElement('canvas'),scale=1024/Math.max(cols,rows)
+    image.width=Math.round(cols*scale);image.height=Math.round(rows*scale)
+    const sx=canvas.width/(r-l),sy=canvas.height/(b-t)
+    image.getContext('2d')!.drawImage(canvas,-l*sx,-t*sy,cols*sx,rows*sy,0,0,image.width,image.height)
+    whole={look,image}
+  }
+  /** Show the best there is for the view, and see to it that what is missing gets drawn. */
+  function advance(){
+    if(!view||stage.isConnected===false)return
+    const now=view,{look,scale}=now,tiles=collect(now)
+    canvas.dataset.rasters=String(rendered)
+    clearTimeout(waiting)
+    if(tiles.every(t=>t.image)){
+      present(now,tiles)
+      // The highlight of a selection does not belong in it.
+      if(!selected.size)remember(now)
+      sharp={scale,look,tiles}
       canvas.dataset.ready='true'
+      return
     }
-    if(!jobs.length)return finish(ready)
-    Promise.all(jobs).then(tiles=>finish(ready.concat(tiles))).catch(error=>{
-      if(request!==epoch)return
-      canvas.dataset.ready='error'
-      console.error('Atlas raster failed',error)
-    })
+    canvas.dataset.ready='false'
+    // Keep the map under the cursor while tiles are drawn, the coarsest at the bottom.
+    // Never use stale tiles for a visibility, layer or revision change.
+    const spare=[...new Set([...sharp?.tiles??[],...cache.values()])].filter(t=>t.image&&t.look===look&&!tiles.includes(t)).sort((a,b)=>a.scale-b.scale)
+    if(spare.length||whole?.look===look||tiles.some(t=>t.image))
+      present(now,[...spare,...tiles],whole?.look===look?whole.image:undefined)
+    const missing=tiles.filter(t=>!t.image&&!t.busy)
+    if(!missing.length)return
+    // While the zoom is still moving, a size that is about to pass is not worth drawing. Do draw when the picture on
+    // screen has been enlarged or reduced too far. The end of a drawing comes back here for what is wanted by then.
+    const rest=zoomed+120-performance.now(),off=sharp?.look===look?Math.abs(Math.log2(scale/sharp.scale)):Infinity
+    // Zooming out without a picture of the whole map uncovers bare paper, so that gets less time.
+    if(rest>0&&off<=(scale>=(sharp?.scale??0)||whole?.look===look?2:.5)){waiting=setTimeout(advance,rest);return}
+    if(running>(off<Infinity&&off>0?0:1))return
+    void work(missing,now)
+  }
+  // A tile of a size just passed still serves until the right one is there.
+  const useful=(t:Tile)=>cache.get(t.id)===t&&view?.look===t.look&&Math.abs(Math.log2(view.scale/t.scale))<=1
+  async function work(tiles:Tile[],from:View){
+    const wanted=new Set(tiles.flatMap(t=>t.shapes)),marks=items.filter(o=>wanted.has(o.s)).map(o=>o.s)
+    running++
+    for(const t of tiles)t.busy=true
+    let failed=false
+    try{
+      const pictures=picturesReady(marks,from.shore?['sea','heath']:[])
+      if(pictures)await pictures
+      if(tiles.some(useful)){
+        rendered+=tiles.length
+        canvas.dataset.rasters=String(rendered)
+        const cut=await sheet(tiles,marks,from)
+        let since=performance.now()
+        for(const t of tiles){
+          if(!useful(t))continue
+          t.image=cut(t)
+          // Leave room for the frames of a pan or zoom between two tiles.
+          if(performance.now()-since>8){await new Promise(done=>setTimeout(done));since=performance.now()}
+        }
+        const [{scale,look}]=tiles
+        if(scale!==view?.scale&&look===view?.look&&tiles.every(t=>t.image))sharp={scale,look,tiles}
+      }
+    }catch(error){
+      failed=tiles.some(useful)
+      if(failed){
+        canvas.dataset.ready='error'
+        console.error('Atlas raster failed',error)
+      }
+    }
+    running--
+    for(const t of tiles)t.busy=false
+    if(!failed&&canvas.dataset.ready==='false')advance()
   }
   return {draw,pick:(p:Point,allow:(s:Shape)=>boolean)=>find(p,allow)?.id??'',
     highlight(ids:Set<string>){

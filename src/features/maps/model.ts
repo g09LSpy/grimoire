@@ -130,16 +130,19 @@ export function underlay(chart:Chart,image:string):Chart{
   })
 }
 
+export function checkParents(id:string,chart:Chart,maps:VaultRecord[]){
+  const seen=new Set([id])
+  let parent=chart.parent
+  while(parent){
+    if(seen.has(parent))throw Error('Circular map parent.')
+    seen.add(parent)
+    parent=(maps.find(m=>m.id===parent)?.fields.chart as Chart|undefined)?.parent
+  }
+}
 export function chartOf(row:VaultRecord,maps:VaultRecord[]):Chart{
   if(row.fields.chart!==undefined){
     const chart=migrateChart(row.fields.chart)
-    const seen=new Set([row.id])
-    let parent=chart.parent
-    while(parent){
-      if(seen.has(parent))throw Error('Circular map parent.')
-      seen.add(parent)
-      parent=(maps.find(m=>m.id===parent)?.fields.chart as Chart|undefined)?.parent
-    }
+    checkParents(row.id,chart,maps)
     return chart
   }
   const f=row.fields

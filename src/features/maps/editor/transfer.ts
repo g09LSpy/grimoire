@@ -1,8 +1,9 @@
 import {framed} from '../packs.ts'
 import {entry} from '../../../core/journal.ts'
-import {pack,unpack} from '../bundle.ts'
+import {pack,packSet,unpackMaps} from '../bundle.ts'
 import {download} from '../export.ts'
 import {floorScene} from '../floors.ts'
+import {adopt,setOf} from '../hierarchy.ts'
 import {publicShapes} from '../render.ts'
 import {heightImage} from '../workshop.ts'
 import {saveFile} from '../../../ui/save-file.ts'
@@ -23,19 +24,27 @@ export async function exportBundle(ed:Session){
   tell(ed,await saveFile(await pack(ed.chart,stamps),'atlas.grimoiremap'))
 }
 
+/** This map and all maps below it, in one file. */
+export async function exportSet(ed:Session){
+  const {records,row,index}=ed.atlas
+  if(ed.dirty||!index.has(row.id))return ed.message('Save this map before you save the set.')
+  const maps=setOf(records,row.id),stamps=ed.el('includeStamps').checked?ed.library.selection():undefined
+  tell(ed,await saveFile(await packSet(maps,stamps),'atlas.grimoiremaps'))
+}
+
+// One map or a whole set. The new maps get ids of their own, so the same file can be opened twice.
 export function importBundle(ed:Session,file:File){
   const {host,root}=ed,{records}=ed.atlas
   if(ed.dirty)return ed.message('Save or discard this map before importing.')
   ed.saving=true;root.inert=true
-  unpack(file,async raw=>{
+  unpackMaps(file,async raw=>{
     if(confirm('Also import bundled stamps into your personal library? Matching artwork will use the bundled tags.'))
       await ed.library.importPack(raw)
-  }).then(next=>{
-    // Links point at records of the vault that made the archive.
-    const shapes=next.shapes.map(s=>({...s,link:undefined,pinId:undefined,entityId:undefined}))
-    const title=file.name.replace(/\.[^.]+$/,'')||'Imported map'
-    const imported=entry('Atlas',title,'',{chart:{...next,campaignId:ed.campaignId,parent:undefined,shapes}})
-    return host.save([...records,imported],imported.id)
+  }).then(maps=>{
+    const [{title,chart}]=maps
+    const rows=title?adopt(maps,ed.campaignId):
+      [entry('Atlas',file.name.replace(/\.[^.]+$/,'')||'Imported map','',{chart:{...chart,campaignId:ed.campaignId}})]
+    return host.save(records.concat(rows),rows[0].id)
   }).catch(ed.fail).finally(()=>{ed.saving=false;root.inert=false})
 }
 

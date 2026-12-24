@@ -2,7 +2,7 @@ import {withPictures} from './pictures.ts'
 import {readPack} from './packs.ts'
 import {migrateChart,type Chart} from './model.ts'
 
-// Private single-map interchange. ZIP STORE keeps sizes bounded before decoding.
+// Private interchange of one map, or of a set of linked maps. ZIP STORE keeps sizes bounded before decoding.
 // No filesystem extraction, platform dependencies, network requests or executable assets.
 const limit=64*1024*1024, maxEntries=2049
 const encode=new TextEncoder(), decode=new TextDecoder('utf-8',{fatal:true})
@@ -86,57 +86,149 @@ async function unzip(blob:Blob){
   return files
 }
 
-export async function pack(chart:Chart,custom?:string):Promise<Blob>{
-  const scene=migrateChart(withPictures(chart))
+// Embedded images go into the archive once each, however many marks and maps show them.
+function packer(){
   const assets=new Map<string,Uint8Array>(),names=new Map<string,string>()
   let total=0,expanded=0
-  for(const shape of scene.shapes){
-    if(!shape.image)continue
-    let path=names.get(shape.image)
-    if(!path){
-      check(shape.image.length<=limit*4/3+prefix.length)
-      const data=Uint8Array.from(atob(shape.image.slice(prefix.length)),c=>c.charCodeAt(0))
-      path=await address(data)
-      names.set(shape.image,path)
-      if(!assets.has(path))total+=data.length
-      assets.set(path,data)
-      check(total<=limit&&assets.size<maxEntries)
+  async function add(chart:Chart){
+    const scene=migrateChart(withPictures(chart))
+    for(const shape of scene.shapes){
+      if(!shape.image)continue
+      let path=names.get(shape.image)
+      if(!path){
+        check(shape.image.length<=limit*4/3+prefix.length)
+        const data=Uint8Array.from(atob(shape.image.slice(prefix.length)),c=>c.charCodeAt(0))
+        path=await address(data)
+        names.set(shape.image,path)
+        if(!assets.has(path))total+=data.length
+        assets.set(path,data)
+        check(total<=limit&&assets.size<maxEntries)
+      }
+      expanded+=prefix.length+4*Math.ceil(assets.get(path)!.length/3)
+      check(expanded<=limit*2)
+      shape.image=path
     }
-    expanded+=prefix.length+4*Math.ceil(assets.get(path)!.length/3)
-    check(expanded<=limit*2)
-    shape.image=path
+    return scene
   }
-  const manifest=encode.encode(JSON.stringify({format:'grimoiremap',version:1,chart:scene,stamps:custom===undefined?undefined:readPack(custom)}))
-  check(expanded+manifest.length<=limit*2)
-  return zip(new Map([['map.json',manifest],...assets]))
+  function finish(manifest:object){
+    const json=encode.encode(JSON.stringify(manifest))
+    check(expanded+json.length<=limit*2)
+    return zip(new Map([['map.json',json],...assets]))
+  }
+  // Every map gets a copy of the pictures it uses when it is opened, so each copy counts.
+  function count(pictures:Record<string,string>={}){
+    for(const data of Object.values(pictures))expanded+=data.length
+    check(expanded<=limit*2)
+  }
+  return {add,count,finish}
+}
+const stampsOf=(custom?:string)=>custom===undefined?undefined:readPack(custom)
+
+export async function pack(chart:Chart,custom?:string):Promise<Blob>{
+  const box=packer(),scene=await box.add(chart)
+  return box.finish({format:'grimoiremap',version:1,chart:scene,stamps:stampsOf(custom)})
 }
 
-export async function unpack(blob:Blob,receive?:(raw:string)=>Promise<void>):Promise<Chart>{
+/** One map of a set. Its id is only a name inside the file: `parent` and the links of marks use it. */
+export type SetMap={id:string,title:string,chart:Chart}
+const setFormat='grimoiremaps',mostMaps=500
+/** A set of linked maps in one file. The first map is the top one. Pictures of the DM's own are kept once for all maps. */
+export async function packSet(maps:SetMap[],custom?:string):Promise<Blob>{
+  const box=packer(),pictures:Record<string,string>={},out:SetMap[]=[],ids=new Set(maps.map(m=>m.id))
+  for(const {id,title,chart} of maps){
+    const {pictures:own,campaignId,parent,...scene}=await box.add(chart)
+    Object.assign(pictures,own);box.count(own)
+    // What belongs to the vault that made the file stays there. So does a link to a map that is not in it.
+    // So does the party. What stood inside its marker becomes private, as when a branch is copied.
+    const party=new Set(scene.shapes.filter(s=>s.kind==='party').map(s=>s.id))
+    const shapes=scene.shapes.filter(s=>!party.has(s.id)).map(s=>({...s,...(party.has(s.site??'')?{site:undefined,dm:true}:{}),
+      link:ids.has(s.link??'')?s.link:undefined,pinId:undefined,entityId:undefined}))
+    out.push({id,title:title.trim().slice(0,300)||scene.level,chart:{...scene,parent:out.length?parent:undefined,shapes}})
+  }
+  tree(out)
+  return box.finish({format:setFormat,version:1,maps:out,pictures,stamps:stampsOf(custom)})
+}
+// Every map below the first, each with one parent, and no link that leads nowhere.
+function tree(maps:SetMap[]){
+  check(Array.isArray(maps)&&maps.length>0&&maps.length<=mostMaps)
+  const index=new Map(maps.map(m=>[m?.id,m]))
+  check(index.size===maps.length)
+  const safe=new Set<string>([maps[0].id])
+  for(const [i,m] of maps.entries()){
+    check(typeof m.id==='string'&&m.id&&typeof m.title==='string'&&m.title.trim()&&m.title.length<=300&&Array.isArray(m.chart?.shapes))
+    check(i?typeof m.chart.parent==='string':m.chart.parent===undefined)
+    const path=new Set<string>()
+    for(let at:SetMap|undefined=m;at&&!safe.has(at.id);at=index.get(at.chart.parent!)){
+      check(!path.has(at.id)&&index.has(at.chart.parent!))
+      path.add(at.id)
+    }
+    for(const id of path)safe.add(id)
+    check(m.chart.shapes.every(s=>s&&typeof s==='object'&&(s.link===undefined||index.has(s.link))))
+  }
+}
+
+async function open(blob:Blob){
   const files=await unzip(blob),json=files.get('map.json')
   check(json)
-  const manifest=JSON.parse(decode.decode(json))
-  check(manifest?.format==='grimoiremap'&&manifest.version===1&&Array.isArray(manifest.chart?.shapes))
-  const images=new Map<string,string>()
+  const manifest=JSON.parse(decode.decode(json)),images=new Map<string,string>()
   let expanded=json.length
-  for(const shape of manifest.chart.shapes){
-    check(shape&&typeof shape==='object')
-    if(shape.image===undefined||shape.image==='')continue
-    const name=shape.image,data=files.get(name)
-    check(data&&name!=='map.json')
-    if(!images.has(name)){
-      check(await address(data)===name)
-      images.set(name,url(data))
+  async function chart(input:Chart){
+    for(const shape of input.shapes){
+      check(shape&&typeof shape==='object')
+      if(shape.image===undefined||shape.image==='')continue
+      const name=shape.image,data=files.get(name)
+      check(data&&name!=='map.json')
+      if(!images.has(name)){
+        check(await address(data)===name)
+        images.set(name,url(data))
+      }
+      shape.image=images.get(name)
+      expanded+=shape.image!.length
+      check(expanded<=limit*2)
     }
-    shape.image=images.get(name)
-    expanded+=shape.image.length
-    check(expanded<=limit*2)
+    return migrateChart(input)
   }
-  check(images.size===files.size-1)
-  const chart=migrateChart(manifest.chart)
-  if(manifest.stamps!==undefined){
+  async function finish(receive?:(raw:string)=>Promise<void>){
+    check(images.size===files.size-1)
+    if(manifest.stamps===undefined)return
     const raw=JSON.stringify(manifest.stamps)
     readPack(raw)
     if(receive)await receive(raw)
   }
-  return chart
+  const count=(size:number)=>{expanded+=size;check(expanded<=limit*2)}
+  return {manifest,chart,count,finish}
+}
+const isMap=(m:any)=>m?.format==='grimoiremap'&&m.version===1&&Array.isArray(m.chart?.shapes)
+
+export async function unpack(blob:Blob,receive?:(raw:string)=>Promise<void>):Promise<Chart>{
+  const {manifest,chart,finish}=await open(blob)
+  check(isMap(manifest))
+  const scene=await chart(manifest.chart)
+  await finish(receive)
+  return scene
+}
+/** The maps in a file of either kind. A single map has no title of its own. */
+export async function unpackMaps(blob:Blob,receive?:(raw:string)=>Promise<void>):Promise<SetMap[]>{
+  const {manifest,chart,count,finish}=await open(blob)
+  let maps:SetMap[]
+  if(isMap(manifest)){
+    // Links point at records of the vault that made the archive.
+    const {parent,...scene}=await chart(manifest.chart)
+    maps=[{id:'map',title:'',chart:{...scene,shapes:scene.shapes.map(s=>({...s,link:undefined}))}}]
+  }else{
+    check(manifest?.format===setFormat&&manifest.version===1)
+    tree(manifest.maps)
+    const {pictures}=manifest
+    check(pictures===undefined||pictures&&typeof pictures==='object'&&!Array.isArray(pictures))
+    maps=[]
+    for(const {id,title,chart:scene} of manifest.maps as SetMap[]){
+      const used:Record<string,string>={}
+      for(const s of scene.shapes)for(const name of [s.art,s.skin])if(name&&Object.hasOwn(pictures??{},name)&&!Object.hasOwn(used,name)){
+        used[name]=pictures[name];count(String(used[name]).length)
+      }
+      maps.push({id,title:title.trim(),chart:await chart(Object.keys(used).length?{...scene,pictures:used}:scene)})
+    }
+  }
+  await finish(receive)
+  return maps.map(m=>({...m,chart:{...m.chart,campaignId:undefined,shapes:m.chart.shapes.map(s=>({...s,pinId:undefined,entityId:undefined}))}}))
 }

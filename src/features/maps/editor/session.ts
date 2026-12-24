@@ -24,7 +24,7 @@ export type Stroke={
 }
 // What the last frame drew, so that the next one only redoes what changed.
 export type Culling={
-  raf:number,previous:string,background:string,thresholds:number[],
+  raf:number,previous:string,background:string,brushed:boolean,thresholds:number[],
   indexed?:Shape[],box?:Box,query:ReturnType<typeof makeIndex>
 }
 
@@ -81,7 +81,7 @@ export function createSession(root:HTMLElement,atlas:Atlas,host:Host):Session{
     selected:new Set(),hidden:new Set(),locked:new Set(),
     active:chart.sheets?.find(l=>l.name==='Drawing'&&!l.locked&&!l.hidden)?.id??'',activeNode:-1,
     cx:chart.cols/2,cy:chart.rows/2,zoom:1,
-    culling:{raf:0,previous:'',background:'',thresholds:[],query:()=>[]},
+    culling:{raf:0,previous:'',background:'',brushed:false,thresholds:[],query:()=>[]},
     stroke:{pointer:-1,trace:[],hit:'',dragNode:-1,pressure:1,samples:0,seed:0},
     registry:toolRegistry(),kit:{now:'paint',land:['shore','art-heath','3'],paint:[]},asset:'fir-01',image:'',mix:new Set(),paintingRelief:false,inkChanged:false,
     measured:[],roomRoll:0,nameRoll:0,refreshStack(){}

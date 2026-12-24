@@ -7,8 +7,8 @@ import {printGlyph,editions} from './plates.ts'
 import {routeArt,frameArt} from './linework.ts'
 import {styleScene,styleArt} from './styles.ts'
 import {ocean,fillInk} from './terrain.ts'
-import {smoothPath} from './geometry.ts'
-import {hasShore,inShore,shoreArt,wholeView,type View} from './shore.ts'
+import {outlineIn,smoothPath} from './geometry.ts'
+import {hasShore,inShore,shoreArt,wholeView,type Box,type View} from './shore.ts'
 import {grounds} from './painted.ts'
 import {symbol} from '../../assets/symbols.ts'
 import {stampArt,stampKinds} from './palette.ts'
@@ -69,17 +69,30 @@ function painting(s:Shape,defs:Map<string,string>,w=1,h=1){
   if(!defs.has(id))defs.set(id,`<image id="${id}" href="${image}" x="-.5" y="-.5" width="1" height="1" preserveAspectRatio="none"/>`)
   return `<use href="#${id}" transform="translate(${x} ${y})${w===1&&h===1?'':` scale(${Number(w)} ${Number(h)})`}"/>`
 }
-function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
+// The part of the map in view, in the coordinates of a mark's own points, with room for the lines around it.
+function nearby(s:Shape,original:Shape,unit:number,[l,t,r,b]:Box):Box{
+  const [ox,oy]=unit===1?[0,0]:original.points[0],[x,y]=s.points[0],a=-(s.angle??0)*Math.PI/180
+  const cos=Math.cos(a)/(s.size??1),sin=Math.sin(a)/(s.size??1),room=(s.weight??1)+(r-l)/unit/Math.abs(s.size??1)/64
+  const corners=[[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>{
+    const dx=(u-ox)/unit-x,dy=(v-oy)/unit-y
+    return [x+dx*cos-dy*sin,y+dx*sin+dy*cos]
+  })
+  const xs=corners.map(c=>c[0]),ys=corners.map(c=>c[1])
+  return [Math.min(...xs)-room,Math.min(...ys)-room,Math.max(...xs)+room,Math.max(...ys)+room]
+}
+function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string,near?:Box){
   const p=s.points, [x,y]=p[0], [u,v]=p.at(-1)!
   const path=(d:string,fill:string,stroke=ink,width=.05,extra='')=>
     `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width*(s.weight||1)}" ${extra}/>`
   const radius=()=>Math.hypot(u-x,v-y)||1
   const road=()=>s.smooth&&p.length>2?smoothPath(p,['land','biome','region'].includes(s.kind)):line(p)
+  const area=()=>near?outlineIn(p,!!s.smooth,near):road()+'Z'
   if(s.routeStyle&&['road','street','river','border','rampart'].includes(s.kind))return routeArt(s,road())
   switch(s.kind){
     case 'land':{
-      const d=road()+'Z'
       const shoreline=edition||s.texture==='Parchment'
+      // Dashes count from the first point, so a dashed coast stays whole.
+      const d=shoreline?road()+'Z':area()
       const shore=edition==='ink'?path(d,'none','#52331b',.89,'opacity=".19" stroke-dasharray=".03 .09"')+path(d,'none','#f8eaca',.38):
         shoreline?path(d,'none','#90d8cd',1,'opacity=".24"')+path(d,'none','#a0e9ce',.65,'opacity=".4"')+
           path(d,'none','#fffcdf',.37,'opacity=".9" stroke-dasharray=".16 .07 .25 .09"')+path(d,'none','#eac185',.21):
@@ -88,8 +101,9 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
     }
     case 'biome':{
       const soft=!s.skin&&!!edition||(s.hardness??1)<1
-      const shade=fillInk(s,defs,soft)||color(s,'#8eaa6a')!,d=road()+'Z'
-      if(!soft||!s.texture||s.texture==='Plain'||edition==='ink')return path(d,shade,'none',0,s.skin?'':'opacity=".72"')
+      const shade=fillInk(s,defs,soft)||color(s,'#8eaa6a')!,d=area()
+      // As the opacity of the fill it needs no layer of its own, which counts on a map with hundreds of these.
+      if(!soft||!s.texture||s.texture==='Plain'||edition==='ink')return path(d,shade,'none',0,s.skin?'':'fill-opacity=".72"')
       // Build a shallow feather with vector washes, avoiding a surface-sized
       // blur on high-zoom maps. Untextured lakes and line markers stay sharp.
       return path(d,'none',shade,.77,'opacity=".12"')+path(d,'none',shade,.52,'opacity=".18"')+
@@ -142,7 +156,9 @@ function drawing(s:Shape,defs:Map<string,string>,index:number,edition:string){
   }
 }
 
-export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1,transparent=false,view?:View):string {
+export function render(chart:Chart, privateView=true, backdrop?:string, gridStep=1,transparent=false,view?:View,crop?:Box,brushedMap?:boolean):string {
+  // A tile holds a part of the marks, so whoever asks for one says whether the whole map has brushed land.
+  // With a crop, only that part of the map will be seen: outlines may be shortened beyond it.
   // A tile holds a part of the marks. With a view, whoever asks has seen that the whole map has a painted coast.
   if(!privateView)chart={...chart,shapes:publicShapes(chart.shapes,chart.sheets)}
   chart=styleScene(chart)
@@ -160,7 +176,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     if(!shores.has(key))shores.set(key,[])
     shores.get(key)!.push(s)
   }
-  const brushed=chart.shapes.some(s=>['paint','erase','cutout','coast'].includes(s.kind))
+  const brushed=brushedMap??chart.shapes.some(s=>['paint','erase','cutout','coast'].includes(s.kind))
   const terrain:string[]=[], walls:string[]=[], floors:string[]=[], objects:string[]=[], labels:string[]=[], fog:string[]=[], reveals:string[]=[]
   let sea=false
   const bands:string[]=[]
@@ -231,7 +247,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     }else{
       if(s.kind==='land')sea=true
       const layer=['land','biome','river','road','border','street','region','rampart'].includes(s.kind)?terrain:objects
-      let art=drawing(s,defs,i,edition)
+      // The box of a filter follows from the whole mark, so a mark with one stays whole.
+      let art=drawing(s,defs,i,edition,crop&&!filter&&s.points.length>24?nearby(s,original,unit,crop):undefined)
       if(s.points.length===1&&(s.flipX||s.flipY)&&s.kind!=='label')
         art=`<g transform="translate(${x} ${y}) scale(${s.flipX?-1:1} ${s.flipY?-1:1}) translate(${-x} ${-y})">${art}</g>`
       if(brushed&&s.kind==='land')land.add(group(art))
