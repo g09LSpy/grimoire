@@ -11,7 +11,8 @@ const houses=[]
 for(let y=0;y<50;y++)for(let x=0;x<100;x++)houses.push({id:'h'+houses.length,d:'plain',b:[[1.2+x*.6,1.2+y*.6+(y%2)*.1,.34,.42,(x*37+y*11)%90,24+(x+y)%12,x%5===0?1:0]]})
 const plan={...emptyPlan(),houses,names:[{id:'t',t:'Rowton',k:'city',p:[[32,16]]}],
   roads:[{id:'r',k:'main',p:[[0,16.05],[64,16.05]],w:.3}],trees:Array.from({length:8000},(_,i)=>i%4===0?i%61+1:i%4===1?i%29+1:i%4===2?.25:0)}
-const set=[{id:'t',title:'Rowton',chart:{...blank('City'),cols:64,rows:34,unit:'ft',scale:75,grid:false,city:plan}}]
+houses[2450]={...houses[2450],name:'The Loud Goose',info:'Good soup',note:'The host is a wizard',link:'inn'}
+const set=[{id:'t',title:'Rowton',chart:{...blank('City'),cols:64,rows:34,unit:'ft',scale:75,grid:false,city:plan}},{id:'inn',title:'Goose, ground floor',chart:{...blank('Building interior'),parent:'t'}}]
 set.push({id:'veiled',title:'Veiled',chart:{...set[0].chart,parent:'t',shapes:[{id:'f',kind:'fog',points:[[0,0],[64,34]],dm:true}]}})
 const port=Number(process.env.GRIMOIRE_TEST_PORT)||4790,errors=[]
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined}),server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
@@ -42,6 +43,48 @@ try{
   const from=Date.now()
   await sharp()
   assert.ok(Date.now()-from<4000,'sharp soon after the zoom')
+  // Back to the whole town, then click one house. It opens, can be named, and leads inside.
+  await page.locator('[data-map=fit]').first().evaluate(b=>b.click())
+  await sharp()
+  const at=async(u,v)=>{const b=await page.locator('.atlas-overlay').boundingBox();return [b.x+u/64*b.width,b.y+v/34*b.height]}
+  const click=async n=>{const [u,v]=houses[n].b[0];await page.mouse.click(...await at(u,v))}
+  const card=page.locator('.town-card')
+  await click(2450)
+  await card.waitFor()
+  assert.match(await card.textContent(),/The Loud Goose.*Good soup.*The host is a wizard/s)
+  await click(700)
+  assert.match(await card.textContent(),/Nobody has written/)
+  await card.locator('[data-town=edit]').click()
+  await card.locator('[data-f=name]').fill('Widow Tam')
+  await card.locator('[data-f=note]').fill('Knows the way down')
+  await card.locator('[data-town=done]').click()
+  assert.match(await card.textContent(),/Widow Tam.*Knows the way down/s)
+  // Text that is still in a field is kept by Save, and undo changes the card with it.
+  await card.locator('[data-town=edit]').click()
+  await card.locator('[data-f=info]').fill('Sells candles')
+  // Saving opens the map anew. Only the new one counts.
+  await page.evaluate(()=>{document.querySelector('.atlas-stage').dataset.before='yes'})
+  await page.locator('[data-map=save]').first().click()
+  await page.waitForFunction(()=>document.querySelector('.atlas-stage')&&!document.querySelector('[data-before]')&&!document.querySelector('#atlas')?.inert)
+  await sharp();await page.waitForTimeout(400)
+  await click(700)
+  assert.match(await card.textContent(),/Sells candles/)
+  await card.locator('[data-town=edit]').click()
+  await card.locator('[data-f=name]').fill('Somebody else')
+  await card.locator('[data-town=done]').click()
+  await page.locator('[data-map=undo]').first().click()
+  await page.waitForFunction(()=>/Widow Tam/.test(document.querySelector('.town-card').textContent))
+  await page.mouse.click(...await at(.3,33.6))
+  await card.waitFor({state:'hidden'})
+  // Players zoom through the same town without the notes.
+  await page.locator('[data-map=present]').first().evaluate(b=>b.click())
+  const table=page.locator('dialog.map-table')
+  await table.locator('canvas.city-ground[data-ready=true]').waitFor({state:'attached'})
+  assert.equal(await table.locator('.town-card').count(),0)
+  await table.locator('[data-view=close]').click()
+  await click(700)
+  await card.locator('[data-town=inside]').click()
+  await page.waitForFunction(()=>document.querySelector('#mapTitle')?.value==='Widow Tam')
   // What is under fog cannot be read in player view: no name, and no moment without fog.
   const phone=await (await browser.newContext({viewport:{width:400,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block',userAgent:'Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36'})).newPage()
   phone.setDefaultTimeout(20000)

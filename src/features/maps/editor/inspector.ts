@@ -39,6 +39,7 @@ export function sheetUI(ed:Session){
   el('layerBlend').value=current?.blend??'normal'
   el('sheetOpacity').value=String(current?.opacity??1)
   el('sheetHidden').checked=!!current?.hidden
+  el('sheetFree').checked=!!current?.free
   el('sheetPrivate').checked=!!current&&isPrivateLayer(current)
   el('sheetLocked').checked=!!current?.locked
 }

@@ -1,5 +1,15 @@
 # Grimoire
 
+## Unreleased · Maps, part 3: houses open, layers stack
+
+Nothing you have looks different. Old layers keep their order until you choose otherwise.
+
+- **Click a house in a drawn town and it opens.** A card shows its name, what players know, your notes, its inside map and its record. Every house can get a name, and **Make an inside map** starts a floor plan that is linked to it. Double-click a house with an inside map to go in at once.
+- On the phone, a tap opens the same card.
+- **Table preview of a drawn town can be zoomed and moved.** Notes and private places are left out.
+- **Stack by hand.** In a layer with this tick, “To front” always means on top. New layers have it. Older layers sort by size and kind as before, until you tick it under **Map layers**.
+- **One place up** and **One place down** in the menu of a mark move it past the marks it touches.
+
 ## Unreleased · Maps, part 2: drawn towns
 
 Before you update, export a full pack in Vault. Every map you have opens as it is. A map with a drawn town needs this version, on the phone too: older versions keep the town in the file but do not show it.

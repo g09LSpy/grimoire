@@ -38,6 +38,8 @@ export function publicShapes(shapes:Shape[],sheets:Chart['sheets']=[]){
   return shapes.filter(s=>!hidden.has(s.id))
 }
 const ink='#442f24'
+// These work on each other within a layer: cuts in land, rooms that open into rooms. Stacking by hand starts above them.
+export const groundKinds=new Set(['paint','erase','coast','cutout','land','biome','region','room','corridor','cave','fog','reveal'])
 const color=(s:Shape,fallback:string)=>/^#[0-9a-f]{6}$/i.test(String(s.color))?s.color:fallback
 const line=(points:Point[])=>'M'+points.join('L')
 const rect=([x,y]:Point,[u,v]:Point)=>`M${x},${y}H${u}V${v}H${x}Z`
@@ -200,8 +202,9 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   const depth=(s:Shape)=>Math.max(0,Math.round(-Math.log2(s.detail||1)/3))
   const sheets=new Map((chart.sheets??[]).map((s,i)=>[s.id,{...s,order:i+1}]))
   const layerOf=(s:Shape)=>sheets.get(s.layer??'')
-  const rank=(s:Shape)=>(layerOf(s)?.order??0)*32+depth(s)
-  const ordered=chart.shapes.filter(s=>!layerOf(s)?.hidden).sort((a,b)=>rank(a)-rank(b))
+  const rank=(s:Shape)=>(layerOf(s)?.order??0)*32+(layerOf(s)?.free?0:depth(s))
+  const first=(s:Shape)=>layerOf(s)?.free&&!groundKinds.has(s.kind)?1:0
+  const ordered=chart.shapes.filter(s=>!layerOf(s)?.hidden).sort((a,b)=>rank(a)-rank(b)||first(a)-first(b))
   ordered.forEach((original,i)=>{
     const unit=original.detail??1
     const s=unit===1?original:{...original,points:original.points.map(([x,y])=>[(x-original.points[0][0])/unit,(y-original.points[0][1])/unit] as Point)}
@@ -264,6 +267,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
       objects.push(group(`<circle cx="${x+.38}" cy="${y-.38}" r=".24" fill="#732e20"/><text x="${x+.38}" y="${y-.29}" font-size=".26" fill="#fff4d4">${s.initiative}</text>`))
     if(s.label&&(s.kind!=='label'||s.points.length===1))
       labels.push(group(`<text x="${room?(x+u)/2:x}" y="${room?(y+v)/2+.17:s.kind==='label'?y:y+.96}">${escape(s.label)}</text>`))
+    if(layerOf(s)?.free&&!groundKinds.has(s.kind))flush()
   })
   flush()
   const paper=ocean(chart,defs,safeInk(chart.background,backdrop||(sea?'#98b6b0':chart.shapes.some(s=>s.kind==='room')?'#9c8565':'#e7d199')))

@@ -8,7 +8,7 @@ function newLayer(ed:Session){
   const sheets=ed.chart.sheets??[],name=ed.el('sheetName').value.trim()
   ed.active=uuid()
   if(ed.solo.checked)ed.selected.clear()
-  change(ed,{sheets:[...sheets,{id:ed.active,name:name||'Layer '+(sheets.length+1)}]})
+  change(ed,{sheets:[...sheets,{id:ed.active,name:name||'Layer '+(sheets.length+1),free:true}]})
 }
 function renameLayer(ed:Session){
   const name=ed.el('sheetName').value.trim()

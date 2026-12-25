@@ -1,3 +1,4 @@
+import {openTable} from '../viewer.ts'
 import {keyOf} from '../table.ts'
 import {entry,revise} from '../../../core/journal.ts'
 import type {VaultRecord as Row} from '../../../sync/vault.ts'
@@ -139,7 +140,8 @@ const mapActions:Actions={
   nameMark(ed){const label=ed.el('nameResult').value;if(label)edit(ed,s=>({...s,label}))},
   swatches:saveSwatches,resetSwatches:ed=>change(ed,{swatches:undefined}),autoPaper:ed=>change(ed,{background:undefined}),
   renameKey,travelLeg,settle:placeSite,inside:placeSite,bundle:exportBundle,bundleSet:exportSet,export:exportImage,
-  present:ed=>present(ed.chart,ed.zoom,chosen(ed).find(s=>s.kind==='token'&&!s.dm)),
+  // A drawn town is shown with its zoom. Other maps keep the still picture.
+  present:ed=>ed.chart.city?openTable(ed,chosen(ed).find(s=>s.kind==='token'&&!s.dm)):present(ed.chart,ed.zoom,chosen(ed).find(s=>s.kind==='token'&&!s.dm)),
   fit:ed=>moveCamera(ed,ed.chart.cols/2,ed.chart.rows/2,1,true),
   in:ed=>moveCamera(ed,ed.cx,ed.cy,ed.zoom*1.5,true),out:ed=>moveCamera(ed,ed.cx,ed.cy,ed.zoom*(1/1.5),true),
   expand(ed){ed.root.classList.toggle('atlas-wide')},
