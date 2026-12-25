@@ -14,14 +14,16 @@ import {symbol} from '../../assets/symbols.ts'
 import {stampArt,stampKinds} from './palette.ts'
 import {brush,gridPattern,atmosphere,inkLayer,safeInk} from './terrain.ts'
 import {escape as encode} from '../../core/journal.ts'
-import type {Chart,Point,Shape} from './model.ts'
+import type {Chart,Point,Shape,Sheet} from './model.ts'
 
 // Standalone SVG uses XML 1.0, unlike the embedded HTML preview.
 const escape=(s:string)=>encode(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'�')
 const privateKinds = new Set(['secret','trap','pin','region','party','fog','reveal'])
 export const isPublic = (s:Shape)=>!s.dm && !['Secret','Trapped'].includes(s.doorStyle??'') && (!privateKinds.has(s.kind)||s.kind==='pin'&&s.revealed===true)
+/** A layer for the DM alone. Older maps say so only in its name, so that counts until the owner decides otherwise. */
+export const isPrivateLayer=(l:Sheet)=>l.dm??/^\s*dm([\s-]*only|[\s-]*layer|[\s-]*notes)?\s*$/i.test(l.name)
 export function publicShapes(shapes:Shape[],sheets:Chart['sheets']=[]){
-  const muted=new Set(sheets.filter(l=>l.hidden).map(l=>l.id))
+  const muted=new Set(sheets.filter(l=>l.hidden||isPrivateLayer(l)).map(l=>l.id))
   const children=new Map<string,string[]>(),hidden=new Set<string>()
   for(const s of shapes){
     if(!isPublic(s)||muted.has(s.layer??''))hidden.add(s.id)
