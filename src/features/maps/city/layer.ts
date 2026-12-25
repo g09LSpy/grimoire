@@ -48,7 +48,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
   const x=tiles.getContext('2d')!,n=names.getContext('2d')!,cache=new Map<string,Tile>()
   // A tile takes a megabyte. A phone gets fewer.
   const most=calm?72:200
-  let plan:Plan|undefined,made:Scene|undefined,chart:Chart|undefined,look:Look|undefined,clock=0,raf=0,moved=-Infinity,arts='',chosen=new Set<string>(),gone=false
+  let plan:Plan|undefined,made:Scene|undefined,chart:Chart|undefined,look:Look|undefined,clock=0,raf=0,moved=-Infinity,arts='',chosen=new Set<string>(),gone=false,rough=false
   const levels=()=>{const span=Math.max(chart!.cols,chart!.rows);return {least:Math.floor(Math.log2(size*(calm?1.5:2)/span)),most:Math.ceil(Math.log2(9*feetPerCell(chart!)))}}
 
   function adopt(next:Chart){
@@ -81,7 +81,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
   /** The tiles this view wants, at the scale that suits it. */
   function wanted(margin=0){
     const {box,css,px}=look!,{least,most:finest}=levels()
-    const level=Math.max(least,Math.min(finest,Math.ceil(Math.log2(css*px)-.3))),w=size/2**level,out:Tile[]=[]
+    const level=Math.max(least,Math.min(finest,Math.ceil(Math.log2(css*px)-.06))),w=size/2**level,out:Tile[]=[]
     const l=Math.max(0,Math.floor(box[0]/w)-margin),t=Math.max(0,Math.floor(box[1]/w)-margin)
     const r=Math.min(Math.ceil(chart!.cols/w),Math.ceil(box[2]/w)+margin),b=Math.min(Math.ceil(chart!.rows/w),Math.ceil(box[3]/w)+margin)
     for(let y=t;y<b;y++)for(let u=l;u<r;u++)out.push(tile(level,u,y))
@@ -98,7 +98,9 @@ export function cityLayer(stage:HTMLElement,calm=false){
     const {box:[l,t,r,b],width,height}=look,sx=width/(r-l),sy=height/(b-t)
     clock++
     x.fillStyle='#8a8f68';x.clearRect(0,0,width,height)
-    x.imageSmoothingQuality='medium'
+    // Reducing a picture well takes time that a moving map does not have.
+    rough=performance.now()-moved<120
+    x.imageSmoothingQuality=rough?'low':'high'
     const put=(o:Tile,[u,v,p,q]:Box=cover(o))=>{
       const w=size/2**o.level,left=Math.round((u-l)*sx),top=Math.round((v-t)*sy),wide=Math.round((p-l)*sx)-left,high=Math.round((q-t)*sy)-top
       x.drawImage(o.image!,(u/w-o.x)*size,(v/w-o.y)*size,(p-u)/w*size,(q-v)/w*size,left,top,wide,high)
@@ -147,9 +149,9 @@ export function cityLayer(stage:HTMLElement,calm=false){
       paint(t);painted++
       if(performance.now()-start>(moving?5:visible?26:10))break
     }
-    if(painted&&visible)show()
+    if(painted&&visible||rough&&performance.now()-moved>=120)show()
     trim()
-    if(painted<jobs.length||jobs.length&&visible||moving)wake()
+    if(painted<jobs.length||jobs.length&&visible||moving||rough)wake()
   }
   function paint(t:Tile){
     const c=t.image??document.createElement('canvas')
@@ -166,11 +168,11 @@ export function cityLayer(stage:HTMLElement,calm=false){
   }
 
   // Names keep their size on the screen. The important ones choose their place first, and none covers another.
-  type Label={t:string,k:keyof typeof lettering,p:Point[],below?:number,id:string}
+  type Label={/** Only the DM sees it, so it does not look like the others. */dm?:boolean,t:string,k:keyof typeof lettering,p:Point[],below?:number,id:string}
   let labels:{of?:Plan,list:Label[]}={list:[]}
   function listed(){
     if(labels.of===plan)return labels.list
-    const list:Label[]=plan!.names.map((o:Name)=>({t:o.t,k:o.k,p:o.p,id:o.id}))
+    const list:Label[]=plan!.names.map((o:Name)=>({t:o.t,k:o.k,p:o.p,id:o.id,dm:o.dm}))
     for(const h of plan!.houses)if(h.name){const b=houseBox(h);list.push({t:h.name,k:h.big?'place':'small',p:[[(b[0]+b[2])/2,b[3]]],below:1,id:h.id})}
     for(const s of plan!.stamps)if(s.name)list.push({t:s.name,k:s.big===false?'small':'place',p:[[s.x,s.y+s.w*.46]],below:1,id:s.id})
     for(const r of plan!.roads)if(r.name)list.push({t:r.name,k:'street',p:round3(r.p),id:r.id})
@@ -186,7 +188,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
     const small=Math.min(1,Math.max(.8,width/px/900))
     n.lineJoin='round';n.textAlign='center';n.textBaseline='alphabetic'
     for(const o of listed()){
-      const style=lettering[o.k],last=o.k==='city'?whole*2.6:style.to
+      const style=o.dm?{...lettering[o.k],ink:'#6a2a8c'}:lettering[o.k],last=o.k==='city'?whole*2.6:style.to
       if(f<style.from||f>last)continue
       // Names come and go softly at the ends of their range.
       const fade=Math.min(1,style.from?(f/style.from-1)*6+.3:1,last>90?1:(last/f-1)*4+.1)

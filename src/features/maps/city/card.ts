@@ -17,7 +17,7 @@ const centre=(o:House|Stamp):Point=>{
 }
 export function describe(plan:Plan,{kind,item}:Hit){
   const at=centre(item),ward=plan.districts.find(d=>d.name&&inside(at,d.p))?.name
-  const sort=kind==='stamp'?'Landmark':built[roofs[(item as House).b[0][6]]]??((item as House).b[0][5]<14?'Outbuilding':'House')
+  const sort=kind==='stamp'||item.big?'Landmark':built[roofs[(item as House).b[0][6]]]??((item as House).b[0][5]<14?'Outbuilding':'House')
   return {title:item.name||sort,under:[item.name&&sort!=='House'?sort:'',ward].filter(Boolean).join(' · ')}
 }
 const find=(plan:Plan,id:string):Hit|undefined=>{

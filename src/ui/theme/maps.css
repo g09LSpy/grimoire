@@ -421,3 +421,9 @@ body .atlas.atlas-studio{
 .town-card .actions{display:flex;flex-wrap:wrap;gap:.4rem}
 .town-colours{display:flex;gap:.35rem}
 .town-colours button{width:2rem;min-width:2rem;height:2rem;padding:0;border-radius:3px}
+.town-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;margin:.3rem 0}
+.town-tools button{padding:.3rem .2rem;font-size:.92rem}
+.town-tools [aria-pressed=true]{background:var(--accent);color:var(--paper)}
+#townDesk label[hidden]{display:none}
+.atlas-stage.town-drawing svg{cursor:crosshair!important}
+.studio-nav button{white-space:nowrap;padding-inline:.25rem}

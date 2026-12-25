@@ -30,6 +30,7 @@ export type Stamp=Told&{id:string,art:string,x:number,y:number,w:number,a?:numbe
 /** The colours and habits of the houses of one district. */
 export type Look={roofs:string[],cover:string,ridge?:string,trim?:string}
 export const covers=['tile','slate','shingle','thatch','copper','stone'] as const
+export const treeKinds=['oak','dark oak','pine','blossom','autumn','bush','cypress','willow'] as const
 export type District={id:string,name?:string,p:Point[]}
 export type Plan={v:1,base:Area['k'],tint?:string,
   /** Where the light comes from, in degrees clockwise from the top of the map. */
