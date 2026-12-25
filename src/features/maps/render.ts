@@ -13,6 +13,8 @@ import {grounds} from './painted.ts'
 import {symbol} from '../../assets/symbols.ts'
 import {stampArt,stampKinds} from './palette.ts'
 import {brush,gridPattern,atmosphere,inkLayer,safeInk} from './terrain.ts'
+import {planSvg} from './city/svg.ts'
+import {feetPerCell,publicPlan} from './city/plan.ts'
 import {escape as encode} from '../../core/journal.ts'
 import type {Chart,Point,Shape,Sheet} from './model.ts'
 
@@ -166,6 +168,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   chart=styleScene(chart)
   const edition=editions.includes(chart.styleId??'')?chart.styleId!:''
   const {cols,rows,grid}=chart
+  // A drawn town lies on the ground floor, below every mark.
+  const town=(chart.floor??0)?undefined:chart.city
   const defs=new Map<string,string>()
   const land=inkLayer(chart,defs),paint=inkLayer(chart,defs)
   const effect=atmosphere(chart,defs)
@@ -271,6 +275,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     </defs>
     <g${effect}>
     ${transparent?'':`<rect width="${cols}" height="${rows}" fill="${water||paper}"/>${water&&chart.background?`<rect width="${cols}" height="${rows}" fill="${safeInk(chart.background,'#4f707a')}" opacity=".18"/>`:''}`}
+    ${town?planSvg(privateView?town:publicPlan(town),cols,rows,feetPerCell(chart)):''}
     ${bands.join('')}
     </g>
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}

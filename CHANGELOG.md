@@ -1,5 +1,15 @@
 # Grimoire
 
+## Unreleased · Maps, part 2: drawn towns
+
+Before you update, export a full pack in Vault. Every map you have opens as it is. A map with a drawn town needs this version, on the phone too: older versions keep the town in the file but do not show it.
+
+- **A new kind of map: the drawn town.** Streets, houses, walls, trees and water are kept as data, and painted for the size at which you look. From far you see districts and roofs, close by the tiles, chimneys, stalls and washing lines. All light comes from one side, on every roof and in every shadow.
+- **Zooming never waits.** The picture is cut into tiles. While a sharp tile is being painted, a coarser one stands in for it.
+- **Names keep their size on the screen.** Districts show from far, landmarks closer by, small places last. They never cover each other, and the name of a river follows the river.
+- **The wheel zooms in a flowing move,** on every map. If your system asks for less motion, it still jumps.
+- Drawn towns work in player view, on the phone, in linked sets of maps and in exports. What only the DM may know is taken out of the player view.
+
 ## Unreleased · Maps, part 1
 
 Nothing is stored in another way. Every map you have opens as it is.

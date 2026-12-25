@@ -4,7 +4,7 @@ import type {Point} from '../model.ts'
 import {brushes} from '../studio.ts'
 import {brush} from '../terrain.ts'
 import {dress,ready as picturesReady} from '../pictures.ts'
-import {dragCamera,highlight,magnify,pickAt,rawPoint} from './camera.ts'
+import {dragCamera,glide,highlight,magnify,pickAt,rawPoint} from './camera.ts'
 import {addMark,isPrimitive,outline} from './drawing.ts'
 import {adjust,brushFinish} from './pens.ts'
 import {finishers} from './selecting.ts'
@@ -173,7 +173,7 @@ export function installWheel(ed:Session){
     if(ed.stroke.pointer!==-1)return
     if(ev.shiftKey)return adjust(ed,'diameter',ev.deltaY<0?.2:-.2)
     if(ev.ctrlKey)return adjust(ed,'rotation',(ev.deltaY<0?1:-1)*(ev.altKey?1:15))
-    magnify(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*(ev.deltaMode?0.04:.0025)))))
+    glide(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*(ev.deltaMode?0.04:.0025)))))
   }
 }
 

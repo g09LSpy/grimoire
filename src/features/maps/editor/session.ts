@@ -52,6 +52,8 @@ export type Session={
   // The view takes the shape of its room instead of that of the map. Only for looking at a map on a phone.
   fill?:boolean,
   cx:number,cy:number,zoom:number,culling:Culling,stroke:Stroke,
+  // Where a flowing zoom is going, and around which place on the screen.
+  glide?:{goal:number,x:number,y:number},
 
   registry:ReturnType<typeof toolRegistry>,
   kit:{now:'land'|'paint',land:string[],paint:string[]},
