@@ -425,5 +425,11 @@ body .atlas.atlas-studio{
 .town-tools button{padding:.3rem .2rem;font-size:.92rem}
 .town-tools [aria-pressed=true]{background:var(--accent);color:var(--paper)}
 #townDesk label[hidden]{display:none}
+.town-tools>small{grid-column:1/-1}
+.town-light{position:absolute;top:.7rem;right:.7rem;z-index:2;display:flex;gap:.2rem;padding:.2rem;background:var(--leaf);border:1px solid var(--rule);cursor:auto}
+.town-light[hidden]{display:none}
+.atlas-presentation .town-light button{position:static}
+.town-light button{padding:.25rem .5rem;font-size:.92rem}
+.town-light [aria-pressed=true]{background:var(--accent);color:var(--paper)}
 .atlas-stage.town-drawing svg{cursor:crosshair!important}
 .studio-nav button{white-space:nowrap;padding-inline:.25rem}

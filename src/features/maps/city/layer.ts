@@ -3,10 +3,15 @@
 import type {Chart,Point} from '../model.ts'
 import {picture,ready} from '../pictures.ts'
 import {projector} from '../geometry.ts'
-import {paintTile,scene,round3,type Picture,type Scene} from './paint.ts'
-import {boxOf,corners,feetPerCell,grow,houseBox,inside,meets,type Box,type House,type Name,type Plan,type Stamp} from './plan.ts'
+import {around,paintStamps,paintTile,scene,round3,type Picture,type Scene} from './paint.ts'
+import {boxOf,corners,feetPerCell,grow,houseBox,inside,meets,type Block,type Box,type House,type Name,type Plan,type Stamp} from './plan.ts'
+import {isPainted,lightOf,lights,playLight,watchLight,type Light} from './painting.ts'
+import type {View} from './painted/view.ts'
+import {drawRibbon} from './painted/ribbon.ts'
 
 const size=512
+/** The painted look shows a place at height z this much of z further up: the same number as in painted/mesh.ts. */
+const LEAN=.42
 type Tile={id:string,level:number,x:number,y:number,image?:HTMLCanvasElement,stale?:boolean,used:number}
 type Look={box:Box,css:number,px:number,width:number,height:number}
 export type Hit={kind:'house',item:House}|{kind:'stamp',item:Stamp}
@@ -36,7 +41,8 @@ const lettering={
   small:{from:1.05,to:99,size:12.5,font:'Fell',weight:400,ink:'#33211a',space:.3,order:4,caps:false}
 } as const
 
-export function cityLayer(stage:HTMLElement,calm=false){
+/** `paints` says whether the painted look may be used. Without a graphics card, or when that fails, every town is drawn. */
+export function cityLayer(stage:HTMLElement,calm=false,paints=false){
   const tiles=document.createElement('canvas'),names=document.createElement('canvas')
   for(const c of [tiles,names]){
     c.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none'
@@ -49,6 +55,37 @@ export function cityLayer(stage:HTMLElement,calm=false){
   // A tile takes a megabyte. A phone gets fewer.
   const most=calm?72:200
   let plan:Plan|undefined,made:Scene|undefined,chart:Chart|undefined,look:Look|undefined,clock=0,raf=0,moved=-Infinity,arts='',chosen=new Set<string>(),gone=false,rough=false
+  // The painted look: its painter comes in when it is first needed. `tried` keeps a failure from being repeated.
+  let view:View|undefined,tried=false,asking=false,light:Light='day',mode:'drawn'|'waiting'|'painted'='drawn'
+  const lamp=document.createElement('div')
+  lamp.className='town-light';lamp.hidden=true;lamp.setAttribute('role','group');lamp.setAttribute('aria-label','Light')
+  lamp.innerHTML=lights.map(l=>`<button type="button" data-light="${l}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')
+  // The stage takes every press to draw or to drag.
+  for(const name of ['pointerdown','pointermove','pointerup','wheel','dblclick','contextmenu','keydown'])lamp.addEventListener(name,ev=>{if((ev as KeyboardEvent).key!=='Escape')ev.stopPropagation()})
+  lamp.onclick=ev=>{const l=(ev.target as Element).closest<HTMLElement>('[data-light]')?.dataset.light;if(l)playLight(l as Light);ev.stopPropagation()}
+  stage.append(lamp)
+  const stale=()=>{for(const t of cache.values())t.stale=true}
+  /** From here on the map is drawn. */
+  function giveUp(error:unknown){console.error('This town cannot be painted',error);view?.free();view=undefined;tried=true;mode='drawn';stale()}
+  /** Which look the map has now. While the painter gets ready, a rough drawn map stands in. */
+  function choose(){
+    const wants=paints&&!!plan&&isPainted(plan),before=mode,shone=light
+    if(wants&&!view&&!tried&&!asking){
+      asking=true
+      void import('./painted/view.ts').then(m=>{if(!gone)view=m.openView(()=>{mode='drawn';stale();if(look)show();wake()})}).catch(()=>{}).finally(()=>{tried=true;asking=false;if(!gone)wake()})
+    }
+    light=plan?lightOf(plan):'day'
+    const state=!wants?'no':view?view.state(plan!,light):asking?'wait':'no'
+    mode=state==='wait'?'waiting':state==='ready'?'painted':'drawn'
+    if(mode==='painted')try{if(view!.load(plan!,feetPerCell(chart!),chart!.cols,chart!.rows))stale()}catch(error){giveUp(error)}
+    // Another light keeps the town in view while its shaders are made.
+    if(before==='painted'&&mode==='waiting'&&view?.live){mode='painted';light=shone;wake()}
+    else if((mode==='painted')!==(before==='painted')||mode==='painted'&&light!==shone)stale()
+    tiles.dataset.look=mode
+    lamp.hidden=mode!=='painted'
+    for(const b of lamp.querySelectorAll<HTMLElement>('button'))b.setAttribute('aria-pressed',String(b.dataset.light===(plan?lightOf(plan):'')))
+  }
+  const unwatch=watchLight(()=>{if(plan&&isPainted(plan))wake()})
   const levels=()=>{const span=Math.max(chart!.cols,chart!.rows);return {least:Math.floor(Math.log2(size*(calm?1.5:2)/span)),most:Math.ceil(Math.log2(9*feetPerCell(chart!)))}}
 
   function adopt(next:Chart){
@@ -57,7 +94,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
     if(fresh===before&&made?.feet===feet)return
     plan=fresh
     made=scene(fresh,feet,id=>images.get(id) as Picture|undefined,id=>images.get(id) as Picture|undefined)
-    if(!before||made.feet!==feet||before.base!==fresh.base||before.tint!==fresh.tint||before.sun!==fresh.sun||before.looks!==fresh.looks)for(const t of cache.values())t.stale=true
+    if(!before||made.feet!==feet||isPainted(before)!==isPainted(fresh)||before.base!==fresh.base||before.tint!==fresh.tint||before.sun!==fresh.sun||before.looks!==fresh.looks)for(const t of cache.values())t.stale=true
     else for(const box of changes(before,fresh,feet))for(const t of cache.values())if(meets(cover(t),box))t.stale=true
     const wanted=[...groundsOf(fresh),...new Set(fresh.stamps.map(s=>s.art))].filter(id=>!images.has(id)),key=wanted.join()
     if(wanted.length&&key!==arts){
@@ -69,7 +106,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
 
   function draw(next:Chart,box:Box,css:number,width:number,height:number,px:number){
     if(look&&(look.css!==css||String(look.box)!==String(box)))moved=performance.now()
-    adopt(next)
+    adopt(next);choose()
     look={box,css,px,width,height}
     for(const c of [tiles,names]){
       if(c.width!==width)c.width=width
@@ -111,7 +148,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
       const left=Math.ceil(-l*sx-.001),top=Math.ceil(-t*sy-.001)
       x.rect(left,top,Math.floor((chart.cols-l)*sx+.001)-left,Math.floor((chart.rows-t)*sy+.001)-top);x.clip()
     }
-    let whole=true
+    let whole=mode!=='waiting'
     for(const o of wanted()){
       if(o.image){put(o);if(o.stale)whole=false;continue}
       whole=false
@@ -134,6 +171,9 @@ export function cityLayer(stage:HTMLElement,calm=false){
   function work(){
     raf=0
     if(!look||!chart||!stage.isConnected)return
+    const was=mode
+    choose()
+    if(was!==mode)show()
     const moving=performance.now()-moved<(calm?140:70),{least}=levels(),start=performance.now()
     const missing=(list:Tile[])=>list.filter(t=>!t.image||t.stale)
     // The whole map at its smallest is what everything else falls back on.
@@ -141,22 +181,29 @@ export function cityLayer(stage:HTMLElement,calm=false){
     for(let y=0;y*w<chart.rows;y++)for(let u=0;u*w<chart.cols;u++)ground.push(tile(least,u,y))
     let jobs=missing(ground)
     const {box}=look,mid:Point=[(box[0]+box[2])/2,(box[1]+box[3])/2],far=(t:Tile)=>{const b=cover(t);return Math.hypot((b[0]+b[2])/2-mid[0],(b[1]+b[3])/2-mid[1])}
-    if(!jobs.length&&!(calm&&moving))jobs=missing(wanted()).sort((a,b)=>Number(!!a.image)-Number(!!b.image)||far(a)-far(b))
+    if(!jobs.length&&!(calm&&moving)&&mode!=='waiting')jobs=missing(wanted()).sort((a,b)=>Number(!!a.image)-Number(!!b.image)||far(a)-far(b))
     const visible=jobs.length
-    if(!jobs.length&&!moving)jobs=missing(wanted(1)).sort((a,b)=>far(a)-far(b))
+    if(!jobs.length&&!moving&&mode!=='waiting')jobs=missing(wanted(1)).sort((a,b)=>far(a)-far(b))
     let painted=0
     for(const t of jobs){
       paint(t);painted++
+      // The graphics card works on after the call. More tiles than this would pile up there and hold the next frame.
+      if(mode==='painted'&&painted>=(moving?1:3))break
       if(performance.now()-start>(moving?5:visible?26:10))break
     }
     if(painted&&visible||rough&&performance.now()-moved>=120)show()
     trim()
-    if(painted<jobs.length||jobs.length&&visible||moving||rough)wake()
+    if(painted<jobs.length||jobs.length&&visible||moving||rough||mode==='waiting')wake()
   }
   function paint(t:Tile){
     const c=t.image??document.createElement('canvas')
     c.width=c.height=size
-    paintTile(c.getContext('2d')!,made!,{box:cover(t),scale:2**t.level})
+    const g=c.getContext('2d')!,box=cover(t),scale=2**t.level
+    // A graphics card can refuse a shader only now that it is used.
+    if(mode==='painted')try{view!.paint(g,box,size,light)}catch(error){giveUp(error);show();wake()}
+    if(mode==='painted'){
+      if(plan!.stamps.length){g.setTransform(scale,0,0,scale,-box[0]*scale,-box[1]*scale);paintStamps(g,made!,box)}
+    }else paintTile(g,made!,{box,scale})
     t.image=c;t.stale=false;t.used=clock
   }
   function trim(){
@@ -173,8 +220,8 @@ export function cityLayer(stage:HTMLElement,calm=false){
   function listed(){
     if(labels.of===plan)return labels.list
     const list:Label[]=plan!.names.map((o:Name)=>({t:o.t,k:o.k,p:o.p,id:o.id,dm:o.dm}))
-    for(const h of plan!.houses)if(h.name){const b=houseBox(h);list.push({t:h.name,k:h.big?'place':'small',p:[[(b[0]+b[2])/2,b[3]]],below:1,id:h.id})}
-    for(const s of plan!.stamps)if(s.name)list.push({t:s.name,k:s.big===false?'small':'place',p:[[s.x,s.y+s.w*.46]],below:1,id:s.id})
+    for(const h of plan!.houses)if(h.name){const b=houseBox(h);list.push({t:h.name,k:h.big?'place':'small',p:[[(b[0]+b[2])/2,b[3]]],below:1,id:h.id,dm:h.dm})}
+    for(const s of plan!.stamps)if(s.name)list.push({t:s.name,k:s.big===false?'small':'place',p:[[s.x,s.y+s.w*.46]],below:1,id:s.id,dm:s.dm})
     for(const r of plan!.roads)if(r.name)list.push({t:r.name,k:'street',p:round3(r.p),id:r.id})
     labels={of:plan,list:list.sort((a,b)=>lettering[a.k].order-lettering[b.k].order)}
     return labels.list
@@ -202,7 +249,9 @@ export function cityLayer(stage:HTMLElement,calm=false){
       let u=(o.p[0][0]-l)*s,v=(o.p[0][1]-t)*s+(o.below?q*1.15:0)
       const area:Box=[u-wide/2-3*px,v-q,u+wide/2+3*px,v+q*.35]
       if(area[2]<0||area[0]>width||area[3]<0||area[1]>height||taken.some(a=>meets(a,area)))continue
-      taken.push(area);halo(text,u,v,q,style.ink)
+      taken.push(area)
+      if(mode==='painted'&&!o.dm&&(o.k==='city'||o.k==='place'))taken.push(ribboned(drawRibbon(n,{text,x:u,y:v-q*.35,size:q*(o.k==='city'?.72:.92)})))
+      else halo(text,u,v,q,style.ink)
     }
     n.globalAlpha=1
     veil(s,l,t)
@@ -224,6 +273,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
     }
     n.drawImage(fog,0,0)
   }
+  const ribboned=([a,b,w,h]:[number,number,number,number]):Box=>[a,b,a+w,b+h]
   function halo(text:string,u:number,v:number,q:number,color:string){
     n.strokeStyle='rgba(252,241,208,.5)';n.lineWidth=q*.42;n.strokeText(text,u,v)
     n.strokeStyle='#faedc8';n.lineWidth=q*.24;n.strokeText(text,u,v)
@@ -271,7 +321,12 @@ export function cityLayer(stage:HTMLElement,calm=false){
       n.beginPath();ring.forEach(([u,v],i)=>i?n.lineTo((u-l)*s,(v-t)*s):n.moveTo((u-l)*s,(v-t)*s));n.closePath()
       n.strokeStyle='#fff2c4';n.lineWidth=5*px;n.stroke();n.strokeStyle='#b0431e';n.lineWidth=2.2*px;n.stroke()
     }
-    for(const h of plan.houses)if(chosen.has(h.id))for(const b of h.b)trace(corners(b))
+    // A painted house stands up from its foot, so the line goes round its walls and roof too.
+    const lift=(b:Block)=>b[5]*LEAN/made!.feet
+    for(const h of plan.houses)if(chosen.has(h.id)){
+      if(mode==='painted')trace(around(h.b.flatMap(b=>[...corners(b),...corners(b).map(([u,v]):Point=>[u,v-lift(b)])])))
+      else for(const b of h.b)trace(corners(b))
+    }
     for(const o of plan.stamps)if(chosen.has(o.id))trace(corners([o.x,o.y,o.w*.9,o.w*.9,o.a??0,0,0]))
     for(const o of [...plan.areas,...plan.districts])if(chosen.has(o.id))trace(round3([...o.p,o.p[0]]))
   }
@@ -282,6 +337,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
     const box:Box=[p[0]-slack,p[1]-slack,p[0]+slack,p[1]+slack]
     const stamp=made.stamps(box).filter(s=>Math.hypot(s.x-p[0],s.y-p[1])<s.w*.46+slack).at(-1)
     if(stamp)return {kind:'stamp',item:stamp}
+    if(mode==='painted'&&view?.live){const item=view.pick(p,slack);return item&&{kind:'house',item}}
     const near=made.houses(box),exact=near.filter(h=>h.b.some(b=>inside(p,corners(b))))
     const house=exact.sort((a,b)=>Math.max(...b.b.map(o=>o[5]))-Math.max(...a.b.map(o=>o[5])))[0]??
       (slack?near.map(h=>{const b=houseBox(h);return {h,d:Math.hypot((b[0]+b[2])/2-p[0],(b[1]+b[3])/2-p[1])}}).sort((a,b)=>a.d-b.d)[0]?.h:undefined)
@@ -290,7 +346,7 @@ export function cityLayer(stage:HTMLElement,calm=false){
   // Letters are drawn before the font is there, and once more when it is.
   if(document.fonts)void document.fonts.load('16px Fell').then(()=>{if(look)show()}).catch(()=>{})
   return {draw,pick,select(ids:Iterable<string>){chosen=new Set(ids);if(look&&chart)show()},
-    remove(){gone=true;cancelAnimationFrame(raf);tiles.remove();names.remove();cache.clear()},
+    remove(){gone=true;cancelAnimationFrame(raf);unwatch();view?.free();view=undefined;tiles.remove();names.remove();lamp.remove();cache.clear()},
     get ready(){return tiles.dataset.ready==='true'}}
 }
 

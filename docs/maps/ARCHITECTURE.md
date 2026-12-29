@@ -34,5 +34,21 @@ A chart can hold a town in one optional field, `city`. `src/features/maps/city/`
 | `svg.ts` | The same town as plain shapes, for previews and exports. |
 | `build.ts`, `found.ts` | Houses along a street, yards, trees, farmland and whole towns, always the same for the same seed. |
 | `tools.ts`, `card.ts` | The town desk, and the card of a house. |
+| `painting.ts` | The painted look as it is stored: types, checks, heights as text, and the light while playing, which is in no map. |
+| `painted/survey.ts` | Turns a plan into a town for the painter. What the plan leaves out follows from blocks, roads, edges and areas. |
+| `painted/view.ts` | One open map in the painted look: its painter, its town and its clicks. Comes in with the first painted town. |
+| `painted/` (the rest) | The painter: `shapes`, `works`, `landmarks` and `land` build faces, `shaders` and `painter` put them on the graphics card. |
+
+### The painted look
+
+`Plan.painted`, `House.paint` and the heights `z` of areas, roads, cliffs and walls are all optional. `off` shows the town drawn and keeps the details. A plan without them is stored byte for byte as before.
+
+The picture is the map. All places in a plan are where one sees the foot of a thing, never a place on the ground. The painter shows height `z` at `y - LEAN * z`, and `lift` in `survey.ts` goes the other way. So marks, fog, names and clicks need no second set of coordinates, and fog hides exactly the part of the picture that it covers. Sizes of painted parts are in thirds of a foot.
+
+A click asks `sights` for the nearest wall or roof at that place in the picture. Things without an owner let the click through; town walls and hills do not.
+
+`layer.ts` keeps the tiles, names and veil for both looks. It draws the town when it may not or cannot paint: on a phone, without WebGL2, with a software renderer, above 6,000 houses, or while the graphics card is lost. A lost card that comes back is used again. Closing a map frees its painter.
+
+Known limits: any change in the shape of a painted town builds all of it again, about half a second for a thousand houses. The painted sun stands still, so `sun` and `tint` count for the drawn look only. SVG exports and previews show the drawn blocks.
 
 Marks lie above the town and keep the old renderer. Plans are never changed in place: replace the object, so that only the tiles around a change are painted again. A house that is named or drawn by hand has `keep`, and stays when its street is built again.

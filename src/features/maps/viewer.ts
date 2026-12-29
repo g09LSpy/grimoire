@@ -83,7 +83,7 @@ function gestures(ed:Session,tap:(at:Point)=>void,rest=()=>{}){
 }
 
 /** A camera and a canvas in `root`, without any of the tools of the editor. */
-function look(root:HTMLElement,atlas:Atlas,host:Host){
+function look(root:HTMLElement,atlas:Atlas,host:Host,paints=false){
   const ed=createSession(root,atlas,host),{stage}=ed
   const spare=document.createElement('input')
   const parts:Record<string,Element>={zoom:root.querySelector('[data-zoom]')!,resolution:root.querySelector('[data-scale]')??document.createElement('small')}
@@ -91,7 +91,7 @@ function look(root:HTMLElement,atlas:Atlas,host:Host){
   ed.tool=ed.solo=spare
   ed.overview=()=>{}
   stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="atlas-overlay"></svg>'
-  ed.canvas=surface(stage,true)
+  ed.canvas=surface(stage,true,paints)
   followRoom(ed)
   return ed
 }
@@ -109,7 +109,7 @@ export function openTable(from:Session,token?:Shape){
     <div class="map-table-bar">${zoomButtons()}${button('close','Back to DM view')}</div>`
   document.body.append(dialog)
   dialog.showModal()
-  const ed=look(dialog,from.atlas,from.host),{stage}=ed
+  const ed=look(dialog,from.atlas,from.host,from.canvas.paints),{stage}=ed
   ed.cx=from.cx;ed.cy=from.cy;ed.zoom=from.zoom
   // The whole map goes in: a mark on this floor can be private because of one on another floor.
   const chart=tableView(from.chart,token)

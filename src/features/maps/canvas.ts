@@ -143,8 +143,9 @@ async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}
 }
 
 /** With `calm`, for a phone, nothing is drawn afresh while the map moves: the picture that is there follows the fingers, and
- *  becomes sharp when they rest. Two pixels to a point are enough there, and half the work of three. */
-export function surface(stage:HTMLElement,calm=false){
+ *  becomes sharp when they rest. Two pixels to a point are enough there, and half the work of three. `paints` says whether
+ *  a drawn town may show its painted look. */
+export function surface(stage:HTMLElement,calm=false,paints=!calm){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
   canvas.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none'
   canvas.setAttribute('aria-hidden','true')
@@ -160,7 +161,7 @@ export function surface(stage:HTMLElement,calm=false){
   let running=0,zoomed=-Infinity,waiting:ReturnType<typeof setTimeout>|undefined
   let repaint=()=>{},resize=()=>{},city:ReturnType<typeof cityLayer>|undefined
   const moving=()=>calm&&!!whole&&whole.look===view?.look&&performance.now()-zoomed<120
-  const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
+  const observer=new ResizeObserver(()=>{if(stage.isConnected)return resize();observer.disconnect();city?.remove();city=undefined})
   observer.observe(stage)
   // `reach` widens the search, in steps of the usual 3 pixels: a finger is less exact than a mouse.
   function find(p:Point,allow:(s:Shape)=>boolean,reach=1){
@@ -187,7 +188,7 @@ export function surface(stage:HTMLElement,calm=false){
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
-    if(town(chart))(city??=cityLayer(stage,calm)).draw(chart,box,css,width,height,px)
+    if(town(chart))(city??=cityLayer(stage,calm,paints)).draw(chart,box,css,width,height,px)
     else if(city){city.remove();city=undefined}
     const rev=backdrop(chart,background,shore)
     const reset=revision!==rev||!immutable&&(key!==viewKey||sheets!==chart.sheets)
@@ -368,7 +369,7 @@ export function surface(stage:HTMLElement,calm=false){
     for(const t of tiles)t.busy=false
     if(!failed&&canvas.dataset.ready==='false')advance()
   }
-  return {draw,cover,place:(p:Point,reach=0):Hit|undefined=>city?.pick(p,tolerance*reach),choose:(ids:Iterable<string>)=>city?.select(ids),pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
+  return {draw,cover,paints,place:(p:Point,reach=0):Hit|undefined=>city?.pick(p,tolerance*reach),choose:(ids:Iterable<string>)=>city?.select(ids),pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
     highlight(ids:Set<string>){
       if(selected.size===ids.size&&[...ids].every(id=>selected.has(id)))return
       selected=new Set(ids);repaint()

@@ -1,5 +1,17 @@
 # Grimoire
 
+## Not released yet
+
+Before you update, export a full pack in Vault. Maps you have stay as they are. An older version opens a painted town too, and shows it drawn.
+
+- **Drawn towns can be painted.** Under **Drawn town**, choose **Painted**: roofs, walls, streets and trees seen a little from the front, with shadows, by your graphics card. **Drawn** brings the old look back. Nothing is lost either way, and all town tools go on working.
+- **Day, night or parchment.** The light at the town desk belongs to the map. The switch on the map itself changes it while you play, for the players too, and is not saved.
+- **Click what you see.** A click on a wall or a roof opens that house, also where it stands in front of another.
+- **Land with heights, painted details for a house, and twenty landmarks** such as a gate, a forge, a windmill and a watermill can come with a map file. There is no tool to place them by hand yet.
+- **A hidden landmark is not in the player view at all.** A hidden house still shows as a house without a name, as before.
+- Names that only you can see are now purple for houses too.
+- On a phone, without a graphics card and above 6,000 houses, a painted town is shown drawn. Exports as a picture show it drawn too.
+
 ## 0.21.0 · Drawn towns, and four quick fixes for maps
 
 Before you update, export a full pack in Vault.

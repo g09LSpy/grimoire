@@ -7,6 +7,7 @@ import {simplify} from '../geometry.ts'
 import type {Point} from '../model.ts'
 import {alongStreet,fillYards,ground,scatterTrees} from './build.ts'
 import {farmland,found,habitOf,styles,withLook,type Wish} from './found.ts'
+import {isPainted,lights,playLight,type Light,type Painted} from './painting.ts'
 import {boxOf,dice,emptyPlan,feetPerCell,houseBox,meets,roofs,treeKinds,type Box,type Plan,type Road} from './plan.ts'
 
 const tools=[['','Look'],['street','Street'],['house','House'],['area','Ground'],['quarter','Yards'],['fields','Fields'],['trees','Trees'],['wall','Wall'],['cliff','Cliff'],['name','Name'],['again','Build again'],['clear','Clear']] as const
@@ -24,7 +25,10 @@ const start=()=>`<p>Found a town on this map. You can change every street and ho
   <label><input data-w="river" type="checkbox" checked>River</label><label><input data-w="wall" type="checkbox" checked>Wall</label>
   <label>Seed<input data-w="seed" value="${Math.floor(Math.random()*1e6)}"></label>
   <div class="actions"><button type="button" data-town="found">Found the town</button><button type="button" data-town="empty">Start with bare land</button></div>`
-const desk=()=>`<div class="town-tools" role="group" aria-label="Town tools">${tools.map(([k,n])=>`<button type="button" data-tool="${k}" aria-pressed="${!k}">${n}</button>`).join('')}</div>
+const switches=(name:string,key:string,list:[string,string][])=>`<div class="town-tools" role="group" aria-label="${name}"><small>${name}</small>${list.map(([k,n])=>`<button type="button" data-${key}="${k}">${n}</button>`).join('')}</div>`
+const desk=()=>`${switches('Look','look',[['drawn','Drawn'],['painted','Painted']])}
+  <div data-lit>${switches('Light','light',lights.map(l=>[l,l[0].toUpperCase()+l.slice(1)]))}<small>Painted towns need a graphics card. Without one, and on a phone, the town stays drawn.</small></div>
+  <div class="town-tools" role="group" aria-label="Town tools">${tools.map(([k,n])=>`<button type="button" data-tool="${k}" aria-pressed="${!k}">${n}</button>`).join('')}</div>
   <small data-hint>${hints['']}</small>
   <label data-for="street house again quarter">Building style<select data-w="style">${option('','No houses')}${Object.entries(styles).map(([k,s])=>option(k,s.name,k==='market')).join('')}</select></label>
   <label data-for="street">Kind of road<select data-w="road">${[['street','Street',18],['main','Main road',26],['lane','Lane',10],['path','Path',8],['stairs','Stairs',9],['bridge','Bridge',16]].map(([k,n,w])=>option(k+' '+w,n as string)).join('')}</select></label>
@@ -48,8 +52,10 @@ export function cleared(plan:Plan,line:Point[],reach:number):Plan{
   const [l,t,r,b]=boxOf(line),box:Box=[l-reach,t-reach,r+reach,b+reach]
   const houses=plan.houses.filter(h=>{const q=houseBox(h);return !meets(q,box)||!near([(q[0]+q[2])/2,(q[1]+q[3])/2],line,reach+Math.min(q[2]-q[0],q[3]-q[1])/2)})
   const four=(list:number[])=>{const out:number[]=[];for(let i=0;i<list.length;i+=4)if(!near([list[i],list[i+1]],line,reach))out.push(...list.slice(i,i+4));return out.length===list.length?list:out}
-  const next={...plan,houses:houses.length===plan.houses.length?plan.houses:houses,trees:four(plan.trees),props:four(plan.props)}
-  if(line.length>1||next.houses!==plan.houses||next.trees!==plan.trees||next.props!==plan.props)return next
+  const kept=<T extends {x:number,y:number}>(list?:T[])=>{const out=list?.filter(o=>!near([o.x,o.y],line,reach));return out?.length===list?.length?list:out},{things,slabs}=plan.painted??{}
+  const less={...things&&{things:kept(things)},...slabs&&{slabs:kept(slabs)}},painted=less.things===things&&less.slabs===slabs?plan.painted:{...plan.painted,...less}
+  const next={...plan,...painted&&{painted},houses:houses.length===plan.houses.length?plan.houses:houses,trees:four(plan.trees),props:four(plan.props)}
+  if(line.length>1||next.houses!==plan.houses||next.trees!==plan.trees||next.props!==plan.props||next.painted!==plan.painted)return next
   const [p]=line
   for(const key of ['names','walls','cliffs','roads'] as const){
     const list=plan[key] as {id:string,p:Point[],w?:number}[],hit=list.findLast(o=>near(p,o.p,Math.max(reach*.3,(o.w??0)/2)))
@@ -83,8 +89,14 @@ export function installTownDesk(ed:Session){
   const field=<T extends HTMLInputElement>(k:string)=>panel.querySelector<T>('[data-w='+k+']')!,feet=()=>feetPerCell(ed.chart)
   function draw(){
     const has=!!ed.chart.city
-    if(had===has)return
-    had=has;panel.innerHTML='<summary>Drawn town</summary>'+(has?desk():start());choose('')
+    if(had!==has){had=has;panel.innerHTML='<summary>Drawn town</summary>'+(has?desk():start());choose('')}
+    // Undo can change the look too.
+    const plan=ed.chart.city
+    if(!plan)return
+    const look=isPainted(plan)?'painted':'drawn',light=plan.painted?.light??'day'
+    panel.querySelectorAll<HTMLElement>('[data-look]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===look)))
+    panel.querySelectorAll<HTMLElement>('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===light)))
+    panel.querySelector<HTMLElement>('[data-lit]')!.hidden=look==='drawn'
   }
   // Whatever other tool is chosen takes the map over from this desk.
   let pen='',space=false
@@ -97,6 +109,13 @@ export function installTownDesk(ed:Session){
     stage.classList.toggle('town-drawing',!!tool)
   }
   const put=(city:Plan,label:string)=>change(ed,{city},label)
+  /** Drawn keeps the painted details, so that nothing is lost by looking at the other. */
+  function paint(look:string|undefined,light:Light|undefined){
+    const {painted,...plan}=ed.chart.city!,{off,...rest}:Painted=painted??{}
+    if(light){playLight();if((rest.light??'day')!==light)put({...plan,painted:{...rest,light}},'Light of the town: '+light);return}
+    if((look==='painted')===isPainted({painted}))return
+    put(look==='painted'?{...plan,painted:rest}:Object.keys(rest).length?{...plan,painted:{...rest,off:true}}:plan,look==='painted'?'Paint the town':'Draw the town')
+  }
   function finish(){
     const plan=ed.chart.city,f=feet(),ft=1/f
     if(!plan||!line.length)return
@@ -138,6 +157,7 @@ export function installTownDesk(ed:Session){
     if(!b)return
     ev.stopPropagation()
     if(b.dataset.tool!==undefined)return choose(b.dataset.tool as Tool)
+    if(b.dataset.look||b.dataset.light)return paint(b.dataset.look,b.dataset.light as Light)
     if(b.dataset.town!=='empty'&&b.dataset.town!=='found')return
     const size=field('size').value as Wish['size'],blank=!ed.chart.shapes.length&&!ed.children.length
     if(!blank&&!fits(feet()))return ed.message('A drawn town needs a map of 8 to 300 feet to a cell. Make a new map for it, or change the scale under Map.')

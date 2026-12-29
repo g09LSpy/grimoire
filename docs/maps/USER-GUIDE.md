@@ -66,6 +66,16 @@ In **Campaign links**, search by record title or chapter. Select a mark and choo
 
 On Android maps are for looking. Drag to move, pinch or double tap to zoom, and tap a mark to read its notes, open its record or go to its linked map. The name of the map opens the list of all maps. **Player view** shows what players may see and zooms too. To make or change a map, use the laptop.
 
+## Paint a drawn town
+
+1. Open a map with a drawn town and open **Drawn town** on the left. Under **Look**, choose **Painted**. The first time takes a few seconds. Until then you see the town roughly drawn.
+2. Under **Light**, choose **Day**, **Night** or **Parchment** and save. This is the light the map opens with.
+3. While you play, use the light switch at the top right of the map. It changes your map and the player view, and every other painted town you open after it. It is not saved. Choosing a light at the town desk, or closing the app, ends it.
+4. Click a wall or a roof to open the card of that house. The town tools work as before. Draw where you want to see the foot of a house: its walls and roof rise above that line.
+5. Fog covers the part of the picture where you draw it. A tower can stick out above it, so draw the fog over its top as well.
+
+**Drawn** brings the old look back and keeps all painted details. On a phone, without a graphics card and with more than 6,000 houses, the town stays drawn. Pictures you export and the small previews show it drawn too. The painted sun does not move. In very large woods only a part of the trees is painted.
+
 ## Controls
 
 Focus the canvas first. Text and numeric inputs keep their own keyboard behaviour.

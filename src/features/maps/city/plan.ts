@@ -1,6 +1,8 @@
 // A drawn town: ground, streets, walls, houses and trees as plain numbers. The picture follows from them at every zoom.
 // A chart keeps it in one optional field, so every map without one is stored and opened as before.
 import type {Point} from '../model.ts'
+import {checksHouse,checksPainted,type HousePaint,type Painted} from './painting.ts'
+import {crops} from './painted/town.ts'
 
 export type Box=[number,number,number,number]
 export const roofs=['gable','hip','cone','flat','dome','gambrel','shed','spire'] as const
@@ -16,14 +18,22 @@ export type House=Told&{id:string,b:Block[],
   /** A landmark: named from further away. */
   big?:boolean,
   /** The street that made it. Making that street again replaces it, unless it is kept. */
-  from?:string,keep?:boolean}
+  from?:string,keep?:boolean,
+  /** Details for the painted look. A landmark needs a block too, for the drawn look and for the tools. */
+  paint?:HousePaint}
+/** The height of the ground at each point of a line, in thirds of a foot, when the map brings its own land. */
+type Raised={z?:number[]}
 export const areaKinds=['grass','meadow','heath','forest','dirt','mud','sand','gravel','rock','cave','snow','ice','swamp','cobble','flagstone','marble','planks','brick','lava','water','sea','deep','field','garden','plain'] as const
-export type Area={id:string,k:typeof areaKinds[number],p:Point[],c?:string,a?:number,soft?:number,angle?:number}
+export type Area=Raised&{id:string,k:typeof areaKinds[number],p:Point[],c?:string,a?:number,soft?:number,angle?:number,
+  /** For the painted look: what grows there. Its rows follow `angle`. */
+  crop?:typeof crops[number]}
 export const roadKinds=['main','street','lane','path','stairs','bridge'] as const
-export type Road={id:string,k:typeof roadKinds[number],p:Point[],w:number,name?:string}
+export type Road=Raised&{id:string,k:typeof roadKinds[number],p:Point[],w:number,name?:string}
 /** An edge in the land. The low side is on the right hand of whoever follows the points. */
-export type Cliff={id:string,k:'rock'|'terrace',p:Point[],w:number}
-export type Wall={id:string,p:Point[],w:number,h:number,tower?:number,closed?:boolean}
+export type Cliff=Raised&{id:string,k:'rock'|'terrace',p:Point[],w:number,
+  /** For the painted look: how much of it, from 0 to 1, is living rock. */
+  rock?:number}
+export type Wall=Raised&{id:string,p:Point[],w:number,h:number,tower?:number,closed?:boolean}
 export const nameKinds=['city','district','place','street','water','small'] as const
 export type Name={id:string,t:string,k:typeof nameKinds[number],p:Point[],dm?:boolean}
 export type Stamp=Told&{id:string,art:string,x:number,y:number,w:number,a?:number,big?:boolean}
@@ -39,7 +49,9 @@ export type Plan={v:1,base:Area['k'],tint?:string,
   /** Four numbers to a tree: x, y, width and kind. */
   trees:number[],
   /** Four numbers to a small thing on the street: x, y, angle and kind. */
-  props:number[]}
+  props:number[],
+  /** The painted look. A map without it is drawn. */
+  painted?:Painted}
 
 export const emptyPlan=():Plan=>({v:1,base:'grass',looks:{plain:{roofs:['#a5523c','#94452f','#b2654a'],cover:'tile'}},areas:[],cliffs:[],roads:[],walls:[],houses:[],
   stamps:[],names:[],districts:[],trees:[],props:[]})
@@ -54,6 +66,7 @@ const num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math
 const size=(v:unknown,least=1e-5,most=200):v is number=>num(v)&&v>=least&&v<=most
 const tall=(v:unknown):v is number=>typeof v==='number'&&v>=0&&v<=20000
 const points=(p:unknown,least:number)=>Array.isArray(p)&&p.length>=least&&p.length<=20000&&p.every(q=>Array.isArray(q)&&q.length===2&&q.every(num))
+const raised=(o:Raised&{p:Point[]})=>o.z===undefined||Array.isArray(o.z)&&o.z.length===o.p.length&&o.z.every(v=>typeof v==='number'&&Math.abs(v)<=1e4)
 const text=(v:unknown,most=20000)=>v===undefined||typeof v==='string'&&v.length<=most
 const told=(o:Told)=>text(o.name,200)&&text(o.info)&&text(o.note)&&text(o.link,200)&&text(o.entityId,200)&&(o.dm===undefined||typeof o.dm==='boolean')
 /** Nothing here is trusted: a plan can come from a file. */
@@ -71,12 +84,13 @@ export function isPlan(value:unknown):value is Plan{
       ids.add(o.id)
     }
   }
-  return c.areas.every(o=>areaKinds.includes(o.k)&&points(o.p,3)&&(o.c===undefined||hex.test(o.c))&&[o.a,o.soft,o.angle].every(v=>v===undefined||num(v)))&&
-    c.cliffs.every(o=>['rock','terrace'].includes(o.k)&&points(o.p,2)&&size(o.w))&&
-    c.roads.every(o=>roadKinds.includes(o.k)&&points(o.p,2)&&size(o.w)&&text(o.name,200))&&
-    c.walls.every(o=>points(o.p,2)&&size(o.w)&&tall(o.h)&&(!o.tower||size(o.tower,1e-3)))&&
+  return c.areas.every(o=>areaKinds.includes(o.k)&&points(o.p,3)&&raised(o)&&(o.crop===undefined||crops.includes(o.crop))&&(o.c===undefined||hex.test(o.c))&&[o.a,o.soft,o.angle].every(v=>v===undefined||num(v)))&&
+    c.cliffs.every(o=>['rock','terrace'].includes(o.k)&&points(o.p,2)&&raised(o)&&size(o.w)&&(o.rock===undefined||num(o.rock)&&o.rock>=0&&o.rock<=1))&&
+    c.roads.every(o=>roadKinds.includes(o.k)&&points(o.p,2)&&raised(o)&&size(o.w)&&text(o.name,200))&&
+    c.walls.every(o=>points(o.p,2)&&raised(o)&&size(o.w)&&tall(o.h)&&(!o.tower||size(o.tower,1e-3)))&&
     c.houses.every(o=>Array.isArray(o.b)&&o.b.length>0&&o.b.length<=40&&o.b.every(b=>Array.isArray(b)&&b.length>=7&&b.length<=8&&[b[0],b[1],b[4]].every(num)&&size(b[2])&&size(b[3])&&tall(b[5])&&!!roofs[b[6]]&&(b[7]===undefined||num(b[7])))&&
-      text(o.d,80)&&(o.c===undefined||num(o.c)&&Number.isInteger(o.c)&&o.c>=0)&&told(o))&&
+      text(o.d,80)&&(o.c===undefined||num(o.c)&&Number.isInteger(o.c)&&o.c>=0)&&told(o)&&(o.paint===undefined||checksHouse(o.paint)))&&
+    (c.painted===undefined||checksPainted(c.painted))&&
     c.stamps.every(o=>typeof o.art==='string'&&/^[a-z0-9-]{1,48}$/.test(o.art)&&num(o.x)&&num(o.y)&&size(o.w)&&(o.a===undefined||num(o.a))&&told(o))&&
     c.names.every(o=>nameKinds.includes(o.k)&&typeof o.t==='string'&&o.t.length<=200&&points(o.p,1))&&
     c.districts.every(o=>points(o.p,3)&&text(o.name,200))&&
@@ -86,10 +100,11 @@ export function isPlan(value:unknown):value is Plan{
 
 const renamed=<T extends {id:string}>(list:T[],by:string)=>list.map((o,i)=>({...o,id:by+i}))
 /** The town as players may see it. Private places go, and so does all that only the DM should read. What a house is built
- *  like cannot be a secret: a hole in the street would give it away. */
+ *  like cannot be a secret: a hole in the street would give it away. A painted landmark is a secret, because its shape says
+ *  what it is. */
 export function publicPlan(plan:Plan):Plan{
   const strip=<T extends Told>({note,link,entityId,dm,info,name,...rest}:T)=>(dm?rest:{...rest,...name?{name}:{},...info?{info}:{}}) as unknown as T
-  return {...plan,houses:plan.houses.map((h,i)=>{const {from,keep,big,...open}=strip(h);return {...open,id:'h'+i,...big&&!h.dm?{big}:{}}}),
+  return {...plan,houses:plan.houses.filter(h=>!(h.dm&&h.paint?.landmark)).map((h,i)=>{const {from,keep,big,...open}=strip(h);return {...open,id:'h'+i,...big&&!h.dm?{big}:{}}}),
     // Names of the DM's own making do not travel in an id either.
     stamps:plan.stamps.filter(s=>!s.dm).map((s,i)=>({...strip(s),id:'s'+i})),names:renamed(plan.names.filter(n=>!n.dm),'n'),
     areas:renamed(plan.areas,'a'),roads:renamed(plan.roads,'r'),cliffs:renamed(plan.cliffs,'c'),walls:renamed(plan.walls,'w'),
