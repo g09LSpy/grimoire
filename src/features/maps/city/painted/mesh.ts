@@ -3,7 +3,7 @@ import type {V3} from './town.ts'
 
 /** Screen y is y - LEAN * z: the town is seen from above, leaning back a little. */
 export const LEAN=.42
-export const materials=['plain','slate','clay','shingle','copper','wood','stone','plaster','window','door','cloth','block','leaf','water','flag','soil','dark','glow'] as const
+export const materials=['plain','slate','clay','shingle','copper','wood','stone','plaster','window','door','cloth','block','leaf','water','flag','soil','dark','glow','cliff','rock','fur','chalk','hole','bronze'] as const
 export type Material=typeof materials[number]
 /** Lies on the ground, so it gets no outline; throws no shadow. */
 export const FLAT=1,LIGHT=2
@@ -38,17 +38,19 @@ export class Mesh{
   parts:Part[]=[]
   object=1;face=0;top=-Infinity
   private box:Part['box']=[Infinity,Infinity,-Infinity,-Infinity]
-  private seed=1
+  private seed=1;private from=[0,0]
 
   private dice(){return this.seed=this.seed+7919>>>0}
   /** Everything `draw` adds can be skipped together when it is out of sight. The seed is its own, so that a change elsewhere
    *  in the town leaves its patterns alone. */
   part(seed:number,draw:()=>void){
-    this.seed=seed>>>0
-    const f=this.index.length,b=this.balls.n/BALL_WORDS/4
-    this.box=[Infinity,Infinity,-Infinity,-Infinity];this.next();draw()
-    const part:Part={box:this.box,faces:[f,this.index.length],balls:[b,this.balls.n/BALL_WORDS/4]}
+    this.seed=seed>>>0;this.next();draw();this.cut()
+  }
+  /** Ends a part early, so that a long wall does not have to be drawn whole. */
+  cut(){
+    const [f,b]=this.from,part:Part={box:this.box,faces:[f,this.index.length],balls:[b,this.balls.n/BALL_WORDS/4]}
     if(part.faces[1]>f||part.balls[1]>b)this.parts.push(part)
+    this.from=[part.faces[1],part.balls[1]];this.box=[Infinity,Infinity,-Infinity,-Infinity]
   }
   /** From here on a new object, with a full outline around it. */
   next(){this.object++;this.face=0}

@@ -1,91 +1,42 @@
 // Turns a town into faces: roofs with dormers and chimneys, walls with windows, terraces, stairs and what stands in the street.
 import {dice} from '../plan.ts'
-import {FLAT,LEAN,LIGHT,Mesh,sub,type FaceStyle,type Material} from './mesh.ts'
-import {groundAt,type Bay,type Cover,type Facing,type Ground,type House,type Light,type Slab,type Stair,type Thing,type Tower,type Town,type Treads,type V3,type WallLine} from './town.ts'
+import {cliff,country,crack,rockAt,water} from './land.ts'
+import {FLAT,LEAN,LIGHT,Mesh,sub,type Material} from './mesh.ts'
+import {between,box,cloths,coping,copings,covers,disc,down,drum,frame,fruit,iron,leaves,pick,plaster,ridge,roofNumbers,shade,skin,stone,timber,walk,wallNumbers,washing,way,within,wood,type Built,type Frame,type Roll,type Skin} from './solids.ts'
+import {groundAt,levelAt,type Bay,type Ground,type House,type Slab,type Stair,type Thing,type Tower,type Town,type Treads,type V3,type WallLine} from './town.ts'
+import {arches,belfry,columns,crown,doors,steps,works} from './works.ts'
 
-/** From the measures of a part to a place in the town: along, across (toward its front) and up. */
-type Frame=(a:number,b:number,h:number)=>V3
-type Roll=()=>number
-/** A wisp of smoke starts here. */
-export type Built={mesh:Mesh,lights:Light[],smoke:{x:number,y:number,z:number,seed:number}[]}
+/** What a house shows only once. */
+type Once={accent?:V3[],seed:number,shut:boolean,candle:boolean}
 
-const covers:Record<Cover,[V3,V3][]>={
-  slate:[[[.36,.44,.55],[.47,.50,.54]],[[.31,.38,.50],[.41,.46,.54]],[[.42,.48,.56],[.52,.51,.51]]],
-  clay:[[[.67,.31,.22],[.74,.43,.29]],[[.70,.37,.25],[.58,.28,.21]],[[.61,.27,.20],[.70,.41,.29]]],
-  shingle:[[[.50,.37,.24],[.62,.49,.34]],[[.45,.33,.23],[.56,.44,.31]],[[.56,.43,.28],[.46,.36,.27]]],
-  copper:[[[.42,.60,.50],[.30,.50,.40]]],wood:[[[.52,.38,.24],[.50,.36,.22]]]}
-const stone:V3=[.74,.65,.51],plaster:V3=[.86,.79,.65],coping:V3=[.78,.71,.58],timber:V3=[.38,.26,.16],wood:V3=[.62,.45,.27],iron:V3=[.16,.16,.19]
-export const cloths:[V3,V3][]=[[[.90,.84,.68],[.78,.36,.24]],[[.92,.87,.74],[.33,.46,.58]],[[.90,.83,.64],[.90,.83,.64]],[[.80,.42,.28],[.80,.42,.28]],[[.88,.84,.70],[.42,.56,.46]],[[.42,.52,.62],[.42,.52,.62]],[[.86,.70,.38],[.90,.85,.70]]]
-const washing:V3[]=[[.92,.90,.82],[.55,.66,.76],[.84,.48,.40],[.90,.78,.48],[.60,.52,.66]]
-const leaves:V3[]=[[.47,.50,.22],[.56,.54,.24],[.38,.44,.21],[.50,.47,.21]]
-const fruit:V3[]=[[.80,.32,.18],[.88,.64,.24],[.52,.60,.24],[.84,.74,.50]]
-const down:V3=[0,0,-1]
-
-const shade=(c:V3,t:number):V3=>[c[0]*t,c[1]*t,c[2]*t]
-const between=(r:Roll,a:number,b:number)=>a+(b-a)*r()
-const pick=<T>(r:Roll,list:readonly T[])=>list[Math.min(list.length-1,Math.floor(r()*list.length))]
-const frame=(x:number,y:number,z:number,turn=0):Frame=>{const c=Math.cos(turn),s=Math.sin(turn);return (a,b,h)=>[x+c*a-s*b,y+s*a+c*b,z+h]}
-const within=(F:Frame,x:number,y:number,turn=0):Frame=>{const c=Math.cos(turn),s=Math.sin(turn);return (a,b,h)=>F(x+c*a-s*b,y+s*a+c*b,h)}
-const way=(F:Frame,a:number,b:number,h=0)=>sub(F(a,b,h),F(0,0,0))
-const wallNumbers=(w:Facing,h:number)=>w==='wood'?[7]:[7.5,h]
-
-function box(m:Mesh,F:Frame,[x0,x1]:[number,number],[y0,y1]:[number,number],[z0,z1]:[number,number],material:Material,color:V3,numbers:number[]=[],top:{material?:Material,color?:V3}={}){
-  m.poly([F(x0,y0,z1),F(x1,y0,z1),F(x1,y1,z1),F(x0,y1,z1)],top.material??material,top.color??color,{numbers})
-  for(const [a,b,c,d,nx,ny] of [[x0,y1,x1,y1,0,1],[x1,y0,x0,y0,0,-1],[x1,y1,x1,y0,1,0],[x0,y0,x0,y1,-1,0]])
-    m.poly([F(a,b,z1),F(c,d,z1),F(c,d,z0),F(a,b,z0)],material,color,{v:down,numbers},way(F,nx,ny))
-}
-function disc(m:Mesh,[x,y,z]:V3,r:number,material:Material,color:V3,s:FaceStyle={}){
-  m.poly(Array.from({length:14},(_,k):V3=>[x+r*Math.cos(k*Math.PI/7),y+r*Math.sin(k*Math.PI/7),z]),material,color,{origin:[x,y,z],u:[1,0,0],...s})
-}
-function drum(m:Mesh,[x,y,z]:V3,r:number,h:number,material:Material,color:V3,numbers:number[]=[],foot=r,top?:[Material,V3]){
-  const n=16,face=++m.face,seed=(x*31^y*17)>>>0
-  for(let k=0;k<n;k++){
-    const a=k*2*Math.PI/n,b=(k+1)*2*Math.PI/n,at=(t:number,q:number,up:number):V3=>[x+q*Math.cos(t),y+q*Math.sin(t),z+up],s=r*2*Math.PI/n
-    m.poly([at(a,r,h),at(b,r,h),at(b,foot,0),at(a,foot,0)],material,color,{u:sub(at(b,r,h),at(a,r,h)),v:down,uv:[[k*s,0],[(k+1)*s,0],[(k+1)*s,h],[k*s,h]],numbers,face,seed},[Math.cos((a+b)/2),Math.sin((a+b)/2),0])
-  }
-  disc(m,[x,y,z+h],r,top?.[0]??material,top?.[1]??color,{numbers})
-}
-/** Loose stones along a ridge, one after the other. */
-function ridge(m:Mesh,a:V3,b:V3,color:V3,r:Roll,wide=4.6,step=12.5){
-  const d=sub(b,a),l=Math.hypot(...d),n=Math.max(1,Math.floor(l/step)),flat=Math.hypot(d[0],d[1])||1,side:V3=[d[1]/flat,-d[0]/flat,0]
-  const at=(t:number,out:number,up:number):V3=>[a[0]+d[0]*t+side[0]*out,a[1]+d[1]*t+side[1]*out,a[2]+d[2]*t+up]
-  for(let k=0;k<n;k++){
-    const t=k/n+.5/l,e=(k+1)/n-.2/l,w=wide*between(r,.88,1.15),up=between(r,1.3,2.3),c=shade(color,between(r,.84,1.14)),off=between(r,-.7,.7),face=++m.face
-    for(const s of [1,-1])m.poly([at(t,off,up),at(e,off,up),at(e,off+s*w,up-w*.62),at(t,off+s*w,up-w*.62)],'block',c,{face})
-  }
-}
-
-type Skin={cover:Cover,wall:Facing,moss:number,seed:number,color:V3,color2:V3,wallColor:V3}
-function skin(h:Pick<House,'cover'|'wall'|'moss'>,seed:number,wallTone=1):Skin{
-  const r=dice(seed),[a,b]=pick(r,covers[h.cover]),t=between(r,.92,1.08)
-  return {cover:h.cover,wall:h.wall,moss:h.moss,seed,color:shade(a,t),color2:b,wallColor:shade(h.wall==='plaster'?plaster:h.wall==='wood'?wood:stone,wallTone)}
-}
-const roofNumbers=(s:Skin,eave:number,moss=s.moss,patch=[0,0])=>s.cover==='wood'?[6.5]:[moss,...patch,eave]
-
-function window(m:Mesh,F:Frame,x:number,y:number,top:number,w:number,h:number,lit:boolean,shutter?:V3){
+function window(m:Mesh,F:Frame,x:number,y:number,top:number,w:number,h:number,lit:number,shutter?:V3,shut=false){
   const u=way(F,1,0),out=way(F,0,1)
-  m.poly([F(x-w/2,y,top),F(x+w/2,y,top),F(x+w/2,y,top-h),F(x-w/2,y,top-h)],'window',[.62,.52,.38],{u,v:down,numbers:[lit?1:0,w,h]},out)
-  if(shutter)for(const s of [-1,1]){
+  m.poly([F(x-w/2,y,top),F(x+w/2,y,top),F(x+w/2,y,top-h),F(x-w/2,y,top-h)],'window',[.62,.52,.38],{u,v:down,numbers:[lit,w,h]},out)
+  if(shut&&shutter)for(const s of [-1,1])m.poly([F(x+s*w/2,y+1,top+.5),F(x+s*.3,y+1,top+.5),F(x+s*.3,y+1,top-h-.5),F(x+s*w/2,y+1,top-h-.5)],'wood',shutter,{u,v:down,numbers:[2.8]},out)
+  else if(shutter)for(const s of [-1,1]){
     const a=x+s*(w/2+2.8);m.poly([F(a-2.5,y,top),F(a+2.5,y,top),F(a+2.5,y,top-h),F(a-2.5,y,top-h)],'wood',shutter,{u,v:down,numbers:[2.6]},out)
   }
 }
 /** Windows in rows, and the door, on the wall at `y` of a frame whose +y points outward. */
-function front(b:Built,F:Frame,half:number,y:number,h:number,foot:number,lit:number,r:Roll,door?:number){
+function front(b:Built,F:Frame,half:number,y:number,h:number,foot:number,lit:number,r:Roll,once:Once,door?:number){
   const {mesh:m}=b;if(half<12)return
   const seen=way(F,0,1)[1]>.06,shutter=pick(r,[[.36,.44,.50],[.45,.30,.20],[.42,.46,.30],undefined] as (V3|undefined)[]),gap=between(r,27,35)
+  const found:{x:number,top:number,light:boolean,side:boolean}[]=[],{accent}=once
   const rows=[25,53,81,109].map(d=>h-d).filter(z=>z>Math.max(18,foot+16))
   rows.forEach((top,row)=>{
     for(let x=-half+17;x<half-12;x+=gap){
       const roll=[r(),r(),r(),r()]
       if(roll[0]<.14||door!==undefined&&row===rows.length-1&&Math.abs(x-door)<17)continue
       const light=roll[1]<lit
-      if(seen)window(m,F,x,y+.5,top,12,15.5,light,roll[2]<.7?shutter:undefined)
+      if(seen)found.push({x,top,light,side:roll[2]<.7})
       if(light&&roll[3]<.42){const [lx,ly,lz]=F(x,y+15,top-8);b.lights.push({x:lx,y:ly,z:lz,reach:74,power:.75})}
     }
   })
+  const shut=once.shut?once.seed%found.length:-1,flame=once.candle?(once.seed+1)%found.length:-1;if(found.length){once.shut=false;once.candle=false}
+  found.forEach(({x,top,light,side},i)=>window(m,F,x,y+.5,top,12,15.5,i===flame?2:light?1:0,accent?side||i===shut?accent[(once.seed+i)%accent.length]:undefined:side?shutter:undefined,i===shut))
   if(door===undefined)return
   const w=14,tall=25,color=pick(r,[[.42,.27,.16],[.28,.36,.38],[.45,.20,.15],[.33,.36,.22]] as V3[])
-  m.poly([F(door-w/2,y+.6,tall),F(door+w/2,y+.6,tall),F(door+w/2,y+.6,0),F(door-w/2,y+.6,0)],'door',color,{u:way(F,1,0),v:down,numbers:[0,w,tall]},way(F,0,1))
+  m.poly([F(door-w/2,y+.6,tall),F(door+w/2,y+.6,tall),F(door+w/2,y+.6,0),F(door-w/2,y+.6,0)],'door',accent?.[0]??color,{u:way(F,1,0),v:down,numbers:[0,w,tall]},way(F,0,1))
   for(const k of [0,1])box(m,F,[door-10+k*2,door+10-k*2],[y,y+9-k*4],[-2,1.8+k*1.8],'block',coping)
   if(r()<.6){const [x,yy,z]=F(door,y+17,26);b.lights.push({x,y:yy,z,reach:105,power:1.1})}
 }
@@ -109,10 +60,10 @@ function dormer(b:Built,F:Frame,x:number,side:number,out:number,top:number,pitch
   }
   ridge(m,G(0,back,peak),G(0,tip,peak),shade(coping,.78),dice(s.seed+Math.round(x)),2.6,9)
   m.poly([G(-w/2,out,z-2),G(-w/2,out,z+wall),G(0,out,peak-1),G(w/2,out,z+wall),G(w/2,out,z-2)],s.wall,s.wall==='stone'?shade(plaster,.97):s.wallColor,{u:way(G,1,0),v:down,numbers:[6]},way(G,0,1))
-  if(way(G,0,1)[1]>.03)window(m,G,0,out+.5,z+wall+1,11,13,lit)
+  if(way(G,0,1)[1]>.03)window(m,G,0,out+.5,z+wall+1,11,13,lit?1:0)
 }
 
-function bay(b:Built,H:Frame,o:Bay,h:House,s:Skin,seed:number){
+function bay(b:Built,H:Frame,o:Bay,h:House,s:Skin,seed:number,once:Once){
   const {mesh:m}=b,r=dice(seed),F=within(H,o.x,o.y,o.turn),W=o.w/2,D=o.d/2,foot=o.foot??-22,over=8,end=5
   const mid=between(r,-1.5,1.5),top=o.h+o.pitch*D,eave=o.h-o.pitch*over,[ja,jb]=o.hip?[0,0]:[between(r,-2.2,2.2),between(r,-2.2,2.2)]
   const inset=o.hip?Math.min(W-2,D*.92):-end,ra=F(-W+inset,mid,top+ja),rb=F(W-inset,mid,top+jb),reach=W+(o.hip?over:end)
@@ -139,11 +90,17 @@ function bay(b:Built,H:Frame,o:Bay,h:House,s:Skin,seed:number){
     }
   }
   ridge(m,ra,rb,s.cover==='shingle'||s.cover==='wood'?[.66,.55,.40]:shade(coping,.88),r)
-  for(const [a,c,d,e,nx,ny] of [[-W,D,W,D,0,1],[W,-D,-W,-D,0,-1],[W,D,W,-D,1,0],[-W,-D,-W,D,-1,0]])
-    m.poly([F(a,c,o.h-2),F(d,e,o.h-2),F(d,e,foot),F(a,c,foot)],wall,s.wallColor,{v:down,numbers},way(F,nx,ny))
-  front(b,F,W,D,o.h,foot,h.lit,r,o.door);front(b,within(F,0,0,Math.PI),W,D,o.h,foot,h.lit*.7,r)
-  front(b,within(F,0,0,-Math.PI/2),D,W,o.h,foot,h.lit,r,o.gableDoor);front(b,within(F,0,0,Math.PI/2),D,W,o.h,foot,h.lit,r)
-  if(!o.hip&&D>24)for(const side of [-1,1])window(m,within(F,0,0,-side*Math.PI/2),0,W+.6,o.h+Math.min(12,o.pitch*D*.45),10,13,r()<h.lit)
+  if(!o.open){
+    for(const [a,c,d,e,nx,ny] of [[-W,D,W,D,0,1],[W,-D,-W,-D,0,-1],[W,D,W,-D,1,0],[-W,-D,-W,D,-1,0]])
+      m.poly([F(a,c,o.h-2),F(d,e,o.h-2),F(d,e,foot),F(a,c,foot)],wall,s.wallColor,{v:down,numbers},way(F,nx,ny))
+    front(b,F,W,D,o.h,foot,h.lit,r,once,o.door);front(b,within(F,0,0,Math.PI),W,D,o.h,foot,h.lit*.7,r,once)
+    front(b,within(F,0,0,-Math.PI/2),D,W,o.h,foot,h.lit,r,once,o.gableDoor);front(b,within(F,0,0,Math.PI/2),D,W,o.h,foot,h.lit,r,once)
+    if(!o.hip&&D>24)for(const side of [-1,1])window(m,within(F,0,0,-side*Math.PI/2),0,W+.6,o.h+Math.min(12,o.pitch*D*.45),10,13,r()<h.lit?1:0)
+  }else{
+    for(const y of [-D,D])box(m,F,[-W,W],[y-2,y+2],[o.h-7,o.h-1],'plain',timber)
+    const n=Math.max(1,Math.round(o.w/60));if(o.open==='posts')for(let i=0;i<=n;i++)for(const y of [-D,D]){m.next();const x=-W+o.w*i/n;box(m,F,[x-2.6,x+2.6],[y-2.6,y+2.6],[foot,o.h-2],'wood',timber,[3])}
+    m.next()
+  }
   if(o.timber)for(const side of [-1,1]){
     const G=within(F,0,0,-side*Math.PI/2);if(way(G,0,1)[1]<=0)continue
     for(const x of [-.68,0,.68])box(m,G,[x*D-1.8,x*D+1.8],[W,W+1.6],[Math.max(0,o.h-64),o.h],'plain',timber)
@@ -179,34 +136,37 @@ function bay(b:Built,H:Frame,o:Bay,h:House,s:Skin,seed:number){
 }
 
 function tower(b:Built,H:Frame,t:Tower,h:House,s:Skin,seed:number){
-  const {mesh:m}=b,r=dice(seed),[x,y,z]=H(t.x,t.y,0),lean=t.lean??[0,0],n=16,R=t.r+7,long=Math.hypot(R,t.cap)
-  m.next();drum(m,[x,y,z-22],t.r,t.h+22,'stone',shade(stone,1.02),[7.2,t.h+10])
-  m.next();drum(m,[x,y,z+t.h-5],t.r+2.5,5,'block',coping);m.next()
+  const {mesh:m}=b,r=dice(seed),[x,y,z]=H(t.x,t.y,0),lean=t.lean??[0,0],n=t.square?4:16,first=t.square?h.turn+Math.PI/4:0,out=t.crown?t.r-5:t.r+7,R=out*(t.square?Math.SQRT2:1),long=Math.hypot(out,t.cap),upright=frame(x,y,z,h.turn)
+  const side:[number,number]=[-t.r,t.r],wide:[number,number]=[-t.r-2.5,t.r+2.5]
+  m.next();if(t.square)box(m,upright,side,side,[-22,t.h],'stone',shade(stone,1.02),[7.2,t.h+10]);else drum(m,[x,y,z-22],t.r,t.h+22,'stone',shade(stone,1.02),[7.2,t.h+10],t.foot)
+  m.next();if(t.square)box(m,upright,wide,wide,[t.h-5,t.h],'block',coping);else drum(m,[x,y,z+t.h-5],t.r+2.5,5,'block',coping)
+  if(t.bell)belfry(m,upright,t.r,t.h);if(t.crown)crown(m,upright,t.r+2.5,t.h,!!t.square);m.next()
   // The cap swells a little under its point, and the point may hang to one side.
   const rings:[number,number][]=[[1,0],[.86,.22],[.62,.5],[.32,.77],[0,1]],face=++m.face
-  const at=(k:number,l:number):V3=>{const [q,up]=rings[l],a=k*2*Math.PI/n;return [x+lean[0]*up**1.6+R*q*Math.cos(a),y+lean[1]*up**1.6+R*q*Math.sin(a),z+t.h-3+t.cap*up]}
-  for(let k=0;k<n;k++)for(let l=0;l<4;l++){
-    const a=(k+.5)*2*Math.PI/n,p=l===3?[at(k,4),at(k+1,3),at(k,3)]:[at(k,l+1),at(k+1,l+1),at(k+1,l),at(k,l)],u=R*2*Math.PI/n*.8
+  const at=(k:number,l:number):V3=>{const [q,up]=rings[l],a=first+k*2*Math.PI/n;return [x+lean[0]*up**1.6+R*q*Math.cos(a),y+lean[1]*up**1.6+R*q*Math.sin(a),z+t.h-3+t.cap*up]}
+  for(let k=0;k<n&&t.cap>0;k++)for(let l=0;l<4;l++){
+    const a=first+(k+.5)*2*Math.PI/n,p=l===3?[at(k,4),at(k+1,3),at(k,3)]:[at(k,l+1),at(k+1,l+1),at(k+1,l),at(k,l)],u=t.square?out*2:R*2*Math.PI/n*.8
     const high=long*rings[l+1][0],low=long*rings[l][0],uv:[number,number][]=l===3?[[(k+.5)*u,0],[(k+1)*u,low],[k*u,low]]:[[k*u,high],[(k+1)*u,high],[(k+1)*u,low],[k*u,low]]
     m.poly(p,s.cover,s.color,{u:[-Math.sin(a),Math.cos(a),0],v:sub(p[p.length-1],p[0]),uv,color2:s.color2,numbers:roofNumbers(s,l===0?long:0,.25),seed,face},[Math.cos(a),Math.sin(a),.6])
   }
-  const tip=at(0,4);m.next();m.ball([tip[0],tip[1],tip[2]+1],[2.6,2.6,3.4],'plain',[.80,.62,.28]);m.ball([tip[0],tip[1],tip[2]+6],[1.4,1.4,4],'plain',[.80,.62,.28])
+  const tip=t.cap>0?at(0,4):upright(0,0,t.h);m.next()
+  if(t.cap>0){m.ball([tip[0],tip[1],tip[2]+1],[2.6,2.6,3.4],'plain',[.80,.62,.28]);m.ball([tip[0],tip[1],tip[2]+6],[1.4,1.4,4],'plain',[.80,.62,.28])}
   if(t.flag){
     const F=frame(...tip,.12);box(m,F,[-.9,.9],[-.9,.9],[0,40],'plain',iron);m.next()
-    m.poly([F(0,0,39),F(30,3,36),F(23,9,30),F(31,14,24),F(0,11,23)],'cloth',[.86,.30,.20],{flags:LIGHT})
+    m.poly([F(0,0,39),F(30,3,36),F(23,9,30),F(31,14,24),F(0,11,23)],'cloth',h.accent?.[h.accent.length-1]??[.86,.30,.20],{flags:LIGHT})
   }
-  for(let top=t.h-22;top>30;top-=34)for(const a of [.9,1.75,2.5])if(r()<.75)
-    window(m,frame(x,y,z,a-Math.PI/2),0,t.r+.8,top,7.5,12,r()<h.lit)
+  for(let top=t.h-(t.bell?68:22);top>30;top-=34)for(const a of t.square?[0,1,2,3].map(k=>h.turn+(k+1)*Math.PI/2):[.9,1.75,2.5])if(r()<.75)
+    window(m,frame(x,y,z,a-Math.PI/2),0,t.r+((t.foot??t.r)-t.r)*(1-top/t.h)+.8,top,7.5,12,r()<h.lit?1:0)
 }
-function awning(m:Mesh,F:Frame,x:number,y:number,w:number,d:number,h:number,cloth:number){
-  const [a,c]=cloths[cloth%cloths.length],low=h-d*.42,stripe=a[1]===c[1]?0:7.5,face=++m.face,u=way(F,1,0)
+function awning(m:Mesh,F:Frame,x:number,y:number,w:number,d:number,h:number,[a,c]:[V3,V3]){
+  const low=h-d*.42,stripe=a[1]===c[1]?0:7.5,face=++m.face,u=way(F,1,0)
   m.poly([F(x-w/2,y,h),F(x+w/2,y,h),F(x+w/2,y+d,low),F(x-w/2,y+d,low)],'cloth',a,{u,v:way(F,0,d,low-h),color2:c,numbers:[stripe],face})
   m.poly([F(x-w/2,y+d,low),F(x+w/2,y+d,low),F(x+w/2,y+d+.5,low-6),F(x-w/2,y+d+.5,low-6)],'cloth',shade(a,.92),{u,v:down,color2:shade(c,.92),numbers:[stripe,6.5]},way(F,0,1))
   for(const s of [-1,1])box(m,F,[x+s*(w/2-1.5)-1,x+s*(w/2-1.5)+1],[y+d-2,y+d],[0,low],'plain',timber)
 }
 function house(b:Built,h:House){
-  const {mesh:m}=b,H=frame(h.x,h.y,h.z,h.turn),r=dice(h.seed),tone=between(r,.9,1.08)
-  h.bays.forEach((o,i)=>bay(b,H,o,h,skin({cover:o.cover??h.cover,wall:o.wall??h.wall,moss:h.moss},h.seed+(o.cover&&o.cover!==h.cover?i+1:0),tone),h.seed+i*101+1))
+  const {mesh:m}=b,H=frame(h.x,h.y,h.z,h.turn),r=dice(h.seed),tone=between(r,.9,1.08),once:Once={accent:h.accent,seed:h.seed,shut:!!h.accent,candle:!!h.candle}
+  h.bays.forEach((o,i)=>bay(b,H,o,h,skin({cover:o.cover??h.cover,wall:o.wall??h.wall,moss:h.moss},h.seed+(o.cover&&o.cover!==h.cover?i+1:0),tone),h.seed+i*101+1,once))
   h.towers?.forEach((t,i)=>tower(b,H,t,h,skin({...h,cover:t.cover??h.cover},h.seed+40+i,tone),h.seed+40+i))
   for(const o of h.leanTos??[]){
     const F=within(H,o.x,o.y,o.turn),s=skin({...h,cover:o.cover},h.seed+3),w=o.w/2,d=o.d/2,top=o.h+16
@@ -214,31 +174,13 @@ function house(b:Built,h:House){
     box(m,F,[-w,w],[-d,d],[-14,o.h-2],r()<.5?'wood':'stone',r()<.5?wood:stone,[7])
   }
   for(const o of h.piers??[])box(m,H,[o.x-o.w/2,o.x+o.w/2],[o.y-o.d/2,o.y+o.d/2],[-22,o.h],'stone',stone,[7.5,60])
-  for(const o of h.awnings??[])awning(m,H,o.x,o.y,o.w,o.d,o.h,o.cloth)
+  for(const o of h.awnings??[])awning(m,H,o.x,o.y,o.w,o.d,o.h,h.accent?[[.92,.87,.74],h.accent[o.cloth%h.accent.length]]:cloths[o.cloth%cloths.length])
+  for(const o of h.arches??[]){m.next();arches(m,H,o)}
+  for(const o of h.columns??[])columns(m,H,o)
+  for(const o of h.steps??[])steps(m,H,o)
+  for(const o of h.doors??[])doors(m,H,o)
 }
 
-/** Points at an even distance along a line, with how far each is from the start. */
-function walk<T extends number[]>(line:T[],step:number):{at:T,from:number}[]{
-  const out:{at:T,from:number}[]=[];let done=0,next=0
-  for(let i=1;i<line.length;i++){
-    const a=line[i-1],b=line[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])
-    for(;next<=done+l&&l>0;next+=step)out.push({at:a.map((v,k)=>v+(b[k]-v)*(next-done)/l) as T,from:next})
-    done+=l
-  }
-  return out
-}
-/** The flat stones on top of a wall. */
-function copings(m:Mesh,line:V3[],r:Roll,wide:number,thick:number,step:number){
-  const p=walk(line,2);let i=0
-  while(i<p.length-3){
-    const j=Math.min(p.length-1,i+Math.max(3,Math.round(between(r,.75,1.3)*step/2))),a=p[i].at,b=p[j].at,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);i=j
-    if(l<2)continue
-    const w=wide*between(r,.88,1.12),nx=-dy/l*w,ny=dx/l*w,gx=dx/l*.4,gy=dy/l*.4,c=shade(coping,between(r,.86,1.08))
-    const at=(q:V3,s:number,g:number,h:number):V3=>[q[0]+nx*s+gx*g,q[1]+ny*s+gy*g,q[2]+h]
-    m.poly([at(a,1,1,thick),at(b,1,-1,thick),at(b,-1,-1,thick),at(a,-1,1,thick)],'block',c)
-    const s=ny>0?1:-1;m.poly([at(a,s,1,thick),at(b,s,-1,thick),at(b,s,-1,-1),at(a,s,1,-1)],'block',shade(c,.86),{v:down},[nx*s,ny*s,0])
-  }
-}
 function wall(m:Mesh,g:Ground,o:WallLine,stairs:Stair[]){
   const r=dice(Math.round(o.line[0][0]*7+o.line[0][1]*13)),p=walk(o.line,8),n=p.length;if(n<3)return
   const corridor=(x:number,y:number)=>stairs.some(s=>{const dx=s.to[0]-s.from[0],dy=s.to[1]-s.from[1],l=Math.hypot(dx,dy),u=((x-s.from[0])*dx+(y-s.from[1])*dy)/l,v=((y-s.from[1])*dx-(x-s.from[0])*dy)/l;return u>-2&&u<l+2&&Math.abs(v)<s.w})
@@ -254,17 +196,21 @@ function wall(m:Mesh,g:Ground,o:WallLine,stairs:Stair[]){
     let j=i;while(j<n&&posts[j].keep)j++
     if(j-i>3||o.rise!==undefined&&j-i>1){
       const seed=Math.floor(r()*1e9),out=o.rise===undefined?6:3,thin=o.rise!==undefined
+      const high=posts.slice(i,j).reduce((s,q,k)=>s+smooth[i+k]-q.foot,0)/(j-i),own=dice(seed),rock=!thin&&o.rock&&high>52?rockAt(j-i,o.rock,own):[]
+      if(rock.length)for(let k=i;k<j-1;k+=40){cliff(m,posts.slice(k,Math.min(j,k+41)),smooth.slice(k,Math.min(j,k+41)),rock.slice(k-i,k-i+41),own);m.cut()}
       if(!thin)for(let k=i+4;k<j-3;k+=17){
         const q=posts[k],high=smooth[k]-q.foot
-        if(high>48&&q.ny>.15){m.next();box(m,frame(q.x+q.nx*10,q.y+q.ny*10,q.foot,Math.atan2(q.ny,q.nx)-Math.PI/2),[-7,7],[-6,7],[0,high*.8],'stone',shade(stone,1.02),[8,90])}
+        if(high>48&&q.ny>.15&&!rock[k-i]&&!rock[k-i-1]&&!rock[k-i+1]){m.next();box(m,frame(q.x+q.nx*10,q.y+q.ny*10,q.foot,Math.atan2(q.ny,q.nx)-Math.PI/2),[-7,7],[-6,7],[0,high*.8],'stone',shade(stone,1.02),[8,90])}
       }
       m.next();const face=++m.face
       for(let k=i;k<j-1;k++){
+        if(rock[k-i]&&rock[k-i+1])continue
+        if((k-i)%40===39)m.cut()
         const a=posts[k],c=posts[k+1],A=[a.x+a.nx*out,a.y+a.ny*out],C=[c.x+c.nx*out,c.y+c.ny*out],ha=smooth[k],hc=smooth[k+1],u0=p[k].from,u1=p[k+1].from
         m.poly([[A[0],A[1],ha+2],[C[0],C[1],hc+2],[C[0],C[1],c.foot],[A[0],A[1],a.foot]],'stone',shade(stone,.97),
           {u:[C[0]-A[0],C[1]-A[1],0],v:down,uv:[[u0,0],[u1,0],[u1,hc-c.foot],[u0,ha-a.foot]],numbers:[thin?6.5:8.6,ha-a.foot],face,seed},[a.nx+c.nx,a.ny+c.ny,0])
       }
-      copings(m,posts.slice(i,j).map((q,k):V3=>[q.x,q.y,smooth[i+k]]),r,thin?3.9:6.6,thin?3:5.5,thin?11:15)
+      copings(m,posts.slice(i,j).map((q,k):V3=>[q.x,q.y,smooth[i+k]]),r,thin?3.9:6.6,thin?3:5.5,thin?11:15);if(j-i>60)m.cut()
       // Green that creeps over the foot of the wall.
       if(!thin)for(let k=i;k<j;k++)if(r()<.3&&posts[k].ny>-.2){
         m.next();const q=posts[k],c=shade(pick(r,leaves),between(r,.7,1.05)),d=between(r,9,14),hang=r()<.2
@@ -311,7 +257,7 @@ function treads(m:Mesh,g:Ground,o:Treads){
 function slab(m:Mesh,g:Ground,o:Slab){
   const F=frame(o.x,o.y,groundAt(g,o.x,o.y)+.8,o.turn),w=o.w/2,d=o.d/2,nx=Math.ceil(o.w/8),ny=Math.ceil(o.d/8),face=++m.face,seed=Math.abs(Math.round(o.x*7+o.y*3))
   // Small pieces, so that it follows the slope.
-  const at=(i:number,j:number)=>{const uv:[number,number]=[-w+o.w*i/nx,-d+o.d*j/ny],[x,y]=F(...uv,0);return {uv,p:[x,y,groundAt(g,x,y)+3] as V3}}
+  const at=(i:number,j:number)=>{const uv:[number,number]=[-w+o.w*i/nx,-d+o.d*j/ny],[x,y]=F(...uv,0);return {uv,p:[x,y,levelAt(g,x,y)+3] as V3}}
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const c=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)]
     m.poly(c.map(q=>q.p),o.kind,o.kind==='flag'?[.76,.69,.56]:[.45,.30,.18],{uv:c.map(q=>q.uv),u:way(F,1,0),v:way(F,0,1),numbers:[w,d],flags:FLAT|LIGHT,face,seed})
@@ -337,7 +283,8 @@ function tree(m:Mesh,[x,y,z]:V3,R:number,r:Roll){
     m.ball([x+out*Math.cos(a),y+out*Math.sin(a),up+R*.59*Math.sqrt(1-t*t)],[q,q*.9,q*.8],'leaf',shade(c,between(r,.84,1.2)),.16)
   }
 }
-const things:Record<ThingKindOf,(b:Built,F:Frame,o:Thing,r:Roll)=>void>={
+const things:Record<Thing['kind'],(b:Built,F:Frame,o:Thing,r:Roll,g:Ground)=>void>={
+  ...country,...works,
   barrel({mesh:m},F,_,r){const R=between(r,5.8,7.8),c=shade(wood,between(r,.85,1.2)),p=F(0,0,0);drum(m,p,R,R*2.1,'wood',c,[3.4],R*.92,['wood',shade(c,1.08)]);disc(m,F(0,0,R*2.1+.2),R*.74,'wood',shade(c,.86),{numbers:[3.4]})},
   sack({mesh:m},F,_,r){const c=shade([.80,.70,.50],between(r,.85,1.12)),a=r()*3;m.ball(F(0,0,2),[6.4,4.6,6],'plain',c,.1,a);m.ball(F(Math.cos(a)*5,Math.sin(a)*5,4),[1.9,1.7,2],'plain',shade(c,.8),.1)},
   basket({mesh:m},F,_,r){drum(m,F(0,0,0),5.4,6,'wood',[.72,.54,.30],[2.2],4.2);const c=pick(r,fruit);for(let i=0;i<6;i++){const a=i*2.4,t=3.4*Math.sqrt(i/6);m.ball(F(t*Math.cos(a),t*Math.sin(a),6.2),[1.9,1.8,1.7],'plain',shade(c,between(r,.85,1.15)))}},
@@ -387,18 +334,18 @@ const things:Record<ThingKindOf,(b:Built,F:Frame,o:Thing,r:Roll)=>void>={
   },
   washing({mesh:m},F,o,r){
     const L=o.size??60,h=(x:number)=>27-5*(1-(2*x/L)**2),s=way(F,0,1)[1]>0?1:-1;for(const x of [-L/2,L/2])box(m,F,[x-1.3,x+1.3],[-1.3,1.3],[0,29],'plain',timber)
-    rope(m,F,L,h);for(let x=-L/2+5;x<L/2-12;){const w=between(r,6,14),d=between(r,9,17),z=h(x+w/2);m.next();m.poly([F(x,0,z),F(x+w,0,z),F(x+w+between(r,-1,1),s*d*.75,z-d*.6),F(x,s*d*.75,z-d*.6)],'cloth',pick(r,washing));x+=w+between(r,1.5,5)}
+    rope(m,F,L,h);for(let x=-L/2+5;x<L/2-12;){const w=between(r,6,14),d=between(r,9,17),z=h(x+w/2);m.next();m.poly([F(x,0,z),F(x+w,0,z),F(x+w+between(r,-1,1),s*d*.75,z-d*.6),F(x,s*d*.75,z-d*.6)],'cloth',pick(r,o.colors??washing));x+=w+between(r,1.5,5)}
   },
   bunting({mesh:m},F,o){
     const L=o.size??100,h=(x:number)=>72-13*(1-(2*x/L)**2),s=way(F,0,1)[1]>0?1:-1;rope(m,F,L,h)
-    for(let x=-L/2+6,i=0;x<L/2-6;x+=10.5,i++){m.next();m.poly([F(x-4.6,0,h(x)),F(x+4.6,0,h(x)),F(x,s*13,h(x)-4)],'cloth',washing[i%5],{flags:LIGHT})}
+    for(let x=-L/2+6,i=0;x<L/2-6;x+=10.5,i++){m.next();m.poly([F(x-4.6,0,h(x)),F(x+4.6,0,h(x)),F(x,s*13,h(x)-4)],'cloth',(o.colors??washing)[i%(o.colors??washing).length],{flags:LIGHT})}
   },
   lamp(b,F){
     const {mesh:m}=b;box(m,F,[-1.4,1.4],[-1.4,1.4],[0,34],'plain',iron);box(m,F,[-3,3],[-3,3],[0,3],'block',[.5,.46,.4])
     m.next();box(m,F,[-3.6,3.6],[-3.6,3.6],[34,42],'glow',[.95,.80,.50]);box(m,F,[-2.1,2.1],[-2.1,2.1],[42,45],'plain',iron);const [x,y,z]=F(0,0,44);b.lights.push({x,y,z,reach:190,power:1.7})
   },
-  well({mesh:m},F){
-    drum(m,F(0,0,-2),30,5,'block',coping);m.next();drum(m,F(0,0,3),20,12,'stone',stone,[5.5,20],20,['block',coping]);disc(m,F(0,0,15.2),14,'water',[.20,.34,.38]);m.next()
+  well({mesh:m},F,o){
+    const R=o.size??20;drum(m,F(0,0,-2),R*1.5,5,'block',coping);m.next();drum(m,F(0,0,3),R,12,'stone',stone,[5.5,20],R,['block',coping]);disc(m,F(0,0,15.2),R*.7,'water',[.20,.34,.38]);m.next();if(o.size)return
     for(const s of [-1,1])box(m,F,[s*18-1.8,s*18+1.8],[-1.8,1.8],[14,42],'plain',timber);box(m,F,[-21,21],[-1.4,1.4],[41,44],'plain',wood);m.next();drum(m,F(5,0,22),3.6,6,'wood',shade(wood,1.1),[2.4])
   },
   tree({mesh:m},F,o,r){tree(m,F(0,0,0),o.size??34,r)},
@@ -407,7 +354,6 @@ const things:Record<ThingKindOf,(b:Built,F:Frame,o:Thing,r:Roll)=>void>={
     for(let i=0;i<8;i++){const a=i*2.4,t=Math.sqrt((i+.5)/8)*.75;m.ball(F(R*t*Math.cos(a),R*t*Math.sin(a),R*.75*(1-t*t)+1),[R*.42,R*.38,R*.36],'leaf',shade(c,between(r,.9,1.2)),.15)}
     if(bloom)for(let i=0;i<6;i++){const a=r()*6.3,t=R*between(r,.1,.85);m.ball(F(t*Math.cos(a),t*Math.sin(a),R*.95),[1.5,1.5,1.2],'plain',bloom)}
   }}
-type ThingKindOf=Thing['kind']
 function rope(m:Mesh,F:Frame,L:number,h:(x:number)=>number){
   m.next();const face=++m.face
   for(let i=0;i<12;i++){const a=-L/2+L*i/12,b=a+L/12;m.poly([F(a,-.45,h(a)),F(b,-.45,h(b)),F(b,.45,h(b)),F(a,.45,h(a))],'dark',[.25,.19,.13],{face,flags:LIGHT})}
@@ -421,8 +367,10 @@ export function buildTown(town:Town):Built{
   for(const s of town.stairs)jobs.push({x:s.from[0],y:s.from[1],draw:()=>stair(m,g,s)})
   for(const o of town.treads)jobs.push({x:o.line[0][0],y:o.line[0][1],draw:()=>treads(m,g,o)})
   for(const o of town.slabs)jobs.push({x:o.x,y:o.y,draw:()=>slab(m,g,o)})
+  for(const o of town.waters??[])if(o.line.length>1)jobs.push({x:o.line[0][0],y:o.line[0][1],draw:()=>water(m,g,o)})
+  for(const o of town.cracks??[])if(o.line.length>1)jobs.push({x:o.line[0][0],y:o.line[0][1],draw:()=>crack(m,g,o)})
   for(const o of town.things){
-    const z=groundAt(g,o.x,o.y);jobs.push({x:o.x,y:o.y-z*LEAN,draw:()=>things[o.kind](b,frame(o.x,o.y,z,o.turn??0),o,dice(Math.round(o.x*31+o.y*17)))})
+    const z=groundAt(g,o.x,o.y)+(o.up??0);jobs.push({x:o.x,y:o.y-z*LEAN,draw:()=>things[o.kind](b,frame(o.x,o.y,z,o.turn??0),o,dice(Math.round(o.x*31+o.y*17)),g)})
   }
   const cell=(j:{x:number,y:number})=>Math.floor(j.y/256)*4096+Math.floor(j.x/256)
   for(const j of jobs.sort((p,q)=>cell(p)-cell(q)))m.part(Math.imul(Math.round(j.x*8),0x9e3779b1)^Math.round(j.y*8),j.draw)
