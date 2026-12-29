@@ -2,7 +2,7 @@
 
 ## Not released yet
 
-- **Groundwork: a painted look for drawn towns.** A new painter draws roofs, walls, terraces, streets and lamplight on the graphics card. No map uses it yet, so nothing you see has changed.
+- **Groundwork: a painted look for drawn towns.** A new painter draws roofs, walls, terraces, streets and lamplight on the graphics card, by day, by night or as brown ink on parchment. It also knows cliffs, fields, water, bridges, name ribbons, house colours, and nineteen great buildings and places such as a gate, a forge and a windmill. No map uses it yet, so nothing you see has changed.
 
 ## 0.21.0 · Drawn towns, and four quick fixes for maps
 
