@@ -1,5 +1,9 @@
 # Grimoire
 
+## Not released yet
+
+- **Groundwork: a painted look for drawn towns.** A new painter draws roofs, walls, terraces, streets and lamplight on the graphics card. No map uses it yet, so nothing you see has changed.
+
 ## 0.21.0 · Drawn towns, and four quick fixes for maps
 
 Before you update, export a full pack in Vault.
