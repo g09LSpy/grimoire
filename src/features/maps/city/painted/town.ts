@@ -62,17 +62,17 @@ export type Stair={from:V3,to:V3,w:number,
 export type Treads={line:V3[],w:number}
 /** Paving or a garden bed: a flat piece on the ground. */
 export type Slab=Owned&{x:number,y:number,turn:number,w:number,d:number,kind:'flag'|'soil'}
-/** Worked land. The rows follow `turn`. */
 /** Water and snow lie flat like a field, so that they can have any outline. */
 export const crops=['plough','corn','greens','meadow','flowers','water','snow'] as const
-export type Field={shape:V2[],turn:number,crop:typeof crops[number],seed:number}
+/** Worked land. The rows follow `turn`. `none` takes away the field under it. */
+export type Field={shape:V2[],turn:number,crop:typeof crops[number]|'none',seed:number}
 /** A stream or river. It lies on the ground along its middle, so the land should be level across it. */
 export type Water=Owned&{line:V2[],w:number}
 /** A crack in the ground, widest in the middle. */
 export type Crack=Owned&{line:V2[],w:number,flowers?:V3}
 /** `glow` is only a light: `size` is how far it reaches. */
 export const thingKinds=['barrel','sack','basket','crate','pot','planter','bench','table','logs','cart','stall','coop','sign','washing','bunting','lamp','well','tree','bush',
-  'rock','vine','hay','sheep','chair','cats','chalk','curve','crane','ring','oven','hearth','stack','sails','wheel','barrier','target','glow'] as const
+  'rock','vine','hay','sheep','chair','cats','chalk','curve','crane','ring','oven','hearth','stack','sails','wheel','barrier','target','glow','boat','statue','anvil'] as const
 export type ThingKind=typeof thingKinds[number]
 export const landmarks=['hall','court','guard','gate','toll','watchtower','healers','forge','workshop','ring','arched','well','market','bakehouse','crack','bridge','river','windmill','watermill','farm'] as const
 export type Landmark=typeof landmarks[number]

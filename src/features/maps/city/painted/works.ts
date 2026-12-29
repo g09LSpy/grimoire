@@ -130,6 +130,16 @@ export const works={
     }
     m.next();m.ball(q(0,0,4),[5,5,5],'plain',timber)
   },
+  boat({mesh:m},F){
+    const rim=[[-27,-9],[-10,-11],[12,-9],[30,0],[12,9],[-10,11],[-27,9]],at=(q:number,z:number)=>rim.map(([x,y])=>F(x*q,y*q,z)),top=at(1,11),low=at(.8,0);m.next()
+    rim.forEach((_,i)=>{const j=(i+1)%7;m.poly([top[i],top[j],low[j],low[i]],'wood',shade(wood,1.05),{numbers:[4]})});m.poly(at(1,11),'wood',shade(wood,1.25),{numbers:[4]});m.poly(at(.82,11.4),'wood',shade(wood,.6),{numbers:[5]})
+    for(const x of [-14,4])box(m,F,[x-3,x+3],[-9,9],[8,12],'wood',shade(wood,1.2),[4])
+  },
+  statue({mesh:m},F){
+    const c=shade(coping,.86);box(m,F,[-11,11],[-11,11],[0,12],'block',coping);box(m,F,[-7,7],[-7,7],[12,20],'block',shade(coping,.94));m.next()
+    m.ball(F(0,0,30),[6,5,12],'plain',c,.06);m.ball(F(0,0,45),[3.4,3.2,4],'plain',shade(c,1.08));beam(m,F(4,1,36),F(14,3,48),1.6,'plain',c)
+  },
+  anvil({mesh:m},F){box(m,F,[-6,6],[-5,5],[0,9],'wood',timber,[4]);m.next();box(m,F,[-8,6],[-3,3],[9,14],'plain',iron);m.poly([F(6,-3,14),F(6,3,14),F(13,0,14)],'plain',shade(iron,1.3))},
   /** A mill wheel, turned to the reader like the sails. Its lowest boards hang in the water. */
   wheel({mesh:m},F,o){
     const R=o.size??50,front=tipped(F,0,0),back=tipped(F,-15,0),n=16;m.next();const dark=shade(timber,1.1),light1=shade(wood,1.12)

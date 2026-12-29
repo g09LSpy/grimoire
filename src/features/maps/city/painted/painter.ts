@@ -7,7 +7,9 @@ import * as code from './shaders.ts'
 
 /** The glow of a town by night is kept at this many pixels to a unit, and is softened twice, this many of its pixels wide. */
 const GLOW=.25,SOFT=[2.6,11]
-type Program={use:WebGLProgram,at:(name:string)=>WebGLUniformLocation|null}
+/** Samples across a pixel when small patterns are seen from far. Four look hardly better and take twice the time. */
+const FAR=3
+type Program={use:WebGLProgram,/** Compiled, and not yet asked whether that went well. */ raw?:WebGLShader[],at:(name:string)=>WebGLUniformLocation|null}
 /** `x` and `y` are the top left corner on screen in town units, `scale` is in pixels to a unit. */
 export type Piece={x:number,y:number,width:number,height:number,scale:number,style?:code.Style}
 type Glow={near:WebGLTexture,wide:WebGLTexture,box:number[]}
@@ -15,7 +17,8 @@ type Glow={near:WebGLTexture,wide:WebGLTexture,box:number[]}
 export class TownPainter{
   readonly canvas:OffscreenCanvas|HTMLCanvasElement
   readonly gl:WebGL2RenderingContext
-  private built?:Built;private town?:Town
+  private readonly async:{COMPLETION_STATUS_KHR:number}|null
+  built?:Built;private town?:Town
   private programs=new Map<string,Program>()
   private owned:{textures:WebGLTexture[],buffers:WebGLBuffer[],arrays:WebGLVertexArrayObject[]}={textures:[],buffers:[],arrays:[]}
   private noise:WebGLTexture;private empty:WebGLVertexArrayObject
@@ -27,9 +30,9 @@ export class TownPainter{
 
   constructor(canvas:OffscreenCanvas|HTMLCanvasElement){
     this.canvas=canvas
-    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance',preserveDrawingBuffer:true}) as WebGL2RenderingContext|null
+    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance',preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:true}) as WebGL2RenderingContext|null
     if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('This device cannot paint towns')
-    this.gl=gl
+    this.gl=gl;this.async=gl.getExtension('KHR_parallel_shader_compile')
     const r=dice('paper'),bytes=new Uint8Array(256*256).map(()=>r()*256)
     this.noise=this.texture(gl.R8,256,256,gl.RED,gl.UNSIGNED_BYTE,bytes,gl.LINEAR,gl.REPEAT);this.empty=gl.createVertexArray()!
   }
@@ -40,20 +43,39 @@ export class TownPainter{
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap)
     return t
   }
-  private program(name:string,vertex:string,fragment:string){
+  private begin(name:string,vertex:string,fragment:string){
     let made=this.programs.get(name)
     if(!made){
       const gl=this.gl,use=gl.createProgram()!
       const shaders=([[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]] as const).map(([kind,text])=>{const s=gl.createShader(kind)!;gl.shaderSource(s,text);gl.compileShader(s);gl.attachShader(use,s);return s})
       gl.linkProgram(use)
-      if(!gl.getProgramParameter(use,gl.LINK_STATUS))throw Error(`${name}: ${shaders.map(s=>gl.getShaderInfoLog(s)).join('')}${gl.getProgramInfoLog(use)}`)
-      for(const s of shaders)gl.deleteShader(s)
       const places=new Map<string,WebGLUniformLocation|null>()
-      this.programs.set(name,made={use,at:n=>{if(!places.has(n))places.set(n,gl.getUniformLocation(use,n));return places.get(n)!}})
+      this.programs.set(name,made={use,raw:shaders,at:n=>{if(!places.has(n))places.set(n,gl.getUniformLocation(use,n));return places.get(n)!}})
     }
-    this.gl.useProgram(made.use)
     return made
   }
+  private program(name:string,vertex:string,fragment:string){
+    const gl=this.gl,made=this.begin(name,vertex,fragment)
+    if(made.raw){
+      if(!gl.getProgramParameter(made.use,gl.LINK_STATUS))throw Error(`${name}: ${made.raw.map(s=>gl.getShaderInfoLog(s)).join('')}${gl.getProgramInfoLog(made.use)}`)
+      for(const s of made.raw)gl.deleteShader(s)
+      made.raw=undefined
+    }
+    gl.useProgram(made.use)
+    return made
+  }
+  /** Compiling takes seconds the first time. Ask until it says yes, and the page stays awake meanwhile. */
+  warm(style:code.Style):boolean{
+    const paper=style==='parchment',night=style==='night',kind=paper?' paper':'',list:[string,string,string][]=[
+      ['faces height',code.faceVertex,code.faceHeight],['balls height',code.ballVertex,code.ballHeight],['ground height',code.groundVertex,code.groundHeight],['soften',code.sheetVertex,code.soften],
+      ['faces'+kind,code.faceVertex,paper?code.facePaper:code.facePaint],['balls'+kind,code.ballVertex,code.ballPaint(paper)],['ground'+kind,code.groundVertex,paper?code.groundPaper:code.groundPaint],
+      ...[2,FAR].map((n):[string,string,string]=>[`finish ${n} ${style}`,code.sheetVertex,code.finish(n,style)]),
+      ...paper?[]:[[`smoke ${style}`,code.smokeVertex,code.smokePaint(night)] as [string,string,string]],...night?[['lamps',code.lampVertex,code.lampPaint],['shine',code.sheetVertex,code.shine]] as [string,string,string][]:[]]
+    const made=list.map(o=>this.begin(...o))
+    return !this.async||made.every(p=>!p.raw||this.gl.getProgramParameter(p.use,this.async!.COMPLETION_STATUS_KHR))
+  }
+  /** Gives back all that it holds. It cannot paint after this. */
+  free(){this.gl.getExtension('WEBGL_lose_context')?.loseContext();this.canvas.width=this.canvas.height=1;this.built=undefined;this.town=undefined}
   private bind(p:Program,list:[string,WebGLTexture][]){
     const gl=this.gl;list.forEach(([name,t],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(p.at(name),i)})
   }
@@ -83,7 +105,7 @@ export class TownPainter{
     this.balls=this.array(m.balls.f.subarray(0,m.balls.n),order,BALL_WORDS,[[3,false],[3,false],[2,false],[4,'color'],[4,true]])
     const masks=new Uint8Array(g.cols*g.rows*2);for(let i=0;i<g.cols*g.rows;i++){masks[i*2]=g.paving[i]*255;masks[i*2+1]=g.grass[i]*255}
     this.ground=this.texture(gl.R32F,g.cols,g.rows,gl.RED,gl.FLOAT,g.z,gl.NEAREST);this.mask=this.texture(gl.RG8,g.cols,g.rows,gl.RG,gl.UNSIGNED_BYTE,masks,gl.LINEAR);this.owned.textures.push(this.ground,this.mask)
-    const land=town.fields??[],about=new Float32Array(Math.max(1,land.length)*4);land.forEach((f,i)=>about.set([crops.indexOf(f.crop),Math.cos(f.turn),Math.sin(f.turn),f.seed%997],i*4))
+    const land=town.fields??[],about=new Float32Array(Math.max(1,land.length)*4);land.forEach((f,i)=>about.set([(crops as readonly string[]).indexOf(f.crop),Math.cos(f.turn),Math.sin(f.turn),f.seed%997],i*4))
     this.fields=this.texture(gl.R16UI,g.cols,g.rows,gl.RED_INTEGER,gl.UNSIGNED_SHORT,fieldMap(g,land),gl.NEAREST);this.crops=this.texture(gl.RGBA32F,about.length/4,1,gl.RGBA,gl.FLOAT,about,gl.NEAREST);this.owned.textures.push(this.fields,this.crops)
     this.lamps=this.array(Float32Array.from(built.lights.flatMap(l=>[l.x,l.y,l.z,l.reach,l.power])),undefined,5,[[4,false],[1,false]])
     this.wisps=this.array(Float32Array.from(built.smoke.flatMap(o=>[o.x,o.y-LEAN*o.z,o.seed%63/10,62+o.seed%56,o.seed%100])),undefined,5,[[4,false],[1,false]])
@@ -179,7 +201,7 @@ export class TownPainter{
     if(this.canvas.width!==o.width)this.canvas.width=o.width
     if(this.canvas.height!==o.height)this.canvas.height=o.height
     // Small patterns need more samples when they are seen from far.
-    this.draw(o,o.scale<.4?3:2,undefined,glow)
+    this.draw(o,o.scale<.4?FAR:2,undefined,glow)
   }
   private draw({x,y,width,height,scale,style='day'}:Piece,samples:number,small?:{frame:WebGLFramebuffer,at:number[]},glow?:Glow){
     const gl=this.gl,pad=Math.ceil(4*scale*samples)+1,w=width*samples+2*pad,h=height*samples+2*pad,S=scale*samples,s=this.paper(w,h),night=style==='night',view=[x-pad/S,y-pad/S,w/S,h/S]

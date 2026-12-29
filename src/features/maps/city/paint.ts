@@ -54,6 +54,15 @@ const soil:Record<string,[string,string,number]>={
   lava:['#c4521f','lava',150],water:['#4a8ea0','water',230],sea:['#4f7a86','sea',600],deep:['#346278','deep',420],
   field:['#b9a05a','dirt',120],garden:['#7f9450','grass',90],plain:['#cbb98f','',0]}
 
+/** The landmarks that are pictures of their own. They lie on top of a painted town too. */
+export function paintStamps(x:Ctx,s:Scene,near:Box){
+  for(const o of s.stamps(near)){
+    const image=s.art(o.art)
+    if(!image)continue
+    const high=o.w*image.height/image.width
+    x.save();x.translate(o.x,o.y);if(o.a)x.rotate(o.a*Math.PI/180);x.imageSmoothingQuality='high';x.drawImage(image,-o.w/2,-high/2,o.w,high);x.restore()
+  }
+}
 export type Tile={box:Box,scale:number}
 /** `scale` is in pixels to a cell. The canvas has the size of the box at that scale. */
 export function paintTile(x:Ctx,s:Scene,{box,scale}:Tile){
@@ -401,12 +410,7 @@ export function paintTile(x:Ctx,s:Scene,{box,scale}:Tile){
     x.restore()
   }
 
-  for(const o of s.stamps(near)){
-    const image=s.art(o.art)
-    if(!image)continue
-    const high=o.w*image.height/image.width
-    x.save();x.translate(o.x,o.y);if(o.a)x.rotate(o.a*Math.PI/180);x.imageSmoothingQuality='high';x.drawImage(image,-o.w/2,-high/2,o.w,high);x.restore()
-  }
+  paintStamps(x,s,near)
   if(f>.055)for(const i of trees){
     const w=T[i+2],image=treePicture(T[i+3],Math.abs(Math.round(T[i]*911+T[i+1]*577)),w*scale)
     x.drawImage(image,T[i]-w*.56,T[i+1]-w*.56,w*1.12,w*1.12)
@@ -443,11 +447,14 @@ export function round3(p:Point[]):Point[]{
   }
   return out
 }
-function hull(path:Path2D,p:Point[]){
+/** The outline round a few points. */
+export function around(p:Point[]):Point[]{
   const s=[...p].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),turn=(o:Point,a:Point,b:Point)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
   const half=(list:Point[])=>{const h:Point[]=[];for(const q of list){while(h.length>1&&turn(h.at(-2)!,h.at(-1)!,q)<=0)h.pop();h.push(q)}h.pop();return h}
-  const ring=half(s).concat(half(s.reverse()))
-  ring.forEach((q,i)=>i?path.lineTo(...q):path.moveTo(...q));path.closePath()
+  return half(s).concat(half(s.reverse()))
+}
+function hull(path:Path2D,p:Point[]){
+  around(p).forEach((q,i)=>i?path.lineTo(...q):path.moveTo(...q));path.closePath()
 }
 function shadow(path:Path2D,b:Block,cast:(h:number)=>Point){
   const [x,y,w,l,a,h]=b,kind=roofs[b[6]],[u,v]=cast(h),eave=.62
