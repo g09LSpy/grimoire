@@ -20,10 +20,13 @@ const unit=(a:V3):V3=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l]
 const byte=(v:number)=>Math.max(0,Math.min(255,Math.round(v*255)))
 const packed=(c:V3)=>(byte(c[0])|byte(c[1])<<8|byte(c[2])<<16|255<<24)>>>0
 
+/** A gigabyte: more than the largest town that may be painted needs. A file can ask for far more. */
+const mostWords=1<<28
 class Words{
   f=new Float32Array(1<<16);u=new Uint32Array(this.f.buffer);n=0
   room(more:number){
     if(this.n+more<=this.f.length)return
+    if(this.n+more>mostWords)throw Error('This town has too much detail to paint')
     const next=new Float32Array(Math.max(this.f.length*2,this.n+more));next.set(this.f);this.f=next;this.u=new Uint32Array(next.buffer)
   }
 }

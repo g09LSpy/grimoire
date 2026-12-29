@@ -65,6 +65,8 @@ export function cityLayer(stage:HTMLElement,calm=false,paints=false){
   lamp.onclick=ev=>{const l=(ev.target as Element).closest<HTMLElement>('[data-light]')?.dataset.light;if(l)playLight(l as Light);ev.stopPropagation()}
   stage.append(lamp)
   const stale=()=>{for(const t of cache.values())t.stale=true}
+  /** From here on the map is drawn. */
+  function giveUp(error:unknown){console.error('This town cannot be painted',error);view?.free();view=undefined;tried=true;mode='drawn';stale()}
   /** Which look the map has now. While the painter gets ready, a rough drawn map stands in. */
   function choose(){
     const wants=paints&&!!plan&&isPainted(plan),before=mode,shone=light
@@ -75,9 +77,7 @@ export function cityLayer(stage:HTMLElement,calm=false,paints=false){
     light=plan?lightOf(plan):'day'
     const state=!wants?'no':view?view.state(plan!,light):asking?'wait':'no'
     mode=state==='wait'?'waiting':state==='ready'?'painted':'drawn'
-    if(mode==='painted')try{if(view!.load(plan!,feetPerCell(chart!),chart!.cols,chart!.rows))stale()}catch(error){
-      console.error('This town cannot be painted',error);view?.free();view=undefined;tried=true;mode='drawn'
-    }
+    if(mode==='painted')try{if(view!.load(plan!,feetPerCell(chart!),chart!.cols,chart!.rows))stale()}catch(error){giveUp(error)}
     // Another light keeps the town in view while its shaders are made.
     if(before==='painted'&&mode==='waiting'&&view?.live){mode='painted';light=shone;wake()}
     else if((mode==='painted')!==(before==='painted')||mode==='painted'&&light!==shone)stale()
@@ -199,8 +199,9 @@ export function cityLayer(stage:HTMLElement,calm=false,paints=false){
     const c=t.image??document.createElement('canvas')
     c.width=c.height=size
     const g=c.getContext('2d')!,box=cover(t),scale=2**t.level
+    // A graphics card can refuse a shader only now that it is used.
+    if(mode==='painted')try{view!.paint(g,box,size,light)}catch(error){giveUp(error);show();wake()}
     if(mode==='painted'){
-      view!.paint(g,box,size,light)
       if(plan!.stamps.length){g.setTransform(scale,0,0,scale,-box[0]*scale,-box[1]*scale);paintStamps(g,made!,box)}
     }else paintTile(g,made!,{box,scale})
     t.image=c;t.stale=false;t.used=clock

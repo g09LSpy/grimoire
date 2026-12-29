@@ -52,8 +52,10 @@ export function cleared(plan:Plan,line:Point[],reach:number):Plan{
   const [l,t,r,b]=boxOf(line),box:Box=[l-reach,t-reach,r+reach,b+reach]
   const houses=plan.houses.filter(h=>{const q=houseBox(h);return !meets(q,box)||!near([(q[0]+q[2])/2,(q[1]+q[3])/2],line,reach+Math.min(q[2]-q[0],q[3]-q[1])/2)})
   const four=(list:number[])=>{const out:number[]=[];for(let i=0;i<list.length;i+=4)if(!near([list[i],list[i+1]],line,reach))out.push(...list.slice(i,i+4));return out.length===list.length?list:out}
-  const next={...plan,houses:houses.length===plan.houses.length?plan.houses:houses,trees:four(plan.trees),props:four(plan.props)}
-  if(line.length>1||next.houses!==plan.houses||next.trees!==plan.trees||next.props!==plan.props)return next
+  const kept=<T extends {x:number,y:number}>(list?:T[])=>{const out=list?.filter(o=>!near([o.x,o.y],line,reach));return out?.length===list?.length?list:out},{things,slabs}=plan.painted??{}
+  const less={...things&&{things:kept(things)},...slabs&&{slabs:kept(slabs)}},painted=less.things===things&&less.slabs===slabs?plan.painted:{...plan.painted,...less}
+  const next={...plan,...painted&&{painted},houses:houses.length===plan.houses.length?plan.houses:houses,trees:four(plan.trees),props:four(plan.props)}
+  if(line.length>1||next.houses!==plan.houses||next.trees!==plan.trees||next.props!==plan.props||next.painted!==plan.painted)return next
   const [p]=line
   for(const key of ['names','walls','cliffs','roads'] as const){
     const list=plan[key] as {id:string,p:Point[],w?:number}[],hit=list.findLast(o=>near(p,o.p,Math.max(reach*.3,(o.w??0)/2)))

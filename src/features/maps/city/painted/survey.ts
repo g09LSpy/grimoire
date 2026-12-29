@@ -63,6 +63,8 @@ function build(plan:Plan,h:Drawn,x:number,y:number,z:number,U:number,street?:V2)
 /** The soil: heights, paving and grass, from the land that the plan brings and from its roads, squares and edges. */
 function survey(plan:Plan,U:number,W:number,H:number){
   const land=plan.painted?.land,edge=120,step=land?land.step*U:Math.max(4,Math.sqrt((W+2*edge)*(H+2*edge)/2e6))
+  // Finer than this shows nothing more, and takes minutes.
+  if(step<1)throw Error('The land of this town is too fine to paint')
   const cols=land?.cols??Math.ceil((W+2*edge)/step)+1,rows=land?.rows??Math.ceil((H+2*edge)/step)+1,N=cols*rows
   const g:Ground={x:land?land.x*U:-edge,y:land?land.y*U:-edge,step,cols,rows,z:land?readHeights(land):new Float32Array(N),paving:new Float32Array(N),grass:new Float32Array(N)}
   const least=new Float32Array(N).fill(Infinity),sides=new Float32Array(N),alongs=new Float32Array(N)

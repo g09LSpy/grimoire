@@ -57,7 +57,8 @@ export class TownPainter{
   private program(name:string,vertex:string,fragment:string){
     const gl=this.gl,made=this.begin(name,vertex,fragment)
     if(made.raw){
-      if(!gl.getProgramParameter(made.use,gl.LINK_STATUS))throw Error(`${name}: ${made.raw.map(s=>gl.getShaderInfoLog(s)).join('')}${gl.getProgramInfoLog(made.use)}`)
+      // A lost context fails every question. It comes back by itself, so that is no reason to give up.
+      if(!gl.getProgramParameter(made.use,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(`${name}: ${made.raw.map(s=>gl.getShaderInfoLog(s)).join('')}${gl.getProgramInfoLog(made.use)}`)
       for(const s of made.raw)gl.deleteShader(s)
       made.raw=undefined
     }

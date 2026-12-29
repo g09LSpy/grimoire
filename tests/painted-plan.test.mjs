@@ -3,9 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {pack,unpack} from '../src/features/maps/bundle.ts'
 import {blank} from '../src/features/maps/model.ts'
+import {cleared} from '../src/features/maps/city/tools.ts'
 import {emptyPlan,isPlan,publicPlan} from '../src/features/maps/city/plan.ts'
 import {isPainted,packHeights,readHeights} from '../src/features/maps/city/painting.ts'
-import {LEAN} from '../src/features/maps/city/painted/mesh.ts'
+import {LEAN,Mesh} from '../src/features/maps/city/painted/mesh.ts'
 import {buildTown} from '../src/features/maps/city/painted/shapes.ts'
 import {lift,relief,townOf} from '../src/features/maps/city/painted/survey.ts'
 import {alike,sights} from '../src/features/maps/city/painted/view.ts'
@@ -38,6 +39,17 @@ test('nothing in the painted look of a file is trusted',()=>{
   const line={id:'c',k:'rock',p:[[0,0],[1,1]],w:.2}
   for(const more of [{z:[1]},{z:[1,'2']},{z:[1,1e9]},{rock:2}])assert.equal(isPlan(plan({cliffs:[{...line,...more}]})),false,JSON.stringify(more))
   assert.equal(isPlan(plan({areas:[{id:'f',k:'field',crop:'gold',p:[[0,0],[1,0],[1,1]]}]})),false)
+})
+
+test('a file that asks for too much is not painted',()=>{
+  assert.throws(()=>townOf(plan({painted:{land:{...land,step:1e-4}}}),20,10,10),/too fine/)
+  const m=new Mesh;m.faces.n=2**28;assert.throws(()=>m.faces.room(1),/too much detail/)
+})
+
+test('clearing a place takes its painted things along, and nothing else',()=>{
+  const lamp=(x,y)=>({kind:'lamp',x,y}),flag=(x,y)=>({kind:'flag',x,y,turn:0,w:20,d:20}),p=plan({painted:{light:'night',things:[lamp(1,1),lamp(8,8)],slabs:[flag(1,1.2),flag(8,8)]}})
+  assert.deepEqual(cleared(p,[[1,1]],.5).painted,{light:'night',things:[lamp(8,8)],slabs:[flag(8,8)]})
+  assert.equal(cleared(p,[[4,4],[5,5]],.5).painted,p.painted);assert.ok(!('painted' in cleared(emptyPlan(),[[4,4],[5,5]],.5)))
 })
 
 test('players get the painted town without what only the DM may know',()=>{
