@@ -1,8 +1,9 @@
-import {render} from './render.ts'
+import {groundKinds,render} from './render.ts'
 import {ready as picturesReady} from './pictures.ts'
 import {bounds,smoothPath} from './geometry.ts'
 import {hasShore,inShore,shoreReach} from './shore.ts'
 import type {Chart,Point,Shape} from './model.ts'
+import {cityLayer,type Hit} from './city/layer.ts'
 
 type Box=[number,number,number,number]
 // Light and ripples around a coast reach further than the mark itself: `far` is the part of the map that it changes.
@@ -61,7 +62,8 @@ export function hitShape(s:Shape,p:Point,tolerance=0,ctx?:CanvasRenderingContext
     if((r-f*h)**2+(z-f*w)**2<=radius**2)return true
     if((Y>y+b)!==(V>y+b)&&r<h*z/w)inside=!inside
   }
-  return inside
+  // An open line only encloses ground by accident. It is hit on the line, never inside it.
+  return polygon&&inside
 }
 
 function prepare(chart:Chart,shore:boolean,brushed:boolean){
@@ -70,8 +72,8 @@ function prepare(chart:Chart,shore:boolean,brushed:boolean){
   for(const s of chart.shapes){
     const sheet=sheets.get(s.layer||'')
     if(sheet?.hidden||sheet?.opacity===0||s.opacity===0)continue
-    const k=s.kind,band=(sheet?.order??0)*32+Math.max(0,Math.round(-Math.log2(s.detail||1)/3))
-    const z=k==='coast'||k==='cutout'||k==='land'&&brushed?0:k==='paint'||k==='erase'?1:
+    const k=s.kind,free=!!sheet?.free&&!groundKinds.has(s.kind),band=(sheet?.order??0)*32+(sheet?.free?0:Math.max(0,Math.round(-Math.log2(s.detail||1)/3)))
+    const z=k==='coast'||k==='cutout'||k==='land'&&brushed?0:k==='paint'||k==='erase'?1:free?4:
       areas.includes(k)||k in widths&&k!=='corridor'?2:k==='room'||k==='corridor'?3:k==='label'?5:4
     const b=bounds(s)
     items.push({s,b,far:reach&&inShore(chart,s)?[b[0]-reach,b[1]-reach,b[2]+reach,b[3]+reach]:b,rank:k==='fog'?Infinity:band*8+z})
@@ -89,7 +91,7 @@ function backdrop(c:Chart,background:string,shore:boolean){
   return JSON.stringify([background,c.cols,c.rows,c.background,c.grid,c.gridColor,
     c.gridType,c.gridOpacity,c.styleId,c.swatches,c.effect,c.weather,c.weatherOpacity,c.grain,c.vignette,c.ambient,c.ambientAmount,c.ocean,shore,c.coastline,c.compass,c.rose,
     c.frame,c.mapHeading,c.scaleBar,c.scale,c.unit,c.tablePreview,c.ghost,c.floor,c.hideRoofs,
-    c.sheets,c.legend,c.legendPoint,c.legendNames])
+    c.sheets,c.legend,c.legendPoint,c.legendNames,!!town(c)])
 }
 // Split hit testing spatially without changing reverse paint order. Large
 // polygons may span many buckets, so cap the subdivision at 16 × 16.
@@ -108,19 +110,29 @@ function picker(items:Item[],chart:Chart){
   }
   return ([x,y]:Point)=>buckets[cell(y,chart.rows)*side+cell(x,chart.cols)]
 }
+const town=(chart:Chart)=>(chart.floor??0)?undefined:chart.city
 // Cache pixels, not SVG documents. One extra pixel per side supplies the
 // bilinear sampling footprint at fractional camera offsets.
 // Tiles that are wanted together share one drawing, so that outlines are read, pictures decoded and coasts traced once.
 async function sheet(tiles:Tile[],marks:Shape[],{chart,background,shore,brushed}:Pick<View,'chart'|'background'|'shore'|'brushed'>){
-  const [{scale,step}]=tiles,xs=tiles.map(t=>t.x),ys=tiles.map(t=>t.y),x=Math.min(...xs),y=Math.min(...ys)
+  const [{scale,step}]=tiles,bare=!marks.length&&!!town(chart)&&!chart.grid&&(chart.frame??'None')==='None'&&(chart.weather??'None')==='None'&&
+    !(chart.compass||chart.scaleBar||chart.mapHeading||chart.legend||chart.ambient||chart.grain||chart.vignette)&&(chart.effect??'none')==='none'
+  if(bare)return ()=>{const nothing=document.createElement('canvas');nothing.width=nothing.height=1;return nothing}
+  const xs=tiles.map(t=>t.x),ys=tiles.map(t=>t.y),x=Math.min(...xs),y=Math.min(...ys)
   const w=(Math.max(...xs)-x+1)*tile+2,h=(Math.max(...ys)-y+1)*tile+2
   const view=[x*tile-1,y*tile-1,w,h].map(n=>n/scale),box:Box=[view[0],view[1],view[0]+view[2],view[1]+view[3]]
-  const svg=render({...chart,shapes:marks},true,background,step,false,shore?{box,step:2.5/scale}:undefined,box,brushed).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
+  // A drawn town has its own picture below this one.
+  const svg=render({...chart,city:undefined,shapes:marks},true,background,step,!!town(chart),shore?{box,step:2.5/scale}:undefined,box,brushed).replace(/width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
     'width="'+w+'" height="'+h+'" viewBox="'+view.join(' ')+'"')
   const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))
   try{
     image.src=url
-    await image.decode()
+    // A browser that is short of memory for a moment refuses a drawing that it takes a little later.
+    await image.decode().catch(async()=>{
+      await new Promise(done=>setTimeout(done,150))
+      image.src='';image.src=url
+      await image.decode()
+    })
   }finally{URL.revokeObjectURL(url)}
   return (t:Tile)=>{
     const result=document.createElement('canvas')
@@ -146,7 +158,7 @@ export function surface(stage:HTMLElement,calm=false){
   // What is asked for now, the size and look that was last sharp, and a small picture of the whole map to fall back on.
   let view:View|undefined,sharp:{scale:number,look:string,tiles:Tile[]}|undefined,whole:{look:string,image:HTMLCanvasElement}|undefined
   let running=0,zoomed=-Infinity,waiting:ReturnType<typeof setTimeout>|undefined
-  let repaint=()=>{},resize=()=>{}
+  let repaint=()=>{},resize=()=>{},city:ReturnType<typeof cityLayer>|undefined
   const moving=()=>calm&&!!whole&&whole.look===view?.look&&performance.now()-zoomed<120
   const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else resize()})
   observer.observe(stage)
@@ -175,6 +187,8 @@ export function surface(stage:HTMLElement,calm=false){
     const width=Math.round(w*css*px),height=Math.round(h*css*px)
     const scale=2**(Math.ceil(4*Math.log2(css*px))/4)
     canvas.style.width=w*css+'px';canvas.style.height=h*css+'px'
+    if(town(chart))(city??=cityLayer(stage,calm)).draw(chart,box,css,width,height,px)
+    else if(city){city.remove();city=undefined}
     const rev=backdrop(chart,background,shore)
     const reset=revision!==rev||!immutable&&(key!==viewKey||sheets!==chart.sheets)
     if(reset){cache.clear();sharp=whole=undefined}
@@ -192,7 +206,7 @@ export function surface(stage:HTMLElement,calm=false){
       canvas.dataset.count=String(items.length)
       canvas.dataset.kinds=[...new Set(items.map(({s})=>s.kind))].join(' ')
     }
-    if(view&&(view.scale!==scale||calm&&String(view.box)!==String(box)))zoomed=performance.now()
+    if(view&&(view.scale!==scale||Math.abs(view.box[2]-view.box[0]-w)>w*1e-6||calm&&String(view.box)!==String(box)))zoomed=performance.now()
     view={chart,box,background,step:chart.grid?step:0,shore,brushed,look,scale,width,height,px}
     tolerance=3/css
     canvas.dataset.center=find([(l+r)/2,(t+b)/2],()=>true)?.kind??''
@@ -354,7 +368,7 @@ export function surface(stage:HTMLElement,calm=false){
     for(const t of tiles)t.busy=false
     if(!failed&&canvas.dataset.ready==='false')advance()
   }
-  return {draw,cover,pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
+  return {draw,cover,place:(p:Point,reach=0):Hit|undefined=>city?.pick(p,tolerance*reach),choose:(ids:Iterable<string>)=>city?.select(ids),pick:(p:Point,allow:(s:Shape)=>boolean,reach?:number)=>find(p,allow,reach)?.id??'',
     highlight(ids:Set<string>){
       if(selected.size===ids.size&&[...ids].every(id=>selected.has(id)))return
       selected=new Set(ids);repaint()

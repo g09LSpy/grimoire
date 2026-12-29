@@ -1,11 +1,57 @@
 # Grimoire
 
-## Unreleased · Four quick fixes for maps
+## 0.21.0 · Drawn towns, and four quick fixes for maps
+
+Before you update, export a full pack in Vault.
+
+### Maps, part 4: the town desk
+
+Nothing you have changes. The new tab **Town** is on the left in Maps.
+
+- **Found a town.** Choose village, town or city, with or without a river and a wall. You get streets, quarters that each build in their own way, squares, bridges, fields and woods. The same seed always gives the same town, and everything in it can be changed.
+- **Streets fill themselves.** Draw a street and choose a way of building: merchants, nobles, scholars, crafts, poor, farmers, old stone or the north. Houses follow the street, keep clear of each other and of water, and face the road.
+- **Build again** makes one street anew. Houses that you named or drew yourself stay.
+- **Single houses** by dragging along the ridge, with eight kinds of roof and any size, up to towers and domes.
+- **Ground, yards, fields, trees, walls with towers, cliffs and names** have their own tools. **Clear** takes away what you paint over.
+- Every step can be undone.
+
+### Maps, part 3: houses open, layers stack
+
+Nothing you have looks different. Old layers keep their order until you choose otherwise.
+
+- **Click a house in a drawn town and it opens.** A card shows its name, what players know, your notes, its inside map and its record. Every house can get a name, and **Make an inside map** starts a floor plan that is linked to it. Double-click a house with an inside map to go in at once.
+- On the phone, a tap opens the same card.
+- **Table preview of a drawn town can be zoomed and moved.** Notes and private places are left out.
+- **Stack by hand.** In a layer with this tick, “To front” always means on top. New layers have it. Older layers sort by size and kind as before, until you tick it under **Map layers**.
+- **One place up** and **One place down** in the menu of a mark move it past the marks it touches.
+
+### Maps, part 2: drawn towns
+
+Every map you have opens as it is. A map with a drawn town needs this version, on the phone too: older versions keep the town in the file but do not show it.
+
+- **A new kind of map: the drawn town.** Streets, houses, walls, trees and water are kept as data, and painted for the size at which you look. From far you see districts and roofs, close by the tiles, chimneys, stalls and washing lines. All light comes from one side, on every roof and in every shadow.
+- **Zooming never waits.** The picture is cut into tiles. While a sharp tile is being painted, a coarser one stands in for it.
+- **Names keep their size on the screen.** Districts show from far, landmarks closer by, small places last. They never cover each other, and the name of a river follows the river.
+- **The wheel zooms in a flowing move,** on every map. If your system asks for less motion, it still jumps.
+- Drawn towns work in player view, on the phone, in linked sets of maps and in exports. What only the DM may know is taken out of the player view.
+
+### Maps, part 1
+
+Nothing is stored in another way. Every map you have opens as it is.
+
+- **A click on a house reaches the house.** A line that ran around houses, such as a border or a wall, caught every click inside it. Now a line is only hit on the line itself.
+- **A DM layer is really private.** Whatever is on it never reaches players: not in player view, on the phone, in exports or in the map key. Before, each mark also had to be ticked, and a forgotten one was visible. The new tick is under **Map layers**.
+- Layers that are already called “DM only” count as private from now on. Untick them if you do want players to see them.
+- Marks that leave a private layer, or are merged into the base map, stay hidden from players. A copy of a private layer is private too.
+- Fog, and the holes you make in it, work from a private layer as before.
+- **Update the phone as well.** Version 0.19.0 and older do not know private layers, and show what is on them unless each mark is ticked.
+
+### Four quick fixes for maps
 
 Nothing is stored in another way.
 
 - **Moving a big map is smoother.** The line with X and Y under the map made the browser look at the style of the whole page for every frame.
-- **A map opens on the layer you used last** on this device. If that is gone, hidden or locked, or you did not use the map before, it opens on the top layer that is visible and not locked. It was the base map, where new stamps ended up under the ground.
+- **A map opens on the layer you used last** on this device. If that is gone, hidden or locked, or you did not use the map before, it opens on the top layer that is visible, not locked and not only for the DM. It was the base map, where new stamps ended up under the ground.
 - **Zoomed in, the map fills all of its room** in the editor, without empty bands above and below. With the whole map in view there is still room beside it, and nothing is drawn there.
 - **A small stamp on a linked building no longer blocks the way in.** Click a barrel on the roof and the building opens. Shift-click, right-click or drag to work on the barrel. A stamp with a note, label or link of its own is still selected by a click, and so is any stamp while the map has unsaved changes. This is for buildings: on a linked area or hill the stamp itself is selected. A short drag is never taken for a click. The pointer becomes a hand where a click opens a map.
 

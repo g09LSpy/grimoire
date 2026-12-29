@@ -4,7 +4,7 @@ import type {Point} from '../model.ts'
 import {brushes} from '../studio.ts'
 import {brush} from '../terrain.ts'
 import {dress,ready as picturesReady} from '../pictures.ts'
-import {dragCamera,highlight,magnify,onMap,pickAt,rawPoint} from './camera.ts'
+import {dragCamera,glide,highlight,magnify,onMap,pickAt,rawPoint} from './camera.ts'
 import {addMark,isPrimitive,outline} from './drawing.ts'
 import {adjust,brushFinish} from './pens.ts'
 import {finishers} from './selecting.ts'
@@ -173,7 +173,7 @@ export function installWheel(ed:Session){
     if(ed.stroke.pointer!==-1)return
     if(ev.shiftKey)return adjust(ed,'diameter',ev.deltaY<0?.2:-.2)
     if(ev.ctrlKey)return adjust(ed,'rotation',(ev.deltaY<0?1:-1)*(ev.altKey?1:15))
-    magnify(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*(ev.deltaMode?0.04:.0025)))))
+    glide(ed,ev.clientX,ev.clientY,Math.exp(Math.max(-1,Math.min(1,-ev.deltaY*(ev.deltaMode?0.04:.0025)))))
   }
 }
 
@@ -198,6 +198,7 @@ export function installPointer(ed:Session){
       stroke.pan={id:ev.pointerId,x:ev.clientX,y:ev.clientY};return
     }
     if(stroke.pointer!==-1||!(ev.target as Element).closest('svg'))return
+    stroke.hit=''
     // A vertex on the edge can be taken from beside the map.
     if(!onMap(ed,ev)&&!(ev.target as Element).closest('[data-node]'))return
     stroke.dragNode=Number((ev.target as SVGElement).dataset.node??-1)

@@ -23,6 +23,14 @@ test('map picking respects local stamp size, rotation, polygon bounds and stroke
   assert(hitShape({...road,kind:'paint',weight:6},[3,3.8]))
 })
 
+test('a line that runs round a house does not catch the click on that house',()=>{
+  for(const kind of ['border','wall','river','road','rampart']){
+    const ring={kind,id:'ring',points:[[1,1],[9,1],[9,9],[1,9],[1,1]]}
+    assert(!hitShape(ring,[5,5]),kind+' is not filled')
+    assert(hitShape(ring,[5,1]),kind+' is hit on its line')
+  }
+})
+
 // Only the asynchronous paint protocol is simulated here. Pixel fidelity
 // is exercised separately in the browser fixture.
 function fakePage(t){

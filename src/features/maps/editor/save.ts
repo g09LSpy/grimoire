@@ -3,6 +3,8 @@ import type {VaultRecord as Row} from '../../../sync/vault.ts'
 import {childFromSelection} from '../detail.ts'
 import {reparent} from '../hierarchy.ts'
 import {blank,chartOf,levels,type Chart,type Point,type Shape} from '../model.ts'
+import {interior} from '../../../data/settlement.ts'
+import {withPlace} from '../city/card.ts'
 import {cameras} from './camera.ts'
 import {chosen,uuid,type Session} from './session.ts'
 
@@ -68,7 +70,18 @@ function followParty(ed:Session,batch:Batch,campaignId?:string){
   }
 }
 
-export async function save(ed:Session,action:string){
+// A plan to start from for the inside of one house, linked to it.
+function insideHouse(ed:Session,batch:Batch,house:string){
+  const {row}=ed.atlas,{chart}=batch,item=[...chart.city?.houses??[],...chart.city?.stamps??[]].find(o=>o.id===house)
+  if(!chart.city||!item)throw Error('That house is gone.')
+  const source:Chart={...blank('Building interior',row.id),cols:28,rows:20,unit:'ft',scale:3,campaignId:chart.campaignId??ed.campaignId,
+    shapes:interior(row.id+house).map(s=>({...s,points:s.points.map(([x,y])=>[x+14,y+10] as Point)}))}
+  const next=entry('Atlas',item.name||'House in '+batch.title,'',{chart:source})
+  insert(batch,next);batch.destination=next.id
+  batch.chart={...chart,city:withPlace(chart.city,house,{link:next.id,...'b' in item?{keep:true}:{}})}
+}
+
+export async function save(ed:Session,action:string,house=''){
   const {chart,host,root}=ed,{records,row,index,charts,maps}=ed.atlas
   const title=ed.el('mapTitle').value.trim()
   if(!title)throw Error('Name this map first.')
@@ -79,6 +92,7 @@ export async function save(ed:Session,action:string){
   }
   if(action==='new'&&!maps.length)action='save'
   if(action==='child'||action==='new'||action==='cropChild')addMap(ed,batch,action)
+  if(action==='inside')insideHouse(ed,batch,house)
   const journal=action==='journal'&&batch.mark?pinJournal(batch,batch.mark):undefined
   const fields={...row.fields,chart:{...batch.chart,campaignId:batch.chart.campaignId??ed.campaignId},checkpoints:ed.checkpoints}
   const result=known?revise(row,{title,fields}):{...row,title,fields}

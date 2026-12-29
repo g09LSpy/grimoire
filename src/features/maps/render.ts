@@ -13,15 +13,19 @@ import {grounds} from './painted.ts'
 import {symbol} from '../../assets/symbols.ts'
 import {stampArt,stampKinds} from './palette.ts'
 import {brush,gridPattern,atmosphere,inkLayer,safeInk} from './terrain.ts'
+import {planSvg} from './city/svg.ts'
+import {feetPerCell,publicPlan} from './city/plan.ts'
 import {escape as encode} from '../../core/journal.ts'
-import type {Chart,Point,Shape} from './model.ts'
+import type {Chart,Point,Shape,Sheet} from './model.ts'
 
 // Standalone SVG uses XML 1.0, unlike the embedded HTML preview.
 const escape=(s:string)=>encode(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'�')
 const privateKinds = new Set(['secret','trap','pin','region','party','fog','reveal'])
 export const isPublic = (s:Shape)=>!s.dm && !['Secret','Trapped'].includes(s.doorStyle??'') && (!privateKinds.has(s.kind)||s.kind==='pin'&&s.revealed===true)
+/** A layer for the DM alone. Older maps say so only in its name, so that counts until the owner decides otherwise. */
+export const isPrivateLayer=(l:Sheet)=>l.dm??/^\s*dm([\s-]*only|[\s-]*layer|[\s-]*notes)?\s*$/i.test(l.name)
 export function publicShapes(shapes:Shape[],sheets:Chart['sheets']=[]){
-  const muted=new Set(sheets.filter(l=>l.hidden).map(l=>l.id))
+  const muted=new Set(sheets.filter(l=>l.hidden||isPrivateLayer(l)).map(l=>l.id))
   const children=new Map<string,string[]>(),hidden=new Set<string>()
   for(const s of shapes){
     if(!isPublic(s)||muted.has(s.layer??''))hidden.add(s.id)
@@ -34,6 +38,8 @@ export function publicShapes(shapes:Shape[],sheets:Chart['sheets']=[]){
   return shapes.filter(s=>!hidden.has(s.id))
 }
 const ink='#442f24'
+// These work on each other within a layer: cuts in land, rooms that open into rooms. Stacking by hand starts above them.
+export const groundKinds=new Set(['paint','erase','coast','cutout','land','biome','region','room','corridor','cave','fog','reveal'])
 const color=(s:Shape,fallback:string)=>/^#[0-9a-f]{6}$/i.test(String(s.color))?s.color:fallback
 const line=(points:Point[])=>'M'+points.join('L')
 const rect=([x,y]:Point,[u,v]:Point)=>`M${x},${y}H${u}V${v}H${x}Z`
@@ -164,6 +170,8 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   chart=styleScene(chart)
   const edition=editions.includes(chart.styleId??'')?chart.styleId!:''
   const {cols,rows,grid}=chart
+  // A drawn town lies on the ground floor, below every mark.
+  const town=(chart.floor??0)?undefined:chart.city
   const defs=new Map<string,string>()
   const land=inkLayer(chart,defs),paint=inkLayer(chart,defs)
   const effect=atmosphere(chart,defs)
@@ -194,8 +202,9 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
   const depth=(s:Shape)=>Math.max(0,Math.round(-Math.log2(s.detail||1)/3))
   const sheets=new Map((chart.sheets??[]).map((s,i)=>[s.id,{...s,order:i+1}]))
   const layerOf=(s:Shape)=>sheets.get(s.layer??'')
-  const rank=(s:Shape)=>(layerOf(s)?.order??0)*32+depth(s)
-  const ordered=chart.shapes.filter(s=>!layerOf(s)?.hidden).sort((a,b)=>rank(a)-rank(b))
+  const rank=(s:Shape)=>(layerOf(s)?.order??0)*32+(layerOf(s)?.free?0:depth(s))
+  const first=(s:Shape)=>layerOf(s)?.free&&!groundKinds.has(s.kind)?1:0
+  const ordered=chart.shapes.filter(s=>!layerOf(s)?.hidden).sort((a,b)=>rank(a)-rank(b)||first(a)-first(b))
   ordered.forEach((original,i)=>{
     const unit=original.detail??1
     const s=unit===1?original:{...original,points:original.points.map(([x,y])=>[(x-original.points[0][0])/unit,(y-original.points[0][1])/unit] as Point)}
@@ -258,6 +267,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
       objects.push(group(`<circle cx="${x+.38}" cy="${y-.38}" r=".24" fill="#732e20"/><text x="${x+.38}" y="${y-.29}" font-size=".26" fill="#fff4d4">${s.initiative}</text>`))
     if(s.label&&(s.kind!=='label'||s.points.length===1))
       labels.push(group(`<text x="${room?(x+u)/2:x}" y="${room?(y+v)/2+.17:s.kind==='label'?y:y+.96}">${escape(s.label)}</text>`))
+    if(layerOf(s)?.free&&!groundKinds.has(s.kind))flush()
   })
   flush()
   const paper=ocean(chart,defs,safeInk(chart.background,backdrop||(sea?'#98b6b0':chart.shapes.some(s=>s.kind==='room')?'#9c8565':'#e7d199')))
@@ -269,6 +279,7 @@ export function render(chart:Chart, privateView=true, backdrop?:string, gridStep
     </defs>
     <g${effect}>
     ${transparent?'':`<rect width="${cols}" height="${rows}" fill="${water||paper}"/>${water&&chart.background?`<rect width="${cols}" height="${rows}" fill="${safeInk(chart.background,'#4f707a')}" opacity=".18"/>`:''}`}
+    ${town?planSvg(privateView?town:publicPlan(town),cols,rows,feetPerCell(chart)):''}
     ${bands.join('')}
     </g>
     ${grid?`<rect width="${cols}" height="${rows}" fill="url(#cells)" pointer-events="none"/>`:''}

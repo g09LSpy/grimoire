@@ -13,7 +13,7 @@ function entries(c:Context,id:string){
     if(c.selected.size>1)list.push(['Group','group','Ctrl+G'])
     if(c.chosen().some(s=>s.group))list.push(['Ungroup','ungroup','Ctrl+Shift+G'])
     if(c.selected.size===1&&c.chosen()[0].points.length>1)list.push(['Edit nodes','nodes'])
-    list.push(['Move to active layer','assign'],['Bring to front','front','Ctrl+]'],['Send to back','back','Ctrl+['],
+    list.push(['Move to active layer','assign'],['Bring to front','front','Ctrl+]'],['Send to back','back','Ctrl+['],['One place up','raiseMark'],['One place down','lowerMark'],
       ['Delete','delete','Del'])
   }
   if(c.canPaste())list.push(['Paste','paste','Ctrl+V'])

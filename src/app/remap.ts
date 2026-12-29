@@ -66,7 +66,8 @@ function relinkFight(fight:unknown,copies:Copies){
 function relinkChart(chart:unknown,copies:Copies){
   if(!chart||typeof chart!=='object'||!('shapes' in chart)||!Array.isArray(chart.shapes))return
   if('parent' in chart&&typeof chart.parent==='string')chart.parent=copies.get(chart.parent)??chart.parent
-  for(const s of chart.shapes)if(s&&typeof s==='object'){
+  const town=(chart as {city?:{houses?:unknown,stamps?:unknown}}).city,places=[town?.houses,town?.stamps].flatMap(l=>Array.isArray(l)?l:[])
+  for(const s of [...chart.shapes,...places])if(s&&typeof s==='object'){
     for(const k of ['link','pinId','entityId'])if(copies.has(s[k]))s[k]=copies.get(s[k])
   }
 }

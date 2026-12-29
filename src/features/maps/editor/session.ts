@@ -55,6 +55,10 @@ export type Session={
   cx:number,cy:number,zoom:number,culling:Culling,stroke:Stroke,
   // The mouse is over something that opens another map.
   overLink?:boolean,
+  // The mouse is over a house or landmark of a drawn town, which opens its card.
+  overHouse?:boolean,
+  // Where a flowing zoom is going, and around which place on the screen.
+  glide?:{goal:number,x:number,y:number},
 
   registry:ReturnType<typeof toolRegistry>,
   kit:{now:'land'|'paint',land:string[],paint:string[]},

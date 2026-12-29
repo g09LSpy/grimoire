@@ -1,6 +1,6 @@
 import type {Chart,Shape} from './model.ts'
 import {sight} from './dungeon.ts'
-import {publicShapes} from './render.ts'
+import {isPrivateLayer,publicShapes} from './render.ts'
 import {picture,familyOf,isOwn} from './pictures.ts'
 import {escape} from '../../core/journal.ts'
 import {safeInk} from './terrain.ts'
@@ -8,6 +8,7 @@ import {symbol} from '../../assets/symbols.ts'
 import {engraving} from './catalogue.ts'
 import {stampArt} from './palette.ts'
 import {props,propArt} from './furnish.ts'
+import {publicPlan} from './city/plan.ts'
 
 // Exclude ancestry before zoom and floor filtering, or a marker can outlive
 // the private site that made it secret. Never expose the original chart object.
@@ -19,7 +20,7 @@ export function visible(chart:Chart){
 
 export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
   const allowed=visible(chart)
-  const sheets=(chart.sheets??[]).filter(l=>!l.hidden&&l.opacity!==0)
+  const sheets=(chart.sheets??[]).filter(l=>!l.hidden&&l.opacity!==0&&!isPrivateLayer(l))
   const keys=new Map(sheets.map((l,i)=>[l.id,'sheet-'+i]))
   const shown=allowed.find(s=>s.id===token?.id&&s.kind==='token')
   const shapes:Shape[]=allowed.map((s,i)=>{
@@ -30,7 +31,7 @@ export function tableView(chart:Chart,token?:Shape):Chart & {tablePreview:true}{
   const {cols,rows,unit,level,scale,grid,gridType,gridOpacity,gridColor,styleId,effect,background,ocean,coastline,
     frame,mapHeading,compass,rose,scaleBar,floor}=chart
   const view:Chart & {tablePreview:true}={cols,rows,unit,level,scale,grid,gridType,gridOpacity,gridColor,styleId,
-    weather:chart.weather,swatches:chart.swatches,effect,background,ocean,coastline,frame,mapHeading,compass,rose,scaleBar,floor,tablePreview:true,shapes,
+    weather:chart.weather,swatches:chart.swatches,effect,background,ocean,coastline,frame,mapHeading,compass,rose,scaleBar,floor,tablePreview:true,shapes,...chart.city&&!(floor??0)?{city:publicPlan(chart.city)}:{},
     sheets:sheets.map(l=>({id:keys.get(l.id)!,name:'',blend:l.blend,opacity:l.opacity}))}
   if(token){
     // Fail closed on a stale or hidden token. Exploration masks are not

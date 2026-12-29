@@ -70,7 +70,8 @@ export function learn(chart:Pick<Chart,'pictures'>){
 /** The chart with exactly the own pictures that its marks use, so that it can travel and be saved. */
 export function withPictures(chart:Chart):Chart{
   const used:Record<string,string>={}
-  for(const {art,skin} of chart.shapes)for(const id of [art,skin]){
+  const drawn:Pick<Shape,'art'|'skin'>[]=chart.shapes
+  for(const {art,skin} of chart.city?.stamps.length?[...drawn,...chart.city.stamps.map(({art})=>({art,skin:undefined}))]:drawn)for(const id of [art,skin]){
     const data=isOwn(id)?chart.pictures?.[id!]??loaded.get(id!):undefined
     if(data)used[id!]=data
   }

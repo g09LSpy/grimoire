@@ -1,3 +1,4 @@
+import {mapTold,tellers} from './city/plan.ts'
 import {entry,revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {chartOf,migrateChart,type Chart} from './model.ts'
@@ -88,8 +89,9 @@ export function duplicateTree(records:Row[],id:string,campaignId?:string):Row[]{
         site:s.site&&!party.has(s.site)?fresh(marks,s.site):undefined,
         dm:s.site&&party.has(s.site)?true:s.dm
       }))
+      const town=scene.city&&{city:mapTold(scene.city,o=>({link:ids.get(o.link??''),entityId:ids.get(o.entityId??'')??(target===chart.campaignId?o.entityId:undefined)}))}
       const sheets=scene.sheets?.map(l=>({...l,id:fresh(layers,l.id)}))
-      return migrateChart({...scene,campaignId:target,parent:key===id?undefined:ids.get(chart.parent!),shapes,sheets})
+      return migrateChart({...scene,...town,campaignId:target,parent:key===id?undefined:ids.get(chart.parent!),shapes,sheets})
     }
     const fields=structuredClone(source.fields)
     delete fields.parent
@@ -122,10 +124,11 @@ export function unlinked(records:Row[],gone:Set<string>):Row[]{
       out.push(revise(row,{fields:{...row.fields,...(written?{Location:''}:{}),partyMap:''}}))
     }
     const chart=row.kind==='Atlas'?row.fields.chart as Chart|undefined:undefined
-    if(!Array.isArray(chart?.shapes)||!chart.shapes.some(s=>lost(s?.link)||lost(s?.entityId)))continue
+    if(!Array.isArray(chart?.shapes)||!chart.shapes.some(s=>lost(s?.link)||lost(s?.entityId))&&!tellers(chart.city).some(o=>lost(o.link)||lost(o.entityId)))continue
     const shapes=chart.shapes.map(s=>lost(s?.link)||lost(s?.entityId)?
       {...s,link:lost(s.link)?undefined:s.link,entityId:lost(s.entityId)?undefined:s.entityId}:s)
-    out.push(revise(row,{fields:{...row.fields,chart:{...chart,shapes}}}))
+    const town=chart.city&&{city:mapTold(chart.city,({link,entityId})=>({link:lost(link)?undefined:link,entityId:lost(entityId)?undefined:entityId}))}
+    out.push(revise(row,{fields:{...row.fields,chart:{...chart,...town,shapes}}}))
   }
   return out
 }
@@ -149,8 +152,9 @@ export function reparent(records:Row[],id:string,parent:string):Row[]{
     }
     if(row.id!==chart.parent)return row
     const old=get(row.id)
-    if(!old.shapes.some(s=>s.link===id))return row
+    if(!old.shapes.some(s=>s.link===id)&&!tellers(old.city).some(o=>o.link===id))return row
+    const town=old.city&&{city:mapTold(old.city,o=>({link:o.link===id?undefined:o.link,entityId:o.entityId}))}
     const shapes=old.shapes.map(s=>s.link===id?{...s,link:undefined}:s)
-    return revise(row,{fields:{...row.fields,chart:{...old,shapes}}})
+    return revise(row,{fields:{...row.fields,chart:{...old,...town,shapes}}})
   })
 }
