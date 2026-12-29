@@ -23,11 +23,15 @@ try{
     const c=document.querySelector('.atlas-stage canvas[data-ready=true]')
     return c&&(n===undefined||c.dataset.count===String(n))
   },n)
-  const box=()=>canvas.boundingBox()
+  // The part of the canvas that the map covers, while all of it is in view.
+  const box=()=>p.locator('.atlas-overlay').evaluate(s=>{
+    const v=s.viewBox.baseVal,b=s.getBoundingClientRect(),k=b.width/v.width
+    return {x:b.x-v.x*k,y:b.y-v.y*k,width:40*k,height:24*k}
+  })
   // The colour on the map at a place given in cells of the 40 by 24 map, while all of it is in view.
   const colour=(x,y)=>p.evaluate(([x,y])=>{
-    const c=document.querySelector('.atlas-stage canvas')
-    return [...c.getContext('2d').getImageData(Math.round(c.width*x/40),Math.round(c.height*y/24),1,1).data]
+    const c=document.querySelector('.atlas-stage canvas'),v=document.querySelector('.atlas-overlay').viewBox.baseVal
+    return [...c.getContext('2d').getImageData(Math.round((x-v.x)/v.width*c.width),Math.round((y-v.y)/v.height*c.height),1,1).data]
   },[x,y])
   const isLand=([r,,b])=>r>b+15
   async function drag(points){
@@ -84,7 +88,7 @@ try{
     const row=c.getContext('2d').getImageData(0,Math.round(c.height*at),c.width,1).data
     const land=i=>row[4*i]>row[4*i+2]+15,first=Array.from({length:c.width},(_,i)=>i).find(i=>land(i)&&!land(i+3))
     return first
-  },14/24)
+  },await canvas.boundingBox().then(c=>(b.y+b.height*14/24-c.y)/c.height))
   assert.ok(change>=0,'land turns into sea within three pixels')
   // In a corner far from any land the sea is still the painted one. The paper colour is #98b6b0.
   await p.locator('[data-map=fit]').click();await settle()
@@ -92,7 +96,8 @@ try{
   for(let i=0;i<7;i++)await p.mouse.wheel(0,-240)
   await p.waitForTimeout(200);await settle()
   assert.equal(await canvas.getAttribute('data-count'),'0')
-  const corner=await colour(20,12)
+  const middle=await p.locator('.atlas-overlay').evaluate(s=>{const v=s.viewBox.baseVal;return [v.x+v.width/2,v.y+v.height/2]})
+  const corner=await colour(...middle)
   assert.ok(corner[0]<125&&corner[2]>corner[0]+15,'sea far from land: '+corner)
   // Save, and open the map again.
   await p.locator('[data-map=fit]').click()

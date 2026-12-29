@@ -158,7 +158,7 @@ try {
   await nameIs('The Briar Sea')
   await p.setViewportSize({width:1440,height:1000})
   await p.selectOption('#tool','party')
-  await stage.click({position:{x:120,y:100}})
+  await stage.click({position:{x:120,y:250}})
   await click('save')
   await p.locator('.now').filter({hasText:'The Briar Sea'}).waitFor()
   await p.locator('.now [data-action=edit]').click()
@@ -179,10 +179,12 @@ try {
   })
   await click('fit')
   const fit=await view()
+  // Twice, so that there is more map than room in both directions.
+  await click('in')
   await click('in')
   const zoomed=await view()
-  assert.ok(Math.abs(fit.width/zoomed.width-1.5)<.001)
-  assert.ok(Math.abs(fit.height/zoomed.height-1.5)<.001)
+  assert.ok(Math.abs(fit.width/zoomed.width-2.25)<.001)
+  assert.ok(Math.abs(fit.height/zoomed.height-2.25)<.001)
   await stage.evaluate(svg=>svg.scrollIntoView({block:'center',behavior:'instant'}))
   const box=await stage.boundingBox()
   const x=box.x+box.width/2,y=box.y+box.height/2

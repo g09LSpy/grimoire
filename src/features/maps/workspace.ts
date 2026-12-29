@@ -1,4 +1,5 @@
 import {brushShelf} from './brushShelf.ts'
+import {tell} from './readout.ts'
 import {textureShelf,type Shelf} from './textureShelf.ts'
 import {button,grip,node,rail,shortcutHelp,type Widths} from './workspace/parts.ts'
 import {toolProfile} from './workspace/toolProfile.ts'
@@ -202,7 +203,7 @@ export function enhanceWorkspace(root:HTMLElement,{point,selected,dirty,library,
   stage.addEventListener('pointermove',ev=>{
     if(!active)return
     const [x,y]=point(ev.clientX,ev.clientY)
-    coords.textContent='X '+x.toFixed(2)+'   Y '+y.toFixed(2)
+    tell(coords,'X '+x.toFixed(2)+'   Y '+y.toFixed(2))
   })
   stage.addEventListener('keydown',ev=>{
     if(!active||ev.ctrlKey||ev.altKey||ev.metaKey)return

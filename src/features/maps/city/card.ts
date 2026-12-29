@@ -1,7 +1,7 @@
 // What opens when a house or a landmark in a drawn town is clicked: who lives there, what is inside, and where it leads.
 import {escape as e} from '../../../core/journal.ts'
 import type {Session} from '../editor/session.ts'
-import {rawPoint} from '../editor/camera.ts'
+import {rawPoint,showCursor} from '../editor/camera.ts'
 import {change} from '../editor/edits.ts'
 import {navigate,save} from '../editor/save.ts'
 import type {Hit} from './layer.ts'
@@ -125,8 +125,9 @@ export function installHouses(ed:Session){
   })
   stage.addEventListener('dblclick',ev=>{const item=ed.chart.city&&at(ev)?.item;if(item?.link&&ed.atlas.index.has(item.link))navigate(ed,item.link)})
   stage.addEventListener('pointermove',ev=>{
-    if(!ed.chart.city||ed.stroke.pan||ed.stroke.pointer!==-1||!['select','pan'].includes(ed.tool.value)||card.contains(ev.target as Element))return
-    ed.stage.querySelector('svg')!.style.cursor=at(ev)?'pointer':ed.tool.value==='pan'?'grab':'crosshair'
+    const over=!!ed.chart.city&&!ed.stroke.pan&&ed.stroke.pointer===-1&&['select','pan'].includes(ed.tool.value)&&!card.contains(ev.target as Element)&&!!at(ev)
+    if(over===!!ed.overHouse)return
+    ed.overHouse=over;showCursor(ed)
   })
   return {show,refresh}
 }

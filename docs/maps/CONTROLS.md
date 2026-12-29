@@ -7,7 +7,7 @@ Click the canvas once to focus it, or choose a tool. While typing in a field, fi
 | Wheel | Zoom at the pointer, within map edges |
 | Middle drag, right drag, Space + drag or Alt + drag | Pan a zoomed map. Middle click alone places nothing |
 | Right click | Object actions on a mark, canvas actions on empty space. Escape closes the menu |
-| V, left click | Select a mark or follow its linked map or stairs. Shift-click selects a link without entering |
+| V, left click | Select a mark or follow its linked map or stairs. Shift-click selects a link without entering. A small plain stamp on a linked building lets the click through: Shift-click, right-click or drag the stamp itself |
 | Shift + click | Add or remove a mark or its group |
 | Left drag with Select | Move a mark, or drag empty space to select anchors in a rectangle |
 | Double click with Select | Focus a selected mark. Links still open on the first click |

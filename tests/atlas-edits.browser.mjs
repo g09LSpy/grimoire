@@ -21,7 +21,11 @@ const ready=()=>p.waitForSelector('.atlas-stage canvas[data-ready=true]')
 const overlay=p.locator('.atlas-stage svg.atlas-overlay')
 async function draw(tool){
   await p.selectOption('#tool',tool)
-  const {x,y,width,height}=await overlay.boundingBox()
+  // The part of the canvas that the map covers.
+  const {x,y,width,height}=await overlay.evaluate(s=>{
+    const v=s.viewBox.baseVal,b=s.getBoundingClientRect(),k=b.width/v.width
+    return {x:b.x-v.x*k,y:b.y-v.y*k,width:36*k,height:48*k}
+  })
   await p.mouse.move(x+width*.24,y+height*.31)
   await p.mouse.down()
   await p.mouse.move(x+width*.6,y+height*.56,{steps:10})

@@ -1,6 +1,10 @@
 # Grimoire
 
-## Unreleased · Maps, part 4: the town desk
+## 0.21.0 · Drawn towns, and four quick fixes for maps
+
+Before you update, export a full pack in Vault.
+
+### Maps, part 4: the town desk
 
 Nothing you have changes. The new tab **Town** is on the left in Maps.
 
@@ -11,7 +15,7 @@ Nothing you have changes. The new tab **Town** is on the left in Maps.
 - **Ground, yards, fields, trees, walls with towers, cliffs and names** have their own tools. **Clear** takes away what you paint over.
 - Every step can be undone.
 
-## Unreleased · Maps, part 3: houses open, layers stack
+### Maps, part 3: houses open, layers stack
 
 Nothing you have looks different. Old layers keep their order until you choose otherwise.
 
@@ -21,9 +25,9 @@ Nothing you have looks different. Old layers keep their order until you choose o
 - **Stack by hand.** In a layer with this tick, “To front” always means on top. New layers have it. Older layers sort by size and kind as before, until you tick it under **Map layers**.
 - **One place up** and **One place down** in the menu of a mark move it past the marks it touches.
 
-## Unreleased · Maps, part 2: drawn towns
+### Maps, part 2: drawn towns
 
-Before you update, export a full pack in Vault. Every map you have opens as it is. A map with a drawn town needs this version, on the phone too: older versions keep the town in the file but do not show it.
+Every map you have opens as it is. A map with a drawn town needs this version, on the phone too: older versions keep the town in the file but do not show it.
 
 - **A new kind of map: the drawn town.** Streets, houses, walls, trees and water are kept as data, and painted for the size at which you look. From far you see districts and roofs, close by the tiles, chimneys, stalls and washing lines. All light comes from one side, on every roof and in every shadow.
 - **Zooming never waits.** The picture is cut into tiles. While a sharp tile is being painted, a coarser one stands in for it.
@@ -31,7 +35,7 @@ Before you update, export a full pack in Vault. Every map you have opens as it i
 - **The wheel zooms in a flowing move,** on every map. If your system asks for less motion, it still jumps.
 - Drawn towns work in player view, on the phone, in linked sets of maps and in exports. What only the DM may know is taken out of the player view.
 
-## Unreleased · Maps, part 1
+### Maps, part 1
 
 Nothing is stored in another way. Every map you have opens as it is.
 
@@ -41,6 +45,15 @@ Nothing is stored in another way. Every map you have opens as it is.
 - Marks that leave a private layer, or are merged into the base map, stay hidden from players. A copy of a private layer is private too.
 - Fog, and the holes you make in it, work from a private layer as before.
 - **Update the phone as well.** Version 0.19.0 and older do not know private layers, and show what is on them unless each mark is ticked.
+
+### Four quick fixes for maps
+
+Nothing is stored in another way.
+
+- **Moving a big map is smoother.** The line with X and Y under the map made the browser look at the style of the whole page for every frame.
+- **A map opens on the layer you used last** on this device. If that is gone, hidden or locked, or you did not use the map before, it opens on the top layer that is visible, not locked and not only for the DM. It was the base map, where new stamps ended up under the ground.
+- **Zoomed in, the map fills all of its room** in the editor, without empty bands above and below. With the whole map in view there is still room beside it, and nothing is drawn there.
+- **A small stamp on a linked building no longer blocks the way in.** Click a barrel on the roof and the building opens. Shift-click, right-click or drag to work on the barrel. A stamp with a note, label or link of its own is still selected by a click, and so is any stamp while the map has unsaved changes. This is for buildings: on a linked area or hill the stamp itself is selected. A short drag is never taken for a click. The pointer becomes a hand where a click opens a map.
 
 ## 0.19.0 · Maps on the phone
 

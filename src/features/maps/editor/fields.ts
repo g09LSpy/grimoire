@@ -1,6 +1,7 @@
 import {blank,layers,type Chart} from '../model.ts'
 import {change,edit,seek,updateSheet,visitFloor} from './edits.ts'
 import {paint,sheetUI} from './inspector.ts'
+import {rememberLayer} from './lastLayer.ts'
 import {usePen} from './pens.ts'
 import {estimate} from './selecting.ts'
 import type {Session} from './session.ts'
@@ -31,7 +32,7 @@ const fields:Record<string,Change>={
   bundleFile(ed,_value,field){const file=chosenFile(field);if(file)importBundle(ed,file)},
   symbol(ed,_value,field){if(field.files?.[0])importSymbol(ed,field.files[0]).catch(ed.fail)},
 
-  sheet(ed,value){ed.active=value;if(ed.solo.checked){ed.selected.clear();paint(ed)}else sheetUI(ed)},
+  sheet(ed,value){ed.active=value;rememberLayer(ed);if(ed.solo.checked){ed.selected.clear();paint(ed)}else sheetUI(ed)},
   soloLayer(ed){ed.selected.clear();paint(ed)},
   layerBlend:(ed,blend)=>updateSheet(ed,{blend}),
   sheetOpacity:(ed,value)=>updateSheet(ed,{opacity:+value}),

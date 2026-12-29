@@ -12,7 +12,7 @@ for(let y=0;y<50;y++)for(let x=0;x<100;x++)houses.push({id:'h'+houses.length,d:'
 const plan={...emptyPlan(),houses,names:[{id:'t',t:'Rowton',k:'city',p:[[32,16]]}],
   roads:[{id:'r',k:'main',p:[[0,16.05],[64,16.05]],w:.3}],trees:Array.from({length:8000},(_,i)=>i%4===0?i%61+1:i%4===1?i%29+1:i%4===2?.25:0)}
 houses[2450]={...houses[2450],name:'The Loud Goose',info:'Good soup',note:'The host is a wizard',link:'inn'}
-const set=[{id:'t',title:'Rowton',chart:{...blank('City'),cols:64,rows:34,unit:'ft',scale:75,grid:false,city:plan}},{id:'inn',title:'Goose, ground floor',chart:{...blank('Building interior'),parent:'t'}}]
+const set=[{id:'t',title:'Rowton',chart:{...blank('City'),cols:64,rows:34,unit:'ft',scale:75,grid:false,city:plan,shapes:[{id:'gate',kind:'roof',points:[[62.5,3]],size:2,link:'inn'}]}},{id:'inn',title:'Goose, ground floor',chart:{...blank('Building interior'),parent:'t'}}]
 set.push({id:'veiled',title:'Veiled',chart:{...set[0].chart,parent:'t',shapes:[{id:'f',kind:'fog',points:[[0,0],[64,34]],dm:true}]}})
 const port=Number(process.env.GRIMOIRE_TEST_PORT)||4790,errors=[]
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined}),server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
@@ -52,6 +52,20 @@ try{
   await click(2450)
   await card.waitFor()
   assert.match(await card.textContent(),/The Loud Goose.*Good soup.*The host is a wizard/s)
+  // With Select, the hand stays over a mark that opens a map and over a house, and is gone over bare ground.
+  await page.selectOption('#tool','select')
+  const cursor=async(u,v)=>{
+    const [a,b]=await at(u,v)
+    for(const step of [0,1,2]){await page.mouse.move(a+step,b);await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))}
+    return page.locator('.atlas-overlay').evaluate(s=>getComputedStyle(s).cursor)
+  }
+  assert.equal(await cursor(62.5,3),'pointer')
+  assert.equal(await cursor(62.5,20),'crosshair')
+  assert.equal(await cursor(...houses[700].b[0]),'pointer')
+  await click(2450)
+  assert.match(await card.textContent(),/The Loud Goose/)
+  await page.selectOption('#tool','pan')
+  assert.equal(await cursor(62.5,20),'grab')
   await click(700)
   assert.match(await card.textContent(),/Nobody has written/)
   await card.locator('[data-town=edit]').click()

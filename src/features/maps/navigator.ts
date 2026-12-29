@@ -20,7 +20,8 @@ export function navigatorMap(root:HTMLElement,go:(x:number,y:number)=>void){
   root.replaceChildren(map,readout)
   let chart:Chart,box:Box,scale=1,left=0,top=0,drag=-1,epoch=0
   function draw(){
-    const [x,y,u,v]=box
+    // A view can be larger than the map.
+    const x=Math.max(0,box[0]),y=Math.max(0,box[1]),u=Math.min(chart.cols,box[2]),v=Math.min(chart.rows,box[3])
     const a=left+x*scale,b=top+y*scale,w=(u-x)*scale,h=(v-y)*scale
     ctx.drawImage(cache,0,0)
     ctx.fillStyle='rgba(25,17,14,.36)'
