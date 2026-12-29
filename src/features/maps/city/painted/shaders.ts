@@ -157,6 +157,8 @@ void main(){
     float f=fract(p.y/9.);TIP.y=(f-.5)*1.1;A*=(.7+.55*clouds(p*.1+so,1.,3))*(.82+.36*(1.-abs(f-.5)*2.));if(grain(p*.6+so,2.)>.84)INK=.38;
   }else if(mat==GLOW)SHINE=vNumbers.x>0.?2.6:1.5;
   else if(mat!=DARK){A*=.85+.3*grain(p*.2+so,1.);if(grain(p*vec2(1.3,.3)+so,2.)>.88)INK=.28;}
+  // Painted wood has a mark of its own: below zero, so that it is never taken for a light.
+  if(vNumbers.w>0.&&(mat==WOOD||mat==DOOR)){SHINE=-1.;INK*=.5;A=mix(A,vColor,.55);}
   bool lies=(vIds.x&256u)!=0u;vec3 across=cross(vNormal,vAlong);
   oColor=vec4(A,INK);oNormal=vec4(normalize(vNormal+vAlong*TIP.x+across*TIP.y),SHINE);oPlace=lies?vec4(vPlace.z,1.,0.,1.):vec4(vPlace.z,float(vIds.y),float(vIds.z),2.);
 }`
@@ -165,14 +167,14 @@ void main(){
 export const facePaper=head+tools+faceIn+outputs+kinds+surface+`
 float line(float q,float w){return abs(q-floor(q)-.5)*w;}
 void main(){
-  vec2 p=vAt;uint s=vIds.w;vec2 so=vec2(float(s%977u)*3.1,float(s%613u)*2.7);int mat=int(vIds.x&255u);A=vColor;INK=0.;
+  vec2 p=vAt;uint s=vIds.w;vec2 so=vec2(float(s%977u)*3.1,float(s%613u)*2.7);int mat=int(vIds.x&255u);A=vColor;INK=0.;SHINE=0.;
   if(mat==SLATE||mat==CLAY||mat==SHINGLE){float q=(p.x+(grain(p*vec2(.05,.06)+so,3.)-.5)*2.2)/7.5;int k=int(floor(q));INK=pen(line(q,7.5),.42)*(grain(vec2(p.y*.05+roll(k,1,s)*50.,float(k)*3.3),2.)>.24?.72:.12);A*=(.9+.22*clouds(p*.02+so,5.,3))*(.96+.08*roll(k,2,s));}
   else if(mat==COPPER){INK=pen(line(p.x/16.,16.),.4)*.6;A*=.92+.2*clouds(p*.02+so,5.,3);}
   else if(mat==WOOD){float w=vNumbers.x>0.?vNumbers.x:8.;INK=pen(line(p.x/w+roll(2,1,s),w),.3)*.5;}
   else if(mat==STONE){float h=vNumbers.x>0.?vNumbers.x:8.5,q=(p.y+(grain(p*.05+so,1.)-.5)*3.)/h,g=fract(q);INK=pen(min(g,1.-g)*h,.3)*(grain(vec2(p.x*.07,floor(q)*3.1)+so,4.)>.35?.55:0.);A*=.94+.1*clouds(p*.03,3.,3);}
   else if(mat==WINDOW){vec2 m=min(p,vNumbers.yz-p);float d=min(m.x,m.y);if(d<1.5)INK=pen(1.5-d,.4)*.8;else A=vec3(.42,.31,.22);}
-  else if(mat==DOOR){float w=vNumbers.y,x=p.x-w*.5,r=w*.5;if((p.y<r*.7?r-length(vec2(x,(r*.7-p.y)*1.42)):r-abs(x))<0.)discard;A=vec3(.50,.38,.27);}
-  else if(mat==CLOTH){if(vNumbers.y>0.&&p.y>vNumbers.y-2.6+1.9*abs(sin(p.x*.42)))discard;}
+  else if(mat==DOOR){float w=vNumbers.y,x=p.x-w*.5,r=w*.5;if((p.y<r*.7?r-length(vec2(x,(r*.7-p.y)*1.42)):r-abs(x))<0.)discard;if(vNumbers.w<=0.)A=vec3(.50,.38,.27);}
+  else if(mat==CLOTH){if(vNumbers.y>0.&&p.y>vNumbers.y-2.6+1.9*abs(sin(p.x*.42)))discard;float w=vNumbers.x;if(w>0.&&(int(floor(p.x/w+.25))&1)==1)A=vColor2;SHINE=-1.;}
   else if(mat==WATER){A=vec3(.74,.76,.68);if(vNumbers.x>0.){float w=vNumbers.x-abs(p.x)+(grain(p*.09+so,4.)-.5)*5.;if(w<0.)discard;INK=max(pen(w,.8)*.9,pen(abs(w-3.5),.35)*.55);if(grain(vec2(p.x*.5,p.y*.02)+so,6.)>.80)INK=max(INK,.4);}}
   else if(mat==CHALK||mat==HOLE)discard;
   else if(mat==FLAG){vec2 q=p+(vec2(grain(p*.05+so,1.),grain(p*.05+so,2.))-.5)*5.;float t=q.x/22.8+float(int(floor(q.y/19.))&1)*.5,f=fract(t),g=fract(q.y/19.);vec2 e=vNumbers.xy-abs(p);if(min(e.x,e.y)<1.2)discard;INK=pen(min(min(f,1.-f)*22.8,min(g,1.-g)*19.),.5)*.35;}
@@ -180,7 +182,8 @@ void main(){
   else if(mat==CLIFF){float q=p.x*.16+(grain(p.yx*vec2(.05,.02),3.)-.5)*1.6;INK=pen(line(q,1.)/.16,.45)*(grain(vec2(p.y*.06,floor(q)*2.1),2.)>.42?.62:0.);A*=.94+.1*clouds(p*.03,3.,3);}
   else if(mat==BRONZE){float w=vNumbers.x;A=vec3(.70,.60,.42);if(w>0.){INK=pen(abs(fract(p.x/w)-.5)*w,.5)*.7;}}
   else if(mat==DARK)A=vColor*.5+vec3(.22,.15,.10);
-  bool lies=(vIds.x&256u)!=0u;oColor=vec4(A,INK);oNormal=vec4(vNormal,0.);oPlace=lies?vec4(vPlace.z,1.,0.,1.):vec4(vPlace.z,float(vIds.y),float(vIds.z),2.);
+  if(vNumbers.w>0.&&(mat==WOOD||mat==DOOR)){SHINE=-1.;INK*=.5;}
+  bool lies=(vIds.x&256u)!=0u;oColor=vec4(A,INK);oNormal=vec4(vNormal,SHINE);oPlace=lies?vec4(vPlace.z,1.,0.,1.):vec4(vPlace.z,float(vIds.y),float(vIds.z),2.);
 }`
 
 export const ballVertex=head+place+`
@@ -227,6 +230,8 @@ uniform sampler2D uMask,uCrops;uniform highp usampler2D uFields;uniform vec4 uGr
 int worked(vec2 p,float wide,out vec2 at,out float seed){
   ivec2 c=ivec2(floor((p+(vec2(grain(p*.13,31.),grain(p*.13,32.))-.5)*5.-uGrid.xy)/uGrid.z+.5));uint n=texelFetch(uFields,clamp(c,ivec2(0),textureSize(uFields,0)-1),0).r;at=vec2(0.);seed=0.;if(n==0u)return -1;
   vec4 f=texelFetch(uCrops,ivec2(int(n)-1,0),0);seed=f.w;at=vec2(p.x*f.y+p.y*f.z,p.y*f.y-p.x*f.z);at.y+=(grain(vec2(at.x*.012,seed),3.)-.5)*7.;return int(f.x);}
+// The line where one kind of land ends.
+float bank(vec2 p,int crop){vec2 at;float s,r=0.,d=max(1.1,uPixel*.6);for(int k=0;k<4;k++)if(worked(p+d*vec2(k<2?float(k*2-1):0.,k<2?0.:float(k*2-5)),0.,at,s)!=crop)r=.9;return r;}
 `
 export const groundPaint=head+tools+outputs+landIn+`
 in vec3 vPlace;in vec3 vNormal;in vec2 vMask;
@@ -253,6 +258,8 @@ void main(){
     else if(crop==GREENS){float q=at.y/12.;int k=int(floor(q));float f=q-float(k),u=at.x/9.+roll(k,3,uint(seed));int j=int(floor(u));vec2 d=vec2((u-float(j)-.5)*9.,(f-.5)*12.);float l=length(d),r=3.2+1.6*roll(j,k,uint(seed));
       turf=vec3(.47,.33,.20)*(.85+.3*fine);if(l<r){turf=mix(vec3(.34,.44,.20),vec3(.56,.58,.28),roll(k/5,3,uint(seed)))*(.8+.4*(1.-l/r));n.xy+=d/vec2(8.,11.);}ink=pen(abs(l-r),.35)*.75;}
     else if(crop==MEADOW){float q=at.y/24.,k=floor(q);turf=mix(turf,mod(k,2.)>.5?vec3(.76,.70,.36):vec3(.66,.64,.30),.72);if(abs(q-k-.5)*24.>10.5&&grain(vec2(at.x*.12,k*3.+seed),5.)>.5)ink=.3;}
+    else if(crop==WATER){float f=grain(vec2(at.x*.021,at.y*.16),6.);turf=mix(vec3(.24,.37,.40),vec3(.35,.51,.52),wide)*(.88+.24*mid);turf=mix(turf,vec3(.62,.72,.70),smoothstep(.70,.78,f)*.55);n=vec3(0.,0.,1.);ink=bank(p,crop);}
+    else if(crop==SNOW){turf=vec3(.90,.93,.95)*(.86+.18*mid);if(grain(vec2(at.x*.05,at.y*.2),6.)>.8)ink=.12;}
     else if(grain(p*.45,seed)>.86)turf=mix(turf,roll(int(p.x*.3),int(p.y*.3),9u)>.5?vec3(.92,.86,.62):vec3(.80,.44,.34),.8);
   }
   vec3 c=mix(earth,turf,green);if(crop>=0)paved=0.;float edge=abs(green-.5);if(edge<.5&&grain(p*.5,9.)>.6)ink=max(ink,(.5-edge)*.5*(1.-paved));
@@ -282,7 +289,9 @@ void main(){
   if(green>.5&&paved<.3){if(r>.62&&d.y<0.&&d.y>-7.)for(int i=-1;i<2;i++)ink=max(ink,pen(abs(d.x-float(i)*(2.2-d.y*.257)),.4)*.6);}
   else if(paved>.5&&r>.86)ink=pen(abs(length(d*vec2(1.,1.5))-2.2),.35)*.45;
   vec2 at;float seed;int crop=worked(p,wide,at,seed);
-  if(crop>=0&&crop!=FLOWERS){
+  if(crop==WATER){c=vec3(.74,.76,.68);ink=max(bank(p,crop),grain(vec2(at.x*.02,at.y*.5),6.)>.80?.4:0.);}
+  else if(crop==SNOW)c=vec3(.95,.93,.88);
+  else if(crop>=0&&crop!=FLOWERS){
     float w=crop==PLOUGH?9.:crop==CORN?7.:crop==GREENS?12.:20.,q=at.y/w;c=crop==PLOUGH?vec3(.80,.70,.52):crop==CORN?vec3(.90,.80,.54):crop==GREENS?vec3(.78,.76,.52):vec3(.88,.83,.61);
     ink=pen(abs(fract(q)-.5)*w,.38)*(grain(vec2(at.x*(crop==CORN?.3:.05),floor(q)*3.+seed),4.)>.35?.5:.05);
   }else if(mask.g>.9&&vNormal.x*vNormal.x+vNormal.y*vNormal.y>.0009){float t=grain(vec2((p.x*cos((wide*9.+p.x*.004)*.12)+p.y*.25)*.22,p.y*.018),9.);if(t>.8&&mid>.5)ink=max(ink,.42*smoothstep(.80,.86,t));}
@@ -362,7 +371,8 @@ vec3 paint(ivec2 at,vec2 screen,float start){
   float wash=.88+.24*clouds(sp*.02,8.,4),grey=dot(c,vec3(.33,.48,.19));
   if(PAPER){
     float dark=smoothstep(.35,.65,1.-lit),l=dot(c,vec3(.32,.5,.18));
-    if(kind==3)c=mix(vec3(.52,.49,.33),vec3(.74,.69,.48),clamp((l-.25)*2.,0.,1.));
+    if(nor.w<0.){float g=dot(c,vec3(.3,.5,.2));c=mix(vec3(.90,.82,.68),clamp(g+(c-g)*1.25,0.,1.)*1.12,.80);dark*=.5;}
+    else if(kind==3)c=mix(vec3(.52,.49,.33),vec3(.74,.69,.48),clamp((l-.25)*2.,0.,1.));
     else if(kind!=1){float red=clamp((c.r-c.g-.18)*6.,0.,1.);vec3 b=mix(vec3(.84,.76,.62),vec3(.80,.52,.37),red);b=mix(b,vec3(.70,.62,.55),clamp((c.b-c.r)*4.,0.,1.));b=mix(b,vec3(.66,.66,.52),clamp((c.g-c.r)*4.,0.,1.));c=mix(l>.62&&red<.8?vec3(.90,.83,.69):b*(.62+.62*l),c*.62+vec3(.27,.25,.21),smoothstep(.2,.36,c.b-c.r));}
     c*=N.z>.97?1.:.80+.30*facing;c=mix(c,c*(kind==1?vec3(.80,.74,.68):vec3(.86,.82,.78)),kind==1?dark:dark*.7);c*=.88+.12*open;
     c=mix(c,vec3(.95,.89,.76),.10+.24*smoothstep(.4,.8,clouds(sp*.012,8.,4)));
@@ -371,8 +381,9 @@ vec3 paint(ivec2 at,vec2 screen,float start){
   }
   if(!NIGHT){
     vec3 light=vec3(.56,.53,.60)*(.66+.34*N.z)*(1.+.22*clamp(-N.y,-.7,.7))*open+vec3(1.24,1.06,.78)*pow(facing,1.15)*lit+vec3(.10,.07,.03)*(1.-N.z);
+    if(nor.w<0.)light=mix(light,vec3(1.16,1.10,1.02),.62);
     c*=light*wash;if(lit<.35&&kind==1&&grain(vec2((sp.x+sp.y)*.42,(sp.x-sp.y)*.035),9.)>.74)ink=max(ink,.18*(1.-lit));
-    float l=dot(c,vec3(.3,.55,.15));c=mix(c,l*vec3(1.03,1.,.93),.24);c=mix(c,vec3(1.,.72,.30),nor.w>1.9?clamp((nor.w-2.)*1.4,0.,1.):clamp(nor.w-1.2,0.,.12));return mix(c,vec3(.105,.065,.045),min(ink,1.)*.93);
+    float l=dot(c,vec3(.3,.55,.15));c=mix(c,l*vec3(1.03,1.,.93),nor.w<0.?.04:.24);c=mix(c,vec3(1.,.72,.30),nor.w>1.9?clamp((nor.w-2.)*1.4,0.,1.):clamp(nor.w-1.2,0.,.12));return mix(c,vec3(.105,.065,.045),min(ink,1.)*.93);
   }
   c=mix(c,grey*vec3(1.02,1.,.98),.46);
   vec3 light=vec3(.33,.37,.55)*(.7+.3*N.z)*open+vec3(.24,.29,.44)*facing*lit;

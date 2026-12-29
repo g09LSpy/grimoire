@@ -179,7 +179,7 @@ export class TownPainter{
     if(this.canvas.width!==o.width)this.canvas.width=o.width
     if(this.canvas.height!==o.height)this.canvas.height=o.height
     // Small patterns need more samples when they are seen from far.
-    this.draw(o,o.scale<.4?4:2,undefined,glow)
+    this.draw(o,o.scale<.4?3:2,undefined,glow)
   }
   private draw({x,y,width,height,scale,style='day'}:Piece,samples:number,small?:{frame:WebGLFramebuffer,at:number[]},glow?:Glow){
     const gl=this.gl,pad=Math.ceil(4*scale*samples)+1,w=width*samples+2*pad,h=height*samples+2*pad,S=scale*samples,s=this.paper(w,h),night=style==='night',view=[x-pad/S,y-pad/S,w/S,h/S]

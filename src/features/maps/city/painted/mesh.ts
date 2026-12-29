@@ -28,7 +28,9 @@ class Words{
   }
 }
 /** Which triangles belong to one part of the town, and the box they fill on screen: left, top, right, bottom. */
-export type Part={box:[number,number,number,number],faces:[number,number],balls:[number,number]}
+export type Part={box:[number,number,number,number],faces:[number,number],balls:[number,number],
+  /** The house or landmark it belongs to. */
+  of?:string}
 export type FaceStyle={u?:V3,v?:V3,origin?:V3,uv?:[number,number][],numbers?:number[],color2?:V3,seed?:number,face?:number,flags?:number}
 
 export class Mesh{
@@ -38,20 +40,22 @@ export class Mesh{
   parts:Part[]=[]
   object=1;face=0;top=-Infinity
   private box:Part['box']=[Infinity,Infinity,-Infinity,-Infinity]
-  private seed=1;private from=[0,0]
+  private seed=1;private from=[0,0];private of?:string
 
   private dice(){return this.seed=this.seed+7919>>>0}
   /** Everything `draw` adds can be skipped together when it is out of sight. The seed is its own, so that a change elsewhere
    *  in the town leaves its patterns alone. */
-  part(seed:number,draw:()=>void){
-    this.seed=seed>>>0;this.next();draw();this.cut()
+  part(seed:number,draw:()=>void,of?:string){
+    this.of=of;this.seed=seed>>>0;this.next();draw();this.cut()
   }
   /** Ends a part early, so that a long wall does not have to be drawn whole. */
   cut(){
-    const [f,b]=this.from,part:Part={box:this.box,faces:[f,this.index.length],balls:[b,this.balls.n/BALL_WORDS/4]}
+    const [f,b]=this.from,part:Part={box:this.box,faces:[f,this.index.length],balls:[b,this.balls.n/BALL_WORDS/4],...this.of!==undefined&&{of:this.of}}
     if(part.faces[1]>f||part.balls[1]>b)this.parts.push(part)
     this.from=[part.faces[1],part.balls[1]];this.box=[Infinity,Infinity,-Infinity,-Infinity]
   }
+  /** Lets go of the corners once the GPU has them. */
+  shed(){this.faces=new Words;this.balls=new Words;this.index=[]}
   /** From here on a new object, with a full outline around it. */
   next(){this.object++;this.face=0}
   private see(x:number,y:number,r=0){const b=this.box;b[0]=Math.min(b[0],x-r);b[1]=Math.min(b[1],y-r);b[2]=Math.max(b[2],x+r);b[3]=Math.max(b[3],y+r)}

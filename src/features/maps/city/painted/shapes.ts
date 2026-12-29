@@ -12,9 +12,9 @@ type Once={accent?:V3[],seed:number,shut:boolean,candle:boolean}
 function window(m:Mesh,F:Frame,x:number,y:number,top:number,w:number,h:number,lit:number,shutter?:V3,shut=false){
   const u=way(F,1,0),out=way(F,0,1)
   m.poly([F(x-w/2,y,top),F(x+w/2,y,top),F(x+w/2,y,top-h),F(x-w/2,y,top-h)],'window',[.62,.52,.38],{u,v:down,numbers:[lit,w,h]},out)
-  if(shut&&shutter)for(const s of [-1,1])m.poly([F(x+s*w/2,y+1,top+.5),F(x+s*.3,y+1,top+.5),F(x+s*.3,y+1,top-h-.5),F(x+s*w/2,y+1,top-h-.5)],'wood',shutter,{u,v:down,numbers:[2.8]},out)
+  if(shut&&shutter)for(const s of [-1,1])m.poly([F(x+s*w/2,y+1,top+.5),F(x+s*.3,y+1,top+.5),F(x+s*.3,y+1,top-h-.5),F(x+s*w/2,y+1,top-h-.5)],'wood',shutter,{u,v:down,numbers:[2.8,0,0,1]},out)
   else if(shutter)for(const s of [-1,1]){
-    const a=x+s*(w/2+2.8);m.poly([F(a-2.5,y,top),F(a+2.5,y,top),F(a+2.5,y,top-h),F(a-2.5,y,top-h)],'wood',shutter,{u,v:down,numbers:[2.6]},out)
+    const a=x+s*(w/2+2.8);m.poly([F(a-2.5,y,top),F(a+2.5,y,top),F(a+2.5,y,top-h),F(a-2.5,y,top-h)],'wood',shutter,{u,v:down,numbers:[2.6,0,0,1]},out)
   }
 }
 /** Windows in rows, and the door, on the wall at `y` of a frame whose +y points outward. */
@@ -36,7 +36,7 @@ function front(b:Built,F:Frame,half:number,y:number,h:number,foot:number,lit:num
   found.forEach(({x,top,light,side},i)=>window(m,F,x,y+.5,top,12,15.5,i===flame?2:light?1:0,accent?side||i===shut?accent[(once.seed+i)%accent.length]:undefined:side?shutter:undefined,i===shut))
   if(door===undefined)return
   const w=14,tall=25,color=pick(r,[[.42,.27,.16],[.28,.36,.38],[.45,.20,.15],[.33,.36,.22]] as V3[])
-  m.poly([F(door-w/2,y+.6,tall),F(door+w/2,y+.6,tall),F(door+w/2,y+.6,0),F(door-w/2,y+.6,0)],'door',accent?.[0]??color,{u:way(F,1,0),v:down,numbers:[0,w,tall]},way(F,0,1))
+  m.poly([F(door-w/2,y+.6,tall),F(door+w/2,y+.6,tall),F(door+w/2,y+.6,0),F(door-w/2,y+.6,0)],'door',accent?.[0]??color,{u:way(F,1,0),v:down,numbers:[0,w,tall,1]},way(F,0,1))
   for(const k of [0,1])box(m,F,[door-10+k*2,door+10-k*2],[y,y+9-k*4],[-2,1.8+k*1.8],'block',coping)
   if(r()<.6){const [x,yy,z]=F(door,y+17,26);b.lights.push({x,y:yy,z,reach:105,power:1.1})}
 }
@@ -166,10 +166,10 @@ function awning(m:Mesh,F:Frame,x:number,y:number,w:number,d:number,h:number,[a,c
 }
 function house(b:Built,h:House){
   const {mesh:m}=b,H=frame(h.x,h.y,h.z,h.turn),r=dice(h.seed),tone=between(r,.9,1.08),once:Once={accent:h.accent,seed:h.seed,shut:!!h.accent,candle:!!h.candle}
-  h.bays.forEach((o,i)=>bay(b,H,o,h,skin({cover:o.cover??h.cover,wall:o.wall??h.wall,moss:h.moss},h.seed+(o.cover&&o.cover!==h.cover?i+1:0),tone),h.seed+i*101+1,once))
-  h.towers?.forEach((t,i)=>tower(b,H,t,h,skin({...h,cover:t.cover??h.cover},h.seed+40+i,tone),h.seed+40+i))
+  h.bays.forEach((o,i)=>bay(b,H,o,h,skin({cover:o.cover??h.cover,wall:o.wall??h.wall,moss:h.moss,roof:o.cover?undefined:h.roof},h.seed+(o.cover&&o.cover!==h.cover?i+1:0),tone),h.seed+i*101+1,once))
+  h.towers?.forEach((t,i)=>tower(b,H,t,h,skin({...h,cover:t.cover??h.cover,roof:t.cover?undefined:h.roof},h.seed+40+i,tone),h.seed+40+i))
   for(const o of h.leanTos??[]){
-    const F=within(H,o.x,o.y,o.turn),s=skin({...h,cover:o.cover},h.seed+3),w=o.w/2,d=o.d/2,top=o.h+16
+    const F=within(H,o.x,o.y,o.turn),s=skin({...h,cover:o.cover,roof:undefined},h.seed+3),w=o.w/2,d=o.d/2,top=o.h+16
     m.poly([F(w+4,d,top),F(-w-4,d,top),F(-w-4,-d-5,o.h),F(w+4,-d-5,o.h)],s.cover,s.color,{color2:s.color2,u:way(F,-1,0),v:way(F,0,-o.d,-16),numbers:roofNumbers(s,Math.hypot(o.d+5,16),.3)})
     box(m,F,[-w,w],[-d,d],[-14,o.h-2],r()<.5?'wood':'stone',r()<.5?wood:stone,[7])
   }
@@ -274,8 +274,8 @@ function slab(m:Mesh,g:Ground,o:Slab){
   }
 }
 
-function tree(m:Mesh,[x,y,z]:V3,R:number,r:Roll){
-  const c=shade(pick(r,leaves),between(r,.85,1.1)),up=z+R*1.15,n=Math.floor(16+R*.62)
+function tree(m:Mesh,[x,y,z]:V3,R:number,r:Roll,own?:V3){
+  const picked=pick(r,leaves),c=shade(own??picked,between(r,.85,1.1)),up=z+R*1.15,n=Math.floor(16+R*.62)
   box(m,frame(x,y,z,.3),[-R*.08,R*.08],[-R*.08,R*.08],[0,R*.6],'plain',timber)
   const face=++m.face;m.ball([x,y,up],[R*.8,R*.8,R*.62],'leaf',shade(c,.66),.1,0,face)
   for(let k=0;k<n;k++){
@@ -348,7 +348,8 @@ const things:Record<Thing['kind'],(b:Built,F:Frame,o:Thing,r:Roll,g:Ground)=>voi
     const R=o.size??20;drum(m,F(0,0,-2),R*1.5,5,'block',coping);m.next();drum(m,F(0,0,3),R,12,'stone',stone,[5.5,20],R,['block',coping]);disc(m,F(0,0,15.2),R*.7,'water',[.20,.34,.38]);m.next();if(o.size)return
     for(const s of [-1,1])box(m,F,[s*18-1.8,s*18+1.8],[-1.8,1.8],[14,42],'plain',timber);box(m,F,[-21,21],[-1.4,1.4],[41,44],'plain',wood);m.next();drum(m,F(5,0,22),3.6,6,'wood',shade(wood,1.1),[2.4])
   },
-  tree({mesh:m},F,o,r){tree(m,F(0,0,0),o.size??34,r)},
+  tree({mesh:m},F,o,r){tree(m,F(0,0,0),o.size??34,r,o.colors?.[0])},
+  glow(b,F,o){const [x,y,z]=F(0,0,0);b.lights.push({x,y,z,reach:o.size??150,power:1.2})},
   bush({mesh:m},F,_,r){
     const c=shade(pick(r,leaves),between(r,.8,1.05)),R=between(r,8,13),bloom=r()<.5?pick(r,[[.86,.42,.30],[.90,.82,.60],[.72,.55,.72]] as V3[]):undefined;m.ball(F(0,0,0),[R,R*.9,R*.8],'leaf',shade(c,.72),.1)
     for(let i=0;i<8;i++){const a=i*2.4,t=Math.sqrt((i+.5)/8)*.75;m.ball(F(R*t*Math.cos(a),R*t*Math.sin(a),R*.75*(1-t*t)+1),[R*.42,R*.38,R*.36],'leaf',shade(c,between(r,.9,1.2)),.15)}
@@ -361,18 +362,18 @@ function rope(m:Mesh,F:Frame,L:number,h:(x:number)=>number){
 
 /** The whole town as faces. What lies close together in the town lies close together in the lists. */
 export function buildTown(town:Town):Built{
-  const b:Built={mesh:new Mesh,lights:[...town.lights],smoke:[]},m=b.mesh,g=town.ground,jobs:{x:number,y:number,draw:()=>void}[]=[]
-  for(const h of town.houses)jobs.push({x:h.x,y:h.y-h.z*LEAN,draw:()=>house(b,h)})
-  for(const o of town.walls)if(o.line.length>1)jobs.push({x:o.line[0][0],y:o.line[0][1],draw:()=>wall(m,g,o,town.stairs)})
+  const b:Built={mesh:new Mesh,lights:[...town.lights],smoke:[]},m=b.mesh,g=town.ground,jobs:{x:number,y:number,of?:string,draw:()=>void}[]=[]
+  for(const h of town.houses)jobs.push({x:h.x,y:h.y-h.z*LEAN,of:h.id,draw:()=>house(b,h)})
+  for(const o of town.walls)if(o.line.length>1)jobs.push({of:o.of,x:o.line[0][0],y:o.line[0][1],draw:()=>wall(m,g,o,town.stairs)})
   for(const s of town.stairs)jobs.push({x:s.from[0],y:s.from[1],draw:()=>stair(m,g,s)})
   for(const o of town.treads)jobs.push({x:o.line[0][0],y:o.line[0][1],draw:()=>treads(m,g,o)})
-  for(const o of town.slabs)jobs.push({x:o.x,y:o.y,draw:()=>slab(m,g,o)})
-  for(const o of town.waters??[])if(o.line.length>1)jobs.push({x:o.line[0][0],y:o.line[0][1],draw:()=>water(m,g,o)})
-  for(const o of town.cracks??[])if(o.line.length>1)jobs.push({x:o.line[0][0],y:o.line[0][1],draw:()=>crack(m,g,o)})
+  for(const o of town.slabs)jobs.push({of:o.of,x:o.x,y:o.y,draw:()=>slab(m,g,o)})
+  for(const o of town.waters??[])if(o.line.length>1)jobs.push({x:o.line[0][0],y:o.line[0][1],of:o.of,draw:()=>water(m,g,o)})
+  for(const o of town.cracks??[])if(o.line.length>1)jobs.push({x:o.line[0][0],y:o.line[0][1],of:o.of,draw:()=>crack(m,g,o)})
   for(const o of town.things){
-    const z=groundAt(g,o.x,o.y)+(o.up??0);jobs.push({x:o.x,y:o.y-z*LEAN,draw:()=>things[o.kind](b,frame(o.x,o.y,z,o.turn??0),o,dice(Math.round(o.x*31+o.y*17)),g)})
+    const z=groundAt(g,o.x,o.y)+(o.up??0);jobs.push({of:o.of,x:o.x,y:o.y-z*LEAN,draw:()=>things[o.kind](b,frame(o.x,o.y,z,o.turn??0),o,dice(Math.round(o.x*31+o.y*17)),g)})
   }
   const cell=(j:{x:number,y:number})=>Math.floor(j.y/256)*4096+Math.floor(j.x/256)
-  for(const j of jobs.sort((p,q)=>cell(p)-cell(q)))m.part(Math.imul(Math.round(j.x*8),0x9e3779b1)^Math.round(j.y*8),j.draw)
+  for(const j of jobs.sort((p,q)=>cell(p)-cell(q)))m.part(Math.imul(Math.round(j.x*8),0x9e3779b1)^Math.round(j.y*8),j.draw,j.of)
   return b
 }

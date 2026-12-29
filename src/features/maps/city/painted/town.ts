@@ -2,8 +2,10 @@
 // x runs east, y south and z up. Angles are in radians.
 export type V3=[number,number,number]
 export type V2=[number,number]
-export type Cover='slate'|'clay'|'shingle'|'copper'|'wood'
-export type Facing='stone'|'plaster'|'wood'
+export const coverings=['slate','clay','shingle','copper','wood'] as const
+export type Cover=typeof coverings[number]
+export const facings=['stone','plaster','wood'] as const
+export type Facing=typeof facings[number]
 
 /** Heights and what covers the soil, on a grid of `step` units. `paving` and `grass` run from 0 to 1. */
 export type Ground={x:number,y:number,step:number,cols:number,rows:number,z:Float32Array,paving:Float32Array,grass:Float32Array}
@@ -31,7 +33,10 @@ export type LeanTo={x:number,y:number,turn?:number,w:number,d:number,h:number,co
 export type Arches={x:number,y:number,turn?:number,w:number,d:number,h:number,n:number,foot?:number,hump?:number,parapet?:boolean}
 export type House={id:string,x:number,y:number,z:number,turn:number,seed:number,cover:Cover,wall:Facing,
   /** 0 clean, 1 overgrown; and how many windows have a light behind them. */
-  moss:number,lit:number,bays:Bay[],towers?:Tower[],awnings?:Awning[],leanTos?:LeanTo[],
+  moss:number,lit:number,
+  /** The colour of the roof. Without it the covering has colours of its own. */
+  roof?:V3,
+  bays:Bay[],towers?:Tower[],awnings?:Awning[],leanTos?:LeanTo[],
   /** Blocks of masonry: buttresses, and the feet of a house over a passage. */
   piers?:{x:number,y:number,w:number,d:number,h:number}[],
   /** A row of `n` round columns along `w`, on their own plinths. */
@@ -47,7 +52,7 @@ export type House={id:string,x:number,y:number,z:number,turn:number,seed:number,
   candle?:boolean}
 
 /** A terrace wall takes its height from the ground on both sides; one with `rise` stands free on the ground. */
-export type WallLine={line:V2[],rise?:number,
+export type WallLine=Owned&{line:V2[],rise?:number,
   /** The part of a high terrace, 0 to 1, where living rock takes the place of masonry. */
   rock?:number}
 export type Stair={from:V3,to:V3,w:number,
@@ -56,22 +61,29 @@ export type Stair={from:V3,to:V3,w:number,
 /** A steep lane with shallow treads. */
 export type Treads={line:V3[],w:number}
 /** Paving or a garden bed: a flat piece on the ground. */
-export type Slab={x:number,y:number,turn:number,w:number,d:number,kind:'flag'|'soil'}
+export type Slab=Owned&{x:number,y:number,turn:number,w:number,d:number,kind:'flag'|'soil'}
 /** Worked land. The rows follow `turn`. */
-export const crops=['plough','corn','greens','meadow','flowers'] as const
+/** Water and snow lie flat like a field, so that they can have any outline. */
+export const crops=['plough','corn','greens','meadow','flowers','water','snow'] as const
 export type Field={shape:V2[],turn:number,crop:typeof crops[number],seed:number}
 /** A stream or river. It lies on the ground along its middle, so the land should be level across it. */
-export type Water={line:V2[],w:number}
+export type Water=Owned&{line:V2[],w:number}
 /** A crack in the ground, widest in the middle. */
-export type Crack={line:V2[],w:number,flowers?:V3}
-export type ThingKind='barrel'|'sack'|'basket'|'crate'|'pot'|'planter'|'bench'|'table'|'logs'|'cart'|'stall'|'coop'|'sign'|'washing'|'bunting'|'lamp'|'well'|'tree'|'bush'
-  |'rock'|'vine'|'hay'|'sheep'|'chair'|'cats'|'chalk'|'curve'|'crane'|'ring'|'oven'|'hearth'|'stack'|'sails'|'barrier'|'target'
-export type Thing={kind:ThingKind,x:number,y:number,turn?:number,
+export type Crack=Owned&{line:V2[],w:number,flowers?:V3}
+/** `glow` is only a light: `size` is how far it reaches. */
+export const thingKinds=['barrel','sack','basket','crate','pot','planter','bench','table','logs','cart','stall','coop','sign','washing','bunting','lamp','well','tree','bush',
+  'rock','vine','hay','sheep','chair','cats','chalk','curve','crane','ring','oven','hearth','stack','sails','wheel','barrier','target','glow'] as const
+export type ThingKind=typeof thingKinds[number]
+export const landmarks=['hall','court','guard','gate','toll','watchtower','healers','forge','workshop','ring','arched','well','market','bakehouse','crack','bridge','river','windmill','watermill','farm'] as const
+export type Landmark=typeof landmarks[number]
+/** What belongs to a house or a landmark carries its id, so that a click on it finds the owner. */
+type Owned={of?:string}
+export type Thing=Owned&{kind:ThingKind,x:number,y:number,turn?:number,
   /** The radius of a tree, bush, rock or ring, the length of a line, the height of a stack or crane, the number of cats, the size of a sign (1 is a shop board). */
   size?:number,cloth?:number,
   /** How far above the ground it hangs or stands. */
   up?:number,
-  /** The colours of washing and bunting. */
+  /** The colours of washing and bunting, and the first of them for the leaves of a tree. */
   colors?:V3[],
   /** Flat shapes without hollows, painted on a sign from -1 to 1 across and 0 to 1 down. Neighbours with one colour object join. */
   picture?:{color:V3,shape:V2[]}[]}

@@ -1,5 +1,5 @@
 // The parts of great buildings and yards: arches, columns, steps, battlements, doors, ovens, cranes and the like.
-import {sub,type Material,type Mesh} from './mesh.ts'
+import {FLAT,LEAN,LIGHT,sub,type Material,type Mesh} from './mesh.ts'
 import {between,box,coping,copings,disc,down,drum,iron,shade,stone,timber,way,within,wood,type Built,type Frame,type Roll} from './solids.ts'
 import type {Arches,Thing,V3} from './town.ts'
 
@@ -91,12 +91,23 @@ export const works={
   },
   /** Stands upright across the way, its foot under the ground; the street runs through it along x. */
   ring({mesh:m},F,o){
-    const R=o.size??120,t=R*.1,up=R*.6,n=56,k=10,face=++m.face,at=(i:number,j:number):V3=>{const a=i*2*Math.PI/n,b=j*2*Math.PI/k,q=R+t*Math.cos(b);return F(t*1.7*Math.sin(b),q*Math.cos(a),up+q*Math.sin(a))}
-    for(let i=0;i<n;i++){
-      const a=(i+.5)*2*Math.PI/n;if(up+R*Math.sin(a)<-t*2)continue
-      for(let j=0;j<k;j++){const b=(j+.5)*2*Math.PI/k,u=2*Math.PI*R/n,v=2*Math.PI*t*1.35/k;m.poly([at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)],'bronze',bronze,{u:sub(at(i+1,j),at(i,j)),v:sub(at(i,j+1),at(i,j)),uv:[[i*u,j*v],[i*u+u,j*v],[i*u+u,j*v+v],[i*u,j*v+v]],numbers:[2*Math.PI*R/24,v*k],face,seed:7},way(F,Math.sin(b),Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a)))}
+    const R=o.size??120,t=R*.17,up=R*.42,deep=-R*.36,n=64,k=10,face=++m.face,at=(i:number,j:number):V3=>{const a=i*2*Math.PI/n,b=j*2*Math.PI/k,q=R+t*Math.cos(b),x=t*1.35*Math.sin(b),y=q*Math.cos(a),z=up+q*Math.sin(a)
+      // What lies under the ground is laid flat in the pits, there where one would see it.
+      if(z>=0)return F(x,y,z);const [u,v,g]=F(x,y,0);return [u,v-LEAN*z,g+1.6+(z-deep*1.6)*.02]}
+    for(const s of [-1,1]){
+      const y0=s*Math.sqrt(R*R-up*up)*.93,[u,v,g]=F(0,y0,0),wide=R*.36,high=R*.27,edge=(k:number,q:number,z:number):V3=>{const a=k*Math.PI/9,w=q*(1+.10*Math.sin(k*2.7+s));return [u+wide*w*Math.cos(a),v+R*.07+high*w*Math.sin(a),g+z]}
+      const pit=(q:number,z:number,material:Material,color:V3)=>m.poly(Array.from({length:18},(_,k)=>edge(k,q,z)),material,color,{flags:FLAT|LIGHT});m.next();pit(1.14,.8,'dark',[.42,.31,.20]);pit(1,1.1,'dark',[.10,.07,.06])
+      for(let k=0;k<18;k++)if(k%4!==3){m.next();const [a,b,c]=edge(k,1.12,0);m.ball([a,b,c+1],[R*.055,R*.045,R*.04],'rock',shade(stone,.86+.05*(k%5)),.2,k)}
     }
-    const side=Math.sqrt(R*R-up*up);for(const s of [-1,1]){m.next();box(m,F,[-t*2.6,t*2.6],[s*side-t*2,s*side+t*2],[-6,9],'stone',stone,[7],{material:'block',color:coping});box(m,F,[-t*2,t*2],[s*side-t*1.5,s*side+t*1.5],[9,15],'block',coping)}
+    for(let i=0;i<n;i++){
+      const a=(i+.5)*2*Math.PI/n,low=up+R*Math.sin(a);if(low<deep)continue
+      for(let j=0;j<k;j++){const b=(j+.5)*2*Math.PI/k,u=2*Math.PI*R/n,v=2*Math.PI*t*1.35/k;m.poly([at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)],'bronze',low<0?shade(bronze,1+low/-deep*.7):bronze,{u:sub(at(i+1,j),at(i,j)),v:sub(at(i,j+1),at(i,j)),uv:[[i*u,j*v],[i*u+u,j*v],[i*u+u,j*v+v],[i*u,j*v+v]],numbers:[2*Math.PI*R/24,v*k],face,seed:7},way(F,Math.sin(b),Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a)))}
+    }
+    // The great seal on its crown: a disc with a star in it, turned to the reader.
+    const [cu,cv,cg]=F(0,0,up+R),seal=(u:number,v:number,out=0):V3=>[cu+u,cv+t*1.4+v*.5+out*.5,cg-v*.8+out],S=R*.36
+    ;([[1,[.38,.30,.17]],[.88,[.74,.58,.28]],[.70,[.42,.33,.18]],[.62,[.62,.48,.23]]] as [number,V3][]).forEach(([q,c],i)=>{if(!i)m.next();m.poly(round(seal,S*q,i*1.2),'bronze',c)})
+    for(let k=0;k<8;k++){const a=k*Math.PI/4,r=S*(k%2?.34:.56),at=(q:number,d:number)=>seal(q*Math.cos(a+d),q*Math.sin(a+d),6);m.poly([at(0,0),at(S*.2,-.5),at(r,0),at(S*.2,.5)],'plain',shade([.93,.77,.42],k%2?.82:1))}
+    m.ball(seal(0,0,7),[S*.13,S*.13,S*.13],'plain',[.30,.42,.40])
   },
   oven(b,F,o){
     const {mesh:m}=b,R=o.size??22;drum(m,F(0,0,-3),R+3,13,'stone',stone,[6,20],R+4,['block',coping]);m.next();m.ball(F(0,0,10),[R,R,R*.95],'plaster',[.84,.60,.42],.03)
@@ -118,6 +129,14 @@ export const works={
       for(let i=0;i<6;i++){const t=R*(.2+.8*i/5);beam(m,at(t,0,1),at(t,R*(.2+.05*i/5),1),.7,'plain',timber)}beam(m,at(R*.2,R*.1,1),at(R,R*.125,1),.6,'plain',timber);beam(m,at(R*.2,R*.2,1),at(R,R*.25,1),.7,'plain',timber);beam(m,at(0,0,2),at(R*1.03,0,2),1.7,'wood',shade(timber,1.15))
     }
     m.next();m.ball(q(0,0,4),[5,5,5],'plain',timber)
+  },
+  /** A mill wheel, turned to the reader like the sails. Its lowest boards hang in the water. */
+  wheel({mesh:m},F,o){
+    const R=o.size??50,front=tipped(F,0,0),back=tipped(F,-15,0),n=16;m.next();const dark=shade(timber,1.1),light1=shade(wood,1.12)
+    const at=(q:typeof front,k:number,r:number,out=0)=>q(r*Math.cos(k*2*Math.PI/n),r*Math.sin(k*2*Math.PI/n),out)
+    for(let k=0;k<n;k++){beam(m,at(back,k,R*.94),at(back,k+1,R*.94),2.2,'wood',dark);m.poly([at(back,k,R*.74),at(back,k,R*1.08),at(front,k,R*1.08),at(front,k,R*.74)],'wood',shade(wood,k%2?.95:.82),{numbers:[5]})}
+    m.next();for(let k=0;k<n;k+=2)beam(m,front(0,0,1),at(front,k,R*.92,1),1.9,'wood',light1)
+    for(const r of [.92,.66])for(let k=0;k<n;k++)beam(m,at(front,k,R*r,1.5),at(front,k+1,R*r,1.5),r>.8?2.6:1.6,'wood',light1);m.next();m.ball(front(0,0,4),[6,6,6],'plain',iron)
   },
   /** A painted pole across the way between two posts, `size` long. */
   barrier({mesh:m},F,o){

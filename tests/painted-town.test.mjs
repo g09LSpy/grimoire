@@ -2,8 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {BALL_WORDS,FACE_WORDS,LEAN,Mesh,materials} from '../src/features/maps/city/painted/mesh.ts'
 import {buildTown} from '../src/features/maps/city/painted/shapes.ts'
-import {fieldMap} from '../src/features/maps/city/painted/town.ts'
-import {landmark,landmarks} from '../src/features/maps/city/painted/landmarks.ts'
+import {fieldMap,landmarks,thingKinds} from '../src/features/maps/city/painted/town.ts'
+import {landmark} from '../src/features/maps/city/painted/landmarks.ts'
 
 const cols=61,rows=61,bay={x:0,y:0,w:100,d:60,h:60,pitch:.7}
 // Flat land that drops 60 units south of y = 150.
@@ -32,7 +32,7 @@ test('a terrace wall stands on the edge of the ground, except where a stair pass
   assert.equal(wall,2);assert(buildTown(town({walls:[{line:[[10,60],[290,60]]}]})).mesh.parts.length===0,'no wall on level ground')
 })
 test('every thing in the street can be drawn',()=>{
-  for(const kind of ['barrel','sack','basket','crate','pot','planter','bench','table','logs','cart','stall','coop','sign','washing','bunting','lamp','well','tree','bush','rock','vine','hay','sheep','chair','cats','chalk','curve','crane','ring','oven','hearth','stack','sails','barrier','target']){
+  for(const kind of thingKinds.filter(k=>k!=='glow')){
     const {mesh:m}=buildTown(town({things:[{kind,x:100,y:100,turn:.4,picture:[{color:[1,0,0],shape:[[-.5,.2],[.5,.2],[0,.8]]}]}]}));assert(m.index.length+m.balls.n/BALL_WORDS>0,kind)
   }
 })

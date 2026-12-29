@@ -90,7 +90,7 @@ export const country={
   },
   cats({mesh:m},F,o,r,g){
     const coats:V3[]=[[.66,.47,.28],[.33,.28,.24],[.56,.50,.42],[.76,.69,.57],[.60,.43,.28],[.46,.40,.33]]
-    for(let i=0;i<(o.size??1);i++){
+    for(let i=0;i<Math.min(40,o.size??1);i++){
       const row=i>>2,[x,y]=F(i%4*17-27+between(r,-4,4)+row%2*6,row*13-24+between(r,-3,3),0),z=groundAt(g,x,y)+.8,a=r()*6.3,c=pick(r,coats),at=(t:number,d:number,h:number):V3=>[x+Math.cos(t)*d,y+Math.sin(t)*d,z+h]
       m.next();m.ball([x,y,z+1.4],[4.7,3.4,2.8],'fur',c,.04,a);const [hx,hy]=at(a,3.8,0);m.ball([hx,hy,z+2.4],[2.2,2,2],'plain',shade(c,1.06),0,a)
       for(const e of [-.6,.6])m.poly([[-.36,1.9,3.9],[0,3.9,4.2],[.4,1.9,3.9]].map(([t,d,h]):V3=>[hx+d*Math.cos(a+e+t),hy+d*Math.sin(a+e+t),z+h]),'plain',shade(c,.8))

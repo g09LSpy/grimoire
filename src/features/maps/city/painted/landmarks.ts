@@ -2,10 +2,8 @@
 // They stand around (x, y) with their front toward +y before `turn`, and give back pieces of a town to add to yours.
 import {dice} from '../plan.ts'
 import {between,frame} from './solids.ts'
-import {groundAt,type Bay,type Field,type Ground,type House,type Slab,type Thing,type Town,type V2,type V3} from './town.ts'
+import {groundAt,type Bay,type Field,type Ground,type House,type Landmark,type Slab,type Thing,type Town,type V2,type V3} from './town.ts'
 
-export const landmarks=['hall','court','guard','gate','toll','watchtower','healers','forge','workshop','ring','arched','well','market','bakehouse','crack','bridge','river','windmill','farm'] as const
-export type Landmark=typeof landmarks[number]
 export type Extra=Required<Pick<Town,'houses'|'walls'|'slabs'|'things'|'fields'|'waters'|'cracks'>>
 export type Place={x:number,y:number,turn?:number,seed?:number,accent?:V3[]}
 const H=Math.PI/2
@@ -58,7 +56,7 @@ export function landmark(g:Ground,kind:Landmark,{x,y,turn=0,seed=1,accent}:Place
       house({cover:'shingle',wall:'wood',bays:[{x:0,y:0,w:210,d:98,h:84,pitch:.62,dormers:4},{x:-128,y:14,turn:H,w:74,d:50,h:48,pitch:.6}],doors:[{x:-38,y:49.6,w:58,h:56,open:.75,wall:true},{x:48,y:49.6,w:58,h:56,open:.4,wall:true}]})
       thing('lamp',5,66);thing('crane',122,58,{size:135,turn:.35});thing('logs',-118,82);thing('logs',-116,96);thing('cart',12,98,{turn:.15});clutter(['crate','crate','barrel'],72,84);thing('logs',156,98,{turn:.7})
     },
-    ring(){thing('ring',0,0,{size:118,turn:H});for(const s of [-1,1]){thing('lamp',s*54,42);thing('bench',s*136,34,{turn:s*.5})}},
+    ring(){thing('ring',0,0,{size:132,turn:H});for(const s of [-1,1])thing('lamp',s*56,74)},
     /** The land falls away between its ends; the arches reach 110 units down. */
     arched(){
       const deep=Math.max(groundAt(g,...at(-172,0)),groundAt(g,...at(172,0)))-groundAt(g,x,y)
@@ -85,6 +83,12 @@ export function landmark(g:Ground,kind:Landmark,{x,y,turn=0,seed=1,accent}:Place
     windmill(){
       house({cover:'shingle',wall:'plaster',bays:[{x:-74,y:20,w:62,d:46,h:40,pitch:.8,door:0,chimneys:1}],towers:[{x:0,y:0,r:31,foot:43,h:118,cap:46,cover:'shingle'}]});thing('sails',0,42,{size:92,up:122})
       clutter(['sack','sack','sack'],34,64,13);thing('cart',84,44,{turn:-.3});field('corn',[-190,90],[190,84],[184,168],[-186,170])
+    },
+    /** The stream runs from west to east in front of it. */
+    watermill(){
+      out.waters.push({line:([[-230,62],[-120,78],[-30,72],[70,80],[160,66],[240,84]] as V2[]).map(p=>at(...p)),w:54})
+      house({cover:'shingle',wall:'plaster',bays:[{x:-26,y:-14,w:128,d:66,h:72,pitch:.85,chimneys:1,dormers:1,coping:true},{x:-108,y:-22,turn:H,w:62,d:46,h:44,pitch:.8,wall:'wood',gableDoor:0}],piers:[{x:-26,y:24,w:128,d:12,h:14},{x:-14,y:40,w:14,d:34,h:34},{x:94,y:40,w:14,d:34,h:34}]})
+      thing('wheel',40,52,{size:50,up:44});clutter(['sack','sack','barrel'],70,-22,14);thing('cart',112,-52,{turn:.3});thing('logs',-120,34);thing('bush',-172,34);thing('rock',150,104,{size:10});thing('tree',-170,-70,{size:34})
     },
     farm(){
       house({cover:'shingle',wall:'plaster',bays:[{x:-58,y:-46,w:92,d:58,h:50,pitch:.85,door:10,chimneys:1,dormers:1}]});house({cover:'wood',wall:'wood',lit:0,bays:[{x:64,y:-40,w:104,d:66,h:62,pitch:.8,cover:'shingle'}],doors:[{x:64,y:-6.4,w:44,h:44,open:.7,wall:true}]})

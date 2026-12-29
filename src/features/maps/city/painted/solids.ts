@@ -56,8 +56,8 @@ export function ridge(m:Mesh,a:V3,b:V3,color:V3,r:Roll,wide=4.6,step=12.5){
 }
 
 export type Skin={cover:Cover,wall:Facing,moss:number,seed:number,color:V3,color2:V3,wallColor:V3}
-export function skin(h:Pick<House,'cover'|'wall'|'moss'>,seed:number,wallTone=1):Skin{
-  const r=dice(seed),[a,b]=pick(r,covers[h.cover]),t=between(r,.92,1.08)
+export function skin(h:Pick<House,'cover'|'wall'|'moss'|'roof'>,seed:number,wallTone=1):Skin{
+  const r=dice(seed),own=pick(r,covers[h.cover]),t=between(r,.92,1.08),[a,b]=h.roof?[h.roof,shade(h.roof,between(r,.84,1.14))]:own
   return {cover:h.cover,wall:h.wall,moss:h.moss,seed,color:shade(a,t),color2:b,wallColor:shade(h.wall==='plaster'?plaster:h.wall==='wood'?wood:stone,wallTone)}
 }
 export const roofNumbers=(s:Skin,eave:number,moss=s.moss,patch=[0,0])=>s.cover==='wood'?[6.5]:[moss,...patch,eave]
