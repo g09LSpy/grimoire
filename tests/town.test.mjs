@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {blank,migrateChart} from '../src/features/maps/model.ts'
+import {blank,deserializeChart,migrateChart,route,serializeChart} from '../src/features/maps/model.ts'
 import {emptyPlan,feetPerCell,grid,isPlan,lookOf,mapTold,publicPlan} from '../src/features/maps/city/plan.ts'
 import {corners,inside} from '../src/features/maps/city/plan.ts'
 import {alongStreet,ground} from '../src/features/maps/city/build.ts'
@@ -77,6 +77,26 @@ test('the finder gives what is near, in order, and distances are in feet',()=>{
   assert.deepEqual(near([10.2,10.2,11.2,11.2]).map(o=>o.i),items.filter(o=>o.x>=10&&o.x<=11&&o.y>=10&&o.y<=11).map(o=>o.i))
   assert.equal(near([-9,-9,99,99]).length,3000)
   assert.equal(Math.round(feetPerCell({unit:'mi',scale:.5})),2640)
+})
+
+test('a small model of a land is painted at the size of a town, and measured in real miles',async()=>{
+  const land={unit:'mi',scale:2.27},small=town({model:33}),map=chart(small,land),miles=c=>route([[0,0],[10,0]],c,3,1).distance
+  assert.equal(feetPerCell(map),33);assert.equal(feetPerCell(chart(town(),land)),2.27*5280)
+  assert.equal(feetPerCell({...map,scale:5,unit:'km'}),33,'another scale does not change the picture')
+  assert.equal(miles(map),22.7);assert.equal(miles(map),miles(chart(town(),land)))
+  for(const model of [8,600])assert(isPlan(town({model})))
+  for(const model of [0,-33,7.9,601,NaN,Infinity,'33',null,[33]]){
+    assert(!isPlan(town({model})),String(model))
+    assert.equal(feetPerCell(chart(town({model}),land)),2.27*5280)
+  }
+  const [back]=await unpackMaps(await packSet([{id:'top',title:'Land',chart:map}]))
+  const [copy]=duplicateTree([{id:'top',kind:'Atlas',title:'Land',body:'',fields:{chart:map},notes:[],tags:[],revision:1}],'top')
+  for(const c of [back.chart,copy.fields.chart,tableView(map),deserializeChart(serializeChart(map)),{...map,city:cleared(small,[[3,4]],1)}]){
+    assert.equal(feetPerCell(c),33);assert.equal(miles(c),22.7)
+  }
+  const svg=render({...map,scaleBar:true}),picture=c=>render(c).replace(/<title>.*?<\/title>/g,'')
+  assert(/>[\d.]+ mi</.test(svg),'the scale bar is in miles')
+  assert.equal(picture(map),picture(chart(small,{unit:'ft',scale:33})),'the drawing is that of a town')
 })
 
 test('houses along a street stand clear of each other, of the street and of water, the same for the same seed',()=>{

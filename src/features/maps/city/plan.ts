@@ -43,6 +43,8 @@ export const covers=['tile','slate','shingle','thatch','copper','stone'] as cons
 export const treeKinds=['oak','dark oak','pine','blossom','autumn','bush','cypress','willow'] as const
 export type District={id:string,name?:string,p:Point[]}
 export type Plan={v:1,base:Area['k'],tint?:string,
+  /** For a small model of a whole land: how many feet a cell is to whoever draws or paints it. The scale of the map stays the true one. */
+  model?:number,
   /** Where the light comes from, in degrees clockwise from the top of the map. */
   sun?:number,
   looks:Record<string,Look>,areas:Area[],cliffs:Cliff[],roads:Road[],walls:Wall[],houses:House[],stamps:Stamp[],names:Name[],districts:District[],
@@ -57,8 +59,10 @@ export const emptyPlan=():Plan=>({v:1,base:'grass',looks:{plain:{roofs:['#a5523c
   stamps:[],names:[],districts:[],trees:[],props:[]})
 
 const feet:Record<string,number>={ft:1,m:3.28084,km:3280.84,mi:5280}
-/** How many feet one cell of this map is. */
-export const feetPerCell=(chart:{unit:string,scale:number})=>chart.scale*(feet[chart.unit]??1)
+// The sizes at which a town can be founded.
+const modelled=(v:unknown):v is number=>typeof v==='number'&&v>=8&&v<=600
+/** How many feet one cell is for drawing, painting and zooming. Distances on the map follow from its scale and unit alone. */
+export const feetPerCell=(chart:{unit:string,scale:number,city?:{model?:number}})=>modelled(chart.city?.model)?chart.city.model:chart.scale*(feet[chart.unit]??1)
 
 const hex=/^#[0-9a-f]{6}$/i
 // A map has at most 128 cells a side. What lies far beyond it, or is finer than anyone can see, can only do harm.
@@ -72,7 +76,7 @@ const told=(o:Told)=>text(o.name,200)&&text(o.info)&&text(o.note)&&text(o.link,2
 /** Nothing here is trusted: a plan can come from a file. */
 export function isPlan(value:unknown):value is Plan{
   const c=value as Plan
-  if(!c||typeof c!=='object'||c.v!==1||!areaKinds.includes(c.base)||c.tint!==undefined&&!hex.test(c.tint)||c.sun!==undefined&&!num(c.sun))return false
+  if(!c||typeof c!=='object'||c.v!==1||!areaKinds.includes(c.base)||c.tint!==undefined&&!hex.test(c.tint)||c.sun!==undefined&&!num(c.sun)||c.model!==undefined&&!modelled(c.model))return false
   if(!c.looks||typeof c.looks!=='object'||Array.isArray(c.looks)||!Object.keys(c.looks).length||Object.values(c.looks).some(l=>!l||!Array.isArray(l.roofs)||!l.roofs.length||!l.roofs.every(x=>hex.test(x))||
     !(covers as readonly string[]).includes(l.cover)||l.ridge!==undefined&&!hex.test(l.ridge)||l.trim!==undefined&&!hex.test(l.trim)))return false
   const lists=['areas','cliffs','roads','walls','houses','stamps','names','districts'] as const,ids=new Set<string>()
