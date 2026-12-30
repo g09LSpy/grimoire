@@ -9,9 +9,11 @@ import { converter, listBackups, openBackup, upgradeVault } from './upgrade.ts'
 export type { Asset }
 export { freezeSaved } from './rows.ts'
 export type Note = {text:string, at:string, pinned:boolean, imageId?:string}
-export type VaultRecord = Omit<MigratedRecord,'notes'> & {campaignId?:string, notes:Note[], history?:unknown[], mapSource?:MapSource}
+export type VaultRecord = Omit<MigratedRecord,'notes'> & {campaignId?:string, notes:Note[], history?:unknown[], mapSource?:MapSource, loreSource?:LoreSource}
 /** Where a map from the linked map folder came from. `read` is the hash of what the file held, `wrote` of what was saved. */
 export type MapSource = {file:string, id:string, top:boolean, read:string, wrote:string}
+/** Which file of the linked lore folder an entry follows: its type and name there, and the hash of the text last seen. */
+export type LoreSource = {key:string, read:string}
 export type Vault = {records:VaultRecord[], assets:Asset[], version:number}
 const keep = 20
 /** Small changes within this time of the first one share its snapshot. */

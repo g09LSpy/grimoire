@@ -44,11 +44,12 @@ const parts=()=>tabs([{id:'',label:'The vault',attrs:{'data-action':'vault-part'
 export async function vaultPage(){
   if(part==='pictures')return parts()+bookView(state.vault.records)
   const history=await storage.history()
+  const lore=storage.windows?panel('Lore folder','<div id="loreFolder" class="stack"></div>','vault'):''
   const updates=nativeUpdates?panel('Grimoire updates','<div id="updates">'+updateControls()+'</div>','vault'):''
   // Its main part is drawing maps, which is for the laptop.
   const workbench=viewsMaps()?'':panel('Original workbench',
     '<p>Open the existing cartography, character sheets and print tools. They keep a separate journal. '+
     `Export its JSON and import it here to transfer changes.</p>${btn('classic','Open workbench')}`,'maps')
-  return `${parts()}<div class="columns"><div>${storage.panel(btn,e,state.full)}${localVault()}${updates}${recovery(history)}</div>
+  return `${parts()}<div class="columns"><div>${storage.panel(btn,e,state.full)}${localVault()}${lore}${updates}${recovery(history)}</div>
     <div>${appearance()}${workbench}</div></div>`
 }

@@ -12,7 +12,7 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(windows)]
     let builder = builder.manage(folders::Picker::default()).invoke_handler(tauri::generate_handler![
-        folders::vault_io, map_folder::map_folder, updates::check_update,
+        folders::vault_io, map_folder::map_folder, map_folder::lore_folder, updates::check_update,
         updates::install_update
     ]);
     #[cfg(target_os = "android")]

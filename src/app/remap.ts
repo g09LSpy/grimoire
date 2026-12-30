@@ -117,10 +117,14 @@ export function importRows({draft,choices,existing,conflicts}:ImportPlan,pending
   return {rows,assets}
 }
 
-/** A map from the linked map folder has one entry. A second one becomes a map of its own. */
+/** What came from a linked folder has one entry. A second one stands on its own. */
 export function releaseMaps(rows:Row[],vault:Row[]){
   const key=(r:Row)=>r.mapSource&&JSON.stringify([r.mapSource.file,r.mapSource.id]),linked=new Set(vault.map(key))
-  for(const r of rows)if(linked.has(key(r)))delete r.mapSource
+  const lore=new Set(vault.map(r=>r.loreSource?.key))
+  for(const r of rows){
+    if(linked.has(key(r)))delete r.mapSource
+    if(lore.has(r.loreSource?.key))delete r.loreSource
+  }
 }
 
 // Rows whose campaign is not among the imported ones join the first imported campaign, else the active one.

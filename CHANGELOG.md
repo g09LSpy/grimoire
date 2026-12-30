@@ -1,5 +1,13 @@
 # Grimoire
 
+## 0.23.0 · A lore folder
+
+Before you update, export a full pack in Vault. Nothing you have changes.
+
+- **Link a lore folder (Windows).** In Vault, choose a folder with Markdown files. Each file comes in as one entry, also from folders inside it, and a changed file updates the text of the same entry. Your notes, tags, pictures, links, and a name or type you changed all stay, and the old text is under the versions. The first time, Grimoire shows what it would add.
+- **Entries that you brought in by hand before are recognised** by type and name, so they do not come twice. Is the text different in Grimoire and in the folder? Then Grimoire asks: keep yours, take the new one, or keep both.
+- **Grimoire only reads that folder**, and nothing goes over the internet. A file that is gone stays as an entry, and an entry that you delete does not come back.
+
 ## 0.22.0 · Painted towns, a map folder and maps of a whole land
 
 Before you update, export a full pack in Vault. Maps you have stay as they are. An older version opens a painted town too, and shows it drawn.

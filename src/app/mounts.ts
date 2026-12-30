@@ -11,7 +11,8 @@ import {error,notify} from './dialog.ts'
 import {download} from './exports.ts'
 import {withChanges} from '../core/settle.ts'
 import {hooks} from './hooks.ts'
-import {showMapFolder} from './map-folder.ts'
+import {loreFolder} from './lore-folder.ts'
+import {mapFolder} from './map-folder.ts'
 import {$} from './markup.ts'
 import {imageOf,show} from './record-show.ts'
 import {followEntry,onReturn,openedEntry} from './route.ts'
@@ -138,14 +139,14 @@ async function mountMaps(stale:()=>boolean){
     onRefresh:keep=>{hooks.keepView=keep},
     remove:(gone,changed,id)=>removeMaps(opened,gone,changed,id)
   })
-  showMapFolder()
+  mapFolder.show()
 }
 
 export const hasFeatureRoot=(tab:string)=>!['Vault','Legal','Characters','Maps','Combat'].includes(tab)
 
 export async function mountEditor(stale:()=>boolean,feature:boolean){
   if(feature)await mountFeature(stale)
-  if(state.current==='Vault')mountBook($('#page'),state.vault.records)
+  if(state.current==='Vault'){mountBook($('#page'),state.vault.records);loreFolder.show()}
   if(state.current==='Characters')await mountCharacters(stale)
   if(state.current==='Maps')await mountMaps(stale)
   if(state.current==='Combat')await mountCombat(stale)
