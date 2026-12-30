@@ -8,6 +8,7 @@ Before you update, export a full pack in Vault. Maps you have stay as they are. 
 - **Day, night or parchment.** The light at the town desk belongs to the map. The switch on the map itself changes it while you play, for the players too, and is not saved.
 - **Click what you see.** A click on a wall or a roof opens that house, also where it stands in front of another.
 - **Land with heights, painted details for a house, and twenty landmarks** such as a gate, a forge, a windmill and a watermill can come with a map file. There is no tool to place them by hand yet.
+- **A painted map can be a small model of a whole land.** The painter works at the size of a town, while the ruler, the scale bar and travel times show the real miles. Such a map comes with a map file. An older version opens it, but draws it at the wrong size.
 - **A hidden landmark is not in the player view at all.** A hidden house still shows as a house without a name, as before.
 - Names that only you can see are now purple for houses too.
 - **Another floor is only a look.** Choosing a floor, or a click on stairs, no longer counts as a change, so you can leave the map without saving. A new floor still counts.

@@ -76,6 +76,8 @@ On Android maps are for looking. Drag to move, pinch or double tap to zoom, and 
 
 **Drawn** brings the old look back and keeps all painted details. On a phone, without a graphics card and with more than 6,000 houses, the town stays drawn. Pictures you export and the small previews show it drawn too. The painted sun does not move. In very large woods only a part of the trees is painted.
 
+A map file can hold a small model of a whole land. Its `city.model` says how many feet one cell is for the painter and the town tools, from 8 to 600. **One cell** and the unit under **Map & scale** stay the real ones, so distances, the scale bar and travel times are true. Changing them does not change the picture.
+
 ## Controls
 
 Focus the canvas first. Text and numeric inputs keep their own keyboard behaviour.
