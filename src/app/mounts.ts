@@ -11,6 +11,7 @@ import {error,notify} from './dialog.ts'
 import {download} from './exports.ts'
 import {withChanges} from '../core/settle.ts'
 import {hooks} from './hooks.ts'
+import {showMapFolder} from './map-folder.ts'
 import {$} from './markup.ts'
 import {imageOf,show} from './record-show.ts'
 import {followEntry,onReturn,openedEntry} from './route.ts'
@@ -115,6 +116,8 @@ async function removeMaps(opened:Row[],gone:Set<string>,changed:Row[],id:string)
   if(state.busy)throw Error(busy)
   state.busy=true
   try{
+    const {stillInStep}=await import('../features/maps/folder.ts')
+    changed=await stillInStep(opened,changed)
     await persist(withChanges(state.vault.records,changed,opened).filter(r=>r.kind!=='Atlas'||!gone.has(r.id)),state.vault.assets)
     state.atlasId=id
     state.atlasDirty=false
@@ -132,8 +135,10 @@ async function mountMaps(stale:()=>boolean){
     dirty:value=>{state.atlasDirty=value},notify,show,
     navigate:id=>{state.atlasId=id;hooks.render().catch(error)},
     save:(rows,id)=>saveAtlas(opened,rows,id),
+    onRefresh:keep=>{hooks.keepView=keep},
     remove:(gone,changed,id)=>removeMaps(opened,gone,changed,id)
   })
+  showMapFolder()
 }
 
 export const hasFeatureRoot=(tab:string)=>!['Vault','Legal','Characters','Maps','Combat'].includes(tab)

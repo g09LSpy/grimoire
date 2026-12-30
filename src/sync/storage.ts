@@ -4,7 +4,7 @@ import {NewerFormatError} from './format.ts'
 import {version as release} from '../core/version.ts'
 import {exportPack,importPack,maxPack,packSize} from '../packs/pack.ts'
 
-const windows=location.hostname==='tauri.localhost'&&navigator.userAgent.includes('Windows NT')
+export const windows=location.hostname==='tauri.localhost'&&navigator.userAgent.includes('Windows NT')
 // A folder revision travels as one base64 string, and no string is longer than 512 MiB. Also in folders.rs.
 const maxFolder=320*1024*1024
 let folder='',stamp=''
