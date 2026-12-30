@@ -117,6 +117,7 @@ Image scaling is capped at 8,192 pixels per side and 32 megapixels. A `.grimoire
 - If you changed a map yourself, you choose: **Keep mine**, **Take the new one** (yours goes to the versions under Map notes) or **Keep both**. Close the question to decide later: it comes back when you press **Check now** or start Grimoire again.
 - Nothing happens while you have unsaved changes or the player view is open. It waits.
 - A map or file that is gone from the folder stays in Grimoire. A map that you delete in Grimoire does not come back, unless you stop syncing and link the folder again.
+- A place can lead to a map in another file of the folder: its `link` is the `id` that the map has in that file, at most 193 characters. The order does not matter, and a link to a map that is not there yet waits for it. If more files have a map with that `id`, a map in the same file goes first, then the first file by name.
 
 ## Region encounters
 
