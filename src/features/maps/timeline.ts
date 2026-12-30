@@ -16,6 +16,8 @@ export function timeline(initial:Chart){
       current={...current,...after}
       return current
     },
+    /** Looks at another floor. That is no edit, so it adds no step. */
+    visit(floor:number){return current={...current,floor}},
     go(to:number){
       if(!Number.isInteger(to)||to<0||to>commands.length)return current
       while(to<cursor)current={...current,...commands[--cursor].before}

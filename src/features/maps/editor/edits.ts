@@ -62,7 +62,9 @@ export function updateSheet(ed:Session,patch:Partial<Sheet>){
 }
 export function visitFloor(ed:Session,floor:number){
   ed.selected.clear()
-  change(ed,{floor,floors:[...new Set([...(ed.chart.floors??[0]),floor])]},'Visit floor '+floor)
+  const floors=ed.chart.floors??[0]
+  if(!floors.includes(floor))return change(ed,{floor,floors:[...floors,floor]},'Add floor '+floor)
+  ed.chart=ed.history.visit(floor);paint(ed)
 }
 
 export function build(ed:Session,kind:string,seed:string,replace=false,heights?:number[]){
