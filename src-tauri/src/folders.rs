@@ -14,7 +14,7 @@ const DIR: &str = "Grimoire.v1";
 // The web view passes a pack as one base64 string, which cannot be longer than 512 MiB.
 // The same limit is in src/sync/storage.ts.
 const MAX: u64 = 320 * 1024 * 1024;
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+pub(crate) type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Default)]
 pub struct Picker(Mutex<Option<PathBuf>>);
@@ -39,7 +39,7 @@ fn locked(dir: &Path) -> Result<File> {
         .map_err(|_| "Another Grimoire process is using this vault.")?;
     Ok(f)
 }
-fn atomic(path: &Path, bytes: &[u8], replace: bool) -> Result<()> {
+pub(crate) fn atomic(path: &Path, bytes: &[u8], replace: bool) -> Result<()> {
     let mut tmp = NamedTempFile::new_in(path.parent().ok_or("Missing parent")?)?;
     tmp.write_all(bytes)?;
     tmp.as_file().sync_all()?;

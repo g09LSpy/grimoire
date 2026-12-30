@@ -12,6 +12,7 @@ Before you update, export a full pack in Vault. Maps you have stay as they are. 
 - Names that only you can see are now purple for houses too.
 - **Another floor is only a look.** Choosing a floor, or a click on stairs, no longer counts as a change, so you can leave the map without saving. A new floor still counts.
 - **A large painted town opens sooner:** about a third the first time, a little after that. It looks exactly the same.
+- **Link a map folder (Windows).** In Maps, under **Export**, choose a folder with map files. New files come in by themselves, and a changed file updates the same maps, so your links and notes stay. Did you change a map yourself? Then Grimoire asks: keep yours, take the new one, or keep both. Maps you delete stay away, and Grimoire never writes in that folder.
 - On a phone, without a graphics card and above 6,000 houses, a painted town is shown drawn. Exports as a picture show it drawn too.
 
 ## 0.21.0 · Drawn towns, and four quick fixes for maps

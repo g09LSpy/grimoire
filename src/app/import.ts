@@ -4,7 +4,7 @@ import {backupRaw,type VaultRecord as Row,type Asset} from '../sync/vault.ts'
 import {commit,switchCampaign} from './changes.ts'
 import {modal,notify} from './dialog.ts'
 import {$,area,input,options,val} from './markup.ts'
-import {assignCampaigns,importRows,type Choice} from './remap.ts'
+import {assignCampaigns,importRows,releaseMaps,type Choice} from './remap.ts'
 import {state,campaign} from './state.ts'
 import {recordKinds} from './tabs.ts'
 import {alreadyImported} from '../core/migrate.ts'
@@ -75,6 +75,7 @@ async function addSelected({records:draft,assets:pending}:Draft,existing:Set<str
   const {rows,assets}=importRows({draft,choices,existing,conflicts},pending)
   if(!rows.length)throw Error('No new entries selected. Tick the ones you want to add.')
   state.current='Campaign'
+  releaseMaps(rows,state.full.records)
   const imported=assignCampaigns(rows,state.active)
   await commit([...state.vault.records,...rows],[...state.vault.assets,...assets])
   if(imported.length)await switchCampaign(imported[0].id)

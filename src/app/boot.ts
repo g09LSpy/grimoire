@@ -6,6 +6,7 @@ import {act} from './actions.ts'
 import {load,put,switchCampaign} from './changes.ts'
 import {askDiscard,changedDialog,closeDialog,dialog,error,notify} from './dialog.ts'
 import {openJot} from './jot.ts'
+import {watchMapFolder} from './map-folder.ts'
 import {show} from './record-show.ts'
 import {palette} from './search.ts'
 import {state,byId,unsaved} from './state.ts'
@@ -111,6 +112,7 @@ export class Journal extends HTMLElement {
     document.addEventListener('keydown',onKey)
     this.onchange=onChange
     load().then(()=>{
+      watchMapFolder()
       if(nativeUpdates&&localStorage.getItem(autoKey)==='yes')return checkUpdates(true)
     }).catch(err=>{this.textContent='Cannot open your vault. '+err})
     registerOfflineWorker()

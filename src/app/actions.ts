@@ -13,6 +13,7 @@ import {hooks} from './hooks.ts'
 import {changePicture,ownBlob} from './pictures.ts'
 import {vaultPart} from './vault-page.ts'
 import {wizard} from './import.ts'
+import {mapFolderAction} from './map-folder.ts'
 import {edit,editGuided} from './record-edit.ts'
 import {imageOf,show} from './record-show.ts'
 import {palette} from './search.ts'
@@ -138,10 +139,13 @@ export async function act(action:string,id=''):Promise<unknown>{
     case 'toggle':return toggleNote(r,+num)
     case 'pin':state.side=id;localStorage.setItem('side',id);closeDialog();break
     case 'revert':{
-      const prior=r.history![+num] as Row,{checkpoints}=r.fields
+      const old=r.history![+num] as Row,{checkpoints}=r.fields
+      // Its place in the map folder is that of now, or the next check would take the old version for one it wrote itself.
+      const prior=r.kind==='Atlas'?{...old,mapSource:r.mapSource}:old
       // The named scenes of a map stay, because versions do not hold them.
       return put(revise(r,checkpoints?{...prior,fields:{...prior.fields,checkpoints}}:prior))
     }
+    case 'map-folder':return mapFolderAction(id)
     case 'classic':location.assign('/classic.html');return
     // 'old' starts with the journal of the original workbench on this device.
     case 'import':return wizard(id==='old')
