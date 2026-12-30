@@ -25,9 +25,9 @@ function isBuilding(s:Shape){
  *  as a barrel on the roof, does not stand in the way, unless it is selected. While the map has unsaved changes no other map can
  *  open, so then a click is for the stamp. */
 export function linkAt(ed:Session,hit:string,p:Point){
-  const {canvas,chart,children,selected}=ed,find=(id:string)=>chart.shapes.find(s=>s.id===id)
-  const leads=(s?:Shape)=>!!s?.link&&children.some(m=>m.id===s.link)
-  const mark=hit&&children.length?find(hit):undefined
+  const {canvas,chart,atlas,selected}=ed,find=(id:string)=>chart.shapes.find(s=>s.id===id)
+  const leads=(s?:Shape)=>!!s?.link&&atlas.index.has(s.link)
+  const mark=hit?find(hit):undefined
   if(!mark||mark.destinationFloor!==undefined)return
   if(leads(mark))return mark.link
   if(ed.dirty||selected.has(hit)||!plain(mark))return

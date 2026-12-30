@@ -4,6 +4,7 @@ import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {packSet} from '../src/features/maps/bundle.ts'
 import {blank} from '../src/features/maps/model.ts'
+import {mapFile} from './mapfile.mjs'
 
 const mark=(id,link,y=5)=>({id,kind:'city',points:[[8,y]],size:2,label:id,...(link?{link}:{})})
 const town=(marks,title='Testtown')=>({id:'t',title,chart:{...blank('City'),shapes:marks}})
@@ -158,6 +159,22 @@ try{
   await put([town([mark('m','h')]),hall(mark('n'))]);await press('check')
   rows=await until('update without it',r=>marks(by(r,'t'))==='m')
   assert.equal(by(rows,'h'),undefined);await idle()
+
+  // A click on a place opens a map that has a file of its own, also when that file comes later.
+  disk.files['province.grimoiremaps']={modified:++clock,bytes:mapFile([{id:'p',title:'Testland',chart:{...blank('Country'),shapes:[{...mark('gate','far'),points:[[20,12]],size:6}]}}])}
+  await press('check')
+  rows=await until('province',r=>by(r,'p'));await idle()
+  await p.locator(`[data-chart="${by(rows,'p').id}"]`).first().evaluate(b=>b.click());await opened('Testland')
+  await p.selectOption('#tool','select')
+  const gate=async()=>p.mouse.click(...await p.locator('.atlas-stage .atlas-overlay').evaluate(s=>{const v=s.viewBox.baseVal,b=s.getBoundingClientRect();return [b.x+(20-v.x)/v.width*b.width,b.y+(12-v.y)/v.height*b.height]}))
+  await gate();await p.waitForTimeout(400)
+  assert.equal(await p.locator('#mapTitle').inputValue(),'Testland')
+  assert.equal(await p.locator('#target option:checked').textContent(),'A map that is not here yet')
+  await put([{id:'far',title:'Fartown',chart:{...blank('City'),shapes:[mark('well')]}}],'far.grimoiremaps')
+  await press('check');rows=await until('its city',r=>by(r,'far')&&by(r,'p').fields.chart.shapes[0].link===by(r,'far').id);await idle()
+  await opened('Testland');await p.selectOption('#tool','select');await gate();await opened('Fartown')
+  assert.equal(by(rows,'far').fields.chart.parent,undefined)
+
   await press('stop');await p.locator('#mapFolder [data-id=link]').waitFor({state:'attached'})
   assert.deepEqual([disk.linked,(await maps()).length],['',rows.length])
   assert.deepEqual(errors,[])

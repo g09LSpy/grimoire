@@ -1,6 +1,7 @@
 // What opens when a house or a landmark in a drawn town is clicked: who lives there, what is inside, and where it leads.
 import {escape as e} from '../../../core/journal.ts'
 import type {Session} from '../editor/session.ts'
+import {linkChoices} from '../editor/markup.ts'
 import {rawPoint,showCursor} from '../editor/camera.ts'
 import {change} from '../editor/edits.ts'
 import {navigate,save} from '../editor/save.ts'
@@ -54,7 +55,7 @@ export function installHouses(ed:Session){
         <label>Name<input data-f="name" maxlength="200" value="${e(item.name??'')}" placeholder="Nobody knows yet"></label>
         <label>For players<textarea data-f="info" rows="2">${e(item.info??'')}</textarea></label>
         <label>DM notes<textarea data-f="note" rows="3">${e(item.note??'')}</textarea></label>
-        <label>Inside map<select data-f="link"><option value="">None</option>${[...ed.children,...linked&&!ed.children.includes(linked)?[linked]:[]].map(m=>`<option value="${e(m.id)}" ${m.id===item.link?'selected':''}>${e(m.title)}</option>`).join('')}</select></label>
+        <label>Inside map<select data-f="link">${linkChoices(ed,item.link)}</select></label>
         <label><input data-f="big" type="checkbox" ${(hit.kind==='stamp'?item.big!==false:item.big)?'checked':''}>Landmark: name it from further away</label>
         <label><input data-f="dm" type="checkbox" ${item.dm?'checked':''}>Players do not get to know what this is</label>
         ${look?`<div class="town-colours" role="group" aria-label="Roof colour">${look.roofs.map((c,i)=>button('roof',' ',`data-value="${i}" style="background:${e(c)}" aria-label="Roof colour ${i+1}"`)).join('')}</div>`:''}

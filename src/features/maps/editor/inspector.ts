@@ -4,7 +4,7 @@ import {recap} from '../journey.ts'
 import type {Shape} from '../model.ts'
 import {isPrivateLayer} from '../render.ts'
 import {highlight,moveCamera} from './camera.ts'
-import {button,choices,options} from './markup.ts'
+import {button,linkChoices,options} from './markup.ts'
 import {activeSheet,chosen,type Session} from './session.ts'
 
 const pathButtons=(s:Shape)=>button('nodes','Edit nodes')+button('insert','Insert node')+button('splitPath','Split line')+
@@ -14,7 +14,7 @@ const details=(ed:Session,s:Shape)=>`<strong>${e(s.kind)}</strong>
       <label>Label<input id="caption" value="${e(s.label??'')}"></label>
       <label>Private note<textarea id="annotation">${e(s.note??'')}</textarea></label>
       <label><input id="private" type="checkbox" ${s.dm?'checked':''}>DM only</label>
-      <label>Zoom into<select id="target">${choices(ed.children,s.link)}</select></label>
+      <label>Zoom into<select id="target">${linkChoices(ed,s.link)}</select></label>
       <label>Visible from ×<input type="number" min="1" max="65536" step="any" id="threshold" value="${s.reveal||1}"></label>
       ${s.until?button('focus','Enter detail'):button('develop','Build settlement here')+button('floor','Build interior here')}
       ${s.points.length>1?pathButtons(s):''}
