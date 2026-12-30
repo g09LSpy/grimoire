@@ -19,7 +19,7 @@ const deg=Math.PI/180
 
 /** The heights at both ends of what a sight line can meet. */
 export type Relief={g:Ground,low:number,high:number}
-export const relief=(g:Ground):Relief=>{let low=Infinity,high=-Infinity;for(const z of g.z){if(z<low)low=z;if(z>high)high=z}return {g,low,high}}
+export const relief=(g:Ground):Relief=>{let low=Infinity,high=-Infinity;for(let i=0;i<g.z.length;i++){const z=g.z[i];if(z<low)low=z;if(z>high)high=z}return {g,low,high}}
 /** The place on the ground that shows at `x`, `yp` in the picture: the nearest one to the eye. */
 export function lift({g,low,high}:Relief,x:number,yp:number):V3{
   const miss=(y:number)=>y-LEAN*levelAt(g,x,y)-yp
@@ -74,10 +74,14 @@ function survey(plan:Plan,U:number,W:number,H:number){
     for(let i=1;i<p.length;i++){
       const [ax,ay]=p[i-1],dx=p[i][0]-ax,dy=p[i][1]-ay,l=Math.hypot(dx,dy);if(!l)continue
       const cell=(v:number,o:number,most:number)=>clamp((v-o)/step,0,most-1)
-      for(let j=Math.ceil(cell(Math.min(ay,p[i][1])-reach,g.y,rows));j<=cell(Math.max(ay,p[i][1])+reach,g.y,rows);j++)for(let q=Math.ceil(cell(Math.min(ax,p[i][0])-reach,g.x,cols));q<=cell(Math.max(ax,p[i][0])+reach,g.x,cols);q++){
-        const u=g.x+q*step-ax,v=g.y+j*step-ay,t=clamp((u*dx+v*dy)/l/l),d=Math.hypot(u-dx*t,v-dy*t),k=j*cols+q
-        if(d>reach||d>=least[k])continue
-        if(least[k]===Infinity)near.push(k)
+      const j1=cell(Math.max(ay,p[i][1])+reach,g.y,rows),q0=Math.ceil(cell(Math.min(ax,p[i][0])-reach,g.x,cols)),q1=cell(Math.max(ax,p[i][0])+reach,g.x,cols),far=reach*reach*1.001
+      for(let j=Math.ceil(cell(Math.min(ay,p[i][1])-reach,g.y,rows));j<=j1;j++)for(let q=q0;q<=q1;q++){
+        const u=g.x+q*step-ax,v=g.y+j*step-ay,t=clamp((u*dx+v*dy)/l/l),a=u-dx*t,b=v-dy*t,k=j*cols+q,about=a*a+b*b,old=least[k]
+        // Most places are out of reach or nearer to another stretch. The exact distance is for the others.
+        if(about>far||about>old*old*1.001)continue
+        const d=Math.hypot(a,b)
+        if(d>reach||d>=old)continue
+        if(old===Infinity)near.push(k)
         least[k]=d;sides[k]=dx*v-dy*u;alongs[k]=from+t*l
       }
       from+=l
@@ -141,14 +145,19 @@ export function townOf(plan:Plan,feet:number,cols:number,rows:number):Town{
   for(const h of plan.houses)if(!h.paint?.landmark){
     const [x,y]=at([h.b[0][0],h.b[0][1]],h.paint?.z),b=houseBox(h),reach=Math.max(b[2]-b[0],b[3]-b[1])*U/2
     const R=reach+90,i0=Math.max(0,Math.ceil((x-R-g.x)/g.step)),i1=Math.min(g.cols-1,(x+R-g.x)/g.step),j1=Math.min(g.rows-1,(y+R-g.y)/g.step)
-    for(let j=Math.max(0,Math.ceil((y-R-g.y)/g.step));j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*g.cols+i,t=clamp((R-Math.hypot(g.x+i*g.step-x,g.y+j*g.step-y))/70);if(t>inTown[k])inTown[k]=t}
+    for(let j=Math.max(0,Math.ceil((y-R-g.y)/g.step));j<=j1;j++)for(let i=i0;i<=i1;i++){
+      const k=j*g.cols+i,a=g.x+i*g.step-x,b=g.y+j*g.step-y,near=R-70*inTown[k];if(a*a+b*b>near*near*1.001)continue
+      const t=clamp((R-Math.hypot(a,b))/70);if(t>inTown[k])inTown[k]=t
+    }
   }
   // Grass and stones, in patches that are the same for the same place.
-  const roll=dice(7),lattice=Float32Array.from({length:4096},()=>roll()),patch=(x:number,y:number)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j),q=(a:number,b:number)=>lattice[(a&63)+(b&63)*64];return (q(i,j)*(1-u)+q(i+1,j)*u)*(1-v)+(q(i,j+1)*(1-u)+q(i+1,j+1)*u)*v-.5}
-  for(let k=0;k<N;k++){
-    const x=g.x+k%g.cols*g.step,y=g.y+Math.floor(k/g.cols)*g.step,no=patch(x/50,y/50)*4,d=kinds[k]===1?-20:far[k],near=inTown[k],soil=kinds[k]?kinds[k]!==3:!grassy(plan.base)
-    g.paving[k]=Math.max(1-clamp((d-4)/20),d>0&&d<60&&no>.55?.72*near:.12*near)
-    const wild=soil?.08:.95;g.grass[k]=clamp((wild+(clamp(.40+.13*no+patch(x/200+9,y/200)*.4)-wild)*(soil?0:near))*smooth((path[k]+7)/16))
+  const roll=dice(7),lattice=Float32Array.from({length:4096},()=>roll()),patch=(x:number,y:number)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j),a=i&63,b=i+1&63,c=(j&63)*64,d=(j+1&63)*64;return (lattice[a+c]*(1-u)+lattice[b+c]*u)*(1-v)+(lattice[a+d]*(1-u)+lattice[b+d]*u)*v-.5}
+  const {paving,grass}=g,bald=!grassy(plan.base)
+  for(let j=0,k=0;j<g.rows;j++)for(let i=0;i<g.cols;i++,k++){
+    // Out of town there are no patches, so nothing has to be worked out for them.
+    const near=inTown[k],x=g.x+i*g.step,y=g.y+j*g.step,no=near?patch(x/50,y/50)*4:0,d=kinds[k]===1?-20:far[k],soil=kinds[k]?kinds[k]!==3:bald
+    paving[k]=Math.max(1-clamp((d-4)/20),d>0&&d<60&&no>.55?.72*near:.12*near)
+    const wild=soil?.08:.95;grass[k]=clamp((soil||!near?wild:wild+(clamp(.40+.13*no+patch(x/200+9,y/200)*.4)-wild)*near)*smooth((path[k]+7)/16))
   }
 
   for(const o of plan.cliffs)town.walls.push({line:flat(way(o,!o.z)),rock:o.rock??(o.k==='rock'?1:.3)})

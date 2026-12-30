@@ -4,12 +4,15 @@ import {type Box,type House as Drawn,type Plan} from '../plan.ts'
 import type {Light} from '../painting.ts'
 import type {Point} from '../../model.ts'
 import {FACE_WORDS,LEAN,type Mesh} from './mesh.ts'
+import {buildTown} from './shapes.ts'
 import {TownPainter} from './painter.ts'
+import type {Built} from './solids.ts'
+import type {Town} from './town.ts'
 import {lift,mostHouses,relief,townOf,UNITS,type Relief} from './survey.ts'
 
 /** The faces of a town as one sees them, to find what lies under a point. Places are in units of the painter. */
 export function sights(m:Mesh,land:Relief){
-  const at=new Float32Array(m.faces.n/FACE_WORDS*3),f=m.faces.f,index=Uint32Array.from(m.index),cell=128,cells=new Map<string,number[]>()
+  const at=new Float32Array(m.faces.n/FACE_WORDS*3),f=m.faces.f,index=m.index,cell=128,cells=new Map<string,number[]>()
   for(let i=0,k=0;k<m.faces.n;k+=FACE_WORDS){at[i++]=f[k];at[i++]=f[k+1]-LEAN*f[k+2];at[i++]=f[k+2]}
   const parts=m.parts.filter(p=>p.of!==undefined&&p.faces[1]>p.faces[0])
   parts.forEach(({box:[l,t,r,b]},i)=>{for(let y=Math.floor(t/cell);y<=Math.floor(b/cell);y++)for(let x=Math.floor(l/cell);x<=Math.floor(r/cell);x++){const k=x+'/'+y,list=cells.get(k);if(list)list.push(i);else cells.set(k,[i])}})
@@ -46,24 +49,32 @@ const slow=/swiftshader|llvmpipe|software|basic render/i
 export function openView(changed:()=>void){
   const canvas=document.createElement('canvas')
   let painter:TownPainter|undefined,plan:Plan|undefined,unit=1,size='',find:((x:number,y:number)=>string|undefined)|undefined,houses=new Map<string,Drawn>()
+  // A town made while the shaders were still being compiled.
+  let early:{plan:Plan,size:string,town:Town,built:Built,find:ReturnType<typeof sights>}|undefined
+  const make=(next:Plan,feet:number,cols:number,rows:number)=>{
+    const size=[feet,cols,rows].join();if(early?.plan===next&&early.size===size)return early
+    const town=townOf(next,feet,cols,rows),built=buildTown(town);return early={plan:next,size,town,built,find:sights(built.mesh,relief(town.ground))}
+  }
   const start=()=>{
     painter=new TownPainter(canvas)
     const gl=painter.gl,info=gl.getExtension('WEBGL_debug_renderer_info')
     if(info&&slow.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))){painter.free();throw Error('No graphics card')}
   }
   start()
-  const lost=(ev:Event)=>{ev.preventDefault();painter=plan=find=undefined;changed()},back=()=>{try{start()}catch{painter=undefined}changed()}
+  const lost=(ev:Event)=>{ev.preventDefault();painter=plan=find=early=undefined;changed()},back=()=>{try{start()}catch{painter=undefined}changed()}
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',back)
   return {
     /** Whether this plan can be painted now. While the shaders are being compiled the answer is `wait`. */
     state:(next:Plan,light:Light):'ready'|'wait'|'no'=>!painter||next.houses.length>mostHouses?'no':painter.warm(light)?'ready':'wait',
+    /** Makes a town ahead of `load`, which needs the shaders too. */
+    prepare(next:Plan,feet:number,cols:number,rows:number){if(!plan)make(next,feet,cols,rows)},
     /** Takes in a plan. Says whether anything looks different. */
     load(next:Plan,feet:number,cols:number,rows:number):boolean{
       const now=[feet,cols,rows].join()
       if(plan&&size===now&&alike(plan,next)){plan=next;houses=new Map(next.houses.map(h=>[h.id,h]));return false}
       plan=next;size=now;unit=feet*UNITS;houses=new Map(next.houses.map(h=>[h.id,h]))
-      const town=townOf(next,feet,cols,rows);painter!.load(town)
-      const mesh=painter!.built!.mesh;find=sights(mesh,relief(town.ground));mesh.shed()
+      const {town,built,find:see}=make(next,feet,cols,rows);early=undefined
+      painter!.load(town,built);find=see;built.mesh.shed()
       return true
     },
     paint(x:CanvasRenderingContext2D,box:Box,pixels:number,style:Light){
@@ -76,7 +87,7 @@ export function openView(changed:()=>void){
       for(let k=0;k<8;k++){const near=at(Math.cos(k*Math.PI/4)*slack,Math.sin(k*Math.PI/4)*slack);if(near)return near}
     },
     get live(){return !!painter&&!!plan},
-    free(){canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',back);painter?.free();painter=plan=find=undefined;houses.clear()}
+    free(){canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',back);painter?.free();painter=plan=find=early=undefined;houses.clear()}
   }
 }
 export type View=ReturnType<typeof openView>

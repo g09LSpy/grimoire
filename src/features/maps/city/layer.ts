@@ -191,6 +191,8 @@ export function cityLayer(stage:HTMLElement,calm=false,paints=false){
       if(mode==='painted'&&painted>=(moving?1:3))break
       if(performance.now()-start>(moving?5:visible?26:10))break
     }
+    // The rough map is there and the shaders are not. The town can be made meanwhile.
+    if(!jobs.length&&mode==='waiting')try{view?.prepare(plan!,feetPerCell(chart),chart.cols,chart.rows)}catch(error){giveUp(error);wake()}
     if(painted&&visible||rough&&performance.now()-moved>=120)show()
     trim()
     if(painted<jobs.length||jobs.length&&visible||moving||rough||mode==='waiting')wake()

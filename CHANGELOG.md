@@ -11,6 +11,7 @@ Before you update, export a full pack in Vault. Maps you have stay as they are. 
 - **A hidden landmark is not in the player view at all.** A hidden house still shows as a house without a name, as before.
 - Names that only you can see are now purple for houses too.
 - **Another floor is only a look.** Choosing a floor, or a click on stairs, no longer counts as a change, so you can leave the map without saving. A new floor still counts.
+- **A large painted town opens sooner:** about a third the first time, a little after that. It looks exactly the same.
 - On a phone, without a graphics card and above 6,000 houses, a painted town is shown drawn. Exports as a picture show it drawn too.
 
 ## 0.21.0 · Drawn towns, and four quick fixes for maps

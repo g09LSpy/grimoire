@@ -6,7 +6,8 @@ import {blank} from '../src/features/maps/model.ts'
 import {cleared} from '../src/features/maps/city/tools.ts'
 import {emptyPlan,isPlan,publicPlan} from '../src/features/maps/city/plan.ts'
 import {isPainted,packHeights,readHeights} from '../src/features/maps/city/painting.ts'
-import {LEAN,Mesh} from '../src/features/maps/city/painted/mesh.ts'
+import {found} from '../src/features/maps/city/found.ts'
+import {FACE_WORDS,LEAN,Mesh} from '../src/features/maps/city/painted/mesh.ts'
 import {buildTown} from '../src/features/maps/city/painted/shapes.ts'
 import {lift,relief,townOf} from '../src/features/maps/city/painted/survey.ts'
 import {alike,sights} from '../src/features/maps/city/painted/view.ts'
@@ -94,4 +95,12 @@ test('any drawn town can be painted: every kind of thing, and every landmark by 
   assert.deepEqual(townOf(p,20,10,10).houses,town.houses,'the same town every time')
   // Naming a house does not build the town again.
   assert.ok(alike(p,{...p,houses:p.houses.map(h=>({...h,name:'x'}))}));assert.ok(!alike(p,{...p,houses:p.houses.slice(1)}))
+})
+test('a whole town stays the same to the last stone when making it gets faster',()=>{
+  const {ground:g,...town}=townOf({...found({seed:'oak',size:'village',river:true,wall:true},56,36,60),painted:{light:'day'},cliffs:[{id:'l',k:'rock',p:[[6,5],[14,7],[22,5]],w:.4}]},60,56,36)
+  const {mesh:m}=buildTown({ground:g,...town}),sum=l=>l.reduce((a,v)=>a+v,0),f=m.faces.f;let place=0
+  for(let i=0;i<m.faces.n;i+=FACE_WORDS)place+=f[i]+f[i+1]+f[i+2]
+  assert.deepEqual([m.faces.n,m.balls.n,m.index.length],[2050398,2165436,145830])
+  // Taken from the first version of the painter.
+  for(const [now,then] of [[sum(g.z),-3673461],[sum(g.paving),54007],[sum(g.grass),1640367],[place,720305263]])assert.ok(Math.abs(now-then)<=1,now+' was '+then)
 })
