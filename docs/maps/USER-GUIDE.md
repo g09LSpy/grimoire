@@ -114,7 +114,7 @@ Image scaling is capped at 8,192 pixels per side and 32 megapixels. A `.grimoire
 
 - A new file comes in as new maps, in the campaign that was open when you linked the folder. A map that you opened by hand before is not recognised, so delete that copy.
 - A changed file updates the same maps. Links, map notes, named scenes and the place of the top map in your tree stay.
-- If you changed a map yourself, you choose: **Keep mine**, **Take the new one** (yours goes to the versions under Map notes) or **Keep both**. Close the question to decide later.
+- If you changed a map yourself, you choose: **Keep mine**, **Take the new one** (yours goes to the versions under Map notes) or **Keep both**. Close the question to decide later: it comes back when you press **Check now** or start Grimoire again.
 - Nothing happens while you have unsaved changes or the player view is open. It waits.
 - A map or file that is gone from the folder stays in Grimoire. A map that you delete in Grimoire does not come back, unless you stop syncing and link the folder again.
 

@@ -23,6 +23,8 @@ const remember=(m:Memory)=>localStorage.setItem(key(),JSON.stringify(m))
 const pause=(ms:number)=>new Promise(done=>setTimeout(done,ms))
 
 let checking=false,last=0,note=''
+// The DM closed the question. It does not come back by itself before the next start.
+let later=false
 // Each broken file is reported once, however often the window comes to the front.
 const told=new Set<string>()
 
@@ -140,7 +142,7 @@ async function apply(found:Found,path:string):Promise<boolean>{
       }
     }finally{state.busy=false;page.inert=false}
     const said=await ask(asks)
-    if(!said)return false
+    if(!said){later=true;return false}
     answers=new Map([...answers??[],...said])
   }
 }
@@ -149,7 +151,7 @@ export async function checkMapFolder(asked=false){
   const known=memory()
   if(!known)return
   if(checking){if(asked)notify('The map folder is being checked already.');return}
-  checking=true
+  checking=true;later=false
   try{
     const folder=await call('list')
     if(folder.path!==known.path){say('This folder is no longer linked on this device. Stop syncing, then link it again.');return}
@@ -157,7 +159,7 @@ export async function checkMapFolder(asked=false){
     const found=await look(folder,known,asked),news=Object.keys(found.seen).length>0
     const done=!news||await apply(found,known.path)
     if(!memory())return
-    say(done&&!found.failed?'Last checked at '+new Date().toLocaleTimeString()+'.':found.failed?'A file could not be read. It is tried again at the next check.':'Changes are waiting. You are asked again at the next check.')
+    say(done&&!found.failed?'Last checked at '+new Date().toLocaleTimeString()+'.':found.failed?'A file could not be read. It is tried again at the next check.':'Changes are waiting. Press Check now to choose. You are also asked when Grimoire starts.')
     if(asked&&!found.failed&&!found.incoming.length)notify('The map folder has nothing new.')
   }catch(reason){
     say('The last check did not work. Your maps stay as they are.')
@@ -169,5 +171,5 @@ export async function checkMapFolder(asked=false){
 export function watchMapFolder(){
   if(!storage.windows)return
   setTimeout(()=>void checkMapFolder(),1000)
-  window.addEventListener('focus',()=>{if(Date.now()-last>5000)void checkMapFolder()})
+  window.addEventListener('focus',()=>{if(!later&&Date.now()-last>5000)void checkMapFolder()})
 }

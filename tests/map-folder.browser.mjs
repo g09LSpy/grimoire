@@ -84,7 +84,12 @@ try{
   const question=p.locator('#modal[open]').filter({hasText:'Changed here and in the map folder'})
   await question.waitFor()
   await p.keyboard.press('Escape');await question.waitFor({state:'hidden'})
-  await p.waitForFunction(()=>/asked again/.test(document.querySelector('#mapFolder')?.textContent))
+  await p.waitForFunction(()=>/Press Check now to choose/.test(document.querySelector('#mapFolder')?.textContent))
+  // It does not come back each time the window does.
+  await p.waitForTimeout(5200);const seen=disk.reads
+  await p.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await p.waitForTimeout(800)
+  assert.equal(disk.reads,seen);assert.equal(await question.count(),0)
   assert.deepEqual([by(await maps(),'t').title,marks(by(await maps(),'t'))],['My town','a,b'])
 
   const answer=async value=>{
