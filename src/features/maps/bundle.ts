@@ -17,7 +17,8 @@ const crcTable=Uint32Array.from({length:256},(_,i)=>{
 })
 function crc32(data:Uint8Array){
   let n=0xffffffff
-  for(const byte of data)n=(n>>>8)^crcTable[(n^byte)&255]
+  // By index: a large map holds millions of bytes, and an iterator takes four times as long.
+  for(let i=0;i<data.length;i++)n=(n>>>8)^crcTable[(n^data[i])&255]
   return (n^0xffffffff)>>>0
 }
 async function address(data:Uint8Array){

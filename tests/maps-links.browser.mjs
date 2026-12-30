@@ -6,7 +6,8 @@ import {packSet} from '../src/features/maps/bundle.ts'
 import {blank} from '../src/features/maps/model.ts'
 import {unfold} from './unfold.mjs'
 
-const town={...blank('City'),grid:true,shapes:[
+const town={...blank('City'),grid:true,floors:[0,1],shapes:[
+  {id:'steps',kind:'stairs',points:[[14,14]],size:2,destinationFloor:1},{id:'jug',kind:'barrel',points:[[14,8]],size:1,floor:1},
   {id:'inn',kind:'roof',points:[[20,12]],size:6,link:'i'},{id:'keg',kind:'barrel',points:[[19,13]],size:1},
   {id:'mill',kind:'motif',asset:'mill-01',points:[[8,6]],size:5,link:'i'},{id:'tub',kind:'barrel',points:[[8,6]],size:1},
   {id:'home',kind:'motif',asset:'cottage-01',art:'cottage-1',points:[[20,4]],size:5,link:'i'},{id:'cup',kind:'barrel',points:[[20,4]],size:1},
@@ -84,6 +85,24 @@ const cases={
     assert.equal(await over(20,11),'crosshair');assert.equal(await over(19,13),'crosshair')
     await click(20,11);await p.waitForTimeout(250);assert.equal(await p.locator('#mapTitle').inputValue(),'Testford')
     await click(19,13);await selected(/barrel/)
+  },
+  async 'another floor is a look and no change'({p,at,click,title}){
+    const floor=n=>p.waitForFunction(n=>document.querySelector('#floor').value===n,n),state=p.locator('.studio-state'),steps=p.locator('#historyStep option')
+    const saved=()=>p.evaluate(()=>new Promise(done=>{const open=indexedDB.open('grimoire-dm');open.onsuccess=()=>{const db=open.result,all=db.transaction('records').objectStore('records').getAll();all.onsuccess=()=>{db.close();done(all.result.find(r=>r.title==='Testford').revision)}}}))
+    const choose=n=>p.locator('#floor').evaluate((s,n)=>{s.value=n;s.dispatchEvent(new Event('change',{bubbles:true}))},n)
+    const first=await saved()
+    await click(14,14);await floor('1');await choose('0');await floor('0');await choose('1')
+    assert.doesNotMatch(await state.textContent(),/Unsaved/);assert.equal(await steps.count(),1)
+    await p.locator('[data-map=save]').first().evaluate(b=>b.click());await p.waitForTimeout(250);assert.equal(await saved(),first)
+    // An edit there counts, and can be undone from another floor.
+    const [x,y]=await at(14,8);await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+20,y);await p.mouse.move(x+45,y);await p.mouse.up()
+    await p.waitForFunction(()=>/Unsaved/.test(document.querySelector('.studio-state').textContent));assert.equal(await steps.count(),2)
+    await choose('0');await p.locator('[data-map=undo]').first().evaluate(b=>b.click())
+    await p.waitForFunction(()=>document.querySelector('#historyStep').value==='0');await floor('0')
+    await p.locator('[data-map=redo]').first().evaluate(b=>b.click());await p.locator('[data-map=save]').first().evaluate(b=>b.click())
+    await p.waitForFunction(()=>/No changes/.test(document.querySelector('.studio-state')?.textContent));assert.equal(await saved(),first+1)
+    // And with nothing changed the map can be left.
+    await choose('1');await choose('0');await click(20,11);await title('The Test Goose')
   },
   async 'no hand over a stamp that is selected'({p,over,click,selected}){
     await p.keyboard.down('Shift');await click(19,13);await p.keyboard.up('Shift')

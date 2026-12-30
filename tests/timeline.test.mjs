@@ -21,3 +21,12 @@ test('every mark has a registered tool and duplicate IDs are rejected',()=>{
  for(const kind of kinds)assert.ok(tools.get(kind))
  assert.throws(()=>tools.register(tools.get('river')))
 })
+test('looking at another floor is no step, and keeps what can be undone and redone',()=>{
+ const history=timeline({...blank(),floors:[0,1]})
+ history.apply({scale:5},'Set scale')
+ assert.equal(history.visit(1).floor,1)
+ assert.equal(history.cursor,1);assert.equal(history.labels().length,2)
+ assert.deepEqual([history.go(0).scale,history.value.floor],[100,1])
+ history.visit(0)
+ assert.deepEqual([history.go(1).scale,history.value.floor],[5,0])
+})

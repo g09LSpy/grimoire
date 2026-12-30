@@ -2,6 +2,7 @@
 import {dice} from '../plan.ts'
 import {BALL_WORDS,FACE_WORDS,LEAN} from './mesh.ts'
 import {buildTown,type Built} from './shapes.ts'
+import {relief} from './survey.ts'
 import {crops,fieldMap,type Town} from './town.ts'
 import * as code from './shaders.ts'
 
@@ -99,19 +100,18 @@ export class TownPainter{
   }
 
   /** Takes in a town. Everything that is the same for all pieces is made here. */
-  load(town:Town){
-    const gl=this.gl,g=town.ground,built=this.built=buildTown(town),m=built.mesh;this.town=town;this.drop()
-    this.faces=this.array(m.faces.f.subarray(0,m.faces.n),Uint32Array.from(m.index),FACE_WORDS,[[3,false],[3,false],[3,false],[2,false],[4,false],[4,'color'],[4,'color'],[4,true]])
+  load(town:Town,built=buildTown(town)){
+    const gl=this.gl,g=town.ground,m=built.mesh;this.built=built;this.town=town;this.drop()
+    this.faces=this.array(m.faces.f.subarray(0,m.faces.n),m.index,FACE_WORDS,[[3,false],[3,false],[3,false],[2,false],[4,false],[4,'color'],[4,'color'],[4,true]])
     const squares=m.balls.n/BALL_WORDS/4,order=new Uint32Array(squares*6);for(let i=0;i<squares;i++)order.set([i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3],i*6)
     this.balls=this.array(m.balls.f.subarray(0,m.balls.n),order,BALL_WORDS,[[3,false],[3,false],[2,false],[4,'color'],[4,true]])
-    const masks=new Uint8Array(g.cols*g.rows*2);for(let i=0;i<g.cols*g.rows;i++){masks[i*2]=g.paving[i]*255;masks[i*2+1]=g.grass[i]*255}
+    const masks=new Uint8Array(g.cols*g.rows*2);{const {paving,grass}=g;for(let i=0;i<paving.length;i++){masks[i*2]=paving[i]*255;masks[i*2+1]=grass[i]*255}}
     this.ground=this.texture(gl.R32F,g.cols,g.rows,gl.RED,gl.FLOAT,g.z,gl.NEAREST);this.mask=this.texture(gl.RG8,g.cols,g.rows,gl.RG,gl.UNSIGNED_BYTE,masks,gl.LINEAR);this.owned.textures.push(this.ground,this.mask)
     const land=town.fields??[],about=new Float32Array(Math.max(1,land.length)*4);land.forEach((f,i)=>about.set([(crops as readonly string[]).indexOf(f.crop),Math.cos(f.turn),Math.sin(f.turn),f.seed%997],i*4))
     this.fields=this.texture(gl.R16UI,g.cols,g.rows,gl.RED_INTEGER,gl.UNSIGNED_SHORT,fieldMap(g,land),gl.NEAREST);this.crops=this.texture(gl.RGBA32F,about.length/4,1,gl.RGBA,gl.FLOAT,about,gl.NEAREST);this.owned.textures.push(this.fields,this.crops)
     this.lamps=this.array(Float32Array.from(built.lights.flatMap(l=>[l.x,l.y,l.z,l.reach,l.power])),undefined,5,[[4,false],[1,false]])
     this.wisps=this.array(Float32Array.from(built.smoke.flatMap(o=>[o.x,o.y-LEAN*o.z,o.seed%63/10,62+o.seed%56,o.seed%100])),undefined,5,[[4,false],[1,false]])
-    let top=m.top;this.low=Infinity;for(const z of g.z){if(z>top)top=z;if(z<this.low)this.low=z}
-    m.top=top
+    const {low,high}=relief(g);this.low=low;m.top=Math.max(m.top,high)
     // shortcut: one height map for the whole town, two samples to a unit up to 2048 units wide, one up to 8192, coarser beyond; cut it in squares for bigger towns
     const w=(g.cols-1)*g.step,h=(g.rows-1)*g.step,long=Math.max(w,h),fit=Math.min(2,Math.max(4096/long,Math.min(1,8192/long))),W=Math.ceil(w*fit),H=Math.ceil(h*fit)
     this.world=[g.x,g.y,1/w,1/h]
