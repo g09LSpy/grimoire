@@ -3,8 +3,8 @@
 import {revise} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import type {SetMap} from './bundle.ts'
-import {tellers} from './city/plan.ts'
-import {adopt} from './hierarchy.ts'
+import {mapTold,tellers} from './city/plan.ts'
+import {adopt,waitFor,waitsFor} from './hierarchy.ts'
 import type {Chart} from './model.ts'
 import {readSet} from './open-maps.ts'
 
@@ -54,6 +54,25 @@ function uncircle(records:Row[],changed:Map<string,Row>,before:Map<string,Row>){
   }
 }
 
+/** Links between files of the folder: each one that waits leads to its map as soon as that is here. When more files have a map
+ * with that id, the first file by name has it. */
+async function joinFiles(records:Row[],plan:Update){
+  const rows=[...records.map(r=>plan.changed.get(r.id)??r),...plan.added].filter(r=>r.kind==='Atlas'),spots=new Map<string,Row[]>()
+  for(const r of rows)if(r.mapSource)spots.set(r.mapSource.id,[...spots.get(r.mapSource.id)??[],r])
+  for(const list of spots.values())list.sort((a,b)=>a.mapSource!.file<b.mapSource!.file?-1:+(a.mapSource!.file>b.mapSource!.file))
+  for(const row of rows){
+    const chart=row.fields.chart as Chart|undefined
+    const lead=(link?:string)=>spots.get(waitsFor(link)??'')?.find(r=>r.mapSource!.file!==row.mapSource?.file&&r.campaignId===row.campaignId)?.id??link
+    if(!Array.isArray(chart?.shapes)||![...chart.shapes,...tellers(chart.city)].some(s=>lead(s?.link)!==s?.link))continue
+    const town=chart.city&&{city:mapTold(chart.city,({link,entityId})=>({link:lead(link),entityId}))}
+    const fields={...row.fields,chart:{...chart,...town,shapes:chart.shapes.map(s=>s?.link?{...s,link:lead(s.link)}:s)}}
+    if(plan.changed.has(row.id)||plan.added.includes(row)){row.fields=fields;continue}
+    // This is no edit by the DM, and it does not hide one.
+    const mapSource=row.mapSource&&!await changedByDM(row)?{...row.mapSource,wrote:''}:row.mapSource
+    plan.changed.set(row.id,{...row,revision:row.revision+1,fields,...mapSource&&{mapSource}})
+  }
+}
+
 export type Update={/** Changed by the DM and in the file, without an answer. While there are any, nothing else is filled in. */ asks:Row[],
   changed:Map<string,Row>,added:Row[],titles:string[],/** Every map each file has brought in so far. */ known:Map<string,string[]>}
 
@@ -84,6 +103,11 @@ export async function planUpdate(records:Row[],files:Incoming[],campaignId:strin
     if(!todo.length)continue
     const ids=new Map(here.map(m=>[m.id,rows.get(m.id)?.id??crypto.randomUUID() as string]))
     const campaign=[...rows.values()][0]?.campaignId??campaignId
+    const own=new Set(maps.map(m=>m.id))
+    for(const {m} of todo)for(const {link} of [...m.chart.shapes,...tellers(m.chart.city)]){
+      const wait=link&&!own.has(link)&&waitFor(link)
+      if(wait)ids.set(link,wait)
+    }
     const made=new Map(adopt(maps,campaign,ids).map(r=>[r.id,r]))
     for(const {m,row,edited} of todo){
       const next=made.get(ids.get(m.id)!)!,top=m.chart.parent===undefined,source={file,id:m.id,top,read:m.read,wrote:''}
@@ -104,6 +128,7 @@ export async function planUpdate(records:Row[],files:Incoming[],campaignId:strin
     }
   }
   uncircle([...records,...plan.added],plan.changed,before)
+  await joinFiles(records,plan)
   for(const row of [...plan.changed.values(),...plan.added])
     if(row.mapSource&&!row.mapSource.wrote)row.mapSource.wrote=await wrote(row,row.mapSource.top)
   return plan

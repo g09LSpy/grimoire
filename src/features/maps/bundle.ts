@@ -151,7 +151,8 @@ export async function packSet(maps:SetMap[],custom?:string):Promise<Blob>{
   tree(out)
   return box.finish({format:setFormat,version:1,maps:out,pictures,stamps:stampsOf(custom)})
 }
-// Every map below the first, each with one parent, and no link that leads nowhere.
+const isLink=(link:unknown)=>link===undefined||typeof link==='string'&&link!==''
+// Every map below the first, each with one parent. A link may name a map of another file: whoever opens the file decides about that.
 function tree(maps:SetMap[]){
   check(Array.isArray(maps)&&maps.length>0&&maps.length<=mostMaps)
   const index=new Map(maps.map(m=>[m?.id,m]))
@@ -166,8 +167,8 @@ function tree(maps:SetMap[]){
       path.add(at.id)
     }
     for(const id of path)safe.add(id)
-    check(m.chart.shapes.every(s=>s&&typeof s==='object'&&(s.link===undefined||index.has(s.link))))
-    check([m.chart.city?.houses,m.chart.city?.stamps].every(l=>l===undefined||Array.isArray(l)&&l.every(o=>o&&typeof o==='object'&&(o.link===undefined||index.has(o.link)))))
+    check(m.chart.shapes.every(s=>s&&typeof s==='object'&&isLink(s.link)))
+    check([m.chart.city?.houses,m.chart.city?.stamps].every(l=>l===undefined||Array.isArray(l)&&l.every(o=>o&&typeof o==='object'&&isLink(o.link))))
   }
 }
 

@@ -6,6 +6,9 @@ import {packSet} from '../src/features/maps/bundle.ts'
 import {planUpdate,readMaps,stillInStep} from '../src/features/maps/folder.ts'
 import {duplicateTree,reparent,unlinked} from '../src/features/maps/hierarchy.ts'
 import {blank,chartOf} from '../src/features/maps/model.ts'
+import {openMaps} from '../src/features/maps/open-maps.ts'
+import {emptyPlan} from '../src/features/maps/city/plan.ts'
+import {mapFile} from './mapfile.mjs'
 import {exportPack,importPack} from '../src/packs/pack.ts'
 
 const mark=(id,link,more={})=>({id,kind:'city',points:[[5,5]],label:id,...(link?{link}:{}),...more})
@@ -107,4 +110,79 @@ test('copies and packs do not claim a map twice, and a damaged file is refused',
   assert.ok(records.every(r=>!r.mapSource))
   const bytes=await (await packSet(first())).arrayBuffer()
   await assert.rejects(readMaps(new File([bytes.slice(0,bytes.byteLength/2)],name),[]))
+})
+
+// A province in one file, with a mark and a house that lead to a city in another.
+const house=link=>({id:'gate',b:[[3,4,.3,.4,20,25,0]],d:'plain',c:0,link})
+const land=(marks=[mark('m','big'),mark('own','p2')])=>[map('p','Province',undefined,marks,{city:{...emptyPlan(),houses:[house('big')]}}),map('p2','Village','p')]
+const big=(title='Big city')=>[map('big',title,undefined,[mark('x','sub')]),map('sub','Cellar','big')]
+const loose=(file,maps,known=[])=>readMaps(new File([mapFile(maps)],file),known)
+const leads=rows=>{const {shapes,city}=by(rows,'p').fields.chart;return [shapes[0].link,city.houses[0].link]}
+const sync=async(rows,...files)=>{const plan=await planUpdate(rows,files,campaign.id);assert.deepEqual(plan.asks,[]);return {plan,rows:put(rows,plan)}}
+const quiet=async(rows,...files)=>{const {plan}=await sync(rows,...files);assert.equal(plan.changed.size+plan.added.length,0)}
+
+test('a link to a map in another file works in any order of the files',async()=>{
+  const province=()=>loose('a-land',land()),city=()=>loose('b-city',big())
+  for(const files of [[await province(),await city()],[await city(),await province()]]){
+    const {rows}=await sync([campaign],...files),id=by(rows,'big').id
+    assert.deepEqual(leads(rows),[id,id])
+    assert.equal(by(rows,'p').fields.chart.shapes[1].link,by(rows,'p2').id)
+    assert.equal(by(rows,'big').fields.chart.parent,undefined,'the city stays where it is in the tree')
+    await quiet(rows,await loose('a-land',land(),['p','p2']),await loose('b-city',big(),['big','sub']))
+  }
+  // The city is there already, and nothing about it changes.
+  const old=await sync([campaign],await city()),next=await sync(old.rows,await province())
+  assert.deepEqual(leads(next.rows),[by(old.rows,'big').id,by(old.rows,'big').id])
+  assert.equal(by(next.rows,'big'),by(old.rows,'big'));assert.equal(next.plan.changed.size,0)
+})
+test('a link waits for its map, and that is no edit by the DM',async()=>{
+  const {rows}=await sync([campaign],await loose('a-land',land()))
+  const missing=leads(rows)
+  assert.ok(missing.every(l=>l&&!rows.some(r=>r.id===l)));for(const r of rows.slice(1))chartOf(r,rows)
+  await quiet(rows,await loose('a-land',land(),['p','p2']))
+  // A pack holds the waiting link too.
+  const {records}=await importPack(await exportPack({records:rows,assets:[]}))
+  assert.deepEqual(leads(records),missing)
+
+  const {rows:after,plan}=await sync(rows,await loose('b-city',big())),id=by(after,'big').id
+  assert.deepEqual(leads(after),[id,id]);assert.deepEqual(plan.titles,['Big city','Cellar'])
+  assert.equal(by(after,'p').history,undefined)
+  // The province changes later, and the city too: no questions.
+  const later=await sync(after,await loose('a-land',land([mark('new','big')]),['p','p2']),await loose('b-city',big('Bigger'),['big','sub']))
+  assert.deepEqual(leads(later.rows),[id,id]);assert.equal(by(later.rows,'big').id,id)
+})
+test('a link waits again when its map is deleted',async()=>{
+  const {rows}=await sync([campaign],await loose('a-land',land()),await loose('b-city',big()))
+  const gone=new Set([by(rows,'big').id,by(rows,'sub').id]),cut=await stillInStep(rows,unlinked(rows,gone))
+  const left=rows.filter(r=>!gone.has(r.id)).map(r=>cut.find(c=>c.id===r.id)??r)
+  assert.ok(leads(left).every(l=>l&&!gone.has(l)))
+  const back=await sync(left,await loose('c-city',big())),id=by(back.rows,'big').id
+  assert.deepEqual(leads(back.rows),[id,id])
+  await sync(back.rows,await loose('a-land',land([mark('new','big')]),['p','p2']))
+})
+test('an edit by the DM is still seen as one when a link starts to work',async()=>{
+  const start=await sync([campaign],await loose('a-land',land()))
+  const mine=edit(start.rows,by(start.rows,'p'),{shapes:[mark('m',leads(start.rows)[0]),mark('mine')]})
+  const {rows}=await sync(mine,await loose('b-city',big()))
+  assert.equal(leads(rows)[0],by(rows,'big').id);assert.equal(by(rows,'p').fields.chart.shapes[1].id,'mine')
+  const asked=await planUpdate(rows,[await loose('a-land',land([mark('z','big')]),['p','p2'])],campaign.id)
+  assert.deepEqual(asked.asks.map(r=>r.id),[by(rows,'p').id])
+})
+test('two files with the same map id: the own file first, then the first by name',async()=>{
+  const files=[await loose('c-city',big('Third')),await loose('b-city',big('Second')),await loose('a-land',land())]
+  for(const list of [files,files.toReversed()]){
+    const {rows}=await sync([campaign],...list)
+    assert.equal(rows.find(r=>r.id===leads(rows)[0]).title,'Second')
+  }
+  const {rows}=await sync([campaign],files[1],await loose('z-land',[...land(),map('big','Own','p')]))
+  assert.equal(rows.find(r=>r.id===leads(rows)[0]).title,'Own')
+})
+test('opened by hand, a link to another file is left out, and a damaged link is refused',async()=>{
+  const hand=maps=>openMaps(new File([mapFile(maps)],'hand.grimoiremaps'),campaign.id),[province,village]=await hand(land())
+  assert.deepEqual(province.fields.chart.shapes.map(s=>s.link),[undefined,village.id])
+  assert.equal(province.fields.chart.city.houses[0].link,undefined)
+  for(const link of [5,null,'',{},['big']]){
+    await assert.rejects(hand(land([mark('m'),{...mark('n'),link}])))
+    await assert.rejects(hand([map('p','Province',undefined,[],{city:{...emptyPlan(),houses:[house(link)]}})]))
+  }
 })

@@ -57,6 +57,12 @@ function branch({maps,get,lineage}:ReturnType<typeof tree>,id:string){
   return queue
 }
 
+// A link to a map from another file of the map folder that is not here yet. It leads nowhere until that map comes in.
+const waiting='folder:'
+/** Such a link, for the id that the map has in its own file. A drawn town takes links of up to 200 characters. */
+export const waitFor=(id:string)=>(waiting+id).length>200?undefined:waiting+id
+export const waitsFor=(link?:string)=>link?.startsWith(waiting)?link.slice(waiting.length):undefined
+
 /** A map with all maps below it, to go into one file. */
 export function setOf(records:Row[],id:string):SetMap[]{
   const all=tree(records)
@@ -118,6 +124,7 @@ export function below(records:Row[],id:string):Set<string>{
 /** The entries that change when these maps go: marks no longer lead to them, and the party no longer stands on them. */
 export function unlinked(records:Row[],gone:Set<string>):Row[]{
   const lost=(id?:string)=>!!id&&gone.has(id),out:Row[]=[]
+  const sources=new Map(records.filter(r=>gone.has(r.id)).map(r=>[r.id,r.mapSource]))
   for(const row of records){
     if(gone.has(row.id))continue
     if(row.kind==='Campaign'&&lost(row.fields.partyMap as string)){
@@ -128,9 +135,15 @@ export function unlinked(records:Row[],gone:Set<string>):Row[]{
     }
     const chart=row.kind==='Atlas'?row.fields.chart as Chart|undefined:undefined
     if(!Array.isArray(chart?.shapes)||!chart.shapes.some(s=>lost(s?.link)||lost(s?.entityId))&&!tellers(chart.city).some(o=>lost(o.link)||lost(o.entityId)))continue
+    // Between two files of the map folder the link waits, for when the map comes back.
+    const left=(link?:string)=>{
+      if(!lost(link))return link
+      const to=sources.get(link!)
+      return row.mapSource&&to&&to.file!==row.mapSource.file?waitFor(to.id):undefined
+    }
     const shapes=chart.shapes.map(s=>lost(s?.link)||lost(s?.entityId)?
-      {...s,link:lost(s.link)?undefined:s.link,entityId:lost(s.entityId)?undefined:s.entityId}:s)
-    const town=chart.city&&{city:mapTold(chart.city,({link,entityId})=>({link:lost(link)?undefined:link,entityId:lost(entityId)?undefined:entityId}))}
+      {...s,link:left(s.link),entityId:lost(s.entityId)?undefined:s.entityId}:s)
+    const town=chart.city&&{city:mapTold(chart.city,({link,entityId})=>({link:left(link),entityId:lost(entityId)?undefined:entityId}))}
     out.push(revise(row,{fields:{...row.fields,chart:{...chart,...town,shapes}}}))
   }
   return out
