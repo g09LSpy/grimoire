@@ -123,6 +123,7 @@ const travelPanels=()=>`<details id="travel"><summary>Travel estimate</summary><
     ${button('bundle','Save .grimoiremap')}${button('bundleSet','Save with all maps below it')}
     <label>Open a map or a set of maps<input id="bundleFile" type="file" accept=".grimoiremap,.grimoiremaps,.zip"></label>
     <small>A set keeps every Zoom into link between its maps. Map notes and named scenes stay in the vault.</small>
+    <div id="mapFolder" class="stack"></div>
     <label><input id="omitGrid" type="checkbox">Omit grid from export</label>
     <label><input id="alphaPaper" type="checkbox">Transparent paper · PNG, WebP or SVG</label>
     <label>Image width in pixels<input id="pixelWidth" type="number" min="1" max="8192" placeholder="Use scale"></label>

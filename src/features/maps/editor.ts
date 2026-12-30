@@ -124,6 +124,7 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   connectOrganizer(ed)
   const last=cameras.get(row.id)
   if(last)[ed.cx,ed.cy,ed.zoom]=last
+  host.onRefresh?.(()=>{cameras.set(row.id,[ed.cx,ed.cy,ed.zoom])})
   paint(ed)
   const town=installTownDesk(ed)
   installLayout(root)

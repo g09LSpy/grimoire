@@ -62,21 +62,24 @@ export function setOf(records:Row[],id:string):SetMap[]{
   const all=tree(records)
   return branch(all,id).map(key=>({id:key,title:all.index.get(key)!.title,chart:all.get(key)}))
 }
-/** New records for the maps of a file, with ids of their own and the links between them intact. */
-export function adopt(maps:SetMap[],campaignId?:string):Row[]{
+/** New records for the maps of a file, with ids of their own and the links between them intact. `ids` as in `duplicateTree`. */
+export function adopt(maps:SetMap[],campaignId?:string,ids?:Map<string,string>):Row[]{
   const rows=maps.map(({id,title,chart})=>({...entry('Atlas',title,'',{chart}),id}))
-  return duplicateTree(rows,maps[0].id,campaignId).map((row,i)=>i?row:{...row,title:maps[0].title})
+  return duplicateTree(rows,maps[0].id,campaignId,ids).map((row,i)=>i?row:{...row,title:maps[0].title})
 }
 
-export function duplicateTree(records:Row[],id:string,campaignId?:string):Row[]{
+/** `known` gives the record of each map, for maps that are brought up to date in place. Their marks then keep the ids they
+ * have, and a map that is not in it is left out. */
+export function duplicateTree(records:Row[],id:string,campaignId?:string,known?:Map<string,string>):Row[]{
   const all=tree(records),{get,index}=all
-  const queue=branch(all,id),ids=new Map(queue.map(key=>[key,crypto.randomUUID() as string]))
+  const queue=branch(all,id),ids=known??new Map(queue.map(key=>[key,crypto.randomUUID() as string]))
   const target=campaignId||get(id).campaignId
-  return queue.map(key=>{
+  return queue.filter(key=>ids.has(key)).map(key=>{
     const source=index.get(key)!,chart=get(key)
     // Keep references stable between a cloned scene and its cloned checkpoints.
     const marks=new Map<string,string>(),groups=new Map<string,string>(),layers=new Map<string,string>()
     function fresh(table:Map<string,string>,old:string){
+      if(known)return old
       if(!table.has(old))table.set(old,crypto.randomUUID())
       return table.get(old)!
     }

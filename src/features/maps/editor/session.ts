@@ -13,6 +13,8 @@ import {openingLayer} from './lastLayer.ts'
 export type Host={
   dirty:(v:boolean)=>void,notify:(s:string)=>void,show:(r:Row)=>void,navigate:(id:string)=>void,
   save:(rows:Row[],id:string)=>Promise<void>,
+  /** Gets what remembers the view of the open map, for a redraw that the DM did not ask for. */
+  onRefresh?:(keep:()=>void)=>void,
   /** Deletes these maps, saves what changes with them, and opens the map with this id. */
   remove:(gone:Set<string>,changed:Row[],id:string)=>Promise<void>
 }

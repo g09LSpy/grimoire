@@ -117,6 +117,12 @@ export function importRows({draft,choices,existing,conflicts}:ImportPlan,pending
   return {rows,assets}
 }
 
+/** A map from the linked map folder has one entry. A second one becomes a map of its own. */
+export function releaseMaps(rows:Row[],vault:Row[]){
+  const key=(r:Row)=>r.mapSource&&JSON.stringify([r.mapSource.file,r.mapSource.id]),linked=new Set(vault.map(key))
+  for(const r of rows)if(linked.has(key(r)))delete r.mapSource
+}
+
 // Rows whose campaign is not among the imported ones join the first imported campaign, else the active one.
 // Known bug D2 (postponed): this also moves rows that belong to another campaign already in the vault.
 export function assignCampaigns(rows:Row[],active:string){
