@@ -1,6 +1,6 @@
 # Grimoire
 
-## Not released yet
+## 0.22.0 · Painted towns, a map folder and maps of a whole land
 
 Before you update, export a full pack in Vault. Maps you have stay as they are. An older version opens a painted town too, and shows it drawn.
 
