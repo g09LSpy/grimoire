@@ -30,7 +30,7 @@ type Spec<Incoming>={
   confirmFirst?:boolean
   load:()=>Promise<{
     read:(file:File,known:string[])=>Promise<Incoming>
-    plan:(records:Row[],incoming:Incoming[],campaign?:string,answers?:Map<string,Answer>)=>Promise<Plan>
+    plan:(records:Row[],incoming:Incoming[],campaign?:string,answers?:Map<string,Answer>,others?:string[])=>Promise<Plan>
   }>
   redraw:()=>Promise<void>
 }
@@ -117,22 +117,24 @@ export function linkedFolder<Incoming>(spec:Spec<Incoming>){
     return check(true)
   }
 
-  type Found={incoming:Incoming[],seen:Record<string,Seen>,failed:boolean}
+  type Found={incoming:Incoming[],/** What came from the files that are as they were, or cannot be read. */others:string[],seen:Record<string,Seen>,failed:boolean}
   /** Reads the files that are not as they were. Only a file with new contents is opened. */
   async function look({files}:Folder,known:Memory,asked:boolean):Promise<Found>{
-    const found:Found={incoming:[],seen:{},failed:false}
+    const found:Found={incoming:[],others:[],seen:{},failed:false}
     for(const {name,size,modified} of files){
       const old=Object.hasOwn(known.files,name)?known.files[name]:undefined
-      if(old&&old.size===size&&old.modified===modified)continue
+      if(old&&old.size===size&&old.modified===modified){found.others.push(...old.ids.slice(-1));continue}
       try{
         const {data}=await call('read',name)
         const [{digest},{read}]=await Promise.all([import('../features/maps/folder.ts'),spec.load()])
         const bytes=Uint8Array.from(atob(data!),c=>c.charCodeAt(0)),hash=await digest(bytes)
-        if(old?.hash!==hash)found.incoming.push(await read(new File([bytes],name),old?.ids??[]))
+        if(old?.hash===hash)found.others.push(...old.ids.slice(-1))
+        else found.incoming.push(await read(new File([bytes],name),old?.ids??[]))
         found.seen[name]={size,modified,hash,ids:old?.ids??[]}
       }catch(reason){
         console.warn(reason)
         found.failed=true
+        found.others.push(...old?.ids.slice(-1)??[])
         const once=[name,size,modified].join('|')
         if(asked||!told.has(once))notify('“'+name+'” in the '+spec.name+' cannot be read. '+spec.yours+' as they are.')
         told.add(once)
@@ -157,7 +159,7 @@ export function linkedFolder<Incoming>(spec:Spec<Incoming>){
       page.inert=true
       try{
         const campaign=full.records.some(r=>r.id===now.campaign)?now.campaign:active
-        const plan=await planUpdate(full.records,found.incoming,campaign||undefined,answers)
+        const plan=await planUpdate(full.records,found.incoming,campaign||undefined,answers,found.others)
         asks=plan.asks
         if(!sure&&!Object.keys(now.files).length)news=plan.added.map(r=>r.title)
         if(!asks.length&&!news.length){

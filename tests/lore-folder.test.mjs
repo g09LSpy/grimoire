@@ -57,3 +57,41 @@ test('a deleted entry stays away, and an imported copy does not follow the folde
   releaseMaps(copy,[campaign]);assert.ok(copy[0].loreSource)
   releaseMaps(copy,plan.added);assert.equal(copy[0].loreSource,undefined)
 })
+test('another heading in the same file renames the entry, and keeps what the DM added',async()=>{
+  const file='people/ferryman.md',tam='# NPC: Old Tam\n\nHe rows.'
+  let rows=put([campaign],await planLore([campaign],[await read(man)],id)),known=['NPCs|The ferryman']
+  rows=[campaign,revise(rows[1],{tags:['river']})]
+  let plan=await planLore(rows,[await read(tam,file,known)],id)
+  assert.deepEqual([plan.added.length,plan.asks.length,plan.known.get(file)],[0,0,[...known,'NPCs|Old Tam']])
+  const next=put(rows,plan);assert.deepEqual([next[1].id,next[1].title,next[1].tags,next[1].body,next[1].history[0].title],[rows[1].id,'Old Tam',['river'],'He rows.','The ferryman'])
+  quiet(await planLore(next,[await read(tam,file,plan.known.get(file))],id))
+  // Back again, and on to a third name with another text.
+  plan=await planLore(next,[await read(man,file,plan.known.get(file))],id);const back=put(next,plan);assert.equal(back[1].title,'The ferryman')
+  plan=await planLore(back,[await read('# NPC: Tamsin\nShe rows.',file,plan.known.get(file))],id)
+  assert.deepEqual([put(back,plan).length,put(back,plan)[1].title,put(back,plan)[1].body],[2,'Tamsin','She rows.'])
+  // A name that the DM chose here stays.
+  const own=[campaign,revise(rows[1],{title:'Uncle'})];assert.equal(put(own,await planLore(own,[await read(tam,file,known)],id))[1].title,'Uncle')
+  // Another file that still has the old name keeps its entry.
+  plan=await planLore(rows,[await read(tam,file,known),await read(man,'people/copy.md')],id)
+  assert.equal(plan.added.length,1);assert.equal(put(rows,plan)[1].title,'The ferryman')
+})
+test('a renamed copy never takes the entry of the file it was copied from',async()=>{
+  const rows=put([campaign],await planLore([campaign],[await read(man,'a.md')],id)),was=['NPCs|The ferryman']
+  const next=put(rows,await planLore(rows,[await read('# NPC: Bob\nBob.','b.md',was)],id,undefined,was))
+  assert.deepEqual(next.slice(1).map(r=>[r.title,r.body]),[['The ferryman','He rows.'],['Bob','Bob.']])
+})
+test('names that move on from file to file in one check, in any order, and a swap',async()=>{
+  const file=(name,was,now)=>read(`# NPC: ${now}\n${name}`,name,was?['NPCs|'+was]:[])
+  const start=put([campaign],await planLore([campaign],[await file('a',0,'Anna'),await file('b',0,'Bob')],id))
+  const names=async files=>{const rows=put(start,await planLore(start,files,id));assert.equal(rows.length,3);return rows.slice(1).map(r=>[r.id===start[1].id?'a':'b',r.title,r.body])}
+  const chain=[await file('a','Anna','Bob'),await file('b','Bob','Carl')]
+  for(const files of [chain,chain.toReversed()])assert.deepEqual(await names(files),[['a','Bob','a'],['b','Carl','b']])
+  assert.deepEqual(await names([await file('a','Anna','Bob'),await file('b','Bob','Anna')]),[['a','Bob','a'],['b','Anna','b']])
+})
+test('a heading that is the name of another entry asks before it takes the text of that entry',async()=>{
+  const start=put([campaign],await planLore([campaign],[await read('# NPC: Anna\nA.','a'),await read('# NPC: Bob\nB.','b')],id)),bob=start[2]
+  const go=answers=>read('# NPC: Bob\nA.','a',['NPCs|Anna']).then(f=>planLore(start,[f],id,answers,['NPCs|Bob']))
+  const plan=await go();assert.deepEqual([plan.changed.size,plan.added.length,plan.asks],[0,0,[{id:bob.id,title:'Bob'}]])
+  assert.equal(put(start,await go(new Map([[bob.id,'mine']])))[2].body,'B.')
+  const both=put(start,await go(new Map([[bob.id,'both']])));assert.deepEqual(both.slice(2).map(r=>[r.title,r.body]),[['Bob','A.'],['Bob (mine)','B.']])
+})

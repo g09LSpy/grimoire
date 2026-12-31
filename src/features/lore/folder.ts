@@ -28,26 +28,55 @@ function sameEntry({key,row}:Lore,here:Row[]){
   return free.find(r=>keyOf(r)===key)??(row.kind==='Notes'&&free.length===1?free[0]:undefined)
 }
 
-export async function planLore(records:Row[],incoming:Incoming[],campaignId?:string,answers=new Map<string,Answer>()){
+/** Files whose heading changed, with the entry that goes along. `others` are the names of the files outside this check. */
+function renames(incoming:Incoming[],linked:Map<string,Row>,others:string[]){
+  const held=new Set(others),moves=new Map<string,{old:string,key:string}>(),taken=new Set<string>()
+  // A file that is new, or still has its name, keeps the entry of that name.
+  for(const {lore:{key},known} of incoming)if(!known.length||known.at(-1)===key)held.add(key)
+  for(const {file,lore:{key},known} of incoming){
+    const old=known.at(-1)
+    if(!old||old===key||held.has(old)||taken.has(old)||!linked.has(old))continue
+    taken.add(old);moves.set(file,{old,key})
+  }
+  // The new name can belong to another entry. That is free only when that entry gets another name as well.
+  for(let again=true;again;){
+    again=false
+    for(const [file,{old,key}] of moves)if(linked.has(key)&&!taken.has(key)){moves.delete(file);taken.delete(old);again=true}
+  }
+  return moves
+}
+
+export async function planLore(records:Row[],incoming:Incoming[],campaignId?:string,answers=new Map<string,Answer>(),others:string[]=[]){
   const plan={changed:new Map<string,Row>(),added:[] as Row[],asks:[] as {id:string,title:string}[],titles:[] as string[],known:new Map<string,string[]>()}
   const here=records.filter(r=>r.campaignId===campaignId&&!['Atlas','Campaign','Characters'].includes(r.kind))
   const linked=new Map(here.filter(r=>r.loreSource).map(r=>[r.loreSource!.key,r])),done=new Set<string>()
+  const moves=renames(incoming,linked,others),moved=new Map([...moves].map(([file,{old}])=>[file,linked.get(old)!]))
+  for(const {old} of moves.values())linked.delete(old)
   for(const {file,lore,known} of incoming){
     const {key,read}=lore
-    plan.known.set(file,[...new Set([...known,key])])
+    // The last one is what the file is called now.
+    plan.known.set(file,[...known.filter(k=>k!==key),key])
     // shortcut: two files with the same type and name are one entry, and the last one to change wins. Upgrade when someone needs both.
     if(done.has(key))continue
     done.add(key)
-    const row=linked.get(key)??sameEntry(lore,here),loreSource={key,read}
+    // Another heading in the same file is another name for the same entry.
+    const before=moved.get(file),row=before??linked.get(key)??sameEntry(lore,here),loreSource={key,read}
     if(!row){
       // The DM deleted it here.
       if(known.includes(key))continue
       plan.added.push({...lore.row,campaignId,loreSource});plan.titles.push(lore.row.title);continue
     }
-    if(row.loreSource?.read===read)continue
+    // A name or type that the DM changed here stays.
+    const name=before&&keyOf(before)===moves.get(file)!.old?{title:lore.row.title,kind:lore.row.kind}:{}
+    if(row.loreSource?.read===read){
+      if(before){plan.changed.set(row.id,revise(row,{...name,loreSource}));plan.titles.push(lore.row.title)}
+      continue
+    }
     const now=await hash(row.body),answer=answers.get(row.id)
-    if(now===read||answer==='mine'){plan.changed.set(row.id,{...row,revision:row.revision+1,loreSource});continue}
-    if(now!==row.loreSource?.read){
+    if(now===read||answer==='mine'){plan.changed.set(row.id,{...row,...name,revision:row.revision+1,loreSource});continue}
+    // The new heading of this file is the name of another entry: its text goes only when the DM says so.
+    const onto=!before&&!!known.length&&known.at(-1)!==key
+    if(onto||now!==row.loreSource?.read){
       if(!answer){plan.asks.push({id:row.id,title:row.title});continue}
       if(answer==='both'){
         const {history,loreSource,...mine}=structuredClone(row)
@@ -55,7 +84,7 @@ export async function planLore(records:Row[],incoming:Incoming[],campaignId?:str
       }
     }
     // Only the text. The name, type, notes, tags and pictures are the DM's.
-    plan.changed.set(row.id,revise(row,{body:lore.row.body,loreSource}));plan.titles.push(row.title)
+    plan.changed.set(row.id,revise(row,{body:lore.row.body,...name,loreSource}));plan.titles.push(before?lore.row.title:row.title)
   }
   return plan
 }
