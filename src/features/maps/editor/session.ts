@@ -72,6 +72,8 @@ export type Session={
   overview:(chart:Chart,view:Box)=>void,library:ReturnType<typeof packs>,
   chooseStamp:(id:string)=>void,refreshEntities:()=>void,refreshStack:()=>void,
   gestures?:{refresh:()=>void}
+  /** Shows a place on this map by the id of its mark, house or name. */
+  visit?:(id:string)=>void
 }
 
 type Parts='recovery'|'canvas'|'overview'|'library'|'chooseStamp'|'refreshEntities'

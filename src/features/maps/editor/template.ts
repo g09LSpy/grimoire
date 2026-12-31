@@ -1,5 +1,5 @@
 import {layers} from '../model.ts'
-import {lineage,type Atlas} from './atlas.ts'
+import {wayUp,type Atlas} from './atlas.ts'
 import {drawingPanels} from './drawingPanels.ts'
 import {libraryPanels} from './libraryPanels.ts'
 import {mapPanels} from './mapPanels.ts'
@@ -12,7 +12,7 @@ const camera=()=>button('out','−')+'<output id="zoom">100%</output>'+button('i
   button('focus','Zoom to selection')+button('expand','Full canvas')+'<small id="resolution"></small>'
 
 export const template=(atlas:Atlas)=>
-  `<div class="atlas-bar">${lineage(atlas,atlas.row).map(r=>mapButton(atlas,r)).join(' › ')}
+  `<div class="atlas-bar">${wayUp(atlas,atlas.row).map(r=>mapButton(atlas,r)).join(' › ')}
     ${button('wizard','New map')}${button('child','New child')}${button('notes','Map notes')}
     ${button('present','Table preview')}<button class="primary" data-map="save">Save map</button>${button('discard','Discard')}</div>
     <div class="atlas-bar"><select id="tool" aria-label="Drawing tool">${options([...extraTools,...shapeTools])}

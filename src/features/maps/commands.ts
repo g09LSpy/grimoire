@@ -25,7 +25,8 @@ const steps=[
   ['History & recovery','Name a checkpoint and keep it. Use Save map to persist the map and its checkpoints together.']
 ]
 
-type Choice={label:string,run:()=>void}
+export type Choice={label:string,run:()=>void}
+export const dialogStyle='max-width:min(36rem,94vw);width:100%;max-height:86dvh;overflow:auto;background:var(--leaf,#f4e3ba);color:var(--ink,#402c21);border:4px double var(--rule,#8a6e49);padding:1rem'
 export function matchesCommand(label:string,query:string){
   const text=label.toLowerCase()
   return query.toLowerCase().trim().split(/\s+/).every(word=>text.includes(word))
@@ -42,7 +43,7 @@ export function bindings(raw:string,allowed:string[]){
 }
 
 const listeners=new WeakMap<HTMLElement,AbortController>()
-export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
+export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[],elsewhere:()=>Choice[]=()=>[]){
   const select=(name:string)=>root.querySelector<HTMLSelectElement>('#'+name)!
   const changed=(node:Element)=>node.dispatchEvent(new Event('change',{bubbles:true}))
   const set=(name:string,value:string)=>{
@@ -101,9 +102,9 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
   function open(){
     const dialog=document.createElement('dialog')
     dialog.setAttribute('aria-label','Atlas commands')
-    dialog.style.cssText='max-width:min(36rem,94vw);width:100%;max-height:86dvh;overflow:auto;background:var(--leaf,#f4e3ba);color:var(--ink,#402c21);border:4px double var(--rule,#8a6e49);padding:1rem'
+    dialog.style.cssText=dialogStyle
     dialog.innerHTML=`<h2>Atlas commands</h2>
-      <label>Find a tool, stamp, layer or record<input type="search" autocomplete="off" autofocus></label>
+      <label>Find a place, map, tool, stamp, layer or record<input type="search" autocomplete="off" autofocus></label>
       <div role="group" aria-label="Results" style="display:grid;max-height:32dvh;overflow:auto;gap:.25rem"></div>
       <details><summary>Starter maps</summary>
       <small>Changes level, scale, grid, style and tool. Existing marks stay in place. Generate separately to add scenery.</small>
@@ -137,13 +138,16 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
     }),button('Restore defaults',()=>{keys.clear();save()}))
     displayKeys()
     dialog.append(button('Start tour',()=>close(()=>teach(0))),button('Close',()=>dialog.close()))
-    const choices:Choice[]=labels()
+    const choices:Choice[]=labels(),away=elsewhere()
     function add(label:string,run:()=>void){choices.push({label,run})}
     add('Guide · Start the tour',()=>teach(0))
     for(const s of sections())add('Panel · '+s.textContent,()=>reveal(s))
     for(const id of toolIds)add('Tool · '+id,()=>set('tool',id))
     for(const option of Array.from(select('sheet').options))add('Layer · '+option.text,()=>set('sheet',option.value))
+    // The way up and the map tree have a button for the same map.
+    const listed=new Set<string>()
     for(const b of root.querySelectorAll<HTMLButtonElement>('[data-site], [data-chart], [data-map]')){
+      if(b.dataset.chart&&(listed.has(b.dataset.chart)||!listed.add(b.dataset.chart)))continue
       if(b.closest('[hidden]')||b.disabled||['delete','discard','mergeBase','reroll','rerollRoom','rebuild'].includes(b.dataset.map??''))continue
       add((b.dataset.map?'Action · ':'Map · ')+b.textContent,()=>b.click())
     }
@@ -154,6 +158,8 @@ export function installCommands(root:HTMLElement,labels:()=>Choice[]=()=>[]){
     function redraw(){
       const query=search.value
       const found=choices.filter(c=>matchesCommand(c.label,query))
+      // Places on other maps, after what belongs to this one. An empty question would list them all.
+      if(query.trim())found.push(...away.filter(c=>matchesCommand(c.label,query)).slice(0,30))
       if(query.trim())for(const item of searchStamps(query,'').slice(0,24)){
         found.push({label:'Stamp · '+item.name,run:()=>{
           const shelf=root.querySelector<HTMLElement>('#stampShelf')!

@@ -3,10 +3,13 @@ import {escape as e} from '../../core/journal.ts'
 import type {VaultRecord as Row} from '../../sync/vault.ts'
 import {hitShape,surface} from './canvas.ts'
 import {describe} from './city/card.ts'
+import type {Hit} from './city/layer.ts'
 import {houseBox,type Stamp} from './city/plan.ts'
-import {childMaps,lineage,openAtlas,type Atlas} from './editor/atlas.ts'
+import {matchesCommand} from './commands.ts'
+import {childMaps,openAtlas,wayUp,type Atlas} from './editor/atlas.ts'
 import {cameras,coverWhole,dragCamera,focusOn,followRoom,glide,magnify,moveCamera,rawPoint} from './editor/camera.ts'
 import {mapTree} from './editor/mapPanels.ts'
+import {arrival,frameOf,headFor,placesOf,type Place} from './editor/places.ts'
 import {createSession,type Host,type Session} from './editor/session.ts'
 import {floorScene} from './floors.ts'
 import type {Chart,Point,Shape} from './model.ts'
@@ -154,9 +157,10 @@ const fullButton=()=>`<button type="button" data-view="whole" aria-label="${whol
 const openFile='<label>Open a map or a set of maps<input data-open type="file" accept=".grimoiremap,.grimoiremaps,.zip"></label>'
 const tree=(atlas:Atlas)=>mapTree(atlas,(_,map)=>mapLink(map,atlas.row))
 function template(atlas:Atlas){
-  const {row,chart}=atlas,above=lineage(atlas,row).at(-2),floors=[...chart.floors??[0]].sort((a,b)=>a-b)
+  const {row,chart}=atlas,above=wayUp(atlas,row).at(-2),floors=[...chart.floors??[0]].sort((a,b)=>a-b)
   return `<div class="atlas-bar">
-    <details class="map-list"><summary>${e(row.title)}</summary><div class="map-drop"><div class="atlas-tree">${tree(atlas)}</div>${button('record','Map notes',row.id)}${openFile}</div></details>
+    <details class="map-list"><summary>${e(row.title)}</summary><div class="map-drop">
+      <label>Find a place<input data-find type="search" autocomplete="off"></label><div class="atlas-tree" data-found aria-live="polite" hidden></div><div class="atlas-tree">${tree(atlas)}</div>${button('record','Map notes',row.id)}${openFile}</div></details>
     ${above?button('map','↑ '+e(above.title),above.id):''}${childMaps(atlas).length===1?mapLink(childMaps(atlas)[0]):''}
     ${button('table','Player view')}${fullButton()}</div>
     <div class="atlas-bar map-camera">${zoomButtons()}
@@ -230,8 +234,8 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     info.innerHTML=s?card(ed,s,byRecord,placed?!s.dm&&!fogged(s.points[0]):shown.has(s.id)):''
   }
   change({})
-  const house=(point:Point):Shape|undefined=>{
-    const hit=ed.canvas.place(point,3),plan=ed.chart.city
+  const house=(hit?:Hit):Shape|undefined=>{
+    const plan=ed.chart.city
     if(!hit||!plan)return
     const {item}=hit,{title}=describe(plan,hit),box=hit.kind==='house'?houseBox(hit.item):undefined
     ed.canvas.choose([item.id])
@@ -245,11 +249,36 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     }
     // What lies exactly under the finger goes first, then what is close to it.
     ed.canvas.choose([])
-    const mark=marks.get(ed.canvas.pick(point,allow)||ed.canvas.pick(point,allow,6)),place=mark?undefined:house(point)
+    const mark=marks.get(ed.canvas.pick(point,allow)||ed.canvas.pick(point,allow,6)),place=mark?undefined:house(ed.canvas.place(point,3))
     select(mark??place,!!place)
   },keep)
 
+  function visit(id:string){
+    const mark=marks.get(id),{city}=ed.chart,frame=frameOf(ed.chart,id)
+    if(!frame)return
+    if(mark&&(mark.floor??0)!==(ed.chart.floor??0))actions.floor(String(mark.floor??0))
+    // A town is drawn on the ground floor only.
+    if(!mark&&ed.chart.floor&&(ed.chart.floors??[0]).includes(0))actions.floor('0')
+    focusOn(ed,frame);keep()
+    const item=city?.houses.find(h=>h.id===id),stamp=city?.stamps.find(s=>s.id===id)
+    const place=mark?undefined:house(item?{kind:'house',item}:stamp&&{kind:'stamp',item:stamp})
+    select(mark??place,!!place)
+  }
+  let places:Place[]|undefined
+  function find(field:HTMLInputElement){
+    const box=root.querySelector<HTMLElement>('[data-found]')!,query=field.value.trim()
+    places??=placesOf(atlas)
+    box.hidden=!query
+    box.innerHTML=query?places.map((p,i)=>({p,i})).filter(({p})=>matchesCommand(p.name,query)).slice(0,30)
+      .map(({p,i})=>button('place',e(p.name)+' · '+e(p.map.title),String(i))).join('')||'<p>No place with that name.</p>':''
+  }
   const actions:Record<string,(value:string)=>void>={
+    place(i){
+      const {map,id}=places![+i]
+      list.open=false
+      if(map===row)return visit(id)
+      keep();headFor(map.id,id);host.navigate(map.id)
+    },
     map(id){if(index.has(id)){keep();host.navigate(id)}},
     record(id){const r=byRecord.get(id);if(r)host.show(r)},
     enter(id){focusOn(ed,marks.get(id)!);select();keep()},
@@ -275,6 +304,9 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:Host){
     if(Object.hasOwn(actions,view))actions[view](value??'')
     else{zoomAction(ed,view);keep()}
   }
+  root.oninput=ev=>{const field=ev.target as HTMLInputElement;if('find' in field.dataset)find(field)}
+  const to=arrival(row.id)
+  if(to)visit(to)
   root.onchange=ev=>{
     const field=ev.target as HTMLInputElement
     if('open' in field.dataset)void open(field)

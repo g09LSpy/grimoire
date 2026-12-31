@@ -15,6 +15,7 @@ import {layerActions,type Actions} from './layerActions.ts'
 import {markActions} from './markActions.ts'
 import {changedAt} from './mapPanels.ts'
 import {save} from './save.ts'
+import {showFaults} from './faults.ts'
 import {travel} from './selecting.ts'
 import {chosen,unavailable,type Session} from './session.ts'
 import {exportBundle,exportImage,exportSet} from './transfer.ts'
@@ -135,7 +136,7 @@ const mapActions:Actions={
   wizard:newMap,duplicateBranch,realmChildren,save,notes:save,child:save,new:save,journal:save,cropChild:save,
   discard,checkpoint,restorePoint:restore,resume:restore,forget,
   undo:ed=>seek(ed,ed.history.cursor-1),redo:ed=>seek(ed,ed.history.cursor+1),
-  generate,reroll:generate,rebuild:generate,cities:nameCities,
+  checkMaps:showFaults,generate,reroll:generate,rebuild:generate,cities:nameCities,
   rollName(ed){ed.el('nameResult').value=inventName(ed,++ed.nameRoll,ed.el('nameType').value)},
   nameMark(ed){const label=ed.el('nameResult').value;if(label)edit(ed,s=>({...s,label}))},
   swatches:saveSwatches,resetSwatches:ed=>change(ed,{swatches:undefined}),autoPaper:ed=>change(ed,{background:undefined}),

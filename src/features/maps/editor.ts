@@ -6,7 +6,7 @@ import {installCommands} from './commands.ts'
 import {parentLocator} from './detail.ts'
 import {openAtlas,type Atlas} from './editor/atlas.ts'
 import {cameras,focusOn,followRoom,highlight,onMap,moveCamera,panBy,pickAt,rawPoint,showCursor} from './editor/camera.ts'
-import {add,change,edit,move,pick} from './editor/edits.ts'
+import {add,change,edit,move,pick,visitFloor} from './editor/edits.ts'
 import {installControls,installKeys} from './editor/events.ts'
 import {inspect,paint,sheetUI} from './editor/inspector.ts'
 import {rememberLayer} from './editor/lastLayer.ts'
@@ -14,7 +14,9 @@ import {linkAt} from './editor/links.ts'
 import {run} from './editor/mapActions.ts'
 import {canPaste} from './editor/markActions.ts'
 import {mapButton} from './editor/markup.ts'
+import {goTo} from './editor/faults.ts'
 import {addPath,adjust,installShelves,usePen,watchInk} from './editor/pens.ts'
+import {arrival,frameOf,placesOf} from './editor/places.ts'
 import {installPointer,installWheel,snapPoint} from './editor/pointer.ts'
 import * as state from './editor/session.ts'
 import {template} from './editor/template.ts'
@@ -69,9 +71,26 @@ function cue(ed:Session,ev?:PointerEvent){
   if(over===!!ed.overLink)return
   ed.overLink=over;showCursor(ed)
 }
-const labelled=(ed:Session)=>ed.chart.shapes
-  .filter(s=>s.label&&!state.unavailable(ed,s)&&!ed.hidden.has(s.kind))
-  .map(s=>({label:'Find · '+s.label,run:()=>reveal(ed,s)}))
+/** Bring a place into view: a mark is selected, a house shows its card. */
+function visit(ed:Session,id:string,houses:{show:(id:string)=>void}){
+  const mark=ed.chart.shapes.find(s=>s.id===id),frame=frameOf(ed.chart,id)
+  if(!frame)return
+  if(mark&&(mark.floor??0)!==(ed.chart.floor??0))visitFloor(ed,mark.floor??0)
+  // A town is drawn on the ground floor only.
+  if(!mark&&ed.chart.floor&&(ed.chart.floors??[0]).includes(0))visitFloor(ed,0)
+  // What is hidden or locked is shown where it is, and not selected.
+  if(mark&&!state.unavailable(ed,mark)&&!state.isHidden(ed,mark)&&!state.isLocked(ed,mark))reveal(ed,mark)
+  else if(mark)focusOn(ed,mark)
+  else{focusOn(ed,frame);houses.show(id)}
+}
+
+/** Named places for the search, on this map or on all others. */
+function finds(ed:Session,here:boolean){
+  const {row}=ed.atlas,known=ed.atlas.charts
+  // What is on this map now, saved or not.
+  const charts=here?new Map([[row.id,ed.chart]]):known,maps=here?[row]:ed.atlas.maps.filter(m=>m!==row)
+  return placesOf({maps,charts}).map(({map,id,name})=>({label:here?'Find · '+name:'Place · '+name+' · on '+map.title,run:()=>goTo(ed,map.id,id)}))
+}
 
 function connectStudio(ed:Session){
   const {root,stage,tool,selected,stroke}=ed
@@ -130,13 +149,16 @@ export function mount(root:HTMLElement,records:Row[],id:string,host:state.Host){
   installLayout(root)
   const stack=root.querySelector('[data-objects]')?.closest('details')
   if(stack)ed.el('sheets').after(stack)
-  installCommands(root,()=>labelled(ed))
+  installCommands(root,()=>finds(ed,true),()=>finds(ed,false))
   connectStudio(ed)
   // Undo can take the first town away, or bring it back, and changes the house that is open.
   const houses=installHouses(ed),follow=ed.refreshStack
   ed.refreshStack=()=>{follow();town.draw();houses.refresh()}
   // A drawn town is there to walk through. Drawing is one key away.
   if(ed.chart.city)usePen(ed,'pan')
+  ed.visit=id=>visit(ed,id,houses)
+  const to=arrival(row.id)
+  if(to)ed.visit(to)
   offerDraft(ed)
   if(row.fields.lines&&!row.fields.chart)
     ed.message('Legacy overlay · marks are private. Unsupported symbols use pins. Original data retained.')

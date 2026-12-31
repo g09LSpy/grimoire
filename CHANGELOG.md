@@ -1,5 +1,12 @@
 # Grimoire
 
+## Unreleased
+
+- **Find any place on any map.** Ctrl+K in Maps now also finds houses, landmarks and lettering, on this map and on all others, and brings you there. On a phone the search is in the list of maps.
+- **The way back up works between map files.** A city that came in a file of its own now shows the province and the country above it, when a place on those maps leads to it. Nothing about it is saved in your maps.
+- **Check links and stamps.** Under Properties, Map tree: a list of links that lead nowhere, stairs to a floor that is not there, and stamps without a picture. Click one to go there.
+- **A renamed entry in the lore folder stays the same entry.** Change the heading in a file, and the entry gets the new name and keeps your notes, tags and versions. A name you gave it in Grimoire stays.
+
 ## 0.23.0 · A lore folder
 
 Before you update, export a full pack in Vault. Nothing you have changes.

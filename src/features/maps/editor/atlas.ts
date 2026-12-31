@@ -1,6 +1,7 @@
 import {entry} from '../../../core/journal.ts'
 import type {VaultRecord as Row} from '../../../sync/vault.ts'
-import {blank,chartOf,checkParents,type Chart} from '../model.ts'
+import {tellers} from '../city/plan.ts'
+import {blank,chartOf,checkParents,levels,type Chart} from '../model.ts'
 
 // What the vault holds when the editor opens. Nothing here changes afterwards.
 export type Atlas={records:Row[],maps:Row[],index:Map<string,Row>,charts:Map<string,Chart>,row:Row,chart:Chart,readable:boolean}
@@ -35,5 +36,19 @@ export function lineage({index,charts}:Atlas,r:Row){
   let next:Row|undefined=r
   while(next&&!seen.has(next)){seen.add(next);next=index.get(charts.get(next.id)?.parent??'')}
   return [...seen].reverse()
+}
+/** The way back up, outermost first. The first map of a file has no parent, so a larger map with a place that leads to it stands
+ *  above it here. That is only for finding the way: nothing about it is saved. */
+export function wayUp(atlas:Atlas,r:Row){
+  const {maps,charts}=atlas,path=lineage(atlas,r),size=(m:Row)=>levels.indexOf(charts.get(m.id)?.level??'')
+  for(;;){
+    const [top]=path
+    const above=maps.filter(m=>{
+      const c=charts.get(m.id)
+      return c&&!path.includes(m)&&size(m)<size(top)&&[...c.shapes,...tellers(c.city)].some(s=>s.link===top.id)
+    }).sort((a,b)=>size(b)-size(a))[0]
+    if(!above)return path
+    path.unshift(...lineage(atlas,above).filter(m=>!path.includes(m)))
+  }
 }
 export const childMaps=({maps,charts,row}:Atlas)=>maps.filter(m=>charts.get(m.id)?.parent===row.id)

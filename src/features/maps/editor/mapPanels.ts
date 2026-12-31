@@ -104,6 +104,7 @@ function linkPanels(atlas:Atlas){
     <label>Copy branch to<select id="copyTo">${choices(campaigns,chart.campaignId)}</select></label>
     ${button('duplicateBranch','Duplicate branch')}
     <small>× deletes a map with all maps below it. Drag a saved map onto its new parent. Use Parent under Map & scale on touch screens.</small>
+    ${button('checkMaps','Check links and stamps')}
     <div id="locator"></div><div class="atlas-tree">${mapTree(atlas)}</div></details>
     <details><summary>Layers & symbols</summary>${layerSwitches}
     ${button('paint','Apply colour')}</details>`
